@@ -14,7 +14,7 @@ const XF_GROUPS = {
   market:   { d: [-344, 96],   keep: 'market', margin: 30 },        // the hall just south of the cross street
   cellar:   { d: [-368, -8],   keep: null },                         // the record shop, in the market's south corner
   business: { d: [-56, 504],   keep: 'business', margin: -4 },       // (inside its ring street)       // the sunken street down the middle
-  site:     { d: [24, 224],    keep: null },
+  site:     { d: [72, 224],    keep: null },      // (east of the sunken street's south end: the frame stood across that street)
   tower:    { d: [80, 320],    keep: null },                        // the Needle, where downtown, old town and market meet
   canals:   { d: [0, -152],    keep: 'canals', margin: 8 },
   docks:    { d: [-320, -696], keep: 'docks', margin: 20 },

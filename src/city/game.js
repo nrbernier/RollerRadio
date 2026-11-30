@@ -123,6 +123,9 @@ async function boot() {
   await new Promise(r => setTimeout(r, 30));
   const W = buildCity();
   G.scene.add(W.group);
+  // the canal's walls: from its bed you can't skate out sideways under the quay (you fell out of the world there);
+  // jumping out over the coping is fine
+  W.edgeWall = (pl, ox, oz) => { const p = pl.pos; if (inCanal(ox, oz) && !inCanal(p.x, p.z) && p.y < terrainAt(p.x, p.z) - 0.4) { p.x = ox; p.z = oz; pl.vel.x *= -0.25; pl.vel.z *= -0.25; } };
   Game.W = W;
   const rig = makeNao(); G.scene.add(rig.root, rig.shadow); Game.rig = rig;
   Game.fx = new Particles(G.scene, 500);

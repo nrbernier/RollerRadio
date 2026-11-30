@@ -2350,8 +2350,9 @@ class Player {
       // slope pull on ramps and hills
       if (sl[0] || sl[1]) { const k = -PH.GRAV * F.slopeK * dt; v.x += k * sl[0]; v.z += k * sl[1]; }
       const oy = p.y;
+      const ox = p.x, oz = p.z;
       p.x += v.x * dt; p.z += v.z * dt;
-      this.pushWalls(); this.guardRails();
+      this.pushWalls(); this.guardRails(); if (W.edgeWall) W.edgeWall(this, ox, oz);
       const g = W.groundAt(p.x, p.z, p.y + PH.STEP);
       if (g.y >= p.y - PH.SNAP && g.y > -1e8) {
         p.y = g.y; this.ground = g.hit;
@@ -2382,8 +2383,9 @@ class Player {
         if (after > cap) { v.x *= cap / after; v.z *= cap / after; }
       }
       const oy = p.y;
+      const ox = p.x, oz = p.z;
       p.x += v.x * dt; p.y += v.y * dt; p.z += v.z * dt;
-      this.pushWalls(); this.ceiling();
+      this.pushWalls(); this.ceiling(); if (W.edgeWall) W.edgeWall(this, ox, oz);
       if (this.tryGrind(dt)) return;
       if (v.y <= 0) {
         const g = W.groundAt(p.x, p.z, oy + 0.05);
@@ -3047,7 +3049,7 @@ const PLAN = {
     ring: { width: 10, loop: true, ctrl: circlePts(300, -440, 137, 12, 0.06).map(([x, z]) => [x, -440 + (z + 440) * 0.78]) },   // the old town's ring street, round its hill
     oldSouth: { width: 9, ctrl: [[300, -333], [250, -318], [215, -260], [200, -184]] },           // from the ring down to downtown's ring street
     oldWest: { width: 9, ctrl: [[172, -400], [130, -320], [100, -268], [66, -230]] },             // from the ring down to the main street (a T just above downtown)
-    oldNorth: { width: 9, ctrl: [[300, -547], [210, -580], [120, -592], [30, -580], [-30, -560]] }, // from the ring to the observatory's terrace
+    oldNorth: { width: 9, ctrl: [[300, -547], [210, -580], [120, -592], [30, -578], [-24, -566]] }, // from the ring to the observatory's terrace (it ends square on the terrace's east side)
   },
   // metro: a loop round downtown. West: Forest (downtown meets the forest); the north-west corner cut on a
   // diagonal through the vineyards (Vineyards); then dead straight east into the old town's hill, with Old Town
@@ -5606,6 +5608,8 @@ function stationSign(name) {
     x.fillStyle = '#f2ead8'; x.textAlign = 'left'; x.font = `56px ${FONT.body}`; x.fillText(name, 120, h / 2 + 2);
   }).tex;
 }
+// is (x, z) on a street or its sidewalk (with a margin)? Posts and piers keep off them
+const onStreet = (x, z, m = 0) => Object.values(PLAN.roads).some(rd => pathDist(rd.path, x, z, 40).d < rd.width / 2 + 3.5 + m);
 function buildStations(K, M, S, F) {
   const W = K.W, B = K.B, N = M.N;
   W.stations = [];
@@ -5675,7 +5679,7 @@ function buildStations(K, M, S, F) {
         const mid = V3(sx + ux * len * (t0 + t1) / 2, (ay + by) / 2 - 0.25, sz + uz * len * (t0 + t1) / 2), segL = len / n;
         B.add(new THREE.BoxGeometry(3.9, 0.5, segL + 0.05), new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(Math.atan2(ay - by, segL), ryaw, 0, 'YXZ')).setPosition(mid), '#cfc7b8', 'paving', { outlineT: 0.05, edges: false });
         const g2 = terrainAt(mid.x, mid.z);
-        if (mid.y - g2 > 1.5 && k % 2 === 0) { K.cyl(mid.x, g2 - 0.5, mid.z, 0.45, mid.y - g2, '#b8b0a2', { outline: 0.05, seg: 8 }); W.boxes.push({ x0: mid.x - 0.45, y0: g2 - 1, z0: mid.z - 0.45, x1: mid.x + 0.45, y1: mid.y - 0.6, z1: mid.z + 0.45, tag: 'pillar' }); }
+        if (mid.y - g2 > 1.5 && k % 2 === 0 && !onStreet(mid.x, mid.z, 0.6)) { K.cyl(mid.x, g2 - 0.5, mid.z, 0.45, mid.y - g2, '#b8b0a2', { outline: 0.05, seg: 8 }); W.boxes.push({ x0: mid.x - 0.45, y0: g2 - 1, z0: mid.z - 0.45, x1: mid.x + 0.45, y1: mid.y - 0.6, z1: mid.z + 0.45, tag: 'pillar' }); }
       }
       for (const side of [-1, 1]) {
         const rx = -uz * side * 1.8, rz = ux * side * 1.8, rp = [];
@@ -5717,7 +5721,7 @@ function buildStations(K, M, S, F) {
         }
         const slope = Math.atan2(yTop - gy, run);
         B.add(new THREE.BoxGeometry(hw * 2 + 0.2, 0.6, Math.hypot(run, yTop - gy)), new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(slope, ryaw, 0, 'YXZ')).setPosition((tx + bx) / 2, (yTop + gy) / 2 - 0.7, (tz + bz) / 2), '#b8b0a2', 'plain', { outlineT: 0.05, edges: false });
-        for (const t of [0.25, 0.6]) { const x = U.lerp(tx, bx, t), z = U.lerp(tz, bz, t), y = U.lerp(yTop, gy, t), g2 = terrainAt(x, z); if (y - g2 > 2) { K.cyl(x, g2 - 0.5, z, 0.35, y - g2 - 0.5, '#b8b0a2', { outline: 0.05, seg: 8 }); W.boxes.push({ x0: x - 0.35, y0: g2 - 1, z0: z - 0.35, x1: x + 0.35, y1: y - 1.1, z1: z + 0.35, tag: 'pillar' }); } }
+        for (const t of [0.25, 0.6]) { const x = U.lerp(tx, bx, t), z = U.lerp(tz, bz, t), y = U.lerp(yTop, gy, t), g2 = terrainAt(x, z); if (y - g2 > 2 && !onStreet(x, z, 0.5)) { K.cyl(x, g2 - 0.5, z, 0.35, y - g2 - 0.5, '#b8b0a2', { outline: 0.05, seg: 8 }); W.boxes.push({ x0: x - 0.35, y0: g2 - 1, z0: z - 0.35, x1: x + 0.35, y1: y - 1.1, z1: z + 0.35, tag: 'pillar' }); } }
         // a rail along the outer side all the way (a grind down to the street), the inner side open to the platform at the top
         const ox = -uz * hw * sd * dir * 0 + (-(M.pts[idx(k0)].dz) * sd) * (hw - 0.15), oz = (M.pts[idx(k0)].dx * sd) * (hw - 0.15);
         K.rail([[lx + ox, yTop + 1.0, lz + oz], [tx + ox, yTop + 1.0, tz + oz], [bx + ox, gy + 1.0, bz + oz]], { color: '#e9e4f5', postColor: '#7a7468', postMax: 1.3, round: 0, radius: 0.06 });
@@ -6096,10 +6100,13 @@ function groundRibbon(B, pts, width, color, kind = 'road', lift = 0.09, step = 4
   P.push(pts[pts.length - 1]);
   const hw = width / 2, pos = [];
   const side = P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)]; const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; return [-dz / l, dx / l]; });
-  const E = P.map((p, i) => { const [sx, sz] = side[i]; const lx = p[0] + sx * hw, lz = p[1] + sz * hw, rx = p[0] - sx * hw, rz = p[1] - sz * hw; return [[lx, terrainAt(lx, lz) + lift, lz], [p[0], terrainAt(p[0], p[1]) + lift, p[1]], [rx, terrainAt(rx, rz) + lift, rz]]; });
+  // (columns across every 4 m at most: with only the edges and the middle, a wide street over a sharp change in the
+  // ground — the cut round the observatory's terrace — let the grass poke up through it)
+  const nc = Math.max(2, Math.ceil(width / 4));
+  const E = P.map((p, i) => { const [sx, sz] = side[i], row = []; for (let c = 0; c <= nc; c++) { const o = hw - width * c / nc, x = p[0] + sx * o, z = p[1] + sz * o; row.push([x, terrainAt(x, z) + lift, z]); } return row; });
   for (let i = 0; i < P.length - 1; i++) {
     const a = E[i], b = E[i + 1];
-    for (const [u, v] of [[0, 1], [1, 2]]) pos.push(...a[u], ...b[u], ...b[v], ...a[u], ...b[v], ...a[v]);
+    for (let u = 0; u < nc; u++) { const v = u + 1; pos.push(...a[u], ...b[u], ...b[v], ...a[u], ...b[v], ...a[v]); }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
   // make sure faces point up
@@ -6469,7 +6476,9 @@ function buildRoads(K, S, F) {
 // a bridge between two quay points (flat or arched by `rise`); also used over the canal
 function bridge(K, S, F, ax, az, bx, bz, width, rise = 1.4, o = {}) {
   const W = K.W, B = K.B, C = PLAN.canal;
-  const ya = terrainAt(ax, az) + 0.05, yb = terrainAt(bx, bz) + 0.05, mx = (ax + bx) / 2, mz = (az + bz) / 2, ym = Math.max(ya, yb) + rise;
+  // (the ends meet the ground or the quay's paving, whichever is higher: no step up onto the deck)
+  const endY = (x, z) => Math.max(terrainAt(x, z) + 0.05, pathDist(C.path, x, z, 60).d < C.half + 15.5 ? C.quayY + 0.14 : -1e9);
+  const ya = endY(ax, az), yb = endY(bx, bz), mx = (ax + bx) / 2, mz = (az + bz) / 2, ym = Math.max(ya, yb) + rise;
   const L = Math.hypot(bx - ax, bz - az), yaw = Math.atan2(bx - ax, bz - az);
   S.add(ax, ya, az, mx, ym, mz, width / 2 - 0.3); S.add(mx, ym, mz, bx, yb, bz, width / 2 - 0.3);
   const n = 8, col = o.color || '#b0a18a';
@@ -6479,6 +6488,14 @@ function bridge(K, S, F, ax, az, bx, bz, width, rise = 1.4, o = {}) {
     const segL = Math.hypot(x1 - x0, z1 - z0), mid = V3((x0 + x1) / 2, (y0 + y1) / 2 - 0.45, (z0 + z1) / 2);
     const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-Math.atan2(y1 - y0, segL), yaw, 0, 'YXZ')).setPosition(mid);
     B.add(new THREE.BoxGeometry(width, 0.9, segL + 0.06), m, col, o.kind || 'paving', { outlineT: 0.06, edges: false });
+    if (o.road) {      // a street bridge carries the street: asphalt, the centre dashes, raised sidewalks either side
+      const mt = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-Math.atan2(y1 - y0, segL), yaw, 0, 'YXZ'));
+      const at = (dy, lat) => mt.clone().setPosition(mid.x + Math.cos(yaw) * lat, mid.y + 0.45 + dy, mid.z - Math.sin(yaw) * lat);
+      B.add(new THREE.BoxGeometry(o.road, 0.06, segL + 0.08), at(0.02, 0), '#5a5868', 'road', { outlineT: 0, edges: false });
+      const sw = (width - o.road) / 2 - 0.45;
+      if (sw > 0.6) for (const sd of [-1, 1]) B.add(new THREE.BoxGeometry(sw, 0.16, segL + 0.08), at(0.07, sd * (o.road / 2 + sw / 2)), '#c8c1b4', 'walk', { outlineT: 0.02, edges: false });
+      if (k % 2 === 0) B.add(new THREE.BoxGeometry(0.25, 0.02, segL * 0.5), at(0.06, 0), '#f2ead0', 'paint', { outlineT: 0, edges: false });
+    }
   }
   // abutments on each bank: where the bridge meets the canal's walls (a long bridge also spans the quays)
   const deckY = (t) => t < 0.5 ? U.lerp(ya, ym, U.smooth(t * 2)) : U.lerp(ym, yb, U.smooth(t * 2 - 1));
@@ -6496,7 +6513,7 @@ function bridge(K, S, F, ax, az, bx, bz, width, rise = 1.4, o = {}) {
     for (let k = 0; k <= 12; k++) { const t = k / 12, y = t < 0.5 ? U.lerp(ya, ym, U.smooth(t * 2)) : U.lerp(ym, yb, U.smooth(t * 2 - 1)); pts.push([U.lerp(ax, bx, t) + rx, y + 1.0, U.lerp(az, bz, t) + rz]); }
     K.rail(pts, { color: o.rail || '#e9e4f5', postColor: '#6a6458', postMax: 1.2, round: 0, radius: 0.07 });
   }
-  F.add(new THREE.BoxGeometry(width - 0.6, 0.8, L), new THREE.Matrix4().makeRotationY(yaw).setPosition(mx, (ya + yb) / 2 + rise * 0.6 - 0.5, mz), col);
+  F.add(new THREE.BoxGeometry(width - 0.6, 0.8, L), new THREE.Matrix4().makeRotationY(yaw).setPosition(mx, Math.min(ya, yb) - 0.55, mz), col);      // (the far copy under the deck's lowest point: flat at mid-height it stood up through both ends of the arch)
   return { ax, az, bx, bz, ym };
 }
 
@@ -6780,6 +6797,7 @@ function buildDistricts(K, S, F) {
   // (the old canal quarter's fill followed the straight canal: the winding canal's own rows replace it)
   X('lake', buildLakeshore, fillLakeshore);
   buildLido(H);
+  shoreFoam(H);
   X('garden', h => musicGarden(h, -500, 905, U.rng(2025)));
   X('business', buildBusiness, buildValley, fillBusiness);
   pocketParks(H, U.rng(3131)); lap('pocket parks');
@@ -6993,6 +7011,38 @@ function groves(H, r) {
     }
   }
   return n;
+}
+// the lake's edge: the waterline drawn by the terrain grid is angular up close; a line of foam on the water and a
+// band of wet sand along it follow the real waterline smoothly (found every 2 m by searching where the ground
+// meets the water). Not under the lido's deck, nor along the docks' quay wall.
+function shoreFoam(H) {
+  const B = H.K.B, pts = [];
+  const wl = (x) => { let a = shoreZ(x) - 10, b = shoreZ(x) + 60; if (terrainAt(x, a) < 0.02 || terrainAt(x, b) > 0) return null; for (let k = 0; k < 24; k++) { const m = (a + b) / 2; if (terrainAt(x, m) > 0) a = m; else b = m; } return (a + b) / 2; };
+  const runs = []; let run = [];
+  for (let x = TER.x0 + 2; x < 172; x += 2) {
+    const z = (x > LIDO.x0 - 4 && x < LIDO.x1 + 18) ? null : wl(x);
+    if (z === null || (run.length && Math.abs(z - run[run.length - 1][1]) > 4)) { if (run.length > 1) runs.push(run); run = []; if (z === null) continue; }
+    run.push([x, z]);
+  }
+  if (run.length > 1) runs.push(run);
+  const smooth = (R) => R.map((p, i) => { let s = 0, n = 0; for (let k = -2; k <= 2; k++) { const q = R[i + k]; if (q) { s += q[1]; n++; } } return [p[0], s / n]; });
+  for (const R0 of runs) {
+    const R = smooth(R0), foam = [], wet = [];
+    for (let i = 0; i < R.length - 1; i++) {
+      const [ax, az] = R[i], [bx, bz] = R[i + 1];
+      // foam: flat on the water, from just inside the shore out 1.4 m
+      const f = (x, z) => [x, 0.035, z];
+      foam.push(...f(ax, az - 0.4), ...f(ax, az + 1.0), ...f(bx, bz + 1.0), ...f(ax, az - 0.4), ...f(bx, bz + 1.0), ...f(bx, bz - 0.4));
+      // wet sand: a darker band on the land side, draped on the ground
+      const g = (x, z) => [x, Math.max(terrainAt(x, z), 0) + 0.05, z];
+      for (let k = 0; k < 2; k++) { const z0 = -3.2 + k * 1.6, z1 = z0 + 1.6; wet.push(...g(ax, az + z0), ...g(ax, az + z1), ...g(bx, bz + z1), ...g(ax, az + z0), ...g(bx, bz + z1), ...g(bx, bz + z0)); }
+    }
+    for (const [arr, col, kind] of [[foam, '#eef7f4', 'paint'], [wet, '#b39a68', 'plain']]) {
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); geo.computeVertexNormals();
+      if (geo.attributes.normal.getY(0) < 0) { const a = geo.attributes.position.array; for (let i = 0; i < a.length; i += 9) for (let k = 0; k < 3; k++) { const t = a[i + 3 + k]; a[i + 3 + k] = a[i + 6 + k]; a[i + 6 + k] = t; } geo.computeVertexNormals(); }
+      B.add(geo, null, col, kind, { outlineT: 0, edges: false });
+    }
+  }
 }
 // distance from (x, z) to a polyline
 function segDist(P, x, z) { let d = 1e9; for (let i = 0; i < P.length - 1; i++) { const [ax, az] = P[i], [bx, bz] = P[i + 1], dx = bx - ax, dz = bz - az, t = U.clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1); d = Math.min(d, Math.hypot(ax + dx * t - x, az + dz * t - z)); } return d; }
@@ -7623,9 +7673,10 @@ function buildCanals(H) {
   }
   const bridgeAt = (s, width, rise, o) => { const a = off(s, -(C.half + 5)), b = off(s, C.half + 5); bridge(H.K, S, F, a[0], a[1], b[0], b[1], width, rise, o); H.line([off(s, -(C.half + 22)), off(s, C.half + 22)], width / 2 + 2); };
   for (const c of crossings) {
-    const o = c.key === 'main' ? { color: '#a89a82', wall: '#8a7a64' } : {}, rise = c.key === 'main' ? 2.8 : 1.6;
-    if (c.a && c.b && Math.hypot(c.b[0] - c.a[0], c.b[1] - c.a[1]) > C.half * 2) { bridge(H.K, S, F, c.a[0], c.a[1], c.b[0], c.b[1], c.width + 4, rise, o); H.line([c.a, c.b], (c.width + 4) / 2 + 2); }
-    else bridgeAt(c.s, c.width + 4, rise, o);
+    const o = Object.assign(c.key === 'main' ? { color: '#a89a82', wall: '#8a7a64' } : {}, { road: c.width }), rise = c.key === 'main' ? 2.8 : 1.6;
+    // (as wide as the street with its sidewalks, which carry on across)
+    if (c.a && c.b && Math.hypot(c.b[0] - c.a[0], c.b[1] - c.a[1]) > C.half * 2) { bridge(H.K, S, F, c.a[0], c.a[1], c.b[0], c.b[1], c.width + 7, rise, o); H.line([c.a, c.b], (c.width + 7) / 2 + 2); }
+    else bridgeAt(c.s, c.width + 7, rise, o);
   }
   // footbridges between them, about every 160 m
   const taken = crossings.map(c => c.s);
@@ -7838,7 +7889,9 @@ function buildLakeshore(H) {
   H.bench(px + 4, pz1 + 6, true, { y: py, view: true });
   H.spot('lighthouse', lx, pz1, 32); W.spots[W.spots.length - 1].y = py;
   // the marina: pontoons, sailboats with ringing rigging
-  const mx0 = -200, mx1 = 150, mz = shoreZ(0) + 6;
+  // (the pontoon starts at the real waterline: the shore moved, and it lay 17 m up the beach)
+  const wlz = (x) => { let a = shoreZ(x) - 10, b = shoreZ(x) + 60; if (terrainAt(x, b) > 0) return shoreZ(x) + 6; for (let k = 0; k < 24; k++) { const m = (a + b) / 2; if (terrainAt(x, m) > 0) a = m; else b = m; } return a; };
+  const mx0 = -200, mx1 = 150, mz = Math.max(wlz(mx0), wlz(0), wlz(mx1)) - 1;
   S.add(mx0, 0.7, mz + 4, mx1, 0.7, mz + 4, 1.6);
   const rz0 = shoreZ(0) - 10, ry0 = terrainAt(0, rz0) + 0.05;
   S.add(0, ry0, rz0, 0, 0.7, mz + 2.5, 1.5);
@@ -10501,7 +10554,10 @@ function buildCrag(H) {
 // ---------- the building site ----------
 function buildSite(H) {
   const { K, W, B, S, F } = H, r = U.rng(4141), put = H.put, y = SITE.y;
-  const x0 = SITE[0] + 5, z0 = SITE[1] + 5, x1 = SITE[2] - 5, z1 = SITE[3] - 5, steel = '#c9d2da', yel = '#f2c14e';
+  const onSt = (x, z) => Object.values(PLAN.roads).some(rd => pathDist(rd.path, x + XF.dx, z + XF.dz, 40).d < rd.width / 2 + 4.2);
+  // (the ring street cuts across the site's south edge: the site — hoarding, yard and all — stops at its sidewalk)
+  let zEnd = SITE[3] - 5; while (zEnd > SITE[1] + 70 && [0, 0.25, 0.5, 0.75, 1].some(t => onSt(U.lerp(SITE[0] + 5, SITE[2] - 5, t), zEnd))) zEnd -= 1;
+  const x0 = SITE[0] + 5, z0 = SITE[1] + 5, x1 = SITE[2] - 5, z1 = zEnd, steel = '#c9d2da', yel = '#f2c14e';
   // hoarding all round (its top edge grinds), a gate in the east side and one in the south
   const gates = [[x1, (z0 + z1) / 2 + 14, 5], [(x0 + x1) / 2 - 10, z1, 5]];
   const fence = (ax, az, bx, bz) => {
@@ -10760,7 +10816,7 @@ const XF_GROUPS = {
   market:   { d: [-344, 96],   keep: 'market', margin: 30 },        // the hall just south of the cross street
   cellar:   { d: [-368, -8],   keep: null },                         // the record shop, in the market's south corner
   business: { d: [-56, 504],   keep: 'business', margin: -4 },       // (inside its ring street)       // the sunken street down the middle
-  site:     { d: [24, 224],    keep: null },
+  site:     { d: [72, 224],    keep: null },      // (east of the sunken street's south end: the frame stood across that street)
   tower:    { d: [80, 320],    keep: null },                        // the Needle, where downtown, old town and market meet
   canals:   { d: [0, -152],    keep: 'canals', margin: 8 },
   docks:    { d: [-320, -696], keep: 'docks', margin: 20 },
@@ -12298,6 +12354,9 @@ async function boot() {
   await new Promise(r => setTimeout(r, 30));
   const W = buildCity();
   G.scene.add(W.group);
+  // the canal's walls: from its bed you can't skate out sideways under the quay (you fell out of the world there);
+  // jumping out over the coping is fine
+  W.edgeWall = (pl, ox, oz) => { const p = pl.pos; if (inCanal(ox, oz) && !inCanal(p.x, p.z) && p.y < terrainAt(p.x, p.z) - 0.4) { p.x = ox; p.z = oz; pl.vel.x *= -0.25; pl.vel.z *= -0.25; } };
   Game.W = W;
   const rig = makeNao(); G.scene.add(rig.root, rig.shadow); Game.rig = rig;
   Game.fx = new Particles(G.scene, 500);

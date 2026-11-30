@@ -278,6 +278,7 @@ function buildDistricts(K, S, F) {
   // (the old canal quarter's fill followed the straight canal: the winding canal's own rows replace it)
   X('lake', buildLakeshore, fillLakeshore);
   buildLido(H);
+  shoreFoam(H);
   X('garden', h => musicGarden(h, -500, 905, U.rng(2025)));
   X('business', buildBusiness, buildValley, fillBusiness);
   pocketParks(H, U.rng(3131)); lap('pocket parks');
@@ -491,6 +492,38 @@ function groves(H, r) {
     }
   }
   return n;
+}
+// the lake's edge: the waterline drawn by the terrain grid is angular up close; a line of foam on the water and a
+// band of wet sand along it follow the real waterline smoothly (found every 2 m by searching where the ground
+// meets the water). Not under the lido's deck, nor along the docks' quay wall.
+function shoreFoam(H) {
+  const B = H.K.B, pts = [];
+  const wl = (x) => { let a = shoreZ(x) - 10, b = shoreZ(x) + 60; if (terrainAt(x, a) < 0.02 || terrainAt(x, b) > 0) return null; for (let k = 0; k < 24; k++) { const m = (a + b) / 2; if (terrainAt(x, m) > 0) a = m; else b = m; } return (a + b) / 2; };
+  const runs = []; let run = [];
+  for (let x = TER.x0 + 2; x < 172; x += 2) {
+    const z = (x > LIDO.x0 - 4 && x < LIDO.x1 + 18) ? null : wl(x);
+    if (z === null || (run.length && Math.abs(z - run[run.length - 1][1]) > 4)) { if (run.length > 1) runs.push(run); run = []; if (z === null) continue; }
+    run.push([x, z]);
+  }
+  if (run.length > 1) runs.push(run);
+  const smooth = (R) => R.map((p, i) => { let s = 0, n = 0; for (let k = -2; k <= 2; k++) { const q = R[i + k]; if (q) { s += q[1]; n++; } } return [p[0], s / n]; });
+  for (const R0 of runs) {
+    const R = smooth(R0), foam = [], wet = [];
+    for (let i = 0; i < R.length - 1; i++) {
+      const [ax, az] = R[i], [bx, bz] = R[i + 1];
+      // foam: flat on the water, from just inside the shore out 1.4 m
+      const f = (x, z) => [x, 0.035, z];
+      foam.push(...f(ax, az - 0.4), ...f(ax, az + 1.0), ...f(bx, bz + 1.0), ...f(ax, az - 0.4), ...f(bx, bz + 1.0), ...f(bx, bz - 0.4));
+      // wet sand: a darker band on the land side, draped on the ground
+      const g = (x, z) => [x, Math.max(terrainAt(x, z), 0) + 0.05, z];
+      for (let k = 0; k < 2; k++) { const z0 = -3.2 + k * 1.6, z1 = z0 + 1.6; wet.push(...g(ax, az + z0), ...g(ax, az + z1), ...g(bx, bz + z1), ...g(ax, az + z0), ...g(bx, bz + z1), ...g(bx, bz + z0)); }
+    }
+    for (const [arr, col, kind] of [[foam, '#eef7f4', 'paint'], [wet, '#b39a68', 'plain']]) {
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); geo.computeVertexNormals();
+      if (geo.attributes.normal.getY(0) < 0) { const a = geo.attributes.position.array; for (let i = 0; i < a.length; i += 9) for (let k = 0; k < 3; k++) { const t = a[i + 3 + k]; a[i + 3 + k] = a[i + 6 + k]; a[i + 6 + k] = t; } geo.computeVertexNormals(); }
+      B.add(geo, null, col, kind, { outlineT: 0, edges: false });
+    }
+  }
 }
 // distance from (x, z) to a polyline
 function segDist(P, x, z) { let d = 1e9; for (let i = 0; i < P.length - 1; i++) { const [ax, az] = P[i], [bx, bz] = P[i + 1], dx = bx - ax, dz = bz - az, t = U.clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1); d = Math.min(d, Math.hypot(ax + dx * t - x, az + dz * t - z)); } return d; }

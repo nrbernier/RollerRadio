@@ -77,7 +77,10 @@ function buildCrag(H) {
 // ---------- the building site ----------
 function buildSite(H) {
   const { K, W, B, S, F } = H, r = U.rng(4141), put = H.put, y = SITE.y;
-  const x0 = SITE[0] + 5, z0 = SITE[1] + 5, x1 = SITE[2] - 5, z1 = SITE[3] - 5, steel = '#c9d2da', yel = '#f2c14e';
+  const onSt = (x, z) => Object.values(PLAN.roads).some(rd => pathDist(rd.path, x + XF.dx, z + XF.dz, 40).d < rd.width / 2 + 4.2);
+  // (the ring street cuts across the site's south edge: the site — hoarding, yard and all — stops at its sidewalk)
+  let zEnd = SITE[3] - 5; while (zEnd > SITE[1] + 70 && [0, 0.25, 0.5, 0.75, 1].some(t => onSt(U.lerp(SITE[0] + 5, SITE[2] - 5, t), zEnd))) zEnd -= 1;
+  const x0 = SITE[0] + 5, z0 = SITE[1] + 5, x1 = SITE[2] - 5, z1 = zEnd, steel = '#c9d2da', yel = '#f2c14e';
   // hoarding all round (its top edge grinds), a gate in the east side and one in the south
   const gates = [[x1, (z0 + z1) / 2 + 14, 5], [(x0 + x1) / 2 - 10, z1, 5]];
   const fence = (ax, az, bx, bz) => {

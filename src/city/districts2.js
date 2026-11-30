@@ -48,9 +48,10 @@ function buildCanals(H) {
   }
   const bridgeAt = (s, width, rise, o) => { const a = off(s, -(C.half + 5)), b = off(s, C.half + 5); bridge(H.K, S, F, a[0], a[1], b[0], b[1], width, rise, o); H.line([off(s, -(C.half + 22)), off(s, C.half + 22)], width / 2 + 2); };
   for (const c of crossings) {
-    const o = c.key === 'main' ? { color: '#a89a82', wall: '#8a7a64' } : {}, rise = c.key === 'main' ? 2.8 : 1.6;
-    if (c.a && c.b && Math.hypot(c.b[0] - c.a[0], c.b[1] - c.a[1]) > C.half * 2) { bridge(H.K, S, F, c.a[0], c.a[1], c.b[0], c.b[1], c.width + 4, rise, o); H.line([c.a, c.b], (c.width + 4) / 2 + 2); }
-    else bridgeAt(c.s, c.width + 4, rise, o);
+    const o = Object.assign(c.key === 'main' ? { color: '#a89a82', wall: '#8a7a64' } : {}, { road: c.width }), rise = c.key === 'main' ? 2.8 : 1.6;
+    // (as wide as the street with its sidewalks, which carry on across)
+    if (c.a && c.b && Math.hypot(c.b[0] - c.a[0], c.b[1] - c.a[1]) > C.half * 2) { bridge(H.K, S, F, c.a[0], c.a[1], c.b[0], c.b[1], c.width + 7, rise, o); H.line([c.a, c.b], (c.width + 7) / 2 + 2); }
+    else bridgeAt(c.s, c.width + 7, rise, o);
   }
   // footbridges between them, about every 160 m
   const taken = crossings.map(c => c.s);
@@ -263,7 +264,9 @@ function buildLakeshore(H) {
   H.bench(px + 4, pz1 + 6, true, { y: py, view: true });
   H.spot('lighthouse', lx, pz1, 32); W.spots[W.spots.length - 1].y = py;
   // the marina: pontoons, sailboats with ringing rigging
-  const mx0 = -200, mx1 = 150, mz = shoreZ(0) + 6;
+  // (the pontoon starts at the real waterline: the shore moved, and it lay 17 m up the beach)
+  const wlz = (x) => { let a = shoreZ(x) - 10, b = shoreZ(x) + 60; if (terrainAt(x, b) > 0) return shoreZ(x) + 6; for (let k = 0; k < 24; k++) { const m = (a + b) / 2; if (terrainAt(x, m) > 0) a = m; else b = m; } return a; };
+  const mx0 = -200, mx1 = 150, mz = Math.max(wlz(mx0), wlz(0), wlz(mx1)) - 1;
   S.add(mx0, 0.7, mz + 4, mx1, 0.7, mz + 4, 1.6);
   const rz0 = shoreZ(0) - 10, ry0 = terrainAt(0, rz0) + 0.05;
   S.add(0, ry0, rz0, 0, 0.7, mz + 2.5, 1.5);

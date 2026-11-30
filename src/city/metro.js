@@ -318,6 +318,8 @@ function stationSign(name) {
     x.fillStyle = '#f2ead8'; x.textAlign = 'left'; x.font = `56px ${FONT.body}`; x.fillText(name, 120, h / 2 + 2);
   }).tex;
 }
+// is (x, z) on a street or its sidewalk (with a margin)? Posts and piers keep off them
+const onStreet = (x, z, m = 0) => Object.values(PLAN.roads).some(rd => pathDist(rd.path, x, z, 40).d < rd.width / 2 + 3.5 + m);
 function buildStations(K, M, S, F) {
   const W = K.W, B = K.B, N = M.N;
   W.stations = [];
@@ -387,7 +389,7 @@ function buildStations(K, M, S, F) {
         const mid = V3(sx + ux * len * (t0 + t1) / 2, (ay + by) / 2 - 0.25, sz + uz * len * (t0 + t1) / 2), segL = len / n;
         B.add(new THREE.BoxGeometry(3.9, 0.5, segL + 0.05), new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(Math.atan2(ay - by, segL), ryaw, 0, 'YXZ')).setPosition(mid), '#cfc7b8', 'paving', { outlineT: 0.05, edges: false });
         const g2 = terrainAt(mid.x, mid.z);
-        if (mid.y - g2 > 1.5 && k % 2 === 0) { K.cyl(mid.x, g2 - 0.5, mid.z, 0.45, mid.y - g2, '#b8b0a2', { outline: 0.05, seg: 8 }); W.boxes.push({ x0: mid.x - 0.45, y0: g2 - 1, z0: mid.z - 0.45, x1: mid.x + 0.45, y1: mid.y - 0.6, z1: mid.z + 0.45, tag: 'pillar' }); }
+        if (mid.y - g2 > 1.5 && k % 2 === 0 && !onStreet(mid.x, mid.z, 0.6)) { K.cyl(mid.x, g2 - 0.5, mid.z, 0.45, mid.y - g2, '#b8b0a2', { outline: 0.05, seg: 8 }); W.boxes.push({ x0: mid.x - 0.45, y0: g2 - 1, z0: mid.z - 0.45, x1: mid.x + 0.45, y1: mid.y - 0.6, z1: mid.z + 0.45, tag: 'pillar' }); }
       }
       for (const side of [-1, 1]) {
         const rx = -uz * side * 1.8, rz = ux * side * 1.8, rp = [];
@@ -429,7 +431,7 @@ function buildStations(K, M, S, F) {
         }
         const slope = Math.atan2(yTop - gy, run);
         B.add(new THREE.BoxGeometry(hw * 2 + 0.2, 0.6, Math.hypot(run, yTop - gy)), new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(slope, ryaw, 0, 'YXZ')).setPosition((tx + bx) / 2, (yTop + gy) / 2 - 0.7, (tz + bz) / 2), '#b8b0a2', 'plain', { outlineT: 0.05, edges: false });
-        for (const t of [0.25, 0.6]) { const x = U.lerp(tx, bx, t), z = U.lerp(tz, bz, t), y = U.lerp(yTop, gy, t), g2 = terrainAt(x, z); if (y - g2 > 2) { K.cyl(x, g2 - 0.5, z, 0.35, y - g2 - 0.5, '#b8b0a2', { outline: 0.05, seg: 8 }); W.boxes.push({ x0: x - 0.35, y0: g2 - 1, z0: z - 0.35, x1: x + 0.35, y1: y - 1.1, z1: z + 0.35, tag: 'pillar' }); } }
+        for (const t of [0.25, 0.6]) { const x = U.lerp(tx, bx, t), z = U.lerp(tz, bz, t), y = U.lerp(yTop, gy, t), g2 = terrainAt(x, z); if (y - g2 > 2 && !onStreet(x, z, 0.5)) { K.cyl(x, g2 - 0.5, z, 0.35, y - g2 - 0.5, '#b8b0a2', { outline: 0.05, seg: 8 }); W.boxes.push({ x0: x - 0.35, y0: g2 - 1, z0: z - 0.35, x1: x + 0.35, y1: y - 1.1, z1: z + 0.35, tag: 'pillar' }); } }
         // a rail along the outer side all the way (a grind down to the street), the inner side open to the platform at the top
         const ox = -uz * hw * sd * dir * 0 + (-(M.pts[idx(k0)].dz) * sd) * (hw - 0.15), oz = (M.pts[idx(k0)].dx * sd) * (hw - 0.15);
         K.rail([[lx + ox, yTop + 1.0, lz + oz], [tx + ox, yTop + 1.0, tz + oz], [bx + ox, gy + 1.0, bz + oz]], { color: '#e9e4f5', postColor: '#7a7468', postMax: 1.3, round: 0, radius: 0.06 });

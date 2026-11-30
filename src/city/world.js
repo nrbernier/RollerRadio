@@ -46,10 +46,13 @@ function groundRibbon(B, pts, width, color, kind = 'road', lift = 0.09, step = 4
   P.push(pts[pts.length - 1]);
   const hw = width / 2, pos = [];
   const side = P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)]; const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; return [-dz / l, dx / l]; });
-  const E = P.map((p, i) => { const [sx, sz] = side[i]; const lx = p[0] + sx * hw, lz = p[1] + sz * hw, rx = p[0] - sx * hw, rz = p[1] - sz * hw; return [[lx, terrainAt(lx, lz) + lift, lz], [p[0], terrainAt(p[0], p[1]) + lift, p[1]], [rx, terrainAt(rx, rz) + lift, rz]]; });
+  // (columns across every 4 m at most: with only the edges and the middle, a wide street over a sharp change in the
+  // ground — the cut round the observatory's terrace — let the grass poke up through it)
+  const nc = Math.max(2, Math.ceil(width / 4));
+  const E = P.map((p, i) => { const [sx, sz] = side[i], row = []; for (let c = 0; c <= nc; c++) { const o = hw - width * c / nc, x = p[0] + sx * o, z = p[1] + sz * o; row.push([x, terrainAt(x, z) + lift, z]); } return row; });
   for (let i = 0; i < P.length - 1; i++) {
     const a = E[i], b = E[i + 1];
-    for (const [u, v] of [[0, 1], [1, 2]]) pos.push(...a[u], ...b[u], ...b[v], ...a[u], ...b[v], ...a[v]);
+    for (let u = 0; u < nc; u++) { const v = u + 1; pos.push(...a[u], ...b[u], ...b[v], ...a[u], ...b[v], ...a[v]); }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
   // make sure faces point up
@@ -419,7 +422,9 @@ function buildRoads(K, S, F) {
 // a bridge between two quay points (flat or arched by `rise`); also used over the canal
 function bridge(K, S, F, ax, az, bx, bz, width, rise = 1.4, o = {}) {
   const W = K.W, B = K.B, C = PLAN.canal;
-  const ya = terrainAt(ax, az) + 0.05, yb = terrainAt(bx, bz) + 0.05, mx = (ax + bx) / 2, mz = (az + bz) / 2, ym = Math.max(ya, yb) + rise;
+  // (the ends meet the ground or the quay's paving, whichever is higher: no step up onto the deck)
+  const endY = (x, z) => Math.max(terrainAt(x, z) + 0.05, pathDist(C.path, x, z, 60).d < C.half + 15.5 ? C.quayY + 0.14 : -1e9);
+  const ya = endY(ax, az), yb = endY(bx, bz), mx = (ax + bx) / 2, mz = (az + bz) / 2, ym = Math.max(ya, yb) + rise;
   const L = Math.hypot(bx - ax, bz - az), yaw = Math.atan2(bx - ax, bz - az);
   S.add(ax, ya, az, mx, ym, mz, width / 2 - 0.3); S.add(mx, ym, mz, bx, yb, bz, width / 2 - 0.3);
   const n = 8, col = o.color || '#b0a18a';
@@ -429,6 +434,14 @@ function bridge(K, S, F, ax, az, bx, bz, width, rise = 1.4, o = {}) {
     const segL = Math.hypot(x1 - x0, z1 - z0), mid = V3((x0 + x1) / 2, (y0 + y1) / 2 - 0.45, (z0 + z1) / 2);
     const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-Math.atan2(y1 - y0, segL), yaw, 0, 'YXZ')).setPosition(mid);
     B.add(new THREE.BoxGeometry(width, 0.9, segL + 0.06), m, col, o.kind || 'paving', { outlineT: 0.06, edges: false });
+    if (o.road) {      // a street bridge carries the street: asphalt, the centre dashes, raised sidewalks either side
+      const mt = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-Math.atan2(y1 - y0, segL), yaw, 0, 'YXZ'));
+      const at = (dy, lat) => mt.clone().setPosition(mid.x + Math.cos(yaw) * lat, mid.y + 0.45 + dy, mid.z - Math.sin(yaw) * lat);
+      B.add(new THREE.BoxGeometry(o.road, 0.06, segL + 0.08), at(0.02, 0), '#5a5868', 'road', { outlineT: 0, edges: false });
+      const sw = (width - o.road) / 2 - 0.45;
+      if (sw > 0.6) for (const sd of [-1, 1]) B.add(new THREE.BoxGeometry(sw, 0.16, segL + 0.08), at(0.07, sd * (o.road / 2 + sw / 2)), '#c8c1b4', 'walk', { outlineT: 0.02, edges: false });
+      if (k % 2 === 0) B.add(new THREE.BoxGeometry(0.25, 0.02, segL * 0.5), at(0.06, 0), '#f2ead0', 'paint', { outlineT: 0, edges: false });
+    }
   }
   // abutments on each bank: where the bridge meets the canal's walls (a long bridge also spans the quays)
   const deckY = (t) => t < 0.5 ? U.lerp(ya, ym, U.smooth(t * 2)) : U.lerp(ym, yb, U.smooth(t * 2 - 1));
@@ -446,6 +459,6 @@ function bridge(K, S, F, ax, az, bx, bz, width, rise = 1.4, o = {}) {
     for (let k = 0; k <= 12; k++) { const t = k / 12, y = t < 0.5 ? U.lerp(ya, ym, U.smooth(t * 2)) : U.lerp(ym, yb, U.smooth(t * 2 - 1)); pts.push([U.lerp(ax, bx, t) + rx, y + 1.0, U.lerp(az, bz, t) + rz]); }
     K.rail(pts, { color: o.rail || '#e9e4f5', postColor: '#6a6458', postMax: 1.2, round: 0, radius: 0.07 });
   }
-  F.add(new THREE.BoxGeometry(width - 0.6, 0.8, L), new THREE.Matrix4().makeRotationY(yaw).setPosition(mx, (ya + yb) / 2 + rise * 0.6 - 0.5, mz), col);
+  F.add(new THREE.BoxGeometry(width - 0.6, 0.8, L), new THREE.Matrix4().makeRotationY(yaw).setPosition(mx, Math.min(ya, yb) - 0.55, mz), col);      // (the far copy under the deck's lowest point: flat at mid-height it stood up through both ends of the arch)
   return { ax, az, bx, bz, ym };
 }

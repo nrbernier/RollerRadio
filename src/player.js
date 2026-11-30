@@ -397,8 +397,9 @@ class Player {
       // slope pull on ramps and hills
       if (sl[0] || sl[1]) { const k = -PH.GRAV * F.slopeK * dt; v.x += k * sl[0]; v.z += k * sl[1]; }
       const oy = p.y;
+      const ox = p.x, oz = p.z;
       p.x += v.x * dt; p.z += v.z * dt;
-      this.pushWalls(); this.guardRails();
+      this.pushWalls(); this.guardRails(); if (W.edgeWall) W.edgeWall(this, ox, oz);
       const g = W.groundAt(p.x, p.z, p.y + PH.STEP);
       if (g.y >= p.y - PH.SNAP && g.y > -1e8) {
         p.y = g.y; this.ground = g.hit;
@@ -429,8 +430,9 @@ class Player {
         if (after > cap) { v.x *= cap / after; v.z *= cap / after; }
       }
       const oy = p.y;
+      const ox = p.x, oz = p.z;
       p.x += v.x * dt; p.y += v.y * dt; p.z += v.z * dt;
-      this.pushWalls(); this.ceiling();
+      this.pushWalls(); this.ceiling(); if (W.edgeWall) W.edgeWall(this, ox, oz);
       if (this.tryGrind(dt)) return;
       if (v.y <= 0) {
         const g = W.groundAt(p.x, p.z, oy + 0.05);

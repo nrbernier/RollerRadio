@@ -80,6 +80,23 @@
   (they were kept or dropped triangle by triangle: zig-zag edges round downtown, the market's sand, everywhere).
 - **Junctions:** zebra crossings across every arm, just outside each junction (not at shallow merges).
 
+## Fourth pass (30 Nov, late)
+- **Street bridges over the canal** carry the street: asphalt, centre dashes and both sidewalks run across (they were
+  bare stone slabs as wide as the road alone). Their far copy, a flat box at mid-height, stood up through both ends
+  of every arched bridge as a step (now under the deck). The ends meet the quay's paving.
+- **Building site** moved 48 m east: its concrete frame stood across the sunken street's southern end (the street
+  climbed straight into it). The site — hoarding, yard, huts — stops at the ring street's sidewalk (its south
+  hoarding stood in the ring street's lanes: the 2 "cars through walls").
+- **Station ramp posts** never stand on a street or a sidewalk (one did on the main street by the canal).
+- **Viaduct over streets:** checked everywhere; the lowest is the main street at the forest end (5 m under the deck).
+- **Ground ribbons** (streets, sidewalks, paths) have a column every 4 m across: on a sharp change in the ground
+  (the cut round the observatory's terrace) the grass poked up through wide ones. The old town's north road now ends
+  square on the terrace's east side.
+- **Lake shore:** a line of foam and a band of wet sand follow the real waterline smoothly. The marina's pontoon
+  starts at the real waterline (it lay 17 m up the beach) and its boats float again.
+- **Canal walls:** from the canal you could skate out sideways under the quay and fall out of the world (the bot
+  found it at the canal's mouth). The walls now hold you in; jumping out over the coping still works.
+
 ## Compact city: clean up every street and bridge (branch `compact-city`)
 The street network is decided (PLAN.roads in plan.js); how it looks on the ground is still buggy. Ride every
 street end to end on a phone, then fix:
