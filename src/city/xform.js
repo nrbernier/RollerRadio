@@ -127,18 +127,37 @@ function xfInside(x0, z0, x1, z1, inset) {
 }
 // a geometry moved into place, keeping only the triangles whose centre is kept
 function xfClip(geo, M) {
-  const g = (geo.index ? geo.toNonIndexed() : geo.clone()).applyMatrix4(M), P = g.attributes.position.array, n = P.length / 9, keep = [];
-  for (let t = 0; t < n; t++) { const i = t * 9; if (xfKeepPoint((P[i] + P[i + 3] + P[i + 6]) / 3, (P[i + 2] + P[i + 5] + P[i + 8]) / 3)) keep.push(t); }
-  if (!keep.length) return null;
-  if (keep.length === n) return g;
-  const out = new THREE.BufferGeometry();
-  for (const [name, a] of Object.entries(g.attributes)) {
-    const s = a.itemSize, src = a.array, dst = new src.constructor(keep.length * 3 * s);
-    keep.forEach((t, k) => dst.set(src.subarray(t * 3 * s, (t + 1) * 3 * s), k * 3 * s));
-    out.setAttribute(name, new THREE.BufferAttribute(dst, s, a.normalized));
+  const g = (geo.index ? geo.toNonIndexed() : geo.clone()).applyMatrix4(M), P = g.attributes.position.array, n = P.length / 9;
+  // triangles across the district's outline are cut along it (they used to be kept or dropped whole by their centre:
+  // zig-zag edges of triangles round every trimmed ground patch). Other reasons to drop one (the canal, the map's
+  // edge) still go by the centre.
+  const S = XF.keep ? PLAN_REAL.byKey[XF.keep].shape : null, sd = (x, z) => S ? shapeDist(S, x, z) - XF.margin : -1;
+  const names = Object.keys(g.attributes), out = Object.fromEntries(names.map(k => [k, []]));
+  const vert = (t, j) => names.map(k => { const a = g.attributes[k], s2 = a.itemSize; return Array.from(a.array.subarray((t * 3 + j) * s2, (t * 3 + j + 1) * s2)); });
+  const lerpV = (u, v, f) => u.map((arr, i) => arr.map((x, k) => x + (v[i][k] - x) * f));
+  const emit = (vs) => { for (const v of vs) names.forEach((k, i) => out[k].push(...v[i])); };
+  let changed = false;
+  for (let t = 0; t < n; t++) {
+    const i = t * 9, cx = (P[i] + P[i + 3] + P[i + 6]) / 3, cz = (P[i + 2] + P[i + 5] + P[i + 8]) / 3;
+    const V = [0, 1, 2].map(j => vert(t, j)), d = [0, 1, 2].map(j => sd(P[i + j * 3], P[i + j * 3 + 2]));
+    const otherOk = XF_REAL.inCanal ? !XF_REAL.inCanal(cx, cz) && cx > TER.x0 + 4 && cx < TER.x0 + TER.nx * TER.cell - 4 && cz > TER.z0 + 4 && cz < TER.z0 + TER.nz * TER.cell - 4 : xfKeepPoint(cx, cz);
+    if (!otherOk) { changed = true; continue; }
+    if (d.every(x => x <= 0)) { emit(V); continue; }
+    changed = true;
+    if (d.every(x => x > 0)) continue;
+    // Sutherland–Hodgman against d <= 0
+    const poly = [];
+    for (let j = 0; j < 3; j++) { const k = (j + 1) % 3, a = d[j], b = d[k];
+      if (a <= 0) poly.push(V[j]);
+      if ((a <= 0) !== (b <= 0)) poly.push(lerpV(V[j], V[k], a / (a - b))); }
+    for (let j = 1; j < poly.length - 1; j++) emit([poly[0], poly[j], poly[j + 1]]);
   }
-  out.userData = Object.assign({}, geo.userData);
-  return out;
+  if (!changed) return g;
+  if (!out.position.length) return null;
+  const res = new THREE.BufferGeometry();
+  names.forEach(k => { const a = g.attributes[k]; res.setAttribute(k, new THREE.BufferAttribute(new a.array.constructor(out[k]), a.itemSize, a.normalized)); });
+  res.userData = Object.assign({}, geo.userData);
+  return res;
 }
 
 // install the wrappers once, on the kit (they do nothing outside a frame)

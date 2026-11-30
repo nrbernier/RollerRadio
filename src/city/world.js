@@ -116,6 +116,20 @@ function buildJunctions(K) {
     }
   }
   for (const [, , w, color, J] of done) if (w && J) junctionFillets(B, J, color, 4.5);
+  // zebra crossings across every arm of every junction, just outside it (the junctions had no markings at all)
+  const zebra = (C, d, wRoad, dist) => {
+    const px = C[0] + d[0] * dist, pz = C[1] + d[1] * dist, nx = -d[1], nz = d[0];
+    if (inCanal(px, pz)) return;
+    groundRibbon.noLog = true;
+    for (let k = -wRoad / 2 + 0.7; k <= wRoad / 2 - 0.6; k += 1.25) { const cx = px + nx * k, cz = pz + nz * k; groundRibbon(B, [[cx - d[0] * 1.5, cz - d[1] * 1.5], [cx + d[0] * 1.5, cz + d[1] * 1.5]], 0.6, '#f2efe6', 'paint', 0.17, 1); }
+    groundRibbon.noLog = false;
+  };
+  for (const [, , w, , J] of done) {
+    if (!w || !J || Math.abs(J.dA[0] * J.dB[1] - J.dA[1] * J.dB[0]) < 0.35) continue;      // (not at shallow merges)
+    const gapA = J.wB / 2 + 4.5, gapB = J.wA / 2 + 4.5;
+    zebra(J.C, [-J.dA[0], -J.dA[1]], J.wA, gapA); if (!J.T) zebra(J.C, J.dA, J.wA, gapA);
+    zebra(J.C, J.dB, J.wB, gapB); zebra(J.C, [-J.dB[0], -J.dB[1]], J.wB, gapB);
+  }
 }
 // kerb curves: in each corner of a junction, a fillet of asphalt between the two streets' edges, so the
 // sidewalk's corner is rounded. J: { C, dA, wA, dB, wB, T } (T: street A ends at B coming along dA)

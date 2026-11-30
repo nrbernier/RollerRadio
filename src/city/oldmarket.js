@@ -61,6 +61,7 @@ function buildOldTown(H) {
     terraceRow(H, true, x - hf, x + hf, z - hf - g, -1, r, { q, shop: 0.4 }); terraceRow(H, true, x - hf, x + hf, z + hf + g, 1, r, { q, shop: 0.4 });
     terraceRow(H, false, z - hf, z + hf, x - hf - g, -1, r, { q, shop: 0.4 }); terraceRow(H, false, z - hf, z + hf, x + hf + g, 1, r, { q, shop: 0.4 });
   }
+  wallHouses(H, U.rng(4545));
   // houses along the lanes, sawtooth facades (they stay square to the compass)
   for (const L of lanes) for (let i = 0; i < L.length - 1; i++) {
     const [ax, az] = L[i], [bx, bz] = L[i + 1], len = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / len, uz = (bz - az) / len;
@@ -135,6 +136,47 @@ function oldStair(a) {
   let nx = Math.cos(a) / W0.rx, nz = Math.sin(a) / W0.rz; const nl = Math.hypot(nx, nz); nx /= nl; nz /= nl;      // outward
   const off = 1.6 + 1.5, L = 17, top = [x - nx * off, z - nz * off], bot = [top[0] + tx * L, top[1] + tz * L];
   return { top, bot, tx, tz, nx, nz, L, w: 3, wallTop: terrainAt(x, z) + 7.5 + 0.25 };
+}
+// houses built against the inside of the town wall, fronts to the town (the band between the blocks and the
+// curve of the wall was an empty paved ring). Square to the compass like every house here, so their backs step
+// along the curve; the gates, the stairs up the wall and the station's stairways stay clear (they are reserved)
+function wallHouses(H, r) {
+  const OW = OLDWALL, [cx, cz] = OW.c, per = 2 * Math.PI * Math.sqrt((OW.rx * OW.rx + OW.rz * OW.rz) / 2), mine = [];
+  const SOFTW = new Set(['tree', 'lamp', 'bollard', 'benchleg', 'bounce', 'canopy', 'rock', 'stump', 'log', 'table']);
+  const solid = H.W.boxes.filter(b => !b.dyn && !SOFTW.has(b.tag) && b.y1 - b.y0 > 1 && oldWallIn((b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2, 5) && b.y1 > terrainAt((b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2) + 0.5);
+  const stairs = OLD_STAIRS.map(a2 => { const S0 = oldStair(a2); return [Math.min(S0.top[0], S0.bot[0]) - 2.5, Math.min(S0.top[1], S0.bot[1]) - 2.5, Math.max(S0.top[0], S0.bot[0]) + 2.5, Math.max(S0.top[1], S0.bot[1]) + 2.5]; });
+  const wells = []; for (const st of (H.W.metro ? H.W.metro.stations : [])) for (const e of (st.exits || [])) wells.push([e.hole[0] - 2, e.hole[1] - 2, e.hole[2] + 2, e.hole[3] + 2]);
+  const pads = OLD_PADS.map(q => [q[0] - q[2], q[1] - q[2], q[0] + q[2], q[1] + q[2]]).concat([[OW.square[0] - 24, OW.square[1] - 20, OW.square[0] + 24, OW.square[1] + 20]]);
+  // (the band is reserved as a whole: check what really stands there instead — trees and lamps just give way)
+  const fits = (x0, z0, x1, z1, x, z, hx, hz) => {
+    const hit = (R, P) => x1 + P > R[0] && x0 - P < R[2] && z1 + P > R[1] && z0 - P < R[3];
+    if ((H.W.oldLanesIn || []).some(L => segDist(L, x, z) < Math.max(hx, hz) + 3)) return false;
+    return !solid.some(b => hit([b.x0, b.z0, b.x1, b.z1], 1.3)) && !pads.some(R => hit(R, 2)) && !stairs.some(R => hit(R, 0.5)) && !wells.some(R => hit(R, 0.5)) && !mine.some(R => hit(R, 1.3));
+  };
+  let n = 0;
+  for (let s = 0; s < per; s += 4) {
+    const a = s / per * Math.PI * 2;
+    if (OW.gates.some(g => Math.abs(Math.atan2(Math.sin(a - g), Math.cos(a - g))) < 0.2)) continue;      // (the gates' approaches)
+    const ex = Math.cos(a), ez = Math.sin(a), alongX = Math.abs(ez * OW.rx) > Math.abs(ex * OW.rz);      // (where the wall runs east–west, the house is long along x)
+    let done = false;
+    for (const [w, d] of [[7 + r() * 2.5, 7.5 + r() * 2], [6, 6.5]]) {
+      if (done) break;
+      const hx = alongX ? w / 2 : d / 2, hz = alongX ? d / 2 : w / 2;
+      // slide it in from the wall until all four corners are inside, 2.4 m from it (then a little further if that's taken)
+      for (let m = 3, first = null; m < 34 && !done; m += 0.5) {
+        const x = cx + ex * (OW.rx - m), z = cz + ez * (OW.rz - m), cs = [[x - hx, z - hz], [x + hx, z - hz], [x - hx, z + hz], [x + hx, z + hz]];
+        if (!cs.every(([qx, qz]) => oldWallIn(qx, qz, 2.4))) continue;
+        if (first === null) first = m; else if (m - first > 16) break;
+        const x0 = x - hx, z0 = z - hz, x1 = x + hx, z1 = z + hz;
+        if (!fits(x0, z0, x1, z1, x, z, hx, hz)) continue;
+        mine.push([x0, z0, x1, z1]); done = true;
+        const q = oldQ(x, z), front = alongX ? (z > cz ? 'n' : 's') : (x > cx ? 'w' : 'e');
+        oldHouse(H, x0, z0, x1, z1, r, { front, q, h: 6 + r() * 3, type: pick(r, q.types.filter(t => t !== 'terrace' && t !== 'tower').concat(['gable'])) });
+        n++;
+      }
+    }
+  }
+  return n;
 }
 function buildWalledTown(H, r) {
   const { K, W, B, F, S } = H, OW = OLDWALL, [cx0, cz0] = OW.c;

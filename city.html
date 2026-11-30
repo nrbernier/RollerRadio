@@ -6166,6 +6166,20 @@ function buildJunctions(K) {
     }
   }
   for (const [, , w, color, J] of done) if (w && J) junctionFillets(B, J, color, 4.5);
+  // zebra crossings across every arm of every junction, just outside it (the junctions had no markings at all)
+  const zebra = (C, d, wRoad, dist) => {
+    const px = C[0] + d[0] * dist, pz = C[1] + d[1] * dist, nx = -d[1], nz = d[0];
+    if (inCanal(px, pz)) return;
+    groundRibbon.noLog = true;
+    for (let k = -wRoad / 2 + 0.7; k <= wRoad / 2 - 0.6; k += 1.25) { const cx = px + nx * k, cz = pz + nz * k; groundRibbon(B, [[cx - d[0] * 1.5, cz - d[1] * 1.5], [cx + d[0] * 1.5, cz + d[1] * 1.5]], 0.6, '#f2efe6', 'paint', 0.17, 1); }
+    groundRibbon.noLog = false;
+  };
+  for (const [, , w, , J] of done) {
+    if (!w || !J || Math.abs(J.dA[0] * J.dB[1] - J.dA[1] * J.dB[0]) < 0.35) continue;      // (not at shallow merges)
+    const gapA = J.wB / 2 + 4.5, gapB = J.wA / 2 + 4.5;
+    zebra(J.C, [-J.dA[0], -J.dA[1]], J.wA, gapA); if (!J.T) zebra(J.C, J.dA, J.wA, gapA);
+    zebra(J.C, J.dB, J.wB, gapB); zebra(J.C, [-J.dB[0], -J.dB[1]], J.wB, gapB);
+  }
 }
 // kerb curves: in each corner of a junction, a fillet of asphalt between the two streets' edges, so the
 // sidewalk's corner is rounded. J: { C, dA, wA, dB, wB, T } (T: street A ends at B coming along dA)
@@ -8477,6 +8491,7 @@ function buildOldTown(H) {
     terraceRow(H, true, x - hf, x + hf, z - hf - g, -1, r, { q, shop: 0.4 }); terraceRow(H, true, x - hf, x + hf, z + hf + g, 1, r, { q, shop: 0.4 });
     terraceRow(H, false, z - hf, z + hf, x - hf - g, -1, r, { q, shop: 0.4 }); terraceRow(H, false, z - hf, z + hf, x + hf + g, 1, r, { q, shop: 0.4 });
   }
+  wallHouses(H, U.rng(4545));
   // houses along the lanes, sawtooth facades (they stay square to the compass)
   for (const L of lanes) for (let i = 0; i < L.length - 1; i++) {
     const [ax, az] = L[i], [bx, bz] = L[i + 1], len = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / len, uz = (bz - az) / len;
@@ -8551,6 +8566,47 @@ function oldStair(a) {
   let nx = Math.cos(a) / W0.rx, nz = Math.sin(a) / W0.rz; const nl = Math.hypot(nx, nz); nx /= nl; nz /= nl;      // outward
   const off = 1.6 + 1.5, L = 17, top = [x - nx * off, z - nz * off], bot = [top[0] + tx * L, top[1] + tz * L];
   return { top, bot, tx, tz, nx, nz, L, w: 3, wallTop: terrainAt(x, z) + 7.5 + 0.25 };
+}
+// houses built against the inside of the town wall, fronts to the town (the band between the blocks and the
+// curve of the wall was an empty paved ring). Square to the compass like every house here, so their backs step
+// along the curve; the gates, the stairs up the wall and the station's stairways stay clear (they are reserved)
+function wallHouses(H, r) {
+  const OW = OLDWALL, [cx, cz] = OW.c, per = 2 * Math.PI * Math.sqrt((OW.rx * OW.rx + OW.rz * OW.rz) / 2), mine = [];
+  const SOFTW = new Set(['tree', 'lamp', 'bollard', 'benchleg', 'bounce', 'canopy', 'rock', 'stump', 'log', 'table']);
+  const solid = H.W.boxes.filter(b => !b.dyn && !SOFTW.has(b.tag) && b.y1 - b.y0 > 1 && oldWallIn((b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2, 5) && b.y1 > terrainAt((b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2) + 0.5);
+  const stairs = OLD_STAIRS.map(a2 => { const S0 = oldStair(a2); return [Math.min(S0.top[0], S0.bot[0]) - 2.5, Math.min(S0.top[1], S0.bot[1]) - 2.5, Math.max(S0.top[0], S0.bot[0]) + 2.5, Math.max(S0.top[1], S0.bot[1]) + 2.5]; });
+  const wells = []; for (const st of (H.W.metro ? H.W.metro.stations : [])) for (const e of (st.exits || [])) wells.push([e.hole[0] - 2, e.hole[1] - 2, e.hole[2] + 2, e.hole[3] + 2]);
+  const pads = OLD_PADS.map(q => [q[0] - q[2], q[1] - q[2], q[0] + q[2], q[1] + q[2]]).concat([[OW.square[0] - 24, OW.square[1] - 20, OW.square[0] + 24, OW.square[1] + 20]]);
+  // (the band is reserved as a whole: check what really stands there instead — trees and lamps just give way)
+  const fits = (x0, z0, x1, z1, x, z, hx, hz) => {
+    const hit = (R, P) => x1 + P > R[0] && x0 - P < R[2] && z1 + P > R[1] && z0 - P < R[3];
+    if ((H.W.oldLanesIn || []).some(L => segDist(L, x, z) < Math.max(hx, hz) + 3)) return false;
+    return !solid.some(b => hit([b.x0, b.z0, b.x1, b.z1], 1.3)) && !pads.some(R => hit(R, 2)) && !stairs.some(R => hit(R, 0.5)) && !wells.some(R => hit(R, 0.5)) && !mine.some(R => hit(R, 1.3));
+  };
+  let n = 0;
+  for (let s = 0; s < per; s += 4) {
+    const a = s / per * Math.PI * 2;
+    if (OW.gates.some(g => Math.abs(Math.atan2(Math.sin(a - g), Math.cos(a - g))) < 0.2)) continue;      // (the gates' approaches)
+    const ex = Math.cos(a), ez = Math.sin(a), alongX = Math.abs(ez * OW.rx) > Math.abs(ex * OW.rz);      // (where the wall runs east–west, the house is long along x)
+    let done = false;
+    for (const [w, d] of [[7 + r() * 2.5, 7.5 + r() * 2], [6, 6.5]]) {
+      if (done) break;
+      const hx = alongX ? w / 2 : d / 2, hz = alongX ? d / 2 : w / 2;
+      // slide it in from the wall until all four corners are inside, 2.4 m from it (then a little further if that's taken)
+      for (let m = 3, first = null; m < 34 && !done; m += 0.5) {
+        const x = cx + ex * (OW.rx - m), z = cz + ez * (OW.rz - m), cs = [[x - hx, z - hz], [x + hx, z - hz], [x - hx, z + hz], [x + hx, z + hz]];
+        if (!cs.every(([qx, qz]) => oldWallIn(qx, qz, 2.4))) continue;
+        if (first === null) first = m; else if (m - first > 16) break;
+        const x0 = x - hx, z0 = z - hz, x1 = x + hx, z1 = z + hz;
+        if (!fits(x0, z0, x1, z1, x, z, hx, hz)) continue;
+        mine.push([x0, z0, x1, z1]); done = true;
+        const q = oldQ(x, z), front = alongX ? (z > cz ? 'n' : 's') : (x > cx ? 'w' : 'e');
+        oldHouse(H, x0, z0, x1, z1, r, { front, q, h: 6 + r() * 3, type: pick(r, q.types.filter(t => t !== 'terrace' && t !== 'tower').concat(['gable'])) });
+        n++;
+      }
+    }
+  }
+  return n;
 }
 function buildWalledTown(H, r) {
   const { K, W, B, F, S } = H, OW = OLDWALL, [cx0, cz0] = OW.c;
@@ -10817,18 +10873,37 @@ function xfInside(x0, z0, x1, z1, inset) {
 }
 // a geometry moved into place, keeping only the triangles whose centre is kept
 function xfClip(geo, M) {
-  const g = (geo.index ? geo.toNonIndexed() : geo.clone()).applyMatrix4(M), P = g.attributes.position.array, n = P.length / 9, keep = [];
-  for (let t = 0; t < n; t++) { const i = t * 9; if (xfKeepPoint((P[i] + P[i + 3] + P[i + 6]) / 3, (P[i + 2] + P[i + 5] + P[i + 8]) / 3)) keep.push(t); }
-  if (!keep.length) return null;
-  if (keep.length === n) return g;
-  const out = new THREE.BufferGeometry();
-  for (const [name, a] of Object.entries(g.attributes)) {
-    const s = a.itemSize, src = a.array, dst = new src.constructor(keep.length * 3 * s);
-    keep.forEach((t, k) => dst.set(src.subarray(t * 3 * s, (t + 1) * 3 * s), k * 3 * s));
-    out.setAttribute(name, new THREE.BufferAttribute(dst, s, a.normalized));
+  const g = (geo.index ? geo.toNonIndexed() : geo.clone()).applyMatrix4(M), P = g.attributes.position.array, n = P.length / 9;
+  // triangles across the district's outline are cut along it (they used to be kept or dropped whole by their centre:
+  // zig-zag edges of triangles round every trimmed ground patch). Other reasons to drop one (the canal, the map's
+  // edge) still go by the centre.
+  const S = XF.keep ? PLAN_REAL.byKey[XF.keep].shape : null, sd = (x, z) => S ? shapeDist(S, x, z) - XF.margin : -1;
+  const names = Object.keys(g.attributes), out = Object.fromEntries(names.map(k => [k, []]));
+  const vert = (t, j) => names.map(k => { const a = g.attributes[k], s2 = a.itemSize; return Array.from(a.array.subarray((t * 3 + j) * s2, (t * 3 + j + 1) * s2)); });
+  const lerpV = (u, v, f) => u.map((arr, i) => arr.map((x, k) => x + (v[i][k] - x) * f));
+  const emit = (vs) => { for (const v of vs) names.forEach((k, i) => out[k].push(...v[i])); };
+  let changed = false;
+  for (let t = 0; t < n; t++) {
+    const i = t * 9, cx = (P[i] + P[i + 3] + P[i + 6]) / 3, cz = (P[i + 2] + P[i + 5] + P[i + 8]) / 3;
+    const V = [0, 1, 2].map(j => vert(t, j)), d = [0, 1, 2].map(j => sd(P[i + j * 3], P[i + j * 3 + 2]));
+    const otherOk = XF_REAL.inCanal ? !XF_REAL.inCanal(cx, cz) && cx > TER.x0 + 4 && cx < TER.x0 + TER.nx * TER.cell - 4 && cz > TER.z0 + 4 && cz < TER.z0 + TER.nz * TER.cell - 4 : xfKeepPoint(cx, cz);
+    if (!otherOk) { changed = true; continue; }
+    if (d.every(x => x <= 0)) { emit(V); continue; }
+    changed = true;
+    if (d.every(x => x > 0)) continue;
+    // Sutherland–Hodgman against d <= 0
+    const poly = [];
+    for (let j = 0; j < 3; j++) { const k = (j + 1) % 3, a = d[j], b = d[k];
+      if (a <= 0) poly.push(V[j]);
+      if ((a <= 0) !== (b <= 0)) poly.push(lerpV(V[j], V[k], a / (a - b))); }
+    for (let j = 1; j < poly.length - 1; j++) emit([poly[0], poly[j], poly[j + 1]]);
   }
-  out.userData = Object.assign({}, geo.userData);
-  return out;
+  if (!changed) return g;
+  if (!out.position.length) return null;
+  const res = new THREE.BufferGeometry();
+  names.forEach(k => { const a = g.attributes[k]; res.setAttribute(k, new THREE.BufferAttribute(new a.array.constructor(out[k]), a.itemSize, a.normalized)); });
+  res.userData = Object.assign({}, geo.userData);
+  return res;
 }
 
 // install the wrappers once, on the kit (they do nothing outside a frame)

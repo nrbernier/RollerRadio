@@ -69,6 +69,17 @@
 - Turning circles, main street at the observatory: the street ends at the terrace's ramp (the old "huge asphalt
   area" is gone); what's left there is the plain junction with the old town's north road (junction work below).
 
+## Third pass (30 Nov, night)
+- **Old town, inside the wall:** houses built against the wall where the blocks left gaps along its curve (17,
+  fronts to the town, a lane of at least 2.6 m kept to the next house; the gates, the stairs up the wall and the
+  station's stairways stay clear). The narrow strip right by the wall is the wall's own walk.
+- Checked and left: the open places outside the wall are among village houses (no town-house rows there any more);
+  the shops inside the wall are medieval fronts (counter, shutters, hanging sign — no plate glass); south-east of the
+  wall are low village houses, the market's flat-roofed rows start 150 m away.
+- **Clean district edges:** ground patches and street ribbons trimmed by a district's outline are now cut along it
+  (they were kept or dropped triangle by triangle: zig-zag edges round downtown, the market's sand, everywhere).
+- **Junctions:** zebra crossings across every arm, just outside each junction (not at shallow merges).
+
 ## Compact city: clean up every street and bridge (branch `compact-city`)
 The street network is decided (PLAN.roads in plan.js); how it looks on the ground is still buggy. Ride every
 street end to end on a phone, then fix:
@@ -92,11 +103,11 @@ Seen in test shots (tools/shot.py with "view" / "top" steps). Fix in roughly thi
 
 ### Streets and junctions
 - Junctions: asphalt plates now cover every crossing and T (sidewalks and dashes no longer run through the
-  middle). Kerb curves now round every corner (a 4.5 m fillet of asphalt between the two edges). Still missing: stop lines, and a sliver of sidewalk
+  middle). Kerb curves now round every corner (a 4.5 m fillet of asphalt between the two edges). Still missing: (zebra crossings added 30 Nov) a sliver of sidewalk
   shows where a plate meets a curved street at a shallow angle (main street × old town road above downtown).
 - Downtown's own grid streets end in slanted cuts where the district outline trims them (north-west corner,
   next to the ring street): end them square on the ring street instead.
-- Ground patches trimmed by the district outlines have zig-zag triangle edges (downtown's pale ground and its
+- DONE 30 Nov (cut along the outline): Ground patches trimmed by the district outlines have zig-zag triangle edges (downtown's pale ground and its
   sidewalk patches round the ring street, the market's sand ground). Give every district a clean edge (kerb,
   verge, or a hedge) and stop trimming patches triangle by triangle.
 - The main street starts on a huge asphalt area at the observatory's terrace (with painted arrows): make the
@@ -110,7 +121,7 @@ Seen in test shots (tools/shot.py with "view" / "top" steps). Fix in roughly thi
   station's two stairways; fill them with houses that follow the wall. The rows round the open places outside
   the wall (terraceRow) are still tall town houses: make them village houses too. Big shop windows on the
   medieval houses are too large (shopFront glass); make them small medieval shop fronts.
-- Between the old town and the market (south-east of the wall) the market's houses are tall flat-roofed town
+- (Checked 30 Nov: no longer so.) Between the old town and the market (south-east of the wall) the market's houses are tall flat-roofed town
   houses with modern-looking windows: next to the medieval town they look out of place.
 - Empty grass: the strip between the forest edge and downtown (under the metro's west side), the slopes between
   the summit and the old town, and the strip between downtown's ring and the canal quarter (under the metro's
