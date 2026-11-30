@@ -55,6 +55,13 @@ function buildCrag(H) {
       const x = cx - (b[1] - a[1]) / L * off, z = cz + (b[0] - a[0]) / L * off;
       pts.push([x, terrainAt(x, z) + (k === 0 ? 0.5 : 1.3), z]);
     }
+    // (the samples sit 1.3 m over the rock, but the rough face between them stood up through the rail: lift
+    // each stretch until it clears the rock everywhere along it)
+    for (let pass = 0; pass < 4; pass++) for (let k = 0; k < pts.length - 1; k++) {
+      const a = pts[k], b = pts[k + 1]; let need = 0;
+      for (let s = 0.125; s < 1; s += 0.125) { const x = U.lerp(a[0], b[0], s), z = U.lerp(a[2], b[2], s); need = Math.max(need, terrainAt(x, z) + 0.8 - U.lerp(a[1], b[1], s)); }
+      if (need > 0) { if (k > 0) a[1] += need; b[1] += need; }
+    }
     K.rail(pts, { color: '#b5482e', postColor: '#5a4a40', round: 3, postMax: 9, endBoost: 1 });
   }
   // boulders at the foot of the cliffs, a few stunted pines on the ridge

@@ -308,6 +308,7 @@ function buildDistricts(K, S, F) {
   X('obs', buildObservatory, fillObservatory);
   X('site', buildSite); X('tower', buildTower);
   vineyards(H, U.rng(2027));          // (laid out on the real outline: no frame)
+  groves(H, U.rng(5353)); lap('groves');
   fillRoutes(H); lap('routes');
   // the elevated stations: a paved forecourt under each, along the line (they stood on bare lawn)
   for (const st of H.W.stations || []) {
@@ -469,6 +470,27 @@ function meadows(H, r) {
     if (!H.clearOf(tx - 3, tz - 3, tx + 3, tz + 3, 1) || r() < 0.12) continue;
     H.tree(tx, tz, { s: 0.6 + r() * 0.2, h: 2.6, color: pick(r, ['#f2c6d4', '#f7e6ee', '#7fb25a', '#e8b0c4']), single: true }); H.reserve([tx - 1.5, tz - 1.5, tx + 1.5, tz + 1.5]);
   }
+}
+// the big bare slopes between the summit, downtown and the old town: groves of trees here and there, a few lone ones
+function groves(H, r) {
+  const W = H.W, BG = makeGrid(32); for (const b of W.boxes) if (!b.dyn && b.y1 - b.y0 > 0.3) BG.add(b, b.x0, b.z0, b.x1, b.z1);
+  const _q = [], mine = [];
+  const free = (x, z, rad) => H.clearOf(x - rad, z - rad, x + rad, z + rad, 1) && !inCanal(x, z) && !mine.some(([a, b]) => Math.hypot(a - x, b - z) < 2.6)
+    && !BG.query(x - rad - 1, z - rad - 1, x + rad + 1, z + rad + 1, _q).some(b => x + rad + 1 > b.x0 && x - rad - 1 < b.x1 && z + rad + 1 > b.z0 && z - rad - 1 < b.z1)
+    && Object.values(PLAN.roads).every(rd => pathDist(rd.path, x, z, 40).d > rd.width / 2 + 6) && shapeDist(PLAN_REAL.byKey.business.shape, x, z) > 6;
+  const cols = ['#4f8f4a', '#5a9a4a', '#6fa85a', '#3f7a3a', '#7aa85a'];
+  let n = 0;
+  for (const [x0, z0, x1, z1, k0] of [[-200, -560, -30, -215, 26], [-20, -470, 200, -215, 30], [-250, 215, 200, 280, 10]]) {
+    let k = k0;
+    for (let i = 0; i < k0 * 6 && i < 400; i++) {
+      const cx = U.lerp(x0, x1, r()), cz = U.lerp(z0, z1, r());
+      if (!free(cx, cz, 6)) continue;
+      const m = 4 + Math.floor(r() * 7), rad = 5 + r() * 6;
+      for (let j = 0; j < m; j++) { const a = r() * 6.283, d = Math.sqrt(r()) * rad, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d; if (!free(x, z, 1.5)) continue; H.tree(x, z, { s: 0.9 + r() * 0.6, color: pick(r, cols) }); mine.push([x, z]); H.reserve([x - 1.4, z - 1.4, x + 1.4, z + 1.4]); n++; }
+      if (--k <= 0) break;
+    }
+  }
+  return n;
 }
 // distance from (x, z) to a polyline
 function segDist(P, x, z) { let d = 1e9; for (let i = 0; i < P.length - 1; i++) { const [ax, az] = P[i], [bx, bz] = P[i + 1], dx = bx - ax, dz = bz - az, t = U.clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1); d = Math.min(d, Math.hypot(ax + dx * t - x, az + dz * t - z)); } return d; }

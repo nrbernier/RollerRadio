@@ -4829,6 +4829,9 @@ class Player {
         // gentle air steering: rotate the flight path
         const a = -ctl.turn * 1.9 * dt, c = Math.cos(a), s = Math.sin(a);
         const nx = v.x * c + v.z * s, nz = -v.x * s + v.z * c; v.x = nx; v.z = nz;
+        // holding forward drifts you the way you face, as the stick does on a phone (bouncing in place on an
+        // awning, the keyboard could never reach the next one)
+        if (ctl.fwd > 0) { const before = Math.hypot(v.x, v.z), hd = before > 1 ? Math.atan2(v.x, v.z) : this.yaw; v.x += Math.sin(hd) * PH.AIRACC * dt; v.z += Math.cos(hd) * PH.AIRACC * dt; const after = Math.hypot(v.x, v.z), cap = Math.max(before, PH.RUN); if (after > cap) { v.x *= cap / after; v.z *= cap / after; } }
       } else if (im > 0.08) {
         const before = Math.hypot(v.x, v.z);
         v.x += dx * PH.AIRACC * dt * im; v.z += dz * PH.AIRACC * dt * im;

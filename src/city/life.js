@@ -162,7 +162,7 @@ const Life = (() => {
     // walkers' routes: cut out any stretch that runs through a building (or a pillar, a kiosk…), so people
     // turn back there instead of walking through it; little things (trees, lamps, rocks) they step past
     const SOFT = new Set(['tree', 'canopy', 'bounce', 'lamp', 'bollard', 'benchleg', 'rock', 'stump', 'log', 'table', 'edge', 'retain']), _nq = [];
-    const blocked = (x, z, y) => { if (!W.near) return false; _nq.length = 0; for (const b of W.near(x - 0.6, z - 0.6, x + 0.6, z + 0.6, _nq)) { if (b.dyn || SOFT.has(b.tag)) continue; if (x > b.x0 - 0.5 && x < b.x1 + 0.5 && z > b.z0 - 0.5 && z < b.z1 + 0.5 && b.y0 < y + 1.7 && b.y1 > y + 0.3) return true; } return false; };
+    const blocked = (x, z, y) => { if ((W.stairWells || []).some(q => x > q[0] - 0.4 && x < q[2] + 0.4 && z > q[1] - 0.4 && z < q[3] + 0.4)) return true; if (!W.near) return false; _nq.length = 0; for (const b of W.near(x - 0.6, z - 0.6, x + 0.6, z + 0.6, _nq)) { if (b.dyn || SOFT.has(b.tag)) continue; if (x > b.x0 - 0.5 && x < b.x1 + 0.5 && z > b.z0 - 0.5 && z < b.z1 + 0.5 && b.y0 < y + 1.7 && b.y1 > y + 0.3) return true; } return false; };
     function clearPaths(paths, yFix) {
       const out = [];
       for (const P of paths) {
@@ -210,7 +210,9 @@ const Life = (() => {
           if (!jog && r() < (e.dogs ?? 0.07)) dogs.push({ owner: w, side: r() < 0.5 ? -1 : 1, col: pick(r, ['#8a5a30', '#1f1a18', '#e8e2d4', '#c8a060', '#5a4a3a']), sc: 0.7 + r() * 0.6, x: 0, z: 0, y: 0, yaw: 0 });
         }
       } else if (e.kind === 'group') {
-        // a few people chatting in a ring
+        // a few people chatting in a ring (not in a wall, not out past the map's edge)
+        const gy = e.y ?? terrainAt(e.x, e.z), inMap = e.x > TER.x0 + 14 && e.x < TER.x0 + TER.nx * TER.cell - 14 && e.z > TER.z0 + 14 && e.z < TER.z0 + TER.nz * TER.cell - 14;
+        if (!inMap || blocked(e.x, e.z, gy)) continue;
         for (let i = 0; i < e.n; i++) {
           const a = (i / e.n) * Math.PI * 2 + r() * 0.4, rr = 0.75 + e.n * 0.12, x = e.x + Math.cos(a) * rr, z = e.z + Math.sin(a) * rr;
           standers.push(person(e.style, r, { x, z, y: e.y ?? terrainAt(x, z), yaw0: Math.atan2(e.x - x, e.z - z), talk: true }));
@@ -219,6 +221,7 @@ const Life = (() => {
         // pts: [x, z, yaw, y, pose]; for 'sit' y is the seat, for 'ground' it's the ground
         for (const pt of e.pts) {
           const pose = pt[4] || e.pose, y = pt[3] ?? terrainAt(pt[0], pt[1]);
+          if (pose !== 'sit' && blocked(pt[0], pt[1], y)) continue;      // (people built into a wall or a house: left out)
           const s = person(e.style, r, { x: pt[0], z: pt[1], yaw0: pt[2] || 0, pose, sit: pose === 'sit' || pose === 'ground' });
           s.y = pose === 'sit' ? y - 0.8 * s.sc : pose === 'ground' ? y - 0.82 * s.sc + 0.12 : y;
           standers.push(s);
@@ -236,7 +239,7 @@ const Life = (() => {
     const busks = (W.spots || []).filter(sp => sp.key.startsWith('busk_'));
     for (const s of standers) s.nearBusk = busks.some(b => Math.hypot(b.x - s.x, b.z - s.z) < 18 && Math.hypot(b.x - s.x, b.z - s.z) > 1.5);
     // a few extra listeners round each busker
-    for (const b of busks) for (let i = 0; i < 5; i++) { const a = r() * 6.28, d = 4 + r() * 4, x = b.x + Math.cos(a) * d, z = b.z + Math.sin(a) * d; const s = person(pickStyle(x, z), r, { x, z, y: terrainAt(x, z), yaw0: Math.atan2(b.x - x, b.z - z), nearBusk: true }); s.yaw = s.yaw0; standers.push(s); }
+    for (const b of busks) for (let i = 0; i < 5; i++) { const a = r() * 6.28, d = 4 + r() * 4, x = b.x + Math.cos(a) * d, z = b.z + Math.sin(a) * d; if (blocked(x, z, terrainAt(x, z))) continue; const s = person(pickStyle(x, z), r, { x, z, y: terrainAt(x, z), yaw0: Math.atan2(b.x - x, b.z - z), nearBusk: true }); s.yaw = s.yaw0; standers.push(s); }
     // ---- little scenes ----
     // a tour group following a flag up and down the old town's main lane
     // (the longest stretch of it that doesn't run through the bell tower or a wall)

@@ -396,6 +396,46 @@ function buildStations(K, M, S, F) {
       }
       ramps.push({ from: [sx, sz], to: [ex, ez] });
     }
+    // and a stair at the middle of each platform, along its outer edge: you see from the street how to get up
+    // (the ramps leave from the far ends, and from under the viaduct there was no visible way up)
+    for (const sd of [-1, 1]) {
+      const yTop = p.y + PH, oc = sd * (IN + WIDTH + 1.45), hw = 1.35;
+      let done = false;
+      // (the way down that ends nearer a street first)
+      const near = (dir) => { const a = M.pts[idx(dir * 9)], [x, , z] = L(a, oc); return Math.min(...Object.values(PLAN.roads).map(rd => pathDist(rd.path, x, z, 200).d)); };
+      for (const dir of (near(1) <= near(-1) ? [1, -1] : [-1, 1])) {
+        if (done) break;
+        // the top landing beside the platform (2 points), then the flight down along the line until it meets the ground
+        const k0 = dir * 1, pts = [];
+        let k = k0, gy = 0;
+        for (; Math.abs(k - k0) < 14; k += dir) { const a = M.pts[idx(k)], [x, , z] = L(a, oc); gy = terrainAt(x, z); if ((yTop - gy) / (Math.abs(k - k0) * M.step) < 0.62 && Math.abs(k - k0) >= 3) break; }
+        const kb = k, [tx, , tz] = L(M.pts[idx(k0)], oc), [bx, , bz] = L(M.pts[idx(kb)], oc), [lx, , lz] = L(M.pts[idx(-dir * 1)], oc);
+        if (yTop - gy < 2) break;
+        const run = Math.hypot(bx - tx, bz - tz), inRoad = (x, z) => Object.values(PLAN.roads).some(rd => pathDist(rd.path, x, z, 40).d < rd.width / 2 + 2);
+        if ((yTop - gy) / run > 0.75) continue;
+        let bad = false; for (let t = 0; t <= 1.001 && !bad; t += 0.1) { const x = U.lerp(tx, bx, t), z = U.lerp(tz, bz, t); bad = inRoad(x, z) || inCanal(x, z); }
+        if (bad) continue;
+        done = true;
+        const ux = (bx - tx) / run, uz = (bz - tz) / run, ryaw = Math.atan2(ux, uz);
+        // landing: from beside the platform's middle to the head of the stairs, level
+        S.add(lx, yTop, lz, tx, yTop, tz, hw);
+        B.add(new THREE.BoxGeometry(hw * 2, 0.5, Math.hypot(tx - lx, tz - lz) + 0.1), new THREE.Matrix4().makeRotationY(ryaw).setPosition((lx + tx) / 2, yTop - 0.25, (lz + tz) / 2), '#cfc7b8', 'paving', { outlineT: 0.05, edges: false });
+        // the flight: one sloped slab to ride, steps drawn on it, a stringer under it, posts down to the ground
+        S.add(tx, yTop, tz, bx, gy + 0.05, bz, hw);
+        const nst = Math.max(6, Math.round((yTop - gy) / 0.3));
+        for (let j = 0; j < nst; j++) {
+          const t0 = j / nst, t1 = (j + 1) / nst, y = U.lerp(yTop, gy, t0);
+          B.add(new THREE.BoxGeometry(hw * 2, 0.3, run / nst + 0.02), new THREE.Matrix4().makeRotationY(ryaw).setPosition(tx + ux * run * (t0 + t1) / 2, y - 0.15, tz + uz * run * (t0 + t1) / 2), j % 2 ? '#dcd4c4' : '#cfc7b8', 'paving', { outlineT: 0.02, edges: false });
+        }
+        const slope = Math.atan2(yTop - gy, run);
+        B.add(new THREE.BoxGeometry(hw * 2 + 0.2, 0.6, Math.hypot(run, yTop - gy)), new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(slope, ryaw, 0, 'YXZ')).setPosition((tx + bx) / 2, (yTop + gy) / 2 - 0.7, (tz + bz) / 2), '#b8b0a2', 'plain', { outlineT: 0.05, edges: false });
+        for (const t of [0.25, 0.6]) { const x = U.lerp(tx, bx, t), z = U.lerp(tz, bz, t), y = U.lerp(yTop, gy, t), g2 = terrainAt(x, z); if (y - g2 > 2) { K.cyl(x, g2 - 0.5, z, 0.35, y - g2 - 0.5, '#b8b0a2', { outline: 0.05, seg: 8 }); W.boxes.push({ x0: x - 0.35, y0: g2 - 1, z0: z - 0.35, x1: x + 0.35, y1: y - 1.1, z1: z + 0.35, tag: 'pillar' }); } }
+        // a rail along the outer side all the way (a grind down to the street), the inner side open to the platform at the top
+        const ox = -uz * hw * sd * dir * 0 + (-(M.pts[idx(k0)].dz) * sd) * (hw - 0.15), oz = (M.pts[idx(k0)].dx * sd) * (hw - 0.15);
+        K.rail([[lx + ox, yTop + 1.0, lz + oz], [tx + ox, yTop + 1.0, tz + oz], [bx + ox, gy + 1.0, bz + oz]], { color: '#e9e4f5', postColor: '#7a7468', postMax: 1.3, round: 0, radius: 0.06 });
+        ramps.push({ from: [lx, lz], to: [bx, bz] }); st.stairs = (st.stairs || []).concat([{ top: [lx, lz], bottom: [bx, bz], y: yTop, gy }]);
+      }
+    }
     W.stations.push(Object.assign(st, { p, yaw, ramps, platY: p.y + PH, platOff: IN + WIDTH / 2 }));
   }
   const mk = (arr, col, kind) => { if (!arr.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); g.computeVertexNormals(); g.userData.wedge = true; B.add(g, new THREE.Matrix4(), col, kind, { outlineT: 0, edges: false }); };
@@ -528,6 +568,7 @@ function undergroundHall(K, S, M, st, p, ramps, hn, PH) {
         const [ux, uz] = at(d), [vx, vz] = at(Math.min(d + 2, e.L - e.open)), qx0 = Math.min(ux, vx) - Math.abs(sx) * (w + 0.6), qz0 = Math.min(uz, vz) - Math.abs(sz) * (w + 0.6), qx1 = Math.max(ux, vx) + Math.abs(sx) * (w + 0.6), qz1 = Math.max(uz, vz) + Math.abs(sz) * (w + 0.6);
         sheet(qx0, qz0, qx1, qz1, Math.min(terrainAt(qx0, qz0), terrainAt(qx1, qz0), terrainAt(qx0, qz1), terrainAt(qx1, qz1)) - 0.4, '#d8d0c4');
       }
+      { const [ox, oz] = at(e.L - e.open), [px2, pz2] = at(e.L + 0.5); (W.stairWells = W.stairWells || []).push([Math.min(ox, px2) - Math.abs(sx) * (w + 0.6), Math.min(oz, pz2) - Math.abs(sz) * (w + 0.6), Math.max(ox, px2) + Math.abs(sx) * (w + 0.6), Math.max(oz, pz2) + Math.abs(sz) * (w + 0.6)]); }      // (the open top of the stairs: walkers go round it)
       (W.indoor = W.indoor || []).push([Math.min(ax, kx) - Math.abs(sx) * w, Math.min(az, kz) - Math.abs(sz) * w, Math.max(ax, kx) + Math.abs(sx) * w, Math.max(az, kz) + Math.abs(sz) * w, top - 0.3]);
       const ty = yTop, [fx, fz] = at(e.L - e.open + 0.3);
       for (const sd2 of [-1, 1]) K.box(fx + sx * sd2 * (w + 0.3) - 0.35, ty, fz + sz * sd2 * (w + 0.3) - 0.35, fx + sx * sd2 * (w + 0.3) + 0.35, ty + 3.2, fz + sz * sd2 * (w + 0.3) + 0.35, '#b9ae9a', 'stone', { outlineT: 0.05 });

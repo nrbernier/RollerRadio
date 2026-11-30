@@ -762,7 +762,7 @@ function flatHouse(H, x0, z0, x1, z1, h, col, r, o = {}) {
       }
       if (r() < 0.5) { const [px, pz] = frPt(fr, (r() - 0.5) * hw, 1.3); H.standers([[px, pz, frYaw(fr), terrainAt(px, pz)]], 'market'); }
     } else shopFront(H, fr, gh, r, c, { steps: 0.22 });
-    if (!o.covered && bb.top - gh > 8.6 && r() < 0.5) gallery(H, fr, gh + 6.2, r, { rail: '#2f6f9d', floor: '#f6f1e7' });
+    if (!o.covered && bb.top - gh > 8.6 && r() < 0.5 && c.way !== 'shades') gallery(H, fr, gh + 6.2, r, { rail: '#2f6f9d', floor: '#f6f1e7' });      // (not across shades set out as steps: it stood in their way)
   }
   H.reserve([x0, z0, x1, z1]);
   if (o.list) o.list.push(c);

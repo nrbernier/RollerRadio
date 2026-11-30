@@ -16,7 +16,7 @@
   function go(x, z, fx, fz, y) {
     if (Game.state === 'title') document.getElementById('title').dispatchEvent(new PointerEvent('pointerdown'));
     const W = Game.W, p = Game.player;
-    const gy = y != null ? y : W.groundAt(x, z, (y ?? terrainAt(x, z)) + 40).y;
+    const gy = y != null ? y : W.groundAt(x, z, terrainAt(x, z) + 40).y;
     p.pos.set(x, gy + 0.05, z); p.vel.set(0, 0, 0); p.mode = 'ground';
     if (fx != null) p.yaw = Math.atan2(fx - x, fz - z);
     Game.cam.snap(p); Game.cam.yaw = p.yaw; W.updateCells(x, z, 360);
@@ -24,7 +24,9 @@
   const near = (x, z, d = 14) => {      // a free spot a little way off, looking at (x, z)
     for (let r = d; r < d + 40; r += 4) for (let a = 0; a < 16; a++) {
       const xx = x + Math.cos(a / 16 * 6.283) * r, zz = z + Math.sin(a / 16 * 6.283) * r, t = terrainAt(xx, zz);
-      if (!Game.W.boxes.some(b => xx > b.x0 - 1 && xx < b.x1 + 1 && zz > b.z0 - 1 && zz < b.z1 + 1 && b.y1 > t + 0.3 && b.y0 < t + 2.5)) return [xx, zz];
+      // (dry ground or a deck: not in the lake or the canal — the lighthouse, the canal basin and the arch put you in the water)
+      const gy = Game.W.groundAt(xx, zz, t + 40).y; if (inCanal(xx, zz) ? gy < 1 : gy < 0.3 && t < 0.3) continue;
+      if (!Game.W.boxes.some(b => xx > b.x0 - 1 && xx < b.x1 + 1 && zz > b.z0 - 1 && zz < b.z1 + 1 && b.y1 > gy + 0.3 && b.y0 < gy + 2.5)) return [xx, zz];
     }
     return [x + d, z];
   };
@@ -52,7 +54,7 @@
     add('New places', 'Tower — lift door', () => go(TOWER.x, TOWER.z + 24, TOWER.x, TOWER.z));
     add('New places', 'Tower — sky deck', () => go(TOWER.x + 8, TOWER.z + 12, TOWER.x + 30, TOWER.z - 4, TOWER.deckY));
     add('New places', 'Sunken street', () => go(VALLEY.x, VALLEY.z1, VALLEY.x, VALLEY.z2));
-    add('New places', 'Bridge over the sunken street', () => go(VALLEY.x - 40, (VALLEY.z1 + VALLEY.z2) / 2, VALLEY.x, (VALLEY.z1 + VALLEY.z2) / 2));
+    add('New places', 'Bridge over the sunken street', () => { const bz = VALLEY.bridges[Math.min(1, VALLEY.bridges.length - 1)]; go(VALLEY.x - 14, bz, VALLEY.x + 14, bz); });      // (on its deck: 40 m west was inside a tower)
     add('New places', 'Vineyards', () => look(PLAN.places.vineyards[0], PLAN.places.vineyards[1], 20));
     for (const p of OLD_PADS) add('Old town', 'Open place: ' + p[3], () => go(p[0], p[1] + p[2] + 6, p[0], p[1]));
     add('Old town', 'A courtyard', () => { const c = (W.roofsOld || []).find(q => q.noWay && q.type === 'gable'); if (c) go(c.x0 - 8, c.z0 - 8, c.x1, c.z1); });

@@ -45,6 +45,30 @@
 - The compact city has no turning circles at all now (every street ends on a street or a place); the code makes true
   circles with a round kerbed island if one comes back.
 
+## Second pass (30 Nov, evening)
+- **People in odd places:** every person put down in a moved district had their point shifted wrongly (`[x, z, yaw, y]`
+  read as a rect: the height got the district's offset — a stander 688 m under the lake; `[x, z, yaw, y, pose]` never
+  moved at all — the beach's sunbathers lay out in the lake). Fixed in xfShift; people under the lido's deck, in walls
+  or past the map's edge are left out, the pan busker moved off the lido. Walkers go round the open tops of the Old
+  Town station's stairs. No walker path crosses a metro track or a stairwell now (checked).
+- **Central station exits:** gone with the old map (there is no Central). The Old Town station is checked (see above).
+- **Shades set out as steps:** the bounce did work, but the next shade was 2.7 m sideways and nothing carried you
+  there. Each now throws you onto the next one and the last onto the roof (no rail grabs you on the way; a gallery
+  no longer crosses them). All 17 stacks: dropped on the first, you end up on the roof.
+- **Keyboard in the air:** holding forward now drifts you the way you face, as the stick does on a phone.
+- **Stations:** every elevated station has a stair at the middle of each platform, along its outer edge, down
+  towards the nearest street (Forest's lands by the cross street). Ride test: up, down and onto the platform, all 8.
+- **Cliff rail on the crag** lifted wherever the rough rock rose through it between its posts.
+- **The arch's ledge** under the stone bridge: 60 m of straight ledge ran out across the quay where the canal bends;
+  now 30 m, just under the arch.
+- **Marina:** boats with real hulls (pointed bows), a cabin, a 7.5 m mast with a forestay, the sail furled on the
+  boom; none left standing on the beach.
+- **Bare slopes** between the summit, downtown and the old town, and the strip south of downtown: groves of trees.
+- **Debug page:** every jump checked by a test (87 buttons): none lands you in a wall or in the water now (the
+  lighthouse, the canal basin and the arch did; the bridge over the sunken street was inside a tower).
+- Turning circles, main street at the observatory: the street ends at the terrace's ramp (the old "huge asphalt
+  area" is gone); what's left there is the plain junction with the old town's north road (junction work below).
+
 ## Compact city: clean up every street and bridge (branch `compact-city`)
 The street network is decided (PLAN.roads in plan.js); how it looks on the ground is still buggy. Ride every
 street end to end on a phone, then fix:
@@ -78,8 +102,8 @@ Seen in test shots (tools/shot.py with "view" / "top" steps). Fix in roughly thi
 - The main street starts on a huge asphalt area at the observatory's terrace (with painted arrows): make the
   terrace a proper end (a little square, steps, the main street's last bend into it).
 - Forest station: the cross street just stops under the viaduct. It needs a forecourt and a visible way up to the
-  platforms (stairs or ramps) — same check for every elevated station.
-- The arch spot's low ledge under the main street's stone bridge looks like loose white triangles from the quay.
+  platforms (stairs or ramps) — same check for every elevated station. DONE 30 Nov (stairs at every elevated station).
+- The arch spot's low ledge under the main street's stone bridge looks like loose white triangles from the quay. (Shortened to the arch, 30 Nov.)
 
 ### Districts
 - Old town: blocks now have a second ring of houses round a small court. Still empty patches inside the wall where the blocks meet the curve of the wall and round the
@@ -95,7 +119,7 @@ Seen in test shots (tools/shot.py with "view" / "top" steps). Fix in roughly thi
 - Downtown: several blocks are empty (the cable car's corridor clears a diagonal through the middle); check which
   are empty on purpose. The cable now runs from the Needle down to Canal station across all of downtown: decide
   whether that is wanted.
-- Marina: the sailboats are flat slabs with very tall masts; seen from afar the masts read as a grey comb.
+- Marina: the sailboats are flat slabs with very tall masts; seen from afar the masts read as a grey comb. DONE 30 Nov.
 
 ### Water
 - The canal now opens into the harbour basin. Still check from the quays: the stretch of quay between the
@@ -214,14 +238,11 @@ Found and fixed: every pitched roof in the city was drawn inside out and turned 
 - Docks and lakeshore along the new shore (they still follow the old one; the lakeshore's pier things sit in
   the water)
 - Done: animals (herds, rabbits, fireflies, kites, fisherman, balloon, hat), birds, sailboats, ducks on the
-  canal, the pier zone, the carousel (by the ferris wheel), the music garden. Still old: debug.js jump list
-  (sunken street, vineyards, covered lane, music garden, skatepark, beach huts).
+  canal, the pier zone, the carousel (by the ferris wheel), the music garden. debug.js jump list: checked by a test, fixed 30 Nov.
 
 ## Fixes and checks
-- Pedestrians on the metro rails: seen in Central station and again near the forest (three walkers sit at platform
-  depth near Central; cause not found yet)
-- Central station exits need cleaning up: passageways too narrow, handrails not visible, and you can still fall
-  through gaps between walls
+- Pedestrians on the metro rails — fixed 30 Nov (people's points were shifted wrongly in moved districts)
+- Central station exits — obsolete (no Central on the compact map)
 - Check the new district music on a phone speaker (basses now have harmonics); retune the per-district move sounds (grind, tricks) to the new styles if they clash
 - Turning circles at road ends look a bit blobby (make them true circles) — done (none on the map at the moment)
 - Physics/camera bot (`tools/bot.py 12 2`) run on the compact map (22 Nov): 16 runs, 3,839 frames, no errors.
@@ -242,9 +263,7 @@ Found and fixed: every pitched roof in the city was drawn inside out and turned 
   crowds the lanes; check the far view of the market's domes and wind towers
 
 ## Old town & market: life at roof level — what's left
-- Shades set out as steps up a wall (`shadeSteps` in roofs.js, tagged `kick`): landing on one does not bounce you
-  up yet (tested headless: the player stops on it). Look at `land()` in game.js: probably the ground found
-  under the player is not the shade box
+- Shades set out as steps up a wall — DONE 30 Nov (each throws you onto the next, then the roof)
 - The roof slides (`catslide`) are drawn by the far copy only, like every roof: check they look right close up
 - Roof links (plank bridges, washing lines, lanterns): check none crosses a tower or a chapel roof
 
@@ -272,7 +291,7 @@ Not yet used:
 - Forest crag, building site, tower: built and looked at once each; not yet ridden end to end (path, zip line and
   cliff rail on the crag; ramps, crane and girder on the site; the pipe and the cable down from the tower)
 - Their music (crag, site, skydeck in music.js) has not been listened to or balanced
-- The cliff rail dips into the rock for a few metres near (-886, -701)
+- The cliff rail dips into the rock for a few metres near (-886, -701) — fixed 30 Nov
 - `tools/geom.py` reports walkers through 'retain' boxes: those are bridges and the sunken street's walls, which
   walkers cross on the decks (the tool does not know that yet)
 

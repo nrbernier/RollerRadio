@@ -2372,6 +2372,9 @@ class Player {
         // gentle air steering: rotate the flight path
         const a = -ctl.turn * 1.9 * dt, c = Math.cos(a), s = Math.sin(a);
         const nx = v.x * c + v.z * s, nz = -v.x * s + v.z * c; v.x = nx; v.z = nz;
+        // holding forward drifts you the way you face, as the stick does on a phone (bouncing in place on an
+        // awning, the keyboard could never reach the next one)
+        if (ctl.fwd > 0) { const before = Math.hypot(v.x, v.z), hd = before > 1 ? Math.atan2(v.x, v.z) : this.yaw; v.x += Math.sin(hd) * PH.AIRACC * dt; v.z += Math.cos(hd) * PH.AIRACC * dt; const after = Math.hypot(v.x, v.z), cap = Math.max(before, PH.RUN); if (after > cap) { v.x *= cap / after; v.z *= cap / after; } }
       } else if (im > 0.08) {
         const before = Math.hypot(v.x, v.z);
         v.x += dx * PH.AIRACC * dt * im; v.z += dz * PH.AIRACC * dt * im;
@@ -5681,6 +5684,46 @@ function buildStations(K, M, S, F) {
       }
       ramps.push({ from: [sx, sz], to: [ex, ez] });
     }
+    // and a stair at the middle of each platform, along its outer edge: you see from the street how to get up
+    // (the ramps leave from the far ends, and from under the viaduct there was no visible way up)
+    for (const sd of [-1, 1]) {
+      const yTop = p.y + PH, oc = sd * (IN + WIDTH + 1.45), hw = 1.35;
+      let done = false;
+      // (the way down that ends nearer a street first)
+      const near = (dir) => { const a = M.pts[idx(dir * 9)], [x, , z] = L(a, oc); return Math.min(...Object.values(PLAN.roads).map(rd => pathDist(rd.path, x, z, 200).d)); };
+      for (const dir of (near(1) <= near(-1) ? [1, -1] : [-1, 1])) {
+        if (done) break;
+        // the top landing beside the platform (2 points), then the flight down along the line until it meets the ground
+        const k0 = dir * 1, pts = [];
+        let k = k0, gy = 0;
+        for (; Math.abs(k - k0) < 14; k += dir) { const a = M.pts[idx(k)], [x, , z] = L(a, oc); gy = terrainAt(x, z); if ((yTop - gy) / (Math.abs(k - k0) * M.step) < 0.62 && Math.abs(k - k0) >= 3) break; }
+        const kb = k, [tx, , tz] = L(M.pts[idx(k0)], oc), [bx, , bz] = L(M.pts[idx(kb)], oc), [lx, , lz] = L(M.pts[idx(-dir * 1)], oc);
+        if (yTop - gy < 2) break;
+        const run = Math.hypot(bx - tx, bz - tz), inRoad = (x, z) => Object.values(PLAN.roads).some(rd => pathDist(rd.path, x, z, 40).d < rd.width / 2 + 2);
+        if ((yTop - gy) / run > 0.75) continue;
+        let bad = false; for (let t = 0; t <= 1.001 && !bad; t += 0.1) { const x = U.lerp(tx, bx, t), z = U.lerp(tz, bz, t); bad = inRoad(x, z) || inCanal(x, z); }
+        if (bad) continue;
+        done = true;
+        const ux = (bx - tx) / run, uz = (bz - tz) / run, ryaw = Math.atan2(ux, uz);
+        // landing: from beside the platform's middle to the head of the stairs, level
+        S.add(lx, yTop, lz, tx, yTop, tz, hw);
+        B.add(new THREE.BoxGeometry(hw * 2, 0.5, Math.hypot(tx - lx, tz - lz) + 0.1), new THREE.Matrix4().makeRotationY(ryaw).setPosition((lx + tx) / 2, yTop - 0.25, (lz + tz) / 2), '#cfc7b8', 'paving', { outlineT: 0.05, edges: false });
+        // the flight: one sloped slab to ride, steps drawn on it, a stringer under it, posts down to the ground
+        S.add(tx, yTop, tz, bx, gy + 0.05, bz, hw);
+        const nst = Math.max(6, Math.round((yTop - gy) / 0.3));
+        for (let j = 0; j < nst; j++) {
+          const t0 = j / nst, t1 = (j + 1) / nst, y = U.lerp(yTop, gy, t0);
+          B.add(new THREE.BoxGeometry(hw * 2, 0.3, run / nst + 0.02), new THREE.Matrix4().makeRotationY(ryaw).setPosition(tx + ux * run * (t0 + t1) / 2, y - 0.15, tz + uz * run * (t0 + t1) / 2), j % 2 ? '#dcd4c4' : '#cfc7b8', 'paving', { outlineT: 0.02, edges: false });
+        }
+        const slope = Math.atan2(yTop - gy, run);
+        B.add(new THREE.BoxGeometry(hw * 2 + 0.2, 0.6, Math.hypot(run, yTop - gy)), new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(slope, ryaw, 0, 'YXZ')).setPosition((tx + bx) / 2, (yTop + gy) / 2 - 0.7, (tz + bz) / 2), '#b8b0a2', 'plain', { outlineT: 0.05, edges: false });
+        for (const t of [0.25, 0.6]) { const x = U.lerp(tx, bx, t), z = U.lerp(tz, bz, t), y = U.lerp(yTop, gy, t), g2 = terrainAt(x, z); if (y - g2 > 2) { K.cyl(x, g2 - 0.5, z, 0.35, y - g2 - 0.5, '#b8b0a2', { outline: 0.05, seg: 8 }); W.boxes.push({ x0: x - 0.35, y0: g2 - 1, z0: z - 0.35, x1: x + 0.35, y1: y - 1.1, z1: z + 0.35, tag: 'pillar' }); } }
+        // a rail along the outer side all the way (a grind down to the street), the inner side open to the platform at the top
+        const ox = -uz * hw * sd * dir * 0 + (-(M.pts[idx(k0)].dz) * sd) * (hw - 0.15), oz = (M.pts[idx(k0)].dx * sd) * (hw - 0.15);
+        K.rail([[lx + ox, yTop + 1.0, lz + oz], [tx + ox, yTop + 1.0, tz + oz], [bx + ox, gy + 1.0, bz + oz]], { color: '#e9e4f5', postColor: '#7a7468', postMax: 1.3, round: 0, radius: 0.06 });
+        ramps.push({ from: [lx, lz], to: [bx, bz] }); st.stairs = (st.stairs || []).concat([{ top: [lx, lz], bottom: [bx, bz], y: yTop, gy }]);
+      }
+    }
     W.stations.push(Object.assign(st, { p, yaw, ramps, platY: p.y + PH, platOff: IN + WIDTH / 2 }));
   }
   const mk = (arr, col, kind) => { if (!arr.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); g.computeVertexNormals(); g.userData.wedge = true; B.add(g, new THREE.Matrix4(), col, kind, { outlineT: 0, edges: false }); };
@@ -5813,6 +5856,7 @@ function undergroundHall(K, S, M, st, p, ramps, hn, PH) {
         const [ux, uz] = at(d), [vx, vz] = at(Math.min(d + 2, e.L - e.open)), qx0 = Math.min(ux, vx) - Math.abs(sx) * (w + 0.6), qz0 = Math.min(uz, vz) - Math.abs(sz) * (w + 0.6), qx1 = Math.max(ux, vx) + Math.abs(sx) * (w + 0.6), qz1 = Math.max(uz, vz) + Math.abs(sz) * (w + 0.6);
         sheet(qx0, qz0, qx1, qz1, Math.min(terrainAt(qx0, qz0), terrainAt(qx1, qz0), terrainAt(qx0, qz1), terrainAt(qx1, qz1)) - 0.4, '#d8d0c4');
       }
+      { const [ox, oz] = at(e.L - e.open), [px2, pz2] = at(e.L + 0.5); (W.stairWells = W.stairWells || []).push([Math.min(ox, px2) - Math.abs(sx) * (w + 0.6), Math.min(oz, pz2) - Math.abs(sz) * (w + 0.6), Math.max(ox, px2) + Math.abs(sx) * (w + 0.6), Math.max(oz, pz2) + Math.abs(sz) * (w + 0.6)]); }      // (the open top of the stairs: walkers go round it)
       (W.indoor = W.indoor || []).push([Math.min(ax, kx) - Math.abs(sx) * w, Math.min(az, kz) - Math.abs(sz) * w, Math.max(ax, kx) + Math.abs(sx) * w, Math.max(az, kz) + Math.abs(sz) * w, top - 0.3]);
       const ty = yTop, [fx, fz] = at(e.L - e.open + 0.3);
       for (const sd2 of [-1, 1]) K.box(fx + sx * sd2 * (w + 0.3) - 0.35, ty, fz + sz * sd2 * (w + 0.3) - 0.35, fx + sx * sd2 * (w + 0.3) + 0.35, ty + 3.2, fz + sz * sd2 * (w + 0.3) + 0.35, '#b9ae9a', 'stone', { outlineT: 0.05 });
@@ -6752,6 +6796,7 @@ function buildDistricts(K, S, F) {
   X('obs', buildObservatory, fillObservatory);
   X('site', buildSite); X('tower', buildTower);
   vineyards(H, U.rng(2027));          // (laid out on the real outline: no frame)
+  groves(H, U.rng(5353)); lap('groves');
   fillRoutes(H); lap('routes');
   // the elevated stations: a paved forecourt under each, along the line (they stood on bare lawn)
   for (const st of H.W.stations || []) {
@@ -6913,6 +6958,27 @@ function meadows(H, r) {
     if (!H.clearOf(tx - 3, tz - 3, tx + 3, tz + 3, 1) || r() < 0.12) continue;
     H.tree(tx, tz, { s: 0.6 + r() * 0.2, h: 2.6, color: pick(r, ['#f2c6d4', '#f7e6ee', '#7fb25a', '#e8b0c4']), single: true }); H.reserve([tx - 1.5, tz - 1.5, tx + 1.5, tz + 1.5]);
   }
+}
+// the big bare slopes between the summit, downtown and the old town: groves of trees here and there, a few lone ones
+function groves(H, r) {
+  const W = H.W, BG = makeGrid(32); for (const b of W.boxes) if (!b.dyn && b.y1 - b.y0 > 0.3) BG.add(b, b.x0, b.z0, b.x1, b.z1);
+  const _q = [], mine = [];
+  const free = (x, z, rad) => H.clearOf(x - rad, z - rad, x + rad, z + rad, 1) && !inCanal(x, z) && !mine.some(([a, b]) => Math.hypot(a - x, b - z) < 2.6)
+    && !BG.query(x - rad - 1, z - rad - 1, x + rad + 1, z + rad + 1, _q).some(b => x + rad + 1 > b.x0 && x - rad - 1 < b.x1 && z + rad + 1 > b.z0 && z - rad - 1 < b.z1)
+    && Object.values(PLAN.roads).every(rd => pathDist(rd.path, x, z, 40).d > rd.width / 2 + 6) && shapeDist(PLAN_REAL.byKey.business.shape, x, z) > 6;
+  const cols = ['#4f8f4a', '#5a9a4a', '#6fa85a', '#3f7a3a', '#7aa85a'];
+  let n = 0;
+  for (const [x0, z0, x1, z1, k0] of [[-200, -560, -30, -215, 26], [-20, -470, 200, -215, 30], [-250, 215, 200, 280, 10]]) {
+    let k = k0;
+    for (let i = 0; i < k0 * 6 && i < 400; i++) {
+      const cx = U.lerp(x0, x1, r()), cz = U.lerp(z0, z1, r());
+      if (!free(cx, cz, 6)) continue;
+      const m = 4 + Math.floor(r() * 7), rad = 5 + r() * 6;
+      for (let j = 0; j < m; j++) { const a = r() * 6.283, d = Math.sqrt(r()) * rad, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d; if (!free(x, z, 1.5)) continue; H.tree(x, z, { s: 0.9 + r() * 0.6, color: pick(r, cols) }); mine.push([x, z]); H.reserve([x - 1.4, z - 1.4, x + 1.4, z + 1.4]); n++; }
+      if (--k <= 0) break;
+    }
+  }
+  return n;
 }
 // distance from (x, z) to a polyline
 function segDist(P, x, z) { let d = 1e9; for (let i = 0; i < P.length - 1; i++) { const [ax, az] = P[i], [bx, bz] = P[i + 1], dx = bx - ax, dz = bz - az, t = U.clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1); d = Math.min(d, Math.hypot(ax + dx * t - x, az + dz * t - z)); } return d; }
@@ -7513,6 +7579,15 @@ function prepDistricts() {
 //  CANALS — narrow gabled houses on both quays, bridges, bollards,
 //  moored boats; the echo under the stone bridge (hidden spot)
 // ============================================================
+// a boat's hull: pointed bow at -z, square stern at +z, deck at y 0, `d` deep (its sides lean in a little)
+function boatHull(w, L, d) {
+  const sh = new THREE.Shape(), hw = w / 2, hl = L / 2;
+  sh.moveTo(-hw, hl); sh.lineTo(hw, hl); sh.lineTo(hw, -hl * 0.25); sh.quadraticCurveTo(hw * 0.85, -hl * 0.8, 0, -hl); sh.quadraticCurveTo(-hw * 0.85, -hl * 0.8, -hw, -hl * 0.25); sh.lineTo(-hw, hl);
+  const g = new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false, curveSegments: 4 });
+  g.rotateX(Math.PI / 2);      // shape y → +z, extrusion → down
+  const ps = g.attributes.position; for (let i = 0; i < ps.count; i++) { const k = 1 - 0.18 * (-ps.getY(i) / d); ps.setX(i, ps.getX(i) * k); }
+  g.computeVertexNormals(); return g;
+}
 function buildCanals(H) {
   const { K, W, B, F, S } = H, r = U.rng(606), C = PLAN.canal, P = C.path.pts, n = P.length, acc = C.path.acc;
   // along the canal: a point, its direction and the normal to its left, at arc length s
@@ -7544,7 +7619,7 @@ function buildCanals(H) {
   // the echo under the stone bridge: a low ledge along the south wall
   const main = crossings.find(c => c.key === 'main');
   if (main) {
-    const ly = 2.4, o0 = C.half - 3.2, o1 = C.half, s0 = main.s - 30, s1 = main.s + 30;
+    const ly = 2.4, o0 = C.half - 3.4, o1 = C.half - 0.2, s0 = main.s - 15, s1 = main.s + 15;      // (just under the arch and a little either side: 60 m of straight ledge ran out across the quay where the canal bends)
     for (let s = s0; s < s1; s += 6) { const a = off(s, (o0 + o1) / 2), b = off(Math.min(s + 6, s1), (o0 + o1) / 2); S.add(a[0], ly, a[1], b[0], ly, b[1], (o1 - o0) / 2);
       const q = at(s + 3), m = new THREE.Matrix4().makeRotationY(Math.atan2(q.ux, q.uz)).setPosition(q.x + q.nx * (o0 + o1) / 2, (C.bedY + ly) / 2, q.z + q.nz * (o0 + o1) / 2);
       B.add(new THREE.BoxGeometry(o1 - o0, ly - C.bedY, 6.3), m, '#9a8e7a', 'paving', { outlineT: 0.05, edges: false }); }
@@ -7720,7 +7795,7 @@ function buildLakeshore(H) {
     if (i % 3 === 0 && H.clearOf(x - 0.3, z - 6.3, x + 0.3, z - 5.7, 0)) H.lamp(x + 6, z - 6, { style: 'globe', h: 4, color: '#1f2a3a' });
   }
   H.walkers([prom], 50, 'lake');
-  H.busker('pan', promAll[20][0] + 7, promAll[20][1] - 5, 0);
+  { const bp = promAll[20][0] < LIDO.x1 + 20 ? prom[Math.min(3, prom.length - 1)] : promAll[20]; H.busker('pan', bp[0] + 7, bp[1] - 5, 0); }      // (its old place is under the lido now)
   // the pier and the lighthouse
   const px = -360, pz0 = shoreZ(px) - 12, pz1 = Math.round(shoreZ(px) + 110), py = 2.7;      // (a pier of about 120 m)
   S.add(px, terrainAt(px, pz0) + 0.05, pz0, px, py, pz0 + 14, 2.6);
@@ -7758,9 +7833,17 @@ function buildLakeshore(H) {
   for (let x = mx0 + 20; x < mx1; x += 40) {
     S.add(x, 0.7, mz + 5, x, 0.7, mz + 60, 1.2); B.box(x - 1.2, 0.3, mz + 5, x + 1.2, 0.7, mz + 60, '#9a7a58', 'wood', { outlineT: 0.03, edges: false });
     for (const sd of [-1, 1]) for (let z = mz + 14; z < mz + 58; z += 13) {
-      const bx = x + sd * 5;
-      B.box(bx - 1.5, -0.25, z - 4.5, bx + 1.5, 0.65, z + 4.5, pick(r, ['#f2efe6', '#f2efe6', '#2f5f8a', '#c4523a']), 'plain', { outlineT: 0.04, edges: false });
-      K.cyl(bx, 0.6, z + 0.5, 0.07, 10, '#d9d4c8', { outline: 0.02, seg: 5 });
+      const bx = x + sd * 5, hull = pick(r, ['#f2efe6', '#f2efe6', '#2f5f8a', '#c4523a']), bow = z - 4.5;      // (bows towards the shore: moored stern-out)
+      if (Math.max(terrainAt(bx, z - 4.5), terrainAt(bx, z), terrainAt(bx, z + 4.5)) > -0.4) continue;      // (not on the beach: the shore moved)
+      // a real hull: pointed bow, a little cabin, a mast of 7.5 m (10 m masts in rows read as a grey comb), a boom with the sail furled on it
+      B.add(boatHull(3, 9, 0.9), new THREE.Matrix4().makeTranslation(bx, 0.65, z), hull, 'plain', { outlineT: 0.04, edges: false });
+      B.box(bx - 1.32, 0.6, z - 1.5, bx + 1.32, 0.7, z + 4.3, '#c9b48e', 'wood', { outlineT: 0, edges: false });      // the deck
+      B.box(bx - 0.9, 0.65, z - 0.4, bx + 0.9, 1.35, z + 1.9, '#f6f1e7', 'plain', { outlineT: 0.03, edges: false });      // the cabin
+      B.box(bx - 0.92, 0.95, z - 0.2, bx + 0.92, 1.15, z + 1.7, '#2a3a4a', 'plain', { outlineT: 0, edges: false });      // its windows
+      K.cyl(bx, 0.6, z - 1, 0.08, 7.5, '#d9d4c8', { outline: 0.02, seg: 6 });
+      B.box(bx - 0.06, 1.85, z - 1, bx + 0.06, 1.97, z + 3.6, '#d9d4c8', 'plain', { outlineT: 0, edges: false });      // the boom
+      B.box(bx - 0.22, 1.95, z - 0.9, bx + 0.22, 2.4, z + 3.3, pick(r, ['#2f5f8a', '#c4523a', '#3e8f86', '#e8c84a']), 'plain', { outlineT: 0.02, edges: false });      // the furled sail
+      K.rod(V3(bx, 8.05, z - 1), V3(bx, 0.75, bow + 0.3), 0.025, '#9aa0b4', 0);      // forestay
       H.sound(bx, 1, z, 4, 'rigging');
     }
   }
@@ -7781,6 +7864,9 @@ function buildLido(H) {
   const L = LIDO;
   { let m = -1e9; for (let x = L.x0; x <= L.x1; x += 4) m = Math.max(m, terrainAt(x, L.z0), terrainAt(x, L.z0 + 6)); L.y = Math.round((m + 0.3) * 10) / 10; L.waterY = L.y - 0.45; }   // the deck just clears the ground at its back
   const { K, W, B, S } = H, r = U.rng(4242), y = L.y, [px0, pz0, px1, pz1] = L.pool;
+  // the beach's people (laid out before the lido) that would now be under its deck: gone
+  for (const n of W.npcs) if (n.kind !== 'walk' && n.pts) n.pts = n.pts.filter(q => !(q[0] > L.x0 - 1 && q[0] < L.x1 + 17 && q[1] > L.z0 - 1 && q[1] < L.z1 + 1));
+  for (const n of W.npcs) if (n.kind === 'group' && n.x > L.x0 - 3 && n.x < L.x1 + 17 && n.z > L.z0 - 3 && n.z < L.z1 + 3) n.n = 0;
   const lo = (x0, z0, x1, z1) => Math.min(terrainAt(x0, z0), terrainAt(x1, z0), terrainAt(x0, z1), terrainAt(x1, z1), -0.5) - 1.5;
   const deck = '#cfc4ae', tile = '#7fd3e3', edge = '#f7f2e6';
   // the deck: four slabs round the pool (the lake end stands on piles over the water)
@@ -8215,15 +8301,18 @@ function oldShopFront(H, fr, gh, r, c) {
 function shadeSteps(H, fr, top, r, cols) {
   const { K, W, B } = H, [gl, gh] = frGround(fr, 1.2);
   if (fr.L < 7.5 || gh - gl > 1.3 || top - gh < 5) return false;
-  const tri = [-1, 0, 1, 0], span = Math.min(2.7, (fr.L - 2.7) / 2), rise = 2.0;
+  const tri = [-1, 0, 1, 0], span = Math.min(2.7, (fr.L - 2.7) / 2), rise = 2.0, steps = [];
   for (let k = 0; k < 12; k++) {
     const u = tri[k % 4] * span, y = gh + 2.3 + k * rise; if (y > top - 0.5) break;
     const b = frBox(fr, u - 1.25, u + 1.25, 0, 1.9), f = frBox(fr, u - 1.25, u + 1.25, 1.8, 1.9);
     B.box(b[0], y - 0.12, b[1], b[2], y, b[3], cols[0], 'plain', { outlineT: 0.04, edges: false });
     B.box(f[0], y - 0.45, f[1], f[2], y - 0.1, f[3], cols[0], 'plain', { outlineT: 0.02, edges: false });
     const s = frBox(fr, u - 0.4, u + 0.4, 0, 1.92); B.box(s[0], y - 0.11, s[1], s[2], y + 0.01, s[3], cols[1], 'plain', { outlineT: 0, edges: false });
-    W.boxes.push({ x0: b[0], y0: y - 0.5, z0: b[1], x1: b[2], y1: y, z1: b[3], tag: 'bounce', kick: 11.8, nocam: true });
+    const sb = { x0: b[0], y0: y - 0.5, z0: b[1], x1: b[2], y1: y, z1: b[3], tag: 'bounce', kick: 11.8, nocam: true };
+    W.boxes.push(sb); steps.push([sb, frPt(fr, u, 0.95)]);
   }
+  // each one throws you onto the next (the zig-zag was too far to steer in the air), the last one onto the roof
+  for (let k = 0; k < steps.length; k++) { const nx = steps[k + 1]; steps[k][0].kickTo = nx ? nx[1].slice() : frPt(fr, tri[(steps.length - 1) % 4] * span, -2.5); steps[k][0].kickY = nx ? nx[0].y1 : top; }
   const [cx, cz] = frPt(fr, tri[0] * span, 2.9), cy = terrainAt(cx, cz);
   K.box(cx - 0.6, cy - 0.5, cz - 0.6, cx + 0.6, cy + 1.0, cz + 0.6, '#a07a4a', 'wood', { outlineT: 0.05 });
   H.sound(cx, cy + 1, cz, 1.8, 'crate'); H.reserve([cx - 0.8, cz - 0.8, cx + 0.8, cz + 0.8]);
@@ -9089,7 +9178,7 @@ function flatHouse(H, x0, z0, x1, z1, h, col, r, o = {}) {
       }
       if (r() < 0.5) { const [px, pz] = frPt(fr, (r() - 0.5) * hw, 1.3); H.standers([[px, pz, frYaw(fr), terrainAt(px, pz)]], 'market'); }
     } else shopFront(H, fr, gh, r, c, { steps: 0.22 });
-    if (!o.covered && bb.top - gh > 8.6 && r() < 0.5) gallery(H, fr, gh + 6.2, r, { rail: '#2f6f9d', floor: '#f6f1e7' });
+    if (!o.covered && bb.top - gh > 8.6 && r() < 0.5 && c.way !== 'shades') gallery(H, fr, gh + 6.2, r, { rail: '#2f6f9d', floor: '#f6f1e7' });      // (not across shades set out as steps: it stood in their way)
   }
   H.reserve([x0, z0, x1, z1]);
   if (o.list) o.list.push(c);
@@ -10334,6 +10423,13 @@ function buildCrag(H) {
       const x = cx - (b[1] - a[1]) / L * off, z = cz + (b[0] - a[0]) / L * off;
       pts.push([x, terrainAt(x, z) + (k === 0 ? 0.5 : 1.3), z]);
     }
+    // (the samples sit 1.3 m over the rock, but the rough face between them stood up through the rail: lift
+    // each stretch until it clears the rock everywhere along it)
+    for (let pass = 0; pass < 4; pass++) for (let k = 0; k < pts.length - 1; k++) {
+      const a = pts[k], b = pts[k + 1]; let need = 0;
+      for (let s = 0.125; s < 1; s += 0.125) { const x = U.lerp(a[0], b[0], s), z = U.lerp(a[2], b[2], s); need = Math.max(need, terrainAt(x, z) + 0.8 - U.lerp(a[1], b[1], s)); }
+      if (need > 0) { if (k > 0) a[1] += need; b[1] += need; }
+    }
     K.rail(pts, { color: '#b5482e', postColor: '#5a4a40', round: 3, postMax: 9, endBoost: 1 });
   }
   // boulders at the foot of the cliffs, a few stunted pines on the ridge
@@ -10693,6 +10789,9 @@ function xfShift(v, dx, dz, seen, depth = 0) {
   }
   for (const k of Object.keys(v)) {
     const e = v[k];
+    // people's points are [x, z, yaw, y, pose]: by length they read as a rect ([x0, z0, x1, z1]: yaw and the
+    // height shifted, a stander 688 m under the lake) or as [x, y, z] (z left where it was built)
+    if (k === 'pts' && v.kind && Array.isArray(e)) { for (const q of e) if (Array.isArray(q) && !seen.has(q)) { seen.add(q); q[0] += dx; q[1] += dz; } continue; }
     if (typeof e === 'number') { if (k === 'x' || k === 'x0' || k === 'x1' || k === 'cx' || k === 'ax' || k === 'bx') v[k] = e + dx; else if (k === 'z' || k === 'z0' || k === 'z1' || k === 'cz' || k === 'az' || k === 'bz') v[k] = e + dz; }
     else if (e && typeof e === 'object') xfShift(e, dx, dz, seen, depth + 1);
   }
@@ -11195,7 +11294,7 @@ const Life = (() => {
     // walkers' routes: cut out any stretch that runs through a building (or a pillar, a kiosk…), so people
     // turn back there instead of walking through it; little things (trees, lamps, rocks) they step past
     const SOFT = new Set(['tree', 'canopy', 'bounce', 'lamp', 'bollard', 'benchleg', 'rock', 'stump', 'log', 'table', 'edge', 'retain']), _nq = [];
-    const blocked = (x, z, y) => { if (!W.near) return false; _nq.length = 0; for (const b of W.near(x - 0.6, z - 0.6, x + 0.6, z + 0.6, _nq)) { if (b.dyn || SOFT.has(b.tag)) continue; if (x > b.x0 - 0.5 && x < b.x1 + 0.5 && z > b.z0 - 0.5 && z < b.z1 + 0.5 && b.y0 < y + 1.7 && b.y1 > y + 0.3) return true; } return false; };
+    const blocked = (x, z, y) => { if ((W.stairWells || []).some(q => x > q[0] - 0.4 && x < q[2] + 0.4 && z > q[1] - 0.4 && z < q[3] + 0.4)) return true; if (!W.near) return false; _nq.length = 0; for (const b of W.near(x - 0.6, z - 0.6, x + 0.6, z + 0.6, _nq)) { if (b.dyn || SOFT.has(b.tag)) continue; if (x > b.x0 - 0.5 && x < b.x1 + 0.5 && z > b.z0 - 0.5 && z < b.z1 + 0.5 && b.y0 < y + 1.7 && b.y1 > y + 0.3) return true; } return false; };
     function clearPaths(paths, yFix) {
       const out = [];
       for (const P of paths) {
@@ -11243,7 +11342,9 @@ const Life = (() => {
           if (!jog && r() < (e.dogs ?? 0.07)) dogs.push({ owner: w, side: r() < 0.5 ? -1 : 1, col: pick(r, ['#8a5a30', '#1f1a18', '#e8e2d4', '#c8a060', '#5a4a3a']), sc: 0.7 + r() * 0.6, x: 0, z: 0, y: 0, yaw: 0 });
         }
       } else if (e.kind === 'group') {
-        // a few people chatting in a ring
+        // a few people chatting in a ring (not in a wall, not out past the map's edge)
+        const gy = e.y ?? terrainAt(e.x, e.z), inMap = e.x > TER.x0 + 14 && e.x < TER.x0 + TER.nx * TER.cell - 14 && e.z > TER.z0 + 14 && e.z < TER.z0 + TER.nz * TER.cell - 14;
+        if (!inMap || blocked(e.x, e.z, gy)) continue;
         for (let i = 0; i < e.n; i++) {
           const a = (i / e.n) * Math.PI * 2 + r() * 0.4, rr = 0.75 + e.n * 0.12, x = e.x + Math.cos(a) * rr, z = e.z + Math.sin(a) * rr;
           standers.push(person(e.style, r, { x, z, y: e.y ?? terrainAt(x, z), yaw0: Math.atan2(e.x - x, e.z - z), talk: true }));
@@ -11252,6 +11353,7 @@ const Life = (() => {
         // pts: [x, z, yaw, y, pose]; for 'sit' y is the seat, for 'ground' it's the ground
         for (const pt of e.pts) {
           const pose = pt[4] || e.pose, y = pt[3] ?? terrainAt(pt[0], pt[1]);
+          if (pose !== 'sit' && blocked(pt[0], pt[1], y)) continue;      // (people built into a wall or a house: left out)
           const s = person(e.style, r, { x: pt[0], z: pt[1], yaw0: pt[2] || 0, pose, sit: pose === 'sit' || pose === 'ground' });
           s.y = pose === 'sit' ? y - 0.8 * s.sc : pose === 'ground' ? y - 0.82 * s.sc + 0.12 : y;
           standers.push(s);
@@ -11269,7 +11371,7 @@ const Life = (() => {
     const busks = (W.spots || []).filter(sp => sp.key.startsWith('busk_'));
     for (const s of standers) s.nearBusk = busks.some(b => Math.hypot(b.x - s.x, b.z - s.z) < 18 && Math.hypot(b.x - s.x, b.z - s.z) > 1.5);
     // a few extra listeners round each busker
-    for (const b of busks) for (let i = 0; i < 5; i++) { const a = r() * 6.28, d = 4 + r() * 4, x = b.x + Math.cos(a) * d, z = b.z + Math.sin(a) * d; const s = person(pickStyle(x, z), r, { x, z, y: terrainAt(x, z), yaw0: Math.atan2(b.x - x, b.z - z), nearBusk: true }); s.yaw = s.yaw0; standers.push(s); }
+    for (const b of busks) for (let i = 0; i < 5; i++) { const a = r() * 6.28, d = 4 + r() * 4, x = b.x + Math.cos(a) * d, z = b.z + Math.sin(a) * d; if (blocked(x, z, terrainAt(x, z))) continue; const s = person(pickStyle(x, z), r, { x, z, y: terrainAt(x, z), yaw0: Math.atan2(b.x - x, b.z - z), nearBusk: true }); s.yaw = s.yaw0; standers.push(s); }
     // ---- little scenes ----
     // a tour group following a flag up and down the old town's main lane
     // (the longest stretch of it that doesn't run through the bell tower or a wall)
@@ -12046,6 +12148,11 @@ const hooks = {
       const vy = driving || g.kick ? U.clamp(impact * 0.82 + 2, g.kick || 9, 15.5) : impact * 0.55;
       if (vy < 3) { Sound.sfx.land(0.3); return; }
       p.mode = 'air'; p.vel.y = vy; p.pos.y += 0.05; p.airTime = 0; p.ground = null;
+      if (g.kickTo) {      // a shade set out as a step: thrown up and across onto the next one (or the roof)
+        const G = 26, need = g.kickY - p.pos.y, v2 = Math.max(vy, Math.sqrt(2 * G * Math.max(0, need + 0.9))), T = (v2 + Math.sqrt(Math.max(0, v2 * v2 - 2 * G * need))) / G;
+        p.vel.y = v2; p.vel.x = (g.kickTo[0] - p.pos.x) / T; p.vel.z = (g.kickTo[1] - p.pos.z) / T;
+        p.grindCD = Math.max(p.grindCD || 0, T * 0.85);      // (no rail grabs you on the way: a washing line used to pull you off the steps)
+      }
       Sound.sfx.touch(g.drum !== undefined ? 'drum' : 'bounce', g.drum ?? Game.bounceN);
       Game.fx.burst(V3().copy(p.pos).add(V3(0, 0.1, 0)), 5, ['#ffffff', '#ffd23f'], 2, 0.3, 3);
       return;

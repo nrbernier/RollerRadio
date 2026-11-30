@@ -203,15 +203,18 @@ function oldShopFront(H, fr, gh, r, c) {
 function shadeSteps(H, fr, top, r, cols) {
   const { K, W, B } = H, [gl, gh] = frGround(fr, 1.2);
   if (fr.L < 7.5 || gh - gl > 1.3 || top - gh < 5) return false;
-  const tri = [-1, 0, 1, 0], span = Math.min(2.7, (fr.L - 2.7) / 2), rise = 2.0;
+  const tri = [-1, 0, 1, 0], span = Math.min(2.7, (fr.L - 2.7) / 2), rise = 2.0, steps = [];
   for (let k = 0; k < 12; k++) {
     const u = tri[k % 4] * span, y = gh + 2.3 + k * rise; if (y > top - 0.5) break;
     const b = frBox(fr, u - 1.25, u + 1.25, 0, 1.9), f = frBox(fr, u - 1.25, u + 1.25, 1.8, 1.9);
     B.box(b[0], y - 0.12, b[1], b[2], y, b[3], cols[0], 'plain', { outlineT: 0.04, edges: false });
     B.box(f[0], y - 0.45, f[1], f[2], y - 0.1, f[3], cols[0], 'plain', { outlineT: 0.02, edges: false });
     const s = frBox(fr, u - 0.4, u + 0.4, 0, 1.92); B.box(s[0], y - 0.11, s[1], s[2], y + 0.01, s[3], cols[1], 'plain', { outlineT: 0, edges: false });
-    W.boxes.push({ x0: b[0], y0: y - 0.5, z0: b[1], x1: b[2], y1: y, z1: b[3], tag: 'bounce', kick: 11.8, nocam: true });
+    const sb = { x0: b[0], y0: y - 0.5, z0: b[1], x1: b[2], y1: y, z1: b[3], tag: 'bounce', kick: 11.8, nocam: true };
+    W.boxes.push(sb); steps.push([sb, frPt(fr, u, 0.95)]);
   }
+  // each one throws you onto the next (the zig-zag was too far to steer in the air), the last one onto the roof
+  for (let k = 0; k < steps.length; k++) { const nx = steps[k + 1]; steps[k][0].kickTo = nx ? nx[1].slice() : frPt(fr, tri[(steps.length - 1) % 4] * span, -2.5); steps[k][0].kickY = nx ? nx[0].y1 : top; }
   const [cx, cz] = frPt(fr, tri[0] * span, 2.9), cy = terrainAt(cx, cz);
   K.box(cx - 0.6, cy - 0.5, cz - 0.6, cx + 0.6, cy + 1.0, cz + 0.6, '#a07a4a', 'wood', { outlineT: 0.05 });
   H.sound(cx, cy + 1, cz, 1.8, 'crate'); H.reserve([cx - 0.8, cz - 0.8, cx + 0.8, cz + 0.8]);

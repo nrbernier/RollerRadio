@@ -99,6 +99,9 @@ function xfShift(v, dx, dz, seen, depth = 0) {
   }
   for (const k of Object.keys(v)) {
     const e = v[k];
+    // people's points are [x, z, yaw, y, pose]: by length they read as a rect ([x0, z0, x1, z1]: yaw and the
+    // height shifted, a stander 688 m under the lake) or as [x, y, z] (z left where it was built)
+    if (k === 'pts' && v.kind && Array.isArray(e)) { for (const q of e) if (Array.isArray(q) && !seen.has(q)) { seen.add(q); q[0] += dx; q[1] += dz; } continue; }
     if (typeof e === 'number') { if (k === 'x' || k === 'x0' || k === 'x1' || k === 'cx' || k === 'ax' || k === 'bx') v[k] = e + dx; else if (k === 'z' || k === 'z0' || k === 'z1' || k === 'cz' || k === 'az' || k === 'bz') v[k] = e + dz; }
     else if (e && typeof e === 'object') xfShift(e, dx, dz, seen, depth + 1);
   }

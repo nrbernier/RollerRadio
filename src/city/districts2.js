@@ -18,6 +18,15 @@ function prepDistricts() {
 //  CANALS — narrow gabled houses on both quays, bridges, bollards,
 //  moored boats; the echo under the stone bridge (hidden spot)
 // ============================================================
+// a boat's hull: pointed bow at -z, square stern at +z, deck at y 0, `d` deep (its sides lean in a little)
+function boatHull(w, L, d) {
+  const sh = new THREE.Shape(), hw = w / 2, hl = L / 2;
+  sh.moveTo(-hw, hl); sh.lineTo(hw, hl); sh.lineTo(hw, -hl * 0.25); sh.quadraticCurveTo(hw * 0.85, -hl * 0.8, 0, -hl); sh.quadraticCurveTo(-hw * 0.85, -hl * 0.8, -hw, -hl * 0.25); sh.lineTo(-hw, hl);
+  const g = new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false, curveSegments: 4 });
+  g.rotateX(Math.PI / 2);      // shape y → +z, extrusion → down
+  const ps = g.attributes.position; for (let i = 0; i < ps.count; i++) { const k = 1 - 0.18 * (-ps.getY(i) / d); ps.setX(i, ps.getX(i) * k); }
+  g.computeVertexNormals(); return g;
+}
 function buildCanals(H) {
   const { K, W, B, F, S } = H, r = U.rng(606), C = PLAN.canal, P = C.path.pts, n = P.length, acc = C.path.acc;
   // along the canal: a point, its direction and the normal to its left, at arc length s
@@ -49,7 +58,7 @@ function buildCanals(H) {
   // the echo under the stone bridge: a low ledge along the south wall
   const main = crossings.find(c => c.key === 'main');
   if (main) {
-    const ly = 2.4, o0 = C.half - 3.2, o1 = C.half, s0 = main.s - 30, s1 = main.s + 30;
+    const ly = 2.4, o0 = C.half - 3.4, o1 = C.half - 0.2, s0 = main.s - 15, s1 = main.s + 15;      // (just under the arch and a little either side: 60 m of straight ledge ran out across the quay where the canal bends)
     for (let s = s0; s < s1; s += 6) { const a = off(s, (o0 + o1) / 2), b = off(Math.min(s + 6, s1), (o0 + o1) / 2); S.add(a[0], ly, a[1], b[0], ly, b[1], (o1 - o0) / 2);
       const q = at(s + 3), m = new THREE.Matrix4().makeRotationY(Math.atan2(q.ux, q.uz)).setPosition(q.x + q.nx * (o0 + o1) / 2, (C.bedY + ly) / 2, q.z + q.nz * (o0 + o1) / 2);
       B.add(new THREE.BoxGeometry(o1 - o0, ly - C.bedY, 6.3), m, '#9a8e7a', 'paving', { outlineT: 0.05, edges: false }); }
@@ -225,7 +234,7 @@ function buildLakeshore(H) {
     if (i % 3 === 0 && H.clearOf(x - 0.3, z - 6.3, x + 0.3, z - 5.7, 0)) H.lamp(x + 6, z - 6, { style: 'globe', h: 4, color: '#1f2a3a' });
   }
   H.walkers([prom], 50, 'lake');
-  H.busker('pan', promAll[20][0] + 7, promAll[20][1] - 5, 0);
+  { const bp = promAll[20][0] < LIDO.x1 + 20 ? prom[Math.min(3, prom.length - 1)] : promAll[20]; H.busker('pan', bp[0] + 7, bp[1] - 5, 0); }      // (its old place is under the lido now)
   // the pier and the lighthouse
   const px = -360, pz0 = shoreZ(px) - 12, pz1 = Math.round(shoreZ(px) + 110), py = 2.7;      // (a pier of about 120 m)
   S.add(px, terrainAt(px, pz0) + 0.05, pz0, px, py, pz0 + 14, 2.6);
@@ -263,9 +272,17 @@ function buildLakeshore(H) {
   for (let x = mx0 + 20; x < mx1; x += 40) {
     S.add(x, 0.7, mz + 5, x, 0.7, mz + 60, 1.2); B.box(x - 1.2, 0.3, mz + 5, x + 1.2, 0.7, mz + 60, '#9a7a58', 'wood', { outlineT: 0.03, edges: false });
     for (const sd of [-1, 1]) for (let z = mz + 14; z < mz + 58; z += 13) {
-      const bx = x + sd * 5;
-      B.box(bx - 1.5, -0.25, z - 4.5, bx + 1.5, 0.65, z + 4.5, pick(r, ['#f2efe6', '#f2efe6', '#2f5f8a', '#c4523a']), 'plain', { outlineT: 0.04, edges: false });
-      K.cyl(bx, 0.6, z + 0.5, 0.07, 10, '#d9d4c8', { outline: 0.02, seg: 5 });
+      const bx = x + sd * 5, hull = pick(r, ['#f2efe6', '#f2efe6', '#2f5f8a', '#c4523a']), bow = z - 4.5;      // (bows towards the shore: moored stern-out)
+      if (Math.max(terrainAt(bx, z - 4.5), terrainAt(bx, z), terrainAt(bx, z + 4.5)) > -0.4) continue;      // (not on the beach: the shore moved)
+      // a real hull: pointed bow, a little cabin, a mast of 7.5 m (10 m masts in rows read as a grey comb), a boom with the sail furled on it
+      B.add(boatHull(3, 9, 0.9), new THREE.Matrix4().makeTranslation(bx, 0.65, z), hull, 'plain', { outlineT: 0.04, edges: false });
+      B.box(bx - 1.32, 0.6, z - 1.5, bx + 1.32, 0.7, z + 4.3, '#c9b48e', 'wood', { outlineT: 0, edges: false });      // the deck
+      B.box(bx - 0.9, 0.65, z - 0.4, bx + 0.9, 1.35, z + 1.9, '#f6f1e7', 'plain', { outlineT: 0.03, edges: false });      // the cabin
+      B.box(bx - 0.92, 0.95, z - 0.2, bx + 0.92, 1.15, z + 1.7, '#2a3a4a', 'plain', { outlineT: 0, edges: false });      // its windows
+      K.cyl(bx, 0.6, z - 1, 0.08, 7.5, '#d9d4c8', { outline: 0.02, seg: 6 });
+      B.box(bx - 0.06, 1.85, z - 1, bx + 0.06, 1.97, z + 3.6, '#d9d4c8', 'plain', { outlineT: 0, edges: false });      // the boom
+      B.box(bx - 0.22, 1.95, z - 0.9, bx + 0.22, 2.4, z + 3.3, pick(r, ['#2f5f8a', '#c4523a', '#3e8f86', '#e8c84a']), 'plain', { outlineT: 0.02, edges: false });      // the furled sail
+      K.rod(V3(bx, 8.05, z - 1), V3(bx, 0.75, bow + 0.3), 0.025, '#9aa0b4', 0);      // forestay
       H.sound(bx, 1, z, 4, 'rigging');
     }
   }
@@ -286,6 +303,9 @@ function buildLido(H) {
   const L = LIDO;
   { let m = -1e9; for (let x = L.x0; x <= L.x1; x += 4) m = Math.max(m, terrainAt(x, L.z0), terrainAt(x, L.z0 + 6)); L.y = Math.round((m + 0.3) * 10) / 10; L.waterY = L.y - 0.45; }   // the deck just clears the ground at its back
   const { K, W, B, S } = H, r = U.rng(4242), y = L.y, [px0, pz0, px1, pz1] = L.pool;
+  // the beach's people (laid out before the lido) that would now be under its deck: gone
+  for (const n of W.npcs) if (n.kind !== 'walk' && n.pts) n.pts = n.pts.filter(q => !(q[0] > L.x0 - 1 && q[0] < L.x1 + 17 && q[1] > L.z0 - 1 && q[1] < L.z1 + 1));
+  for (const n of W.npcs) if (n.kind === 'group' && n.x > L.x0 - 3 && n.x < L.x1 + 17 && n.z > L.z0 - 3 && n.z < L.z1 + 3) n.n = 0;
   const lo = (x0, z0, x1, z1) => Math.min(terrainAt(x0, z0), terrainAt(x1, z0), terrainAt(x0, z1), terrainAt(x1, z1), -0.5) - 1.5;
   const deck = '#cfc4ae', tile = '#7fd3e3', edge = '#f7f2e6';
   // the deck: four slabs round the pool (the lake end stands on piles over the water)
