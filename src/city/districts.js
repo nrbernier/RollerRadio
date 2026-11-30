@@ -40,7 +40,9 @@ function districtKit(K, S, F) {
     const [lo, hi] = groundSpan(x0, z0, x1, z1);
     let base = lo - 1.5; const top = (o.top ?? hi + h);
     // (never down into a metro tunnel: over one, the footing stops just above its roof)
-    if (M) for (let i = 0; i < M.N; i += 2) { const p = M.pts[i]; if (p.bored && p.x > x0 - 7 && p.x < x1 + 7 && p.z > z0 - 7 && p.z < z1 + 7) base = Math.max(base, p.y + STN.ceil + 0.3); }
+    // (the line is in real coordinates, the house in its district's frame)
+    if (M) for (let i = 0; i < M.N; i += 2) { const p = M.pts[i], px = p.x - XF.dx, pz = p.z - XF.dz; if (p.bored && px > x0 - 7 && px < x1 + 7 && pz > z0 - 7 && pz < z1 + 7) base = Math.max(base, p.y + STN.ceil + 0.3); }
+    base = Math.min(base, top - 3);
     K.box(x0, base, z0, x1, top, z1, col, o.kind || 'building', { roofColor: o.roof || col, outlineT: o.outline ?? 0.16 });
     if (o.trim !== false) B.box(x0 - 0.2, top - 0.7, z0 - 0.2, x1 + 0.2, top - 0.05, z1 + 0.2, o.trim || '#3a3550', 'plain', { outlineT: 0, edges: false });
     F.box(x0, base, z0, x1, top, z1, o.far || col);
@@ -278,6 +280,8 @@ function buildDistricts(K, S, F) {
   buildLido(H);
   X('garden', h => musicGarden(h, -500, 905, U.rng(2025)));
   X('business', buildBusiness, buildValley, fillBusiness);
+  pocketParks(H, U.rng(3131)); lap('pocket parks');
+  meadows(H, U.rng(4141)); lap('meadows');
   X('market', buildMarket, fillMarketPeople);
   X('oldtown', buildOldTown, fillOldTown);
   X('docks', buildDocks, fillDocks);
@@ -352,7 +356,7 @@ function buildBusiness(H) {
     W.walkLines.push([[x - street / 2 - 1, za + 4], [x - street / 2 - 1, zb - 4]], [[x + street / 2 + 1, za + 4], [x + street / 2 + 1, zb - 4]]);
     W.bizStreets.push({ x, z0: za, z1: zb });
   }
-  for (const z of zs.slice(1, -1)) { if (z === -492) continue;      /* (the cross street runs here) */ for (const [a, b] of (VALLEY.bridges.includes(z) ? [[R[0] + 4, VALLEY.x - VALLEY.rimHalf], [VALLEY.x + VALLEY.rimHalf, R[2] - 4]] : [[R[0] + 4, R[2] - 4]])) { groundRibbon(B, [[a, z], [b, z]], street + 6, '#cfc8bb', 'walk', 0.07); groundRibbon(B, [[a, z], [b, z]], street - 4, '#55535f', 'road', 0.1); } W.walkLines.push([[R[0] + 10, z - street / 2 - 1], [R[2] - 10, z - street / 2 - 1]]); }
+  for (const z of zs.slice(1, -1)) { if (z === -492) continue;      /* (the cross street runs here) */ for (const [a, b] of cutSpans(VALLEY.bridges.includes(z) ? [[R[0] + 4, VALLEY.x - VALLEY.rimHalf], [VALLEY.x + VALLEY.rimHalf, R[2] - 4]] : [[R[0] + 4, R[2] - 4]], placeRects().filter(q => z + street / 2 > q[1] && z - street / 2 < q[3]).map(q => [q[0], q[2]]))) { groundRibbon(B, [[a, z], [b, z]], street + 6, '#cfc8bb', 'walk', 0.07); groundRibbon(B, [[a, z], [b, z]], street - 4, '#55535f', 'road', 0.1); } W.walkLines.push([[R[0] + 10, z - street / 2 - 1], [R[2] - 10, z - street / 2 - 1]]); }
   // (the old oblique avenue up to Hilltop is gone: the compact city's old town has its own streets)
   H.patch(plaza, '#d8cfbf', 'tiles', 0.08); H.reserve(plaza);
   // fountain in the plaza
@@ -414,10 +418,70 @@ function buildBusiness(H) {
   H.walkers(W.walkLines, 140, 'business');
   // music points: the district's crowd percussion lives on the sidewalks (see life)
 }
+// downtown's empty lots (cut by the ring street, the cable car's corridor, the sky rail) were bare paving:
+// each big enough gap becomes a pocket park — a lawn, trees, benches round it, a path across (real coordinates)
+function pocketParks(H, r) {
+  const S = PLAN_REAL.byKey.business.shape, done = [], W = H.W;
+  // (downtown's buildings aren't all in the placement grid: check what really stands there too)
+  const BG = makeGrid(32); for (const b of W.boxes) if (!b.dyn && b.y1 - b.y0 > 0.4) BG.add(b, b.x0, b.z0, b.x1, b.z1);
+  const _q = [], solid = (x0, z0, x1, z1) => BG.query(x0, z0, x1, z1, _q).some(b => x1 > b.x0 && x0 < b.x1 && z1 > b.z0 && z0 < b.z1 && b.y1 > terrainAt((x0 + x1) / 2, (z0 + z1) / 2) + 0.4);
+  const onWalk = (x0, z0, x1, z1) => (W.walkLines || []).some(P => segDist(P, (x0 + x1) / 2, (z0 + z1) / 2) < Math.max(x1 - x0, z1 - z0) / 2 + 1.5);
+  const clear = (x0, z0, x1, z1, pad = 0) => H.clearOf(x0, z0, x1, z1, pad) && !solid(x0 - pad, z0 - pad, x1 + pad, z1 + pad) && !onWalk(x0 - pad, z0 - pad, x1 + pad, z1 + pad);
+  for (let z = -200; z <= 210; z += 6) for (let x = -250; x <= 220; x += 6) {
+    if (shapeDist(S, x, z) > -10) continue;
+    if (done.some(([px, pz]) => Math.hypot(px - x, pz - z) < 34)) continue;
+    if (!clear(x - 13, z - 13, x + 13, z + 13, 0)) continue;
+    // grow it while it stays clear (up to 20 m each way)
+    let hw = 13; while (hw < 20 && clear(x - hw - 2, z - hw - 2, x + hw + 2, z + hw + 2, 0) && shapeDist(S, x, z) < -hw - 2) hw += 2;
+    done.push([x, z]);
+    const y = terrainAt(x, z);
+    H.blob(x, z, hw - 1.5, hw - 1.5, '#74a556', 'grass', 0.09, done.length * 7);
+    H.path([[x - hw + 1, z + (r() - 0.5) * hw], [x + (r() - 0.5) * 4, z + (r() - 0.5) * 4], [x + hw - 1, z + (r() - 0.5) * hw]], 2.6, '#d8cdb5');
+    for (let k = 0; k < 5 + Math.floor(hw / 4); k++) {
+      const a = r() * Math.PI * 2, d = (0.35 + r() * 0.5) * (hw - 3), tx = x + Math.cos(a) * d, tz = z + Math.sin(a) * d;
+      if (!clear(tx - 1.5, tz - 1.5, tx + 1.5, tz + 1.5, 0)) continue;
+      H.tree(tx, tz, { s: 0.85 + r() * 0.5, color: pick(r, ['#4f9a52', '#5aa35a', '#6fb25e', '#3f8a4a']) }); H.reserve([tx - 1.5, tz - 1.5, tx + 1.5, tz + 1.5]);
+    }
+    for (const [bx, bz, ax] of [[x, z - hw + 2.5, true], [x, z + hw - 2.5, true], [x - hw + 2.5, z, false], [x + hw - 2.5, z, false]]) if (r() < 0.7 && clear(bx - 1.5, bz - 1.5, bx + 1.5, bz + 1.5, 0)) H.bench(bx, bz, ax, { color: '#5a4a3a' });
+    H.lamp(x + hw - 2, z - hw + 2, { sound: false }); H.lamp(x - hw + 2, z + hw - 2, { sound: false });
+    H.walkers([[[x - hw + 1, z], [x, z], [x + hw - 1, z]]], 3, 'business');
+    H.reserve([x - hw, z - hw, x + hw, z + hw]);
+    void y;
+  }
+}
+// two big bare lawns: the lakeshore's west of the ferris wheel (a park: a path from the cable car to the
+// carousel, clumps of trees, benches) and the one south of the old town between its roads (an orchard)
+function meadows(H, r) {
+  // (the lakeshore's lawn is reserved as a whole: only the hard obstacles count there, and what this adds)
+  const mine = [], free = (x0, z0, x1, z1) => !inCanal((x0 + x1) / 2, (z0 + z1) / 2) && Object.values(PLAN.roads).every(rd => pathDist(rd.path, (x0 + x1) / 2, (z0 + z1) / 2, 40).d > rd.width / 2 + 6) && !mine.some(q => x1 > q[0] && x0 < q[2] && z1 > q[1] && z0 < q[3]) && !(W2 => W2.boxes.some(b => x1 > b.x0 && x0 < b.x1 && z1 > b.z0 && z0 < b.z1 && b.y1 > terrainAt((x0 + x1) / 2, (z0 + z1) / 2) + 0.3))(H.W);
+  const clump = (cx, cz, n, rad, cols, s0 = 0.9) => { for (let k = 0; k < n; k++) { const a = r() * 6.283, d = Math.sqrt(r()) * rad, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d; if (!free(x - 2, z - 2, x + 2, z + 2) || segDist(P0, x, z) < 4) continue; mine.push([x - 1.6, z - 1.6, x + 1.6, z + 1.6]); H.tree(x, z, { s: s0 + r() * 0.5, color: pick(r, cols) }); H.reserve([x - 1.6, z - 1.6, x + 1.6, z + 1.6]); } };
+  // the lakeshore
+  const P0 = [[CABLE.A[0] + 14, CABLE.A[1] - 4], [-470, 462], [-410, 460], [-362, 466]];      // (clear of the canal quarter's last row of houses)
+  { const P = P0;
+    if (P.every(([x, z]) => !inCanal(x, z))) {
+      H.path(P, 3, '#d8cdb5'); H.line(P, 2.5); H.walkers([P], 8, 'lake');
+      for (let i = 0; i < P.length - 1; i++) { const [ax, az] = P[i], [bx, bz] = P[i + 1], mx = (ax + bx) / 2, mz = (az + bz) / 2; if (free(mx - 1.5, mz + 2, mx + 1.5, mz + 4)) { H.bench(mx, mz + 3, true, { color: '#5a4a3a' }); mine.push([mx - 1.5, mz + 2, mx + 1.5, mz + 4]); } }
+      for (const [cx, cz] of [[-540, 430], [-500, 420], [-455, 480], [-430, 420], [-395, 485], [-380, 428], [-520, 495], [-470, 425], [-420, 470], [-545, 465]]) clump(cx, cz, 12, 11, ['#4f8f4a', '#5a9a4a', '#6fa85a', '#3f7a3a'], 1.1);
+    } }
+  // the orchard: rows of small blossoming trees on the lawn between the old town's roads
+  for (let x = 96; x <= 172; x += 9) for (let z = -300; z <= -236; z += 8) {
+    const tx = x + (r() - 0.5) * 1.5, tz = z + (r() - 0.5) * 1.5;
+    if (!H.clearOf(tx - 3, tz - 3, tx + 3, tz + 3, 1) || r() < 0.12) continue;
+    H.tree(tx, tz, { s: 0.6 + r() * 0.2, h: 2.6, color: pick(r, ['#f2c6d4', '#f7e6ee', '#7fb25a', '#e8b0c4']), single: true }); H.reserve([tx - 1.5, tz - 1.5, tx + 1.5, tz + 1.5]);
+  }
+}
+// distance from (x, z) to a polyline
+function segDist(P, x, z) { let d = 1e9; for (let i = 0; i < P.length - 1; i++) { const [ax, az] = P[i], [bx, bz] = P[i + 1], dx = bx - ax, dz = bz - az, t = U.clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1); d = Math.min(d, Math.hypot(ax + dx * t - x, az + dz * t - z)); } return d; }
+// spans [a, b] with the intervals in `holes` taken out (a street stops at a place's edge: the Twist's plaza, the building site)
+function cutSpans(spans, holes) {
+  let out = spans;
+  for (const [h0, h1] of holes) out = out.flatMap(([a, b]) => h1 <= a || h0 >= b ? [[a, b]] : [[a, h0], [h1, b]].filter(([c, d]) => d - c > 6));
+  return out;
+}
 // where the metro's cutting crosses a north–south street: the stretch of street to carry on a bridge
 function cuttingSpan(M, x, za, zb) {
   let lo = 1e9, hi = -1e9;
-  for (const p of M.pts) if (!p.bored && Math.abs(p.x - x) < 13 && p.z > za && p.z < zb && p.g > p.y + 3) { lo = Math.min(lo, p.z); hi = Math.max(hi, p.z); }
+  for (const q of M.pts) { const p = { x: q.x - XF.dx, z: q.z - XF.dz }; if (!q.bored && Math.abs(p.x - x) < 13 && p.z > za && p.z < zb && q.g > q.y + 3) { lo = Math.min(lo, p.z); hi = Math.max(hi, p.z); } }      // (the line is real, the street in its district's frame)
   return lo > hi ? null : [Math.max(za + 2, lo - 25), Math.min(zb - 2, hi + 25)];
 }
 // one business lot: a podium and a tower of one of several kinds, with something on the roof
@@ -431,6 +495,9 @@ function bizBuilding(H, x0, z0, x1, z1, tall, r, o = {}) {
   const style = o.land ? LAND_STYLE[o.land] : pick(sr, ['band', 'band', 'arcade', 'arcade', 'pilotis', 'lobby', 'lobby', 'steps', 'corner', 'setback']);
   const pod = bizPodium(H, x0, z0, x1, z1, (o.land === 'diner' ? 5 : 6) + r() * 5, pick(r, ['#d9d3c4', '#c8bfae', '#b5a993', '#e6dfd0', '#a8a49a']), style, sr, faces, o.land);
   if (o.land) bizLandmark(H, o.land, pod, faces, sr); else bizShop(H, pod, faces, sr);
+  // the Twist must stay the tallest thing in the city: every body stops well under its sky deck, masts and spires too
+  const capTop = TOWER.y + TOWER.deckH - 10; tall = Math.max(8, Math.min(tall, capTop - pod.top));
+  const orn = (yy, h) => yy + h <= capTop + 4;      // may an ornament of this height stand on a roof at yy?
   W.bizTop = Math.max(W.bizTop || 0, pod.top + tall);
   [x0, z0, x1, z1] = pod.box;
   const w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
@@ -458,7 +525,7 @@ function bizBuilding(H, x0, z0, x1, z1, tall, r, o = {}) {
     F.add(new THREE.CylinderGeometry(rad, rad, tall, 12), new THREE.Matrix4().makeTranslation(cx, y + tall / 2, cz), col);
     K.cyl(cx, y + tall - 0.6, cz, rad + 0.3, 0.6, trim, { seg: 24, outline: 0 });
     top = y + tall;
-    if (r() < 0.6) { K.cyl(cx, top, cz, rad * 0.55, 4, '#e9e4f5', { seg: 18, outline: 0.06 }); K.cyl(cx, top + 4, cz, 0.3, 10, '#d9d4ea', { seg: 6, outline: 0.03 }); K.sphere(cx, top + 14.2, cz, 0.5, '#ff5a5a', { kind: 'lamp', outline: 0.04, seg: 8 }); }
+    if (r() < 0.6 && orn(top, 15)) { K.cyl(cx, top, cz, rad * 0.55, 4, '#e9e4f5', { seg: 18, outline: 0.06 }); K.cyl(cx, top + 4, cz, 0.3, 10, '#d9d4ea', { seg: 6, outline: 0.03 }); K.sphere(cx, top + 14.2, cz, 0.5, '#ff5a5a', { kind: 'lamp', outline: 0.04, seg: 8 }); }
     else crownRoof(cx - rad * 0.6, cz - rad * 0.6, cx + rad * 0.6, cz + rad * 0.6, top);
   } else if (big && t < 0.38 && (iw > 30 || id > 30)) {
     // twins: two slim towers on one podium, a sky bridge between
@@ -487,9 +554,14 @@ function bizBuilding(H, x0, z0, x1, z1, tall, r, o = {}) {
       F.box(bx0, yy - 0.2, bz0, bx1, yy + th, bz1, c2);
       yy += th; h -= th; const sh = 1.6 + r() * 1.4; bx0 += sh; bz0 += sh; bx1 -= sh; bz1 -= sh;
     }
-    const sx = (bx0 + bx1) / 2, sz = (bz0 + bz1) / 2;
-    B.add(new THREE.ConeGeometry(Math.max(1.5, (bx1 - bx0) / 2), 10 + r() * 8, 4), new THREE.Matrix4().makeRotationY(Math.PI / 4).setPosition(sx, yy + 6, sz), '#c9a24a', 'plain', { outlineT: 0.08, edges: false });
-    K.cyl(sx, yy + 10, sz, 0.18, 12, '#e9e4f5', { seg: 5, outline: 0.03 }); K.sphere(sx, yy + 22, sz, 0.45, '#ff5a5a', { kind: 'lamp', outline: 0.04, seg: 8 });
+    const sx = (bx0 + bx1) / 2, sz = (bz0 + bz1) / 2, ch = 10 + r() * 8;
+    if (orn(yy, 23)) {
+      B.add(new THREE.ConeGeometry(Math.max(1.5, (bx1 - bx0) / 2), ch, 4), new THREE.Matrix4().makeRotationY(Math.PI / 4).setPosition(sx, yy + 6, sz), '#c9a24a', 'plain', { outlineT: 0.08, edges: false });
+      K.cyl(sx, yy + 10, sz, 0.18, 12, '#e9e4f5', { seg: 5, outline: 0.03 }); K.sphere(sx, yy + 22, sz, 0.45, '#ff5a5a', { kind: 'lamp', outline: 0.04, seg: 8 });
+    } else {      // (too close to the Twist's deck: a short gilt cap)
+      const cr = Math.max(1.5, (bx1 - bx0) / 2), cc = Math.max(2, Math.min(ch, capTop + 4 - yy));
+      B.add(new THREE.ConeGeometry(cr, cc, 4), new THREE.Matrix4().makeRotationY(Math.PI / 4).setPosition(sx, yy + cc / 2, sz), '#c9a24a', 'plain', { outlineT: 0.08, edges: false });
+    }
     top = yy;
   } else {
     // slabs with set-backs; some wear vertical fins, the rest get a rooftop
@@ -507,7 +579,7 @@ function bizBuilding(H, x0, z0, x1, z1, tall, r, o = {}) {
       if (bx1 - bx0 < 6 || bz1 - bz0 < 6) break;
     }
     top = y;
-    if (tall > 60 && r() < 0.5) { const ax = (bx0 + bx1) / 2, az = (bz0 + bz1) / 2; K.cyl(ax, y, az, 0.25, 8 + r() * 10, '#d9d4ea', { outline: 0.03, seg: 6 }); K.sphere(ax, y + 9, az, 0.5, '#ff5a5a', { kind: 'lamp', outline: 0.04, seg: 8 }); }
+    if (tall > 60 && r() < 0.5 && orn(y, 19)) { const ax = (bx0 + bx1) / 2, az = (bz0 + bz1) / 2; K.cyl(ax, y, az, 0.25, 8 + r() * 10, '#d9d4ea', { outline: 0.03, seg: 6 }); K.sphere(ax, y + 9, az, 0.5, '#ff5a5a', { kind: 'lamp', outline: 0.04, seg: 8 }); }
     else crownRoof(bx0 + 1, bz0 + 1, bx1 - 1, bz1 - 1, y);
   }
   // the podium roof: a terrace with planters (reachable from a neighbour, or the sky rail)
@@ -611,7 +683,7 @@ function buildPark(H) {
   const gh = PLAN.spots.find(s => s.key === 'glasshouse').at;
   buildGlasshouse(H, gh[0], gh[1]);
   // the forest: big trees except on trails, the pond, clearings and the station
-  const clear = [[-900, -888, 46], [-660, -510, 70], [pond.x, pond.z, pond.r + 18], [-760, -100, 40], [-560, -1300, 55], [-440, -1000, 30]];
+  const clear = [[gh[0], gh[1], 46], [-660, -510, 70], [pond.x, pond.z, pond.r + 18], [-760, -100, 40], [-560, -1300, 55], [-440, -1000, 30]];
   const pst = (PLAN.stations.find(s => s.key === 'park') || { at: [1e9, 1e9] }).at;     // (no Park station on the compact map)
   for (let x = R[0] + 8; x < R[2] - 4; x += 15) for (let z = R[1] + 8; z < R[3] - 4; z += 15) {
     const tx = x + (r() - 0.5) * 12, tz = z + (r() - 0.5) * 12;
@@ -635,10 +707,14 @@ function buildGlasshouse(H, x, z) {
   const { K, W, B, F } = H;
   const y = terrainAt(x, z) + 0.05, w = 22, d = 34, wh = 6, dw = 4.4, dh = 4.2;
   H.patch([x - w / 2 - 5, z - d / 2 - 10, x + w / 2 + 5, z + d / 2 + 10], '#d8cdb5', 'tiles');
-  H.path([[x, z - d / 2 - 40], [x, z - d / 2 - 8]], 3.2, '#cdbf9e'); H.path([[x, z + d / 2 + 8], [x, z + d / 2 + 40]], 3.2, '#cdbf9e');
+  // its two paths: north to the cable car's top station, south to the crag's path (both bend off the straight line)
+  { const st = [CABLE.B[0] - XF.dx, CABLE.B[1] - XF.dz + 16], cl = CRAG_LINK[0];
+    H.path([[x, z - d / 2 - 8], [x, z - d / 2 - 22], [U.lerp(x, st[0], 0.6), U.lerp(z - d / 2 - 22, st[1], 0.6)], st], 3.2, '#cdbf9e');
+    H.path([[x, z + d / 2 + 8], [x, z + d / 2 + 18], cl], 3.2, '#cdbf9e'); }
   const glass = '#bfe8e8', iron = '#f4f1ea', brick = '#a0583e';
   const wall = (x0, z0, x1, z1) => {
     B.box(x0, y, z0, x1, y + 0.8, z1, brick, 'brick', { outlineT: 0.04 });
+    F.box(x0 + 0.05, y, z0 + 0.05, x1 - 0.05, y + 0.75, z1 - 0.05, brick);      // (far copy: only the brick plinth — a solid box showed through the glass as a flat grey roof)
     B.box(x0, y + 0.8, z0, x1, y + wh, z1, glass, 'glass', { outlineT: 0, edges: false });
     B.box(x0 - 0.06, y + wh - 0.25, z0 - 0.06, x1 + 0.06, y + wh, z1 + 0.06, iron, 'plain', { outlineT: 0.03, edges: false });
     W.boxes.push({ x0, y0: y - 1, z0, x1, y1: y + wh, z1, nocam: true });
@@ -667,7 +743,7 @@ function buildGlasshouse(H, x, z) {
   // the barrel roof: ribs, glass, a ridge lantern
   for (let i = 0; i <= 8; i++) { const zz = z - d / 2 + i * d / 8; const pts = []; for (let a = 0; a <= 8; a++) { const t = a / 8 * Math.PI; pts.push(V3(x - Math.cos(t) * w / 2, y + wh + Math.sin(t) * 5, zz)); } B.add(tubeGeo(pts, 0.14, 5), null, iron, 'plain', { outlineT: 0, edges: false }); }
   const roof = new THREE.CylinderGeometry(w / 2, w / 2, d, 16, 1, true, -Math.PI / 2, Math.PI);
-  roof.rotateX(Math.PI / 2);
+  roof.rotateX(-Math.PI / 2);      // (the half-cylinder's upper half: +π/2 turned it into a glass trough hanging down inside the house)
   const rm = new THREE.Mesh(roof, new THREE.MeshBasicMaterial({ color: 0xcff5f0, transparent: true, opacity: 0.25, depthWrite: false, side: THREE.DoubleSide }));
   rm.scale.set(1, 5 / (w / 2), 1); rm.position.set(x, y + wh, z); W.group.add(rm);
   B.box(x - 1.4, y + wh + 5, z - d / 2 + 2, x + 1.4, y + wh + 6.2, z + d / 2 - 2, '#e8f4f2', 'glass', { outlineT: 0, edges: false });
@@ -680,7 +756,7 @@ function buildGlasshouse(H, x, z) {
   K.cyl(x, y - 0.2, z + 2, 2.2, 0.6, '#a89a82', { outline: 0.05, seg: 14 });
   B.add(new THREE.CircleGeometry(1.9, 14).rotateX(-Math.PI / 2), new THREE.Matrix4().makeTranslation(x, y + 0.45, z + 2), '#5fa8b8', 'plain', { outlineT: 0, edges: false });
   W.boxes.push({ x0: x - 1.8, y0: y - 1, z0: z + 0.2, x1: x + 1.8, y1: y + 0.4, z1: z + 3.8, tag: 'pool' });
-  F.box(x - w / 2, y, z - d / 2, x + w / 2, y + 9, z + d / 2, '#cfeeea');
+
   H.bench(x - 2.6, z - 6, false, { y, view: false }); H.bench(x + 2.6, z + 9, false, { y, view: false });
   H.reserve([x - w / 2 - 5, z - d / 2 - 10, x + w / 2 + 5, z + d / 2 + 10]);
   H.spot('glasshouse', x, z, 20);

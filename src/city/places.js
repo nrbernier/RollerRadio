@@ -212,7 +212,7 @@ function buildSite(H) {
 // ---------- the tower ----------
 function buildTower(H) {
   const { K, W, B, S, F } = H, put = H.put, cx = TOWER.x, cz = TOWER.z, y = TOWER.y, R = TOWER.block;
-  const deckY = y + 80, glassC = '#8fb7cc', red = '#e4572e';
+  const deckY = y + TOWER.deckH, glassC = '#8fb7cc', red = '#e4572e';
   TOWER.deckY = deckY;
   // the plaza it stands in: paving, trees in planters, benches
   H.patch(R, '#b4ab9c', 'tiles', 0.075);

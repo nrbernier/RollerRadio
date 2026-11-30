@@ -193,9 +193,15 @@ const Life = (() => {
     personMeshes(Math.min(1500, n + 60));
     for (const e of W.npcs) {
       if (e.kind === 'walk') {
-        const paths = clearPaths(e.paths.filter(p => p.length > 1), e.y);
+        let paths = clearPaths(e.paths.filter(p => p.length > 1), e.y);
+        // people spread out by length: a short stub left where a route was cut (by the lido, a station, a wall)
+        // used to get as many walkers as a whole promenade, and they crowded on it as if stuck
+        const plen = paths.map(P => { let L = 0; for (let k = 0; k < P.length - 1; k++) L += Math.hypot(P[k + 1][0] - P[k][0], P[k + 1][1] - P[k][1]); return L; });
+        if (plen.some(L => L >= 40)) { paths = paths.filter((P, k) => plen[k] >= 40); for (let k = plen.length - 1; k >= 0; k--) if (plen[k] < 40) plen.splice(k, 1); }      // (and stubs that short get nobody)
+        const ptot = plen.reduce((a, b) => a + b, 0);
+        const pickPath = (u) => { let acc = 0; for (let k = 0; k < paths.length; k++) { acc += plen[k]; if (u * ptot < acc) return paths[k]; } return paths[paths.length - 1]; };
         for (let i = 0; i < e.n && paths.length; i++) {
-          const P = paths[Math.floor(r() * paths.length)];
+          const P = pickPath(r());
           const segs = []; let len = 0; for (let j = 0; j < P.length - 1; j++) { const l = Math.hypot(P[j + 1][0] - P[j][0], P[j + 1][1] - P[j][1]); if (l < 0.01) continue; segs.push({ a: P[j], b: P[j + 1], l, s0: len }); len += l; }
           if (len < 5) continue;
           const jog = e.style === 'park' || e.style === 'lake' ? r() < 0.15 : false;

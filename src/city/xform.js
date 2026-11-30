@@ -112,7 +112,7 @@ function xfCentre(v) {
   return null;
 }
 // lists whose items are trimmed with the district; the rest of W is only shifted
-const XF_TRIM = new Set(['boxes', 'camBoxes', 'ramps', 'treeList', 'lamps', 'benches', 'sounds', 'spots', 'pigeonSpots', 'gullSpots', 'fountains', 'dishes']);
+const XF_TRIM = new Set(['cellExtras', 'boxes', 'camBoxes', 'ramps', 'treeList', 'lamps', 'benches', 'sounds', 'spots', 'pigeonSpots', 'gullSpots', 'fountains', 'dishes']);
 const XF_SKIP = new Set(['group', 'cells', 'metro', 'stations', 'roads', 'far', 'slabs', 'mats', 'grid', 'spawn', 'waters', 'canal', 'canalWaterMat', 'lakeMat', 'dynBoxes', 'addDyn']);
 
 // is a rect (in the current frame) well inside the district being built?

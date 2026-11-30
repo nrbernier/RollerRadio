@@ -466,6 +466,7 @@ window.debugView = (px, py, pz, tx, ty, tz, w = 1280, h = 720, fov = 60) => {
   const cam = new THREE.PerspectiveCamera(fov, w / h, 0.3, 3000);
   cam.position.set(px, terrainAt(px, pz) + py, pz); cam.lookAt(tx, terrainAt(tx, tz) + ty, tz);
   Game.W.updateCells(px, pz, 5000);       // (terrain detail for this camera, every cell shown)
+  if (Sky.S && Sky.S.dome) Sky.S.dome.position.copy(cam.position);      // (the sky dome round this camera: round the player it showed as a seam across the sky)
   G.renderer.setPixelRatio(1); G.renderer.setSize(w, h, false);
   G.renderer.render(G.scene, cam);
   const url = G.renderer.domElement.toDataURL('image/png');

@@ -148,7 +148,7 @@ const PLAN = {
   ],
   // hidden spots: local changes to the music, nothing to collect
   spots: [
-    { key: 'glasshouse', at: [-436, -584] },
+    { key: 'glasshouse', at: [-472, -584] },      // (west of the cable car's line: the gondolas used to pass through its roof)
     { key: 'belltower',  at: [344, -450] },
     { key: 'rooftop',    at: [136, 150] },
     { key: 'cellar',     at: [522, 170] },
@@ -158,7 +158,7 @@ const PLAN = {
   ],
   // landmarks, where districts meet (placed by their builders; these are their anchors)
   places: {
-    summit: [-56, -566], crag: [-360, -420], vineyards: [-110, -310], glasshouse: [-436, -584], needle: [150, -109],
+    summit: [-56, -566], crag: [-360, -420], vineyards: [-110, -310], glasshouse: [-472, -584], needle: [150, -109],
     site: [-154, 173], central: [-20, 252], recordShop: [522, 170], ferris: [-247, 493], lido: [-480, 505],
     waterTower: [262, 322], lighthouse: [-360, 688],
   },
@@ -242,7 +242,7 @@ function landH(x, z) {
   const rx = U.lerp(-470, -400, U.clamp((150 - z) / 900, 0, 1)), ridgeUp = U.clamp((220 - z) / 850, 0, 1);
   h += gauss(x - rx, 120) * (3 + 17 * ridgeUp);
   h -= gauss(Math.hypot(x - PLAN_REAL.pond.x, z - PLAN_REAL.pond.z), 70) * 5;              // the pond hollow
-  h += gauss(Math.hypot(x + 436, z + 590), 70) * 5;                               // glasshouse knoll
+  h += gauss(Math.hypot(x + 472, z + 590), 70) * 5;                               // glasshouse knoll
   h += gauss(Math.hypot(x - 300, z + 420), 235) * 30;                             // the old town's hill (the metro tunnels through it)
   h += Math.min(11, gauss(Math.hypot(x + 56, z + 660), 155) * 15);                 // the summit
   h += gauss(Math.hypot(x + 130, z + 330), 120) * 9;                              // the vineyard spur (sunny side faces south)

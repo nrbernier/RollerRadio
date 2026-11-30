@@ -455,27 +455,50 @@ function buildMarket(H) {
   const [hlo, hhi] = groundSpan(hx0, hz0, hx1, hz1), hy = hhi + 9;
   for (let x = hx0; x <= hx1; x += 12) for (const z of [hz0, hz1]) { const gy = terrainAt(x, z); K.box(x - 0.6, gy - 1, z - 0.6, x + 0.6, hy, z + 0.6, '#7a5a3a', 'wood', { outlineT: 0.06 }); }
   for (let z = hz0 + 14; z < hz1; z += 14) for (const x of [hx0, hx1]) { const gy = terrainAt(x, z); K.box(x - 0.6, gy - 1, z - 0.6, x + 0.6, hy, z + 0.6, '#7a5a3a', 'wood', { outlineT: 0.06 }); }
-  B.box(hx0 - 1, hy - 0.6, hz0 - 1, hx1 + 1, hy, hz1 + 1, '#6a4a2e', 'wood', { outlineT: 0.08 });
+  B.box(hx0 - 1, hy - 0.6, hz0 - 1, hx1 + 1, hy, hz1 + 1, '#e2cfa8', 'wood', { outlineT: 0.08 });      // (pale boards: from under the hall this slab is the ceiling, and dark it read as a black lid)
   W.boxes.push({ x0: hx0 - 1, y0: hy - 0.6, z0: hz0 - 1, x1: hx1 + 1, y1: hy, z1: hz1 + 1, tag: 'hallroof', nocam: true });
   H.roof(hx0 - 1, hz0 - 1, hx1 + 1, hz1 + 1, hy, 9, '#a0523a', false);
+  // under the roof: dark beams across from column to column, pendant lamps (the ceiling itself is the pale slab above)
+  for (let x = hx0; x <= hx1; x += 12) B.box(x - 0.3, hy - 1.15, hz0 - 1, x + 0.3, hy - 0.6, hz1 + 1, '#6a4a2e', 'wood', { outlineT: 0.03, edges: false });
+  for (let x = hx0 + 6; x < hx1; x += 12) for (const z of [hz0 + 20, hz1 - 20]) { const ly = hy - 2.6;
+    B.box(x - 0.03, ly + 0.3, z - 0.03, x + 0.03, hy - 0.6, z + 0.03, '#2a2838', 'plain', { outlineT: 0, edges: false });
+    B.add(new THREE.ConeGeometry(0.7, 0.6, 10), new THREE.Matrix4().makeTranslation(x, ly + 0.3, z), '#2f5f4a', 'plain', { outlineT: 0.03, edges: false });
+    B.box(x - 0.3, ly - 0.05, z - 0.3, x + 0.3, ly + 0.05, z + 0.3, '#fff2c8', 'lamp', { outlineT: 0, edges: false }); W.lamps.push([x, ly - 0.2, z]); }
   W.camBoxes.push({ x0: hx0, y0: hy, z0: hz0, x1: hx1, y1: hy + 9, z1: hz1 });
   H.reserve([hx0 - 3, hz0 - 3, hx1 + 3, hz1 + 3]);
-  // a delivery pile against each long side: crates and pallets stacked in steps up to the eaves (the way onto
-  // the roof); each step's front edge a grind
-  const crateClimb = (x0, sd) => {
-    const zf = sd > 0 ? hz1 + 1.3 : hz0 - 1.3, d = 2.6, g = terrainAt(x0, zf), n = Math.ceil((hy - g) / 1.25), ch = (hy - g) / n;
+  // a delivery pile against each long side: crates and pallets stacked in a long even staircase up to the eaves
+  // (the way onto the roof). Every step rises less than the skates step up on their own (0.45 m) and is 1.3 m
+  // deep, flush with the next: you skate straight up it without jumping. The top step is a landing beside the
+  // eaves, at the roof's own height; a wooden rail along the outer edge (a grind, and it keeps you on the pile).
+  const crateClimb = (xTop, sd, oldX) => {
+    const zf = sd > 0 ? hz1 + 1.0 : hz0 - 1.0, d = 3.2, za = sd > 0 ? zf : zf - d, zb = sd > 0 ? zf + d : zf, zo = sd > 0 ? zb - 0.12 : za + 0.12;
+    const dep = 1.3, land = 3.2, rc = U.rng(((xTop * 7) | 0) ^ 0x51a7);
+    { const g = terrainAt(oldX, sd > 0 ? hz1 + 1.3 : hz0 - 1.3), n0 = Math.ceil((hy - g) / 1.25); for (let k = 0; k < n0; k++) for (let j = 0; j <= k; j++) if (j % 3 !== 2) r(); }      // (the old pile's draws: the rest of the market keeps its layout)
+    let n = 0, ch = 0, g0 = 0;
+    for (let it = 0; it < 3; it++) { g0 = terrainAt(xTop + land + n * dep, (za + zb) / 2); n = Math.ceil((hy - g0) / 0.4); ch = (hy - g0) / n; }
+    const xs = (k) => k === n - 1 ? [xTop, xTop + land] : [xTop + land + (n - 2 - k) * dep, xTop + land + (n - 1 - k) * dep];      // k = 0: the lowest step (east end)
+    const rail = [];
     for (let k = 0; k < n; k++) {
-      const x = x0 + (n - 1 - k) * 2.3, za = sd > 0 ? zf : zf - d, zb = sd > 0 ? zf + d : zf;
-      for (let j = 0; j <= k; j++) {
-        const wood = j % 3 === 2, c = wood ? '#8a6a3a' : pick(r, ['#a27a4a', '#b8894f', '#c4523a', '#3e8f86', '#e8b84a']);
-        K.box(x - 1.1, g + j * ch - (j ? 0 : 0.3), za, x + 1.1, g + (j + 1) * ch, zb, c, 'wood', { outlineT: 0.04 });
+      const [x0, x1] = xs(k), top = g0 + (k + 1) * ch, gl = Math.min(terrainAt(x0, za), terrainAt(x1, za), terrainAt(x0, zb), terrainAt(x1, zb)) - 0.3;
+      W.boxes.push({ x0, y0: gl, z0: za, x1, y1: top, z1: zb, tag: 'crate' });
+      // the look: crates (about 0.8 m) stacked on a pallet, a slatted crate on top whose lid is the step
+      let y = gl;
+      for (let j = 0; y < top - 0.01; j++) {
+        const h = Math.min(top - y, j === 0 ? 0.5 + ((top - y) % 0.8) * 0.5 : 0.8), wood = (j + k) % 3 === 2;
+        const c = wood ? '#8a6a3a' : pick(rc, ['#a27a4a', '#b8894f', '#c4523a', '#3e8f86', '#e8b84a']);
+        B.box(x0 + 0.03, y, za + 0.03, x1 - 0.03, y + h, zb - 0.03, c, 'wood', { outlineT: 0.035, edges: false });
+        y += h;
       }
-      K.rail([[x - 1.05, g + (k + 1) * ch + 0.02, sd > 0 ? zb - 0.1 : za + 0.1], [x + 1.05, g + (k + 1) * ch + 0.02, sd > 0 ? zb - 0.1 : za + 0.1]], { hidden: true, voice: 'wood' });
+      rail.push([x1 - 0.02, top + 0.9, zo]);
+      if (k === n - 1) rail.push([x0 + 0.6, top + 0.9, zo]);
     }
-    H.reserve([x0 - 1.5, Math.min(zf, zf + sd * d) - 0.5, x0 + n * 2.3, Math.max(zf, zf + sd * d) + 0.5]);
+    rail.reverse();
+    K.rail(rail, { voice: 'wood', color: '#7a5a3a', postColor: '#6a4a2e', radius: 0.05 });
+    H.reserve([xTop - 1, Math.min(za, zb) - 1, xTop + land + n * dep + 1, Math.max(za, zb) + 1]);
+    (W.crateClimbs = W.crateClimbs || []).push({ x0: xTop, x1: xTop + land + (n - 1) * dep, z: (za + zb) / 2, sd, g0, top: hy });
   };
-  crateClimb(hx0 + 24, 1);
-  crateClimb(hx1 - 44, -1);
+  crateClimb(hx0 + 22, 1, hx0 + 24);
+  crateClimb(hx1 - 48, -1, hx1 - 44);
   // stalls: a counter of goods under an awning on four poles (taut canvas: land on one and it throws you up)
   const GOODS = { fruit: ['#e85a3a', '#f2b23a', '#7ac04a', '#c83a6a', '#f2e04a', '#ff8a3a'], spice: ['#c8501e', '#e8a020', '#8a3a1e', '#d8c040', '#a82a1e'], flower: H.FLOWERS, cloth: ['#c4302b', '#2f6f9d', '#f2c14e', '#7a3a9e', '#3e8f56', '#f6f1e7', '#d9408a'] };
   const stall = (x, z, col, kind = 'fruit', ah = 2.75, rot = false) => {
@@ -491,7 +514,7 @@ function buildMarket(H) {
     const aw = rot ? w + 1.4 : w + 0.6, ad = rot ? d + 0.6 : d + 1.4;
     B.add(new THREE.BoxGeometry(aw, 0.08, ad), (rot ? new THREE.Matrix4().makeRotationZ(-0.18) : new THREE.Matrix4().makeRotationX(0.18)).setPosition(x, y + ah + 0.15, z), col, 'plain', { outlineT: 0.04, edges: false });
     W.boxes.push({ x0: x - aw / 2, y0: y + ah - 0.25, z0: z - ad / 2, x1: x + aw / 2, y1: y + ah + 0.2, z1: z + ad / 2, tag: 'bounce', nocam: true });
-    F.box(x0, y, z0, x1, y + ah, z1, col);
+    F.box(x0 + 0.08, y - 0.5, z0 + 0.08, x1 - 0.08, y + 0.85, z1 - 0.08, col);      // (far copy: the counter only — a box up to the awning showed as a solid block through the open stall)
     H.sound(x, y + 1, z, 2.2, 'crate');
     return y;
   };

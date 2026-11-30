@@ -150,7 +150,7 @@ function buildDocks(H) {
     H.reserve([x0, z0, x1, z1]);
   }
   // (the container yard is laid in real coordinates after the docks: see buildContainerTrail)
-  const ccols = ['#c4523a', '#2f5f8a', '#e8b84a', '#3e8f86', '#8a5a9e', '#d97a3a', '#f2efe6', '#4a7a3a'];
+  const ccols = ['#c4523a', '#2f5f8a', '#e8b84a', '#3e8f86', '#8a5a9e', '#d97a3a', '#9a4a3a', '#4a7a3a'];      // (no white: white boxes read as toy blocks; a rare one is mixed in below)
   // a rail siding with freight wagons along the west side
   const rx = 590;
   groundRibbon(B, [[rx, 500], [rx, QZ - 30]], 3.2, '#6a6458', 'gravel', 0.08);
@@ -215,7 +215,8 @@ function buildLakeshore(H) {
   const { K, W, B, F, S } = H, r = U.rng(808);
   const R = PLAN.byKey.lake.rect;
   // the promenade, following the shore
-  const prom = []; for (let x = R[0] + 4; x <= R[2] + 160; x += 24) prom.push([x, shoreZ(x) - 34]);
+  const promAll = []; for (let x = R[0] + 4; x <= R[2] + 160; x += 24) promAll.push([x, shoreZ(x) - 34]);
+  const prom = promAll.filter(p => p[0] >= LIDO.x1 - 24);      // (it ends at the lido: west of it the walk led under the deck to a stub by the map's edge)
   groundRibbon(B, prom, 10, '#d8cbb0', 'walk', 0.08); H.line(prom, 5);
   for (let i = 0; i < prom.length; i++) {
     const [x, z] = prom[i];
@@ -224,7 +225,7 @@ function buildLakeshore(H) {
     if (i % 3 === 0 && H.clearOf(x - 0.3, z - 6.3, x + 0.3, z - 5.7, 0)) H.lamp(x + 6, z - 6, { style: 'globe', h: 4, color: '#1f2a3a' });
   }
   H.walkers([prom], 50, 'lake');
-  H.busker('pan', prom[20][0] + 7, prom[20][1] - 5, 0);
+  H.busker('pan', promAll[20][0] + 7, promAll[20][1] - 5, 0);
   // the pier and the lighthouse
   const px = -360, pz0 = shoreZ(px) - 12, pz1 = Math.round(shoreZ(px) + 110), py = 2.7;      // (a pier of about 120 m)
   S.add(px, terrainAt(px, pz0) + 0.05, pz0, px, py, pz0 + 14, 2.6);
@@ -374,7 +375,7 @@ function buildLido(H) {
 // ============================================================
 function buildContainerTrail(H) {
   const { K, W, B, F } = H, r = U.rng(9191), L = 12.2, Wd = 2.5, Hc = 2.6;
-  const ccols = ['#c4523a', '#2f5f8a', '#e8b84a', '#3e8f86', '#8a5a9e', '#d97a3a', '#f2efe6', '#4a7a3a'];
+  const ccols = ['#c4523a', '#2f5f8a', '#e8b84a', '#3e8f86', '#8a5a9e', '#d97a3a', '#9a4a3a', '#4a7a3a'];      // (no white: white boxes read as toy blocks; a rare one is mixed in below)
   // (the docks' own reservations include warehouses that were trimmed away: the trails check what's really there)
   const placed = [];
   const free = (x0, z0, x1, z1, m = 0) => {
@@ -387,10 +388,23 @@ function buildContainerTrail(H) {
   const stack = (x0, z0, x1, z1, h, along) => {     // along: 'x' or 'z' (the long side)
     const y = Math.min(terrainAt(x0, z0), terrainAt(x1, z1), terrainAt(x0, z1), terrainAt(x1, z0));
     for (let k = 0; k < h; k++) {
-      const c = pick(r, ccols);
-      K.box(x0, y + k * Hc - (k ? 0 : 0.4), z0, x1, y + (k + 1) * Hc, z1, c, 'plain', { outlineT: 0.05, edges: k === h - 1 });
+      const hsh = Math.abs(Math.sin(x0 * 12.9898 + z0 * 78.233 + k * 37.719) * 43758.5453) % 1;      // (a per-box hash: the yard's random sequence stays as it was)
+      const c = hsh < 0.06 ? '#e8e4da' : pick(r, ccols), dk = '#' + new THREE.Color(c).multiplyScalar(0.78).getHexString(), dk2 = '#' + new THREE.Color(c).multiplyScalar(0.55).getHexString();
+      const ya = y + k * Hc, yb = y + (k + 1) * Hc;
+      K.box(x0, ya - (k ? 0 : 0.4), z0, x1, yb, z1, c, 'plain', { outlineT: 0.05, edges: k === h - 1 });
       // ribs on the long sides (corrugation reads from afar)
-      if (along === 'x') for (let x = x0 + 1; x < x1 - 0.5; x += 1.5) for (const z of [z0 - 0.06, z1 - 0.02]) B.box(x, y + k * Hc + 0.15, z, x + 0.35, y + (k + 1) * Hc - 0.15, z + 0.08, '#' + new THREE.Color(c).multiplyScalar(0.78).getHexString(), 'plain', { outlineT: 0, edges: false });
+      if (along === 'x') for (let x = x0 + 1; x < x1 - 0.5; x += 1.5) for (const z of [z0 - 0.06, z1 - 0.02]) B.box(x, ya + 0.15, z, x + 0.35, yb - 0.15, z + 0.08, dk, 'plain', { outlineT: 0, edges: false });
+      else for (let z = z0 + 1; z < z1 - 0.5; z += 1.5) for (const x of [x0 - 0.06, x1 - 0.02]) B.box(x, ya + 0.15, z, x + 0.08, yb - 0.15, z + 0.35, dk, 'plain', { outlineT: 0, edges: false });
+      // the doors on one end: two leaves (a dark seam down the middle), four locking bars, a frame; the other end ribbed
+      const dEnd = hsh * 7 % 1 < 0.5 ? 0 : 1, w2 = along === 'x' ? z1 - z0 : x1 - x0;
+      for (const e of [0, 1]) {
+        const at = (u0, u1, yy0, yy1, t) => along === 'x' ? B.box(e ? x1 - 0.02 : x0 - t, yy0, z0 + u0, e ? x1 + t : x0 + 0.02, yy1, z0 + u1, t > 0.1 ? dk2 : dk, 'plain', { outlineT: 0, edges: false }) : B.box(x0 + u0, yy0, e ? z1 - 0.02 : z0 - t, x0 + u1, yy1, e ? z1 + t : z0 + 0.02, t > 0.1 ? dk2 : dk, 'plain', { outlineT: 0, edges: false });
+        if (e === dEnd) {
+          at(0.12, w2 - 0.12, ya + 0.12, ya + 0.3, 0.07); at(0.12, w2 - 0.12, yb - 0.3, yb - 0.12, 0.07);      // sill and header
+          at(w2 / 2 - 0.04, w2 / 2 + 0.04, ya + 0.3, yb - 0.3, 0.12);      // the seam
+          for (const u of [0.32, 0.18 + w2 * 0.3, w2 * 0.7 - 0.18, w2 - 0.32]) at(u - 0.035, u + 0.035, ya + 0.25, yb - 0.25, 0.11);      // locking bars
+        } else for (let u = 0.35; u < w2 - 0.2; u += 0.6) at(u, u + 0.22, ya + 0.15, yb - 0.15, 0.07);
+      }
     }
     const ty = y + h * Hc;
     F.box(x0, y - 0.4, z0, x1, ty, z1, '#8a6a5a', 0.2);

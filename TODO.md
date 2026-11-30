@@ -1,12 +1,49 @@
 # Downtone — to do
 
-## Feedback 25 Nov 2026 (playing `main`)
-- [ ] **The Twist must be the tallest tower in the city.** Some downtown towers are now taller. The point of the deck is to look all round from above everything: cap downtown towers below the deck, or raise the deck.
-- [ ] **Old Town station entrances:** a stone wall blocks the stairs. Check that the parapet pieces don't cross the stair band, especially at the top end where you walk in.
-- [ ] **Crate staircase up the market hall roof:** very hard to climb. Make the steps lower and deeper, with a steady rhythm and no gaps, and test it in play.
-- [ ] **Walkway near the lido is blocked:** lots of pedestrians are stuck there. Find what blocks the walk line and either clear it or reroute the walkers.
-- [ ] **Glasshouse near the top of the cable car:** totally buggy. Review it closely and check whether the cable-car station and the glasshouse overlap.
-- [ ] **Docks:** lots of signs float at random near the containers. These are probably signs that became visible after the sign fix and were placed for the old layout, or yard signs now off their posts and walls.
+## Feedback 25 Nov 2026 (playing `main`) — done 30 Nov
+- [x] **The Twist is the tallest tower.** Its sky deck is now 96 m over the plaza (was 80; the gallery ramp has one more
+  turn), and every downtown body stops 10 m under the deck; masts and spires that would reach past that are left off
+  (an art-deco top gets a short gilt cap instead). Highest box downtown: 10 m under the deck.
+- [x] **Old Town station entrances:** it wasn't the parapet. The cobbles over the passage under the street (a slab of
+  collision at the hall's ceiling height) stood across the stairs where they rise under it: a wall at head height
+  ten metres up. Their underside now climbs with the stairs (2.9 m clear), the passage's roof steps up with them and
+  its walls rise to the street. Then the top: the last step stopped at the street's low side and the landing was a
+  flat box at its mean height (a 0.3–0.9 m kerb that stopped you dead and slid you back down). The top step now
+  meets the street on the stairs' centre line and the landing rides as a slope from it. Ride test (tools/ride.py):
+  both stairways skated up and down without stopping. The cobble cells beside the parapets are cut on the parapet's
+  line (grass showed through at the top corners).
+- [x] **Crate staircase up the market hall:** an even staircase now, 0.4 m steps (under the 0.45 m the skates step up
+  on their own) 1.3 m deep, flush, 3.2 m wide, a landing at the top beside the eaves at the roof's own height, a wooden
+  rail along the outer edge (grind; it keeps you on the pile). Ride test: straight up at full speed in ~4 s on both
+  sides, then sideways onto the roof.
+- [x] **Walkway near the lido:** the promenade's walk line ran under the lido's deck; cut there, it left two stubs
+  (21 m and 33 m) west of the lido, and every walk route got the same number of people whatever its length — ~50
+  people crowded on the stubs. Walkers are now spread by route length, stubs under 40 m get nobody, and the
+  promenade (paving, walk line, sea-wall ledge) ends at the lido instead of running under it to the map's edge.
+- [x] **Glasshouse:** the cable car's line ran straight over it (the gondolas went through its roof); its glass
+  barrel roof was the lower half of the cylinder (a glass trough hanging inside the house); its far copy was a solid
+  9 m box that showed through the glass as a flat grey roof. Moved 36 m west onto its knoll (paths bend to the top
+  station and to the crag's path), roof the right way up, far copy only the brick plinth.
+- [x] **Docks signs:** they were the market's signs (inns, shop boards) whose buildings had been trimmed off at the
+  market's edge: lettered signs weren't trimmed with the rest. They are now (`cellExtras` in XF_TRIM).
+
+## Found on the way (30 Nov)
+- A downtown lot stood on a 50 m blank block under its twin towers: buildings check for a metro tunnel under them,
+  but compared the lot in its district's frame with the line in real coordinates (it found the old town's tunnel).
+  Fixed in `bizPodium` and `H.bldg` (also `cuttingSpan`).
+- Market stalls showed a solid block of the awning's colour inside them (their far copy, a box up to the awning):
+  far copy is the counter now, so the goods show. The hall's ceiling (the slab under the roof) was near black: pale
+  boards, dark beams over the columns, pendant lamps.
+- Containers: doors on one end (two leaves, locking bars), ribs on every long side, the other end ribbed; white ones rare.
+- Downtown's east–west street ran straight through the Twist's plaza: streets stop at the places' edges now.
+- Empty lots downtown are pocket parks (lawn, trees, benches, a path); the lakeshore lawn west of the carousel is a
+  park (a path from the cable car to the carousel, clumps of trees, benches); the lawn south of the old town between
+  its roads is an orchard.
+- Test views (`debugView`) centre the sky dome on their own camera (a seam ran across the sky in every shot).
+- New tool: `tools/ride.py` — puts the player somewhere and skates (steering itself) to a target: reached or not,
+  height climbed, knocks, a trace. Use it for any "can you get up there" check.
+- The compact city has no turning circles at all now (every street ends on a street or a place); the code makes true
+  circles with a round kerbed island if one comes back.
 
 ## Compact city: clean up every street and bridge (branch `compact-city`)
 The street network is decided (PLAN.roads in plan.js); how it looks on the ground is still buggy. Ride every
@@ -88,7 +125,7 @@ Fixed:
 - No junction plates down in the sunken street (its cross streets pass over on bridges).
 - Debug views now use the terrain detail of their own camera (coarse far tiles hid roads in the pictures).
 Also done after feedback (22 Nov, morning):
-- The tower ("The Twist"): 80 m, a twisting stack of glass storeys, a spiral gallery ramp from the round sky deck
+- The tower ("The Twist"): 80 m (96 m since 30 Nov), a twisting stack of glass storeys, a spiral gallery ramp from the round sky deck
   to the plaza (ride it down; its parapet top is the grind, nothing above it). The red pipe helix is gone.
 - Docks: two container trails (single lines of stacks rising and falling, short gaps, pads at the turns, grinds
   only along the trail so a jump isn't pulled sideways), ramps up, a gantry crane with a high grind beam.
@@ -164,13 +201,13 @@ Still to fix:
 
 ## Strict review pass (22–25 Nov 2026)
 Found and fixed: every pitched roof in the city was drawn inside out and turned 90°; every lettered sign in a shifted district stayed where it was built (invisible or far away: shop signs, MARKET, DYERS, RECORDS, THE TWIST…); old-town shop awnings, flat roofs inside the wall, houses across the wall or crowding the gates, white tubes, seams up the wall, stray eave boards, a fountain with no water; the empty docks yard; Old Town station entrances (raised lid, grass through the cobbles); the sky deck (lift door now faces the way down, a continuous stripe, the gap only where the ramp starts, chevrons on the ramp, the RAMP sign readable); the Market station's ramp ran through the market hall and into a road, the Canal station's into the building site.
-- [ ] Docks containers read a bit like toy blocks (checker colours on the end faces): doors on the ends, fewer white boxes.
-- [ ] Market stalls: the goods are single big coloured blocks; the hall's roof underside is very dark.
-- [ ] Old Town station: at the top end of each stairway there is a small kerb where the street slopes across it (acceptable, but could be a proper step).
-- [ ] Lakeshore lawn between the road and the canal quarter is still mostly bare west of the ferris wheel (the canal quarter's new tree clumps only reach its north edge): paths and trees there.
-- [ ] Downtown: the block north of the tower plaza and the sky-rail block are still empty paving.
+- [x] Docks containers read a bit like toy blocks (checker colours on the end faces): doors on the ends, fewer white boxes.
+- [x] Market stalls: the goods are single big coloured blocks; the hall's roof underside is very dark.
+- [x] Old Town station: at the top end of each stairway there is a small kerb where the street slopes across it (it stopped you dead: fixed, see above).
+- [x] Lakeshore lawn between the road and the canal quarter is still mostly bare west of the ferris wheel (the canal quarter's new tree clumps only reach its north edge): paths and trees there.
+- [x] Downtown: the block north of the tower plaza and the sky-rail block are still empty paving (pocket parks).
 - [ ] Not yet reviewed in round 2: park/forest, observatory hill and vineyards, the suburbs outside the old wall.
-- [ ] Wide empty lawn south of the old town between the roads (about x 100–160, z −250).
+- [x] Wide empty lawn south of the old town between the roads (about x 100–160, z −250) (an orchard).
 - [x] Lift checked in play: you come out on the deck behind your skater, looking down the stripe at the RAMP sign (the camera used to face you at both ends).
 
 ## Compact city: still to place
@@ -186,7 +223,7 @@ Found and fixed: every pitched roof in the city was drawn inside out and turned 
 - Central station exits need cleaning up: passageways too narrow, handrails not visible, and you can still fall
   through gaps between walls
 - Check the new district music on a phone speaker (basses now have harmonics); retune the per-district move sounds (grind, tricks) to the new styles if they clash
-- Turning circles at road ends look a bit blobby (make them true circles)
+- Turning circles at road ends look a bit blobby (make them true circles) — done (none on the map at the moment)
 - Physics/camera bot (`tools/bot.py 12 2`) run on the compact map (22 Nov): 16 runs, 3,839 frames, no errors.
   First run: 8 bonks, 6 stuck, 1 below ground (positions not kept); second run: 7 bonks (walls, mostly by the
   viaduct's piers at the canal quarter), nothing stuck. Longer run (28 s, 2 seeds): 27 "stuck", 20 of them on the canal's north quay at (-355..-328, 290) —

@@ -28,7 +28,10 @@ function bizPodium(H, x0, z0, x1, z1, h, col, style, sr, faces, land) {
   const { K, W, B, F } = H, put = H.put, M = W.metro;
   const [lo, hi] = groundSpan(x0, z0, x1, z1), top = hi + h;
   let base = lo - 1.5;
-  if (M) for (let i = 0; i < M.N; i += 2) { const p = M.pts[i]; if (p.bored && p.x > x0 - 7 && p.x < x1 + 7 && p.z > z0 - 7 && p.z < z1 + 7) base = Math.max(base, p.y + STN.ceil + 0.3); }
+  // (over a bored tunnel the walls stop above its roof; the line is in real coordinates, the lot in its district's frame:
+  // compared in the frame, a lot downtown found the old town's tunnel and stood on a 50 m block)
+  if (M) for (let i = 0; i < M.N; i += 2) { const p = M.pts[i], px = p.x - XF.dx, pz = p.z - XF.dz; if (p.bored && px > x0 - 7 && px < x1 + 7 && pz > z0 - 7 && pz < z1 + 7) base = Math.max(base, p.y + STN.ceil + 0.3); }
+  base = Math.min(base, top - 3);
   const glass = '#34465a', trimC = '#3a3550', pale = '#e6dfd0';
   const body = (a0, c0, a1, c1, y0, y1, kind = 'building', c = col) => K.box(a0, y0, c0, a1, y1, c1, c, kind, { roofColor: c, outlineT: 0.16 });
   // the band of shop windows sits at each side's own pavement level (the lots slope)

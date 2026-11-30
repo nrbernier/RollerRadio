@@ -429,13 +429,13 @@ function undergroundHall(K, S, M, st, p, ramps, hn, PH) {
   for (const e of st.exits) {
     const { nx, nz, x0, z0, y0, run, w, gTop, hole, top } = e, at = (d) => [x0 + nx * d, z0 + nz * d];
     const sx = -nz, sz = nx;            // across the stair
-    const yTop = e.open ? Math.min(...[3 + run, e.L].flatMap(d => [-1, 1].map(k => { const [qx, qz] = at(d); return terrainAt(qx + sx * k * w, qz + sz * k * w); }))) + 0.02 : gTop + 0.05;      // (in town: the top step no higher than the street's low side)
+    const yTop = e.open ? terrainAt(...at(3 + run)) + 0.04 : gTop + 0.05;      // (in town: the top step meets the street on the stair's centre line; it used to stop at the street's low side, a kerb that stopped you dead)
     // a sheet of cobbles whose top follows the street at its four corners (no ledges on a slope); it collides at its mean height
-    const sheet = (qx0, qz0, qx1, qz1, y0s, col) => {
+    const sheet = (qx0, qz0, qx1, qz1, y0s, col, noCol) => {
       const hs = [[qx0, qz0], [qx1, qz0], [qx0, qz1], [qx1, qz1]].map(([x, z]) => terrainAt(x, z) + 0.06), g = new THREE.BoxGeometry(1, 1, 1), ps = g.attributes.position;
       for (let i = 0; i < ps.count; i++) { const u = ps.getX(i) + 0.5, v = ps.getZ(i) + 0.5; ps.setXYZ(i, U.lerp(qx0, qx1, u), ps.getY(i) > 0 ? U.lerp(U.lerp(hs[0], hs[1], u), U.lerp(hs[2], hs[3], u), v) : y0s, U.lerp(qz0, qz1, v)); }
       g.computeVertexNormals(); g.userData.wedge = true; B.add(g, new THREE.Matrix4(), col, 'cobble', { outlineT: 0, edges: false });
-      W.boxes.push({ x0: qx0, y0: y0s, z0: qz0, x1: qx1, y1: (hs[0] + hs[1] + hs[2] + hs[3]) / 4, z1: qz1 });
+      if (!noCol) W.boxes.push({ x0: qx0, y0: y0s, z0: qz0, x1: qx1, y1: (hs[0] + hs[1] + hs[2] + hs[3]) / 4, z1: qz1 });
     };
     // in town the opening runs back from the top only as far as the stairs lack headroom under the street (on a slope that is further)
     if (e.open) { let d = e.L; while (d > 4 && terrainAt(...at(d)) - U.lerp(y0, yTop, U.clamp((d - 3) / run, 0, 1)) < 2.8) d -= 1; e.open = Math.max(7.5, e.L - d + 1); }
@@ -446,6 +446,7 @@ function undergroundHall(K, S, M, st, p, ramps, hn, PH) {
       const xa = Math.min(ax, bx) - Math.abs(sx) * w, xb = Math.max(ax, bx) + Math.abs(sx) * w, za = Math.min(az, bz) - Math.abs(sz) * w, zb = Math.max(az, bz) + Math.abs(sz) * w;
       const up = (axis === 'x' ? nx : nz) > 0;
       K.ramp(xa, za, xb, zb, axis, up ? y0 + 0.12 : yTop, up ? yTop : y0 + 0.12, '#cfc7b8', false, p.y - 2);
+      e.topEdge = axis === 'x' ? (up ? xb : xa) : (up ? zb : za);      // (where the flight's slope ends: the landing's slope starts there, at the same height)
       // steps (look)
       const n = Math.max(8, Math.round((yTop - y0) / 0.32));
       for (let j = 0; j < n; j++) { const d0 = 3 + run * j / n, d1 = 3 + run * (j + 1) / n, y = U.lerp(y0, yTop, (j + 1) / n); const [cx0, cz0] = at(d0), [cx1, cz1] = at(d1);
@@ -454,21 +455,39 @@ function undergroundHall(K, S, M, st, p, ramps, hn, PH) {
       for (const sd2 of [-1, 1]) { const rp = []; for (let j = 0; j <= 8; j++) { const d = 3 + run * j / 8, [cx, cz] = at(d); rp.push([cx + sx * sd2 * (w - 0.25), U.lerp(y0, yTop, j / 8) + 1.0, cz + sz * sd2 * (w - 0.25)]); } K.rail(rp, { color: e.open ? '#3a3550' : '#e9e4f5', postColor: '#7a7468', postMax: 1.2, round: 0, radius: 0.06 }); }
       ramps.push({ from: at(0), to: at(e.L) });
     }
-    if (e.open) { const [ux, uz] = at(3 + run), [vx, vz] = at(e.L + 0.5); sheet(Math.min(ux, vx) - Math.abs(sx) * w, Math.min(uz, vz) - Math.abs(sz) * w, Math.max(ux, vx) + Math.abs(sx) * w, Math.max(uz, vz) + Math.abs(sz) * w, p.y - 2, '#d8d0c4'); }      // (in town the top landing is the street itself, sloping with it)
+    if (e.open) { const [ux, uz] = at(3 + run), [vx, vz] = at(e.L + 0.5), qx0 = Math.min(ux, vx) - Math.abs(sx) * w, qz0 = Math.min(uz, vz) - Math.abs(sz) * w, qx1 = Math.max(ux, vx) + Math.abs(sx) * w, qz1 = Math.max(uz, vz) + Math.abs(sz) * w;
+      sheet(qx0, qz0, qx1, qz1, p.y - 2, '#d8d0c4', true);      // (in town the top landing is the street itself, sloping with it)
+      // it rides as a slope along the stair from the top step to the street (a flat box at its mean height stood up as a kerb on a slope)
+      const hA = yTop, hB = terrainAt(vx, vz) + 0.06, up2 = (e.ax === 'x' ? nx : nz) > 0, r = { x0: qx0, z0: qz0, x1: qx1, z1: qz1, axis: e.ax, h0: up2 ? hA : hB, h1: up2 ? hB : hA, base: p.y - 2 };
+      if (e.ax === 'x') { if (up2) r.x0 = e.topEdge; else r.x1 = e.topEdge; } else { if (up2) r.z0 = e.topEdge; else r.z1 = e.topEdge; }
+      W.ramps.push(r); }
     else box(3 + run, e.L + 0.5, yTop);
     // the passage under the street before the well opens: walls and a slab
     // the well: everything in the hole that isn't stairway is solid up to the street
     for (let x = hole[0]; x < hole[2]; x += 2) for (let z = hole[1]; z < hole[3]; z += 2) {
       const cx = x + 1, cz = z + 1, along = (cx - x0) * nx + (cz - z0) * nz, across = Math.abs((cx - x0) * sx + (cz - z0) * sz);
-      if (across < w + 0.2 && along > -1 && along < e.L + 0.6) continue;
-      if (e.open) sheet(x, z, Math.min(x + 2, hole[2]), Math.min(z + 2, hole[3]), p.y - 2, '#d8d0c4');      // (in town: the cobbles carry on, at the street's own height)
-      else K.box(x, p.y - 2, z, x + 2, top + 0.15, z + 2, '#cbbfa6', 'paving', { outlineT: 0.04 });
+      if (!e.open) { if (across < w + 0.2 && along > -1 && along < e.L + 0.6) continue; K.box(x, p.y - 2, z, x + 2, top + 0.15, z + 2, '#cbbfa6', 'paving', { outlineT: 0.04 }); continue; }
+      // in town the cobbles carry on at the street's own height. A cell beside the stairway is cut on the parapet's
+      // centre line (the stairs run a little askew to the grid: whole cells either covered the stairs' edge or left
+      // grass showing beside the parapet); past the top end the landing takes over
+      let qx0 = x, qz0 = z, qx1 = Math.min(x + 2, hole[2]), qz1 = Math.min(z + 2, hole[3]);
+      if (along > -1 && along < e.L - 0.5) {
+        const acr = (px, pz) => (px - x0) * sx + (pz - z0) * sz, sd = Math.sign(acr(cx, cz)) || 1, cut = sd * (w + 0.3);
+        const cs = [[qx0, qz0], [qx1, qz0], [qx0, qz1], [qx1, qz1]].map(([a, b]) => acr(a, b) * sd);
+        if (Math.max(...cs) <= w + 0.3) continue;
+        if (Math.min(...cs) < w + 0.3) {
+          if (e.ax === 'z') { const xc = x0 + (cut - (cz - z0) * sz) / sx; if (sx * sd > 0) qx0 = Math.max(qx0, xc); else qx1 = Math.min(qx1, xc); }
+          else { const zc = z0 + (cut - (cx - x0) * sx) / sz; if (sz * sd > 0) qz0 = Math.max(qz0, zc); else qz1 = Math.min(qz1, zc); }
+          if (qx1 - qx0 < 0.05 || qz1 - qz0 < 0.05) continue;
+        }
+      }
+      sheet(qx0, qz0, qx1, qz1, p.y - 2, '#d8d0c4');
     }
     // side walls of the stairway (inside the well and in the covered stretch), a slab over the covered part
     for (const sd2 of [-1, 1]) { const [ax, az] = at(-e.pre), [bx, bz] = at(e.L + 0.5), ox = sx * sd2 * (w + 0.3), oz = sz * sd2 * (w + 0.3);
       // (under the street the walls stop at the ceiling; in the open well they rise to a parapet)
       const dO = Math.max(1, (e.ax === 'x' ? Math.abs((nx > 0 ? hole[0] : hole[2]) - x0) : Math.abs((nz > 0 ? hole[1] : hole[3]) - z0))), [mx, mz] = at(dO);
-      K.box(Math.min(ax, mx) + ox - 0.3, p.y - 2, Math.min(az, mz) + oz - 0.3, Math.max(ax, mx) + ox + 0.3, p.y + CY + 0.2, Math.max(az, mz) + oz + 0.3, '#e6dcc4', 'plain', { outlineT: 0.04 });
+      K.box(Math.min(ax, mx) + ox - 0.3, p.y - 2, Math.min(az, mz) + oz - 0.3, Math.max(ax, mx) + ox + 0.3, e.open ? Math.max(p.y + CY + 0.2, Math.min(terrainAt(mx + ox, mz + oz), terrainAt(ax + ox, az + oz)) - 0.3) : p.y + CY + 0.2, Math.max(az, mz) + oz + 0.3, '#e6dcc4', 'plain', { outlineT: 0.04 });      // (in town the passage's roof climbs with the stairs: its walls go up to the street)
       if (e.open) {      // covered up to the last few metres: walls to the lid, a low parapet round the opening only
         const [kx, kz] = at(e.L - e.open);
         K.box(Math.min(mx, kx) + ox - 0.3, p.y - 2, Math.min(mz, kz) + oz - 0.3, Math.max(mx, kx) + ox + 0.3, Math.min(terrainAt(mx + ox, mz + oz), terrainAt(kx + ox, kz + oz)) - 0.3, Math.max(mz, kz) + oz + 0.3, '#b9ae9a', 'stone', { outlineT: 0.04 });      // (under the lid)
@@ -485,12 +504,20 @@ function undergroundHall(K, S, M, st, p, ramps, hn, PH) {
       }
       K.box(Math.min(mx, bx) + ox - 0.3, p.y - 2, Math.min(mz, bz) + oz - 0.3, Math.max(mx, bx) + ox + 0.3, yTop + 1.0, Math.max(mz, bz) + oz + 0.3, '#e6dcc4', 'plain', { outlineT: 0.04 });
       const rp = [[bx + ox * 0.95 - nx * (e.L - 6), yTop + 1.1, bz + oz * 0.95 - nz * (e.L - 6)], [bx + ox * 0.95, yTop + 1.1, bz + oz * 0.95]]; K.rail(rp, { color: e.open ? '#3a3550' : '#e9e4f5', postColor: '#3a3550', round: 0 }); }
-    { const [ax, az] = at(-e.pre - 0.4), [bx, bz] = at(Math.max(1, (e.ax === 'x' ? Math.abs((nx > 0 ? hole[0] : hole[2]) - x0) : Math.abs((nz > 0 ? hole[1] : hole[3]) - z0)))); const gy = terrainAt((ax + bx) / 2, (az + bz) / 2);
+    const dSlab = Math.max(1, (e.ax === 'x' ? Math.abs((nx > 0 ? hole[0] : hole[2]) - x0) : Math.abs((nz > 0 ? hole[1] : hole[3]) - z0)));
+    // (in town the stairs are steep: they rise into the passage before the well opens, so there its roof climbs with them, 2.9 m over the steps)
+    const flY = (d) => d <= 3 ? y0 : U.lerp(y0, yTop, U.clamp((d - 3) / run, 0, 1)), dRise = e.open ? Math.min(dSlab, 3 + (p.y + CY - 2.9 - y0) / Math.max(0.01, (yTop - y0) / run)) : dSlab;
+    if (e.open) for (let d = dRise; d < dSlab - 0.01; d += 1.5) {
+      const d1 = Math.min(d + 1.5, dSlab), [ux, uz] = at(d), [vx, vz] = at(d1), lo = flY(d1) + 2.9, hi = Math.min(terrainAt(ux, uz), terrainAt(vx, vz)) - 0.6;
+      B.box(Math.min(ux, vx) - Math.abs(sx) * (w + 0.6), lo, Math.min(uz, vz) - Math.abs(sz) * (w + 0.6), Math.max(ux, vx) + Math.abs(sx) * (w + 0.6), Math.max(lo + 0.4, hi), Math.max(uz, vz) + Math.abs(sz) * (w + 0.6), '#d8d0c0', 'paving', { outlineT: 0, edges: false });
+      W.camBoxes.push({ x0: Math.min(ux, vx) - Math.abs(sx) * (w + 0.6), y0: lo + 0.2, z0: Math.min(uz, vz) - Math.abs(sz) * (w + 0.6), x1: Math.max(ux, vx) + Math.abs(sx) * (w + 0.6), y1: Math.max(lo + 0.6, hi), z1: Math.max(uz, vz) + Math.abs(sz) * (w + 0.6) });
+    }
+    { const [ax, az] = at(-e.pre - 0.4), [bx, bz] = at(dRise); const gy = terrainAt((ax + bx) / 2, (az + bz) / 2);
       B.box(Math.min(ax, bx) - Math.abs(sx) * (w + 0.6), p.y + CY, Math.min(az, bz) - Math.abs(sz) * (w + 0.6), Math.max(ax, bx) + Math.abs(sx) * (w + 0.6), Math.max(p.y + CY + 0.4, e.open ? Math.min(terrainAt(ax, az), terrainAt(bx, bz)) - 0.6 : gy - 0.05), Math.max(az, bz) + Math.abs(sz) * (w + 0.6), '#d8d0c0', 'paving', { outlineT: 0, edges: false }); }
     if (e.open) {      // (cobbles over the passage under the street too: the ground there showed grass through)
       for (let x = hole[0] - 4; x < hole[2] + 4; x += 2) for (let z = hole[1] - 4; z < hole[3] + 4; z += 2) if (x + 2 <= hole[0] || x >= hole[2] || z + 2 <= hole[1] || z >= hole[3]) sheet(x, z, x + 2, z + 2, terrainAt(x + 1, z + 1) - 0.5, '#d8d0c4');      // (and a ring round the well: the ground showed through the square's cobbles at its edge)
       const dO2 = Math.max(1, (e.ax === 'x' ? Math.abs((nx > 0 ? hole[0] : hole[2]) - x0) : Math.abs((nz > 0 ? hole[1] : hole[3]) - z0)));
-      for (let d = -e.pre - 0.4; d < dO2 + 0.5; d += 2) { const [ux, uz] = at(d), [vx, vz] = at(Math.min(d + 2, dO2 + 0.5)); sheet(Math.min(ux, vx) - Math.abs(sx) * (w + 3.6), Math.min(uz, vz) - Math.abs(sz) * (w + 3.6), Math.max(ux, vx) + Math.abs(sx) * (w + 3.6), Math.max(uz, vz) + Math.abs(sz) * (w + 3.6), p.y + CY + 0.4, '#d8d0c4'); }
+      for (let d = -e.pre - 0.4; d < dO2 + 0.5; d += 2) { const [ux, uz] = at(d), [vx, vz] = at(Math.min(d + 2, dO2 + 0.5)); sheet(Math.min(ux, vx) - Math.abs(sx) * (w + 3.6), Math.min(uz, vz) - Math.abs(sz) * (w + 3.6), Math.max(ux, vx) + Math.abs(sx) * (w + 3.6), Math.max(uz, vz) + Math.abs(sz) * (w + 3.6), Math.max(p.y + CY + 0.4, flY(Math.min(d + 2, dO2 + 0.5)) + 2.9), '#d8d0c4'); }      // (its underside clear of the stairs rising under it: it used to stand across them as a wall)
     }
     if (e.open) {
       // a town entrance: the stairway is roofed over with cobbles at street level, only its top end is open; a

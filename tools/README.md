@@ -9,6 +9,7 @@ Chrome path is `/usr/bin/google-chrome` with SwiftShader; change it in the scrip
 | `tour.py prefix phase n` | n random street-level shots per district at a time of day (0..1), saved as 2x2 grids |
 | `geom.py` | pedestrians' paths through buildings, cars through obstacles, trees in boxes, rails buried in boxes or terrain |
 | `q_now.py page.html query.js` | starts the game and prints the result of a JS expression (e.g. `q_tunnel.js`: anything inside the metro tunnels, `q_pipes.js`: pipes through boxes and walkers inside walls) |
+| `ride.py rides.json` | puts the player somewhere and skates to a target (steering itself, through `via` points): reached or not, closest distance, height climbed, knocks; a ride can be a JS expression that returns rides |
 | `bot.py secs seeds` | a bot skates each district at random: logs stuck spots, falls through the ground, camera inside boxes or foliage |
 | `audio.py scenario.json` | records the master output (`aud/all.wav`) plus every note (time, pitch, instrument, key, mode) and sfx call (`aud/meta.json`) |
 | `aud_an.py` | levels per segment, notes outside the current scale by instrument, highest notes |

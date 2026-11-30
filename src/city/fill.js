@@ -18,9 +18,9 @@ function fillKit(H) {
   H.FLOWERS = FLOWERS;
 
   // an organic patch of ground (a noisy ellipse that follows the terrain), instead of a rectangle
-  H.blob = (x, z, rx, rz, color, kind = 'gravel', lift = 0.07, seed = 1) => {
-    const rr = U.rng(seed + ((x * 7 + z * 3) | 0)), ph = [rr() * 6, rr() * 6, rr() * 6], N = 36, rings = 5, pos = [];
-    const R = (a) => 1 + 0.12 * Math.sin(3 * a + ph[0]) + 0.07 * Math.sin(5 * a + ph[1]) + 0.04 * Math.sin(9 * a + ph[2]);
+  H.blob = (x, z, rx, rz, color, kind = 'gravel', lift = 0.07, seed = 1, round = false) => {      // round: a true circle (turning circles)
+    const rr = U.rng(seed + ((x * 7 + z * 3) | 0)), ph = [rr() * 6, rr() * 6, rr() * 6], N = round ? 48 : 36, rings = 5, pos = [];
+    const R = round ? () => 1 : (a) => 1 + 0.12 * Math.sin(3 * a + ph[0]) + 0.07 * Math.sin(5 * a + ph[1]) + 0.04 * Math.sin(9 * a + ph[2]);
     const P = (k, i) => { const a = i / N * Math.PI * 2, f = k / rings * R(a), px = x + Math.cos(a) * rx * f, pz = z + Math.sin(a) * rz * f; return [px, terrainAt(px, pz) + lift, pz]; };
     for (let k = 0; k < rings; k++) for (let i = 0; i < N; i++) {
       const a = P(k, i), b = P(k, i + 1), c = P(k + 1, i + 1), d = P(k + 1, i);
@@ -215,10 +215,11 @@ function fillRoutes(H) {
       // (a street that ends at a place — a station, the observatory's terrace, the lido — needs no turning circle)
       if (PLAN.stations.some(st => Math.hypot(st.at[0] - x, st.at[1] - z) < 45) || ['summit', 'lido'].some(k => Math.hypot(PLAN.places[k][0] - x, PLAN.places[k][1] - z) < 45)) continue;
       const R = rd.width * 0.95 + 4;
-      H.blob(x, z, R + 3.5, R + 3.5, '#c8c1b4', 'walk', 0.075, 3);
-      H.blob(x, z, R, R, '#5a5868', 'road', 0.105, 5);
-      H.blob(x, z, 4.2, 4.2, '#7da35a', 'grass', 0.14, 7);
-      K.box(x - 3.2, terrainAt(x, z) - 0.2, z - 3.2, x + 3.2, terrainAt(x, z) + 0.35, z + 3.2, '#b9b0a0', 'paving', { outlineT: 0.04 });
+      H.blob(x, z, R + 3.5, R + 3.5, '#c8c1b4', 'walk', 0.075, 3, true);
+      H.blob(x, z, R, R, '#5a5868', 'road', 0.105, 5, true);
+      // the island: a round kerb with grass on top (it was a square kerb in a lumpy grass blob)
+      { const gy = terrainAt(x, z); K.cyl(x, gy - 0.3, z, 3.4, 0.62, '#b9b0a0', { seg: 28, outline: 0.04, kind: 'paving' }); K.cyl(x, gy + 0.32, z, 3.05, 0.04, '#7da35a', { seg: 28, outline: 0, kind: 'grass' });
+        W.boxes.push({ x0: x - 2.9, y0: gy - 0.3, z0: z - 2.9, x1: x + 2.9, y1: gy + 0.32, z1: z + 2.9, tag: 'ledge' }); }
       H.tree(x, z, { s: 1.2, color: '#4f9a52' });
       H.block(x, z, R + 2);
     }
@@ -372,7 +373,7 @@ function fillLakeshore(H) {
   const { K, W, B } = H, r = U.rng(1303);
   const R = PLAN.byKey.lake.rect;
   // a sea wall along the beach side of the promenade: one long ledge to grind (gaps at the pier and marina)
-  const prom = []; for (let x = R[0] + 4; x <= R[2] + 160; x += 12) prom.push([x, shoreZ(x) - 34 + 5.4]);
+  const prom = []; for (let x = R[0] + 4; x <= R[2] + 160; x += 12) if (x >= LIDO.x1 + 2) prom.push([x, shoreZ(x) - 34 + 5.4]);
   const parts = []; let cur = [];
   for (const p of prom) { if (Math.abs(p[0] + 360) < 9 || Math.abs(p[0]) < 8 || p[0] > 296) { if (cur.length > 1) parts.push(cur); cur = []; } else cur.push(p); }
   if (cur.length > 1) parts.push(cur);
