@@ -125,7 +125,7 @@ Still to do (found in the review):
   every ground layer (the market's stone too).
 - The harbour's west embankment stops 8 m past the waterline, with a green light at its head.
 - Checked: the arch jump lands on the ledge under the bridge (it's meant to be low; the test flagged the canal).
-Still open from the review: the orchard's blossom reads grey at night up close; (paths: darker since 1 Dec);
+Still open from the review: (orchard blossom: specks and fallen petals since 1 Dec, check at night); (paths: darker since 1 Dec);
 a few vines overlap the edge of the Vineyards station's forecourt.
 
 ## Sixth pass (1 Dec): street furniture from the model sheet, buses

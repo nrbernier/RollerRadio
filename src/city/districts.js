@@ -485,7 +485,14 @@ function meadows(H, r) {
   for (let x = 96; x <= 172; x += 9) for (let z = -300; z <= -236; z += 8) {
     const tx = x + (r() - 0.5) * 1.5, tz = z + (r() - 0.5) * 1.5;
     if (!H.clearOf(tx - 3, tz - 3, tx + 3, tz + 3, 1) || r() < 0.12) continue;
-    H.tree(tx, tz, { s: 0.6 + r() * 0.2, h: 2.6, color: pick(r, ['#f2c6d4', '#f7e6ee', '#7fb25a', '#e8b0c4']), single: true }); H.reserve([tx - 1.5, tz - 1.5, tx + 1.5, tz + 1.5]);
+    const sc = 0.6 + r() * 0.2, col = pick(r, ['#f2c6d4', '#f7e6ee', '#7fb25a', '#e8b0c4']);
+    H.tree(tx, tz, { s: sc, h: 2.6, color: col, single: true }); H.reserve([tx - 1.5, tz - 1.5, tx + 1.5, tz + 1.5]);
+    // blossom: specks of white and deep pink over the crown, a few fallen petals on the grass (a plain pink ball read
+    // as a boulder, a grey one at night)
+    if (col !== '#7fb25a') { const ty = terrainAt(tx, tz), R0 = 2.6 * sc, cy = ty + 2.6 * sc + R0 * 0.55, rb = U.rng((tx * 31 + tz * 17) | 0);
+      for (let k = 0; k < 16; k++) { const a = rb() * 6.28, e = -0.2 + rb() * 1.5, d = R0 * 0.86;
+        H.put(H.SH.ICO, tx + Math.cos(a) * Math.cos(e) * d, cy + Math.sin(e) * d * 0.85, tz + Math.sin(a) * Math.cos(e) * d, 0.2, 0.17, 0.2, k % 3 ? '#fbeef3' : '#e2709a', 'flat', 0); }
+      for (let k = 0; k < 7; k++) { const a = rb() * 6.28, d = 0.8 + rb() * 2.2; H.put(H.SH.ICO, tx + Math.cos(a) * d, ty + 0.03, tz + Math.sin(a) * d, 0.16, 0.03, 0.16, k % 2 ? '#f7d6e2' : '#ffffff', 'flat', 0); } }
   }
 }
 // is (x, z) in the vineyards, or within m of them? (groves stay out: trees stood among the vines)
