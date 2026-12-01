@@ -463,7 +463,7 @@ start();
 // debug helper for tests: a perspective view from (px, py, pz) towards (tx, ty, tz); heights are above the ground there
 // what's under a point of a debugView picture (u, v in -1..1, v up): the first hits, for hunting odd shapes
 window.debugPick = (px, py, pz, tx, ty, tz, u, v, fov = 60) => {
-  const cam = new THREE.PerspectiveCamera(fov, 16 / 9, 0.3, 3000);
+  const cam = new THREE.PerspectiveCamera(fov, 16 / 9, 0.3, 9000);
   cam.position.set(px, terrainAt(px, pz) + py, pz); cam.lookAt(tx, terrainAt(tx, tz) + ty, tz); cam.updateMatrixWorld();
   Game.W.updateCells(px, pz, 5000);       // (terrain detail for this camera, every cell shown)
   const rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2(u, v), cam);
@@ -471,7 +471,7 @@ window.debugPick = (px, py, pz, tx, ty, tz, u, v, fov = 60) => {
     return [m.type, m.name || m.userData.kind || '', mt && mt.color ? mt.color.getHexString() : '-', mt && mt.type, 'side' + (mt && mt.side), h.point.toArray().map(a => +a.toFixed(1)).join(','), 'n' + (h.face ? h.face.normal.toArray().map(a => +a.toFixed(2)).join(',') : '')].join(' '); });
 };
 window.debugView = (px, py, pz, tx, ty, tz, w = 1280, h = 720, fov = 60) => {
-  const cam = new THREE.PerspectiveCamera(fov, w / h, 0.3, 3000);
+  const cam = new THREE.PerspectiveCamera(fov, w / h, 0.3, 9000);
   cam.position.set(px, terrainAt(px, pz) + py, pz); cam.lookAt(tx, terrainAt(tx, tz) + ty, tz);
   Game.W.updateCells(px, pz, 5000);       // (terrain detail for this camera, every cell shown)
   if (Sky.S && Sky.S.dome) Sky.S.dome.position.copy(cam.position);      // (the sky dome round this camera: round the player it showed as a seam across the sky)

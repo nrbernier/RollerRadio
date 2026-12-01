@@ -224,6 +224,7 @@ const Life = (() => {
           if (pose !== 'sit' && blocked(pt[0], pt[1], y)) continue;      // (people built into a wall or a house: left out)
           const s = person(e.style, r, { x: pt[0], z: pt[1], yaw0: pt[2] || 0, pose, sit: pose === 'sit' || pose === 'ground' });
           s.y = pose === 'sit' ? y - 0.8 * s.sc : pose === 'ground' ? y - 0.82 * s.sc + 0.12 : y;
+          if (pose === 'ground') s.when = () => Sky.night < 0.55;      // (picnics and sunbathers go home at night)
           standers.push(s);
         }
       }

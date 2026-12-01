@@ -125,7 +125,7 @@ Still to do (found in the review):
   every ground layer (the market's stone too).
 - The harbour's west embankment stops 8 m past the waterline, with a green light at its head.
 - Checked: the arch jump lands on the ledge under the bridge (it's meant to be low; the test flagged the canal).
-Still open from the review: the orchard's blossom reads grey at night up close; paths are very bright from the air;
+Still open from the review: the orchard's blossom reads grey at night up close; (paths: darker since 1 Dec);
 a few vines overlap the edge of the Vineyards station's forecourt.
 
 ## Sixth pass (1 Dec): street furniture from the model sheet, buses
@@ -150,6 +150,19 @@ a few vines overlap the edge of the Vineyards station's forecourt.
   hill by the ring street, the canal's banks) it poked up through streets and sidewalks; those cells are laid again
   finer now (and where the ribbon stood off a hollow, the dashes no longer sink under it). Paint, junction asphalt
   and zebras are a little higher to stay on top.
+
+## Review with screenshots (1 Dec, after the sixth pass)
+- **Black awnings from afar**: every thin slab seen at a grazing angle (the market's stall awnings beyond ~30 m,
+  canopies, roofs of shelters) showed its black outline shell through its top: the surfaces are pushed back in depth
+  (polygonOffset 1, 1), the outline shell wasn't. The outline material has the same offset now.
+- **Paving with grass through it** (downtown's north edge, every ground layer): ground layers are laid finer where
+  the ground bends, like the streets.
+- **The beach** was a broad empty strip: parasols in loose rows with towels and people in the sun, three lifeguard
+  chairs (the seat is a ledge), two ice-cream stands by the sea wall (a menu on the back). Picnics and sunbathers go
+  home at night.
+- Gravel paths a shade darker (from the air they read as white lines); the observatory's terrace too.
+- Debug views (`debugView`, `debugTopDown`) see as far as the game (the far plane at 3 km cut the hills into a pale
+  wedge on the lake's horizon and hid the mountains).
 
 ## Compact city: clean up every street and bridge (branch `compact-city`)
 The street network is decided (PLAN.roads in plan.js); how it looks on the ground is still buggy. Ride every

@@ -196,4 +196,56 @@ function streetFurniture(H) {
     }
   }
   lap('newsstands ' + nK);
+
+  // ---------- the beach: parasols with towels and people lying in the sun, lifeguard chairs, an ice-cream stand ----------
+  // (the lakeshore was laid out for the old map: on the compact one its beach was a broad empty strip of sand)
+  const CAFE = KF['Café table'], PARA = CAFE.filter(p => p.at[1] >= 1 && p.col !== 'blue' && !(p.col === 'iron' && p.size[0] === 0.03));
+  const wallZ = (x) => shoreZ(x) - 28.6, onBeach = (x, z) => x > LIDO.x1 + 6 && x < 75 && z > wallZ(x) + 3 && z < shoreZ(x) - 4 && Math.abs(x + 360) > 9;
+  const lying = [], STRIPES = ['#e4572e', '#f2c14e', '#2f8f9d', '#d9779a', '#3e8f56', '#f4ecd8', '#7fb7d8'];
+  let nP2 = 0;
+  for (let x = LIDO.x1 + 10; x < 70; x += 7 + r() * 9) {
+    const z = wallZ(x) + 6 + r() * 16; if (!onBeach(x, z) || !free(x, z, 2.2)) continue;
+    const y = terrainAt(x, z); if (y < 0.4) continue;
+    const yaw = r() * 6.28, col = pick(r, STRIPES);
+    put(PARA, { red: col, cream: '#f4ecd8', wood: '#d9d4c8' }, x, z, yaw, { y: y - 0.25 });
+    solid(x, z, 0, 0, 0, 2.0, 2.0, y + 1.95, y + 2.37, { tag: 'bounce', nocam: true });
+    const nT = 1 + (r() < 0.6 ? 1 : 0);
+    for (let k = 0; k < nT; k++) {
+      const [tx, tz] = loc(x, z, yaw, (k - (nT - 1) / 2) * 1.2 + 0.2, 0.9), tc = pick(r, STRIPES);
+      put([{ s: 'box', size: [0.95, 0.03, 1.9], at: [0, 0.02, 0], col: tc }, { s: 'box', size: [0.95, 0.035, 0.25], at: [0, 0.025, 0.6], col: '#f4ecd8' }], {}, tx, tz, yaw, { y, outline: 0 });
+      if (r() < 0.7) lying.push([tx, tz, yaw + PI, y, 'ground']);
+    }
+    nP2++;
+  }
+  if (lying.length) H.standers(lying, 'lake');
+  // lifeguard chairs: a tall white seat on legs (the seat is a ledge), a red-and-white flag
+  for (const x0 of [-300, -95, 30]) {
+    let x = x0, z = wallZ(x) + 14; for (let k = 0; k < 6 && !free(x, z, 1.6); k++) x += 5;
+    if (!onBeach(x, z) || !free(x, z, 1.6)) continue;
+    const y = terrainAt(x, z), yaw = yawTo(0, 1), legs = [[-0.7, -0.7], [0.7, -0.7], [-0.7, 0.7], [0.7, 0.7]];
+    const q2 = legs.map(([a, b]) => ({ s: 'box', size: [0.12, 2.3, 0.12], at: [a, 1.15, b], col: '#f4ecd8', rot: [b * 0.08, 0, -a * 0.08] }));
+    q2.push({ s: 'box', size: [1.7, 0.1, 1.7], at: [0, 2.3, 0], col: '#f4ecd8' }, { s: 'box', size: [0.9, 0.08, 0.7], at: [0, 2.75, 0], col: '#e4572e' }, { s: 'box', size: [0.9, 0.7, 0.08], at: [0, 3.1, -0.35], col: '#e4572e' },
+      { s: 'box', size: [0.08, 1.0, 0.08], at: [-0.42, 2.8, -0.35], col: '#f4ecd8' }, { s: 'box', size: [0.08, 1.0, 0.08], at: [0.42, 2.8, -0.35], col: '#f4ecd8' },
+      { s: 'cyl', size: [0.03, 0.03, 2.2], at: [0.8, 3.4, 0.8], col: '#2a2838', seg: 5 }, { s: 'box', size: [0.03, 0.45, 0.7], at: [0.8, 4.25, 1.15], col: '#e4572e' }, { s: 'box', size: [0.032, 0.22, 0.7], at: [0.8, 4.25, 1.15], col: '#f4ecd8' });
+    for (let k = 0; k < 4; k++) q2.push({ s: 'box', size: [0.08, 0.06, 0.9], at: [0.75, 0.5 + k * 0.45, 0.95], col: '#f4ecd8', rot: [-0.5, 0, 0] });
+    put(q2, {}, x, z, yaw, { y });
+    solid(x, z, yaw, 0, 0, 1.7, 1.7, y + 2.2, y + 2.35, { tag: 'ledge' });
+    for (const [a, b] of legs) solid(x, z, yaw, a, b, 0.16, 0.16, y - 1, y + 2.2, { tag: 'pillar' });
+    { const [px, pz] = loc(x, z, yaw, 0, 0.05); H.standers([[px, pz, yaw, y + 2.8, 'sit']], 'lake'); }
+    note('lifeguard', x, z, yaw);
+  }
+  // ice cream: the newsstand by the sea wall, people waiting
+  for (const x0 of [-250, -40]) {
+    let x = x0, z = wallZ(x) + 4.5; for (let k = 0; k < 6 && !free(x, z, 2.2, { h: 4 }); k++) x += 6;
+    if (!onBeach(x, z + 1) || !free(x, z, 2.2, { h: 4 })) continue;
+    // (its back, to the promenade, carries the menu: three cones on a cream board)
+    const menu = [{ s: 'box', size: [1.5, 1.0, 0.05], at: [0, 1.35, -0.88], col: '#f4ecd8' }];
+    ['#f2c14e', '#d9779a', '#8a5a3a'].forEach((c, i) => menu.push({ s: 'sph', size: [0.13], at: [-0.45 + i * 0.45, 1.5, -0.92], col: c, seg: 6 }, { s: 'cone', size: [0.1, 0.32], at: [-0.45 + i * 0.45, 1.24, -0.92], col: '#c9a24a', seg: 5, rot: [PI, 0, 0] }));
+    const yaw = yawTo(0, 1), y = put(KF['Kiosk'].concat(menu), { green: '#d9779a', cream: '#f4ecd8', red: '#f2c14e' }, x, z, yaw, { y: terrainAt(x, z) });
+    solid(x, z, yaw, 0, 0, 2.3, 1.8, y - 1, y + 2.8, { tag: 'pillar' });
+    solid(x, z, yaw, 0, 1.3, 2.0, 1.0, y + 2.05, y + 2.4, { tag: 'bounce', nocam: true });
+    const q3 = []; for (let k = 0; k < 3; k++) { const [px, pz] = loc(x, z, yaw, 0.3 - k * 0.15, 2.2 + k * 0.8); q3.push([px, pz, yaw + PI, y]); }
+    H.standers(q3, 'lake'); note('icecream', x, z, yaw);
+  }
+  lap('beach parasols ' + nP2);
 }

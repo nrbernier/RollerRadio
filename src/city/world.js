@@ -392,6 +392,16 @@ function buildCanal(K, S, F) {
 // ---------- the big roads (district streets are laid by each district) ----------
 // (their lines are in PLAN.roads)
 // a ground layer over a polygon (draped, just above the terrain): the vineyard's grass and soil
+// a triangle of ground cover laid on the terrain (a, b, c: [x, z]); where the ground bends inside it (and would poke
+// through, or leave it standing off a hollow) it is laid finer. uv: x/6, z/6.
+function drapeTri(pos, uv, a, b, c, lift) {
+  const Y = (x, z) => terrainAt(x, z) + lift, A = [a[0], Y(a[0], a[1]), a[1]], Bv = [b[0], Y(b[0], b[1]), b[1]], C = [c[0], Y(c[0], c[1]), c[1]];
+  let e = 0; for (const [wa, wb, wc] of RIB_W) { const x = A[0] * wa + Bv[0] * wb + C[0] * wc, z = A[2] * wa + Bv[2] * wb + C[2] * wc; e = Math.max(e, Math.abs(Y(x, z) - (A[1] * wa + Bv[1] * wb + C[1] * wc))); }
+  const n = e <= 0.02 ? 1 : Math.min(8, Math.ceil(e / 0.025) + 1);
+  const at = (i, j) => { const x = A[0] + (Bv[0] - A[0]) * i / n + (C[0] - A[0]) * j / n, z = A[2] + (Bv[2] - A[2]) * i / n + (C[2] - A[2]) * j / n; return n === 1 ? (i ? Bv : j ? C : A) : [x, Y(x, z), z]; };
+  const put = (...q) => { for (const v of q) { pos.push(v[0], v[1], v[2]); if (uv) uv.push(v[0] / 6, v[2] / 6); } };
+  for (let i = 0; i < n; i++) for (let j = 0; i + j < n; j++) { put(at(i, j), at(i + 1, j), at(i, j + 1)); if (i + j + 1 < n) put(at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)); }
+}
 function groundLayer(B, poly, color, kind, st = 6, lift = 0.04) {
   const inPoly = (x, z) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, zi] = poly[i], [xj, zj] = poly[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
   let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const [x, z] of poly) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
@@ -404,7 +414,7 @@ function groundLayer(B, poly, color, kind, st = 6, lift = 0.04) {
     if (dv.every(v => v >= 0)) continue;
     let poly2 = cs;
     if (dv.some(v => v >= 0)) { poly2 = []; for (let j = 0; j < 4; j++) { const k = (j + 1) % 4, a2 = dv[j], b2 = dv[k]; if (a2 < 0) poly2.push(cs[j]); if ((a2 < 0) !== (b2 < 0)) { const t = a2 / (a2 - b2); poly2.push([U.lerp(cs[j][0], cs[k][0], t), U.lerp(cs[j][1], cs[k][1], t)]); } } }
-    for (let j = 1; j < poly2.length - 1; j++) for (const q of [poly2[0], poly2[j + 1], poly2[j]]) { const v = P(q[0], q[1]); pos.push(...v); uv.push(v[0] / 6, v[2] / 6); }
+    for (let j = 1; j < poly2.length - 1; j++) drapeTri(pos, uv, poly2[0], poly2[j + 1], poly2[j], lift);
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
   B.add(g, null, color, kind, { outlineT: 0, edges: false });
@@ -428,7 +438,7 @@ function paveDowntown(B) {
     if (dv.every(v => v >= 0)) continue;
     let poly = cs;
     if (dv.some(v => v >= 0)) { poly = []; for (let j = 0; j < 4; j++) { const k = (j + 1) % 4, a = dv[j], b = dv[k]; if (a < 0) poly.push(cs[j]); if ((a < 0) !== (b < 0)) { const t = a / (a - b); poly.push([U.lerp(cs[j][0], cs[k][0], t), U.lerp(cs[j][1], cs[k][1], t)]); } } }
-    for (let j = 1; j < poly.length - 1; j++) for (const q of [poly[0], poly[j + 1], poly[j]]) { const v = P(q[0], q[1]); pos.push(...v); uv.push(v[0] / 6, v[2] / 6); }
+    for (let j = 1; j < poly.length - 1; j++) drapeTri(pos, uv, poly[0], poly[j + 1], poly[j], 0.05);
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
   B.add(g, null, '#a39d92', 'paving', { outlineT: 0, edges: false });

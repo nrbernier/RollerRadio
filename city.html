@@ -172,7 +172,9 @@ function initRenderer() {
   const grad = new THREE.DataTexture(ramp, 3, 1, THREE.RGBAFormat);
   grad.minFilter = grad.magFilter = THREE.NearestFilter; grad.generateMipmaps = false; grad.needsUpdate = true;
   G.grad = grad;
-  G.outlineMat = new THREE.MeshBasicMaterial({ color: 0x14101f, side: THREE.BackSide, fog: true });
+  // (pushed back in depth as much as the surfaces are — they all have polygonOffset 1, 1 — or at a grazing angle a thin
+  // slab's outline shell came through its top: the market's awnings looked black from 30 m)
+  G.outlineMat = new THREE.MeshBasicMaterial({ color: 0x14101f, side: THREE.BackSide, fog: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
   G.lineMat = new THREE.LineBasicMaterial({ color: 0x14101f, fog: true, transparent: true, opacity: 0.85 });
   G.toonCache = {};
   window.addEventListener('resize', onResize);
@@ -6444,6 +6446,16 @@ function buildCanal(K, S, F) {
 // ---------- the big roads (district streets are laid by each district) ----------
 // (their lines are in PLAN.roads)
 // a ground layer over a polygon (draped, just above the terrain): the vineyard's grass and soil
+// a triangle of ground cover laid on the terrain (a, b, c: [x, z]); where the ground bends inside it (and would poke
+// through, or leave it standing off a hollow) it is laid finer. uv: x/6, z/6.
+function drapeTri(pos, uv, a, b, c, lift) {
+  const Y = (x, z) => terrainAt(x, z) + lift, A = [a[0], Y(a[0], a[1]), a[1]], Bv = [b[0], Y(b[0], b[1]), b[1]], C = [c[0], Y(c[0], c[1]), c[1]];
+  let e = 0; for (const [wa, wb, wc] of RIB_W) { const x = A[0] * wa + Bv[0] * wb + C[0] * wc, z = A[2] * wa + Bv[2] * wb + C[2] * wc; e = Math.max(e, Math.abs(Y(x, z) - (A[1] * wa + Bv[1] * wb + C[1] * wc))); }
+  const n = e <= 0.02 ? 1 : Math.min(8, Math.ceil(e / 0.025) + 1);
+  const at = (i, j) => { const x = A[0] + (Bv[0] - A[0]) * i / n + (C[0] - A[0]) * j / n, z = A[2] + (Bv[2] - A[2]) * i / n + (C[2] - A[2]) * j / n; return n === 1 ? (i ? Bv : j ? C : A) : [x, Y(x, z), z]; };
+  const put = (...q) => { for (const v of q) { pos.push(v[0], v[1], v[2]); if (uv) uv.push(v[0] / 6, v[2] / 6); } };
+  for (let i = 0; i < n; i++) for (let j = 0; i + j < n; j++) { put(at(i, j), at(i + 1, j), at(i, j + 1)); if (i + j + 1 < n) put(at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)); }
+}
 function groundLayer(B, poly, color, kind, st = 6, lift = 0.04) {
   const inPoly = (x, z) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, zi] = poly[i], [xj, zj] = poly[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
   let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const [x, z] of poly) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
@@ -6456,7 +6468,7 @@ function groundLayer(B, poly, color, kind, st = 6, lift = 0.04) {
     if (dv.every(v => v >= 0)) continue;
     let poly2 = cs;
     if (dv.some(v => v >= 0)) { poly2 = []; for (let j = 0; j < 4; j++) { const k = (j + 1) % 4, a2 = dv[j], b2 = dv[k]; if (a2 < 0) poly2.push(cs[j]); if ((a2 < 0) !== (b2 < 0)) { const t = a2 / (a2 - b2); poly2.push([U.lerp(cs[j][0], cs[k][0], t), U.lerp(cs[j][1], cs[k][1], t)]); } } }
-    for (let j = 1; j < poly2.length - 1; j++) for (const q of [poly2[0], poly2[j + 1], poly2[j]]) { const v = P(q[0], q[1]); pos.push(...v); uv.push(v[0] / 6, v[2] / 6); }
+    for (let j = 1; j < poly2.length - 1; j++) drapeTri(pos, uv, poly2[0], poly2[j + 1], poly2[j], lift);
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
   B.add(g, null, color, kind, { outlineT: 0, edges: false });
@@ -6480,7 +6492,7 @@ function paveDowntown(B) {
     if (dv.every(v => v >= 0)) continue;
     let poly = cs;
     if (dv.some(v => v >= 0)) { poly = []; for (let j = 0; j < 4; j++) { const k = (j + 1) % 4, a = dv[j], b = dv[k]; if (a < 0) poly.push(cs[j]); if ((a < 0) !== (b < 0)) { const t = a / (a - b); poly.push([U.lerp(cs[j][0], cs[k][0], t), U.lerp(cs[j][1], cs[k][1], t)]); } } }
-    for (let j = 1; j < poly.length - 1; j++) for (const q of [poly[0], poly[j + 1], poly[j]]) { const v = P(q[0], q[1]); pos.push(...v); uv.push(v[0] / 6, v[2] / 6); }
+    for (let j = 1; j < poly.length - 1; j++) drapeTri(pos, uv, poly[0], poly[j + 1], poly[j], 0.05);
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
   B.add(g, null, '#a39d92', 'paving', { outlineT: 0, edges: false });
@@ -6759,7 +6771,9 @@ function districtKit(K, S, F) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
     B.add(g, null, color, kind, { outlineT: 0, edges: false });
   };
-  H.path = (pts, width, color = '#cdbf9e', kind = 'gravel') => groundRibbon(B, pts, width, color, kind, 0.08, 3);
+  // (gravel paths a shade darker than asked: from the air they read as white lines)
+  const _pathC = new THREE.Color();
+  H.path = (pts, width, color = '#cdbf9e', kind = 'gravel') => groundRibbon(B, pts, width, kind === 'gravel' ? '#' + _pathC.set(color).multiplyScalar(0.86).getHexString() : color, kind, 0.08, 3);
   // interaction: something that plays a note when you pass close
   H.sound = (x, y, z, r, kind, data = {}) => { W.sounds.push({ x, y, z, r, kind, cd: 0, ...data }); };
   H.spot = (key, x, z, r, extra = {}) => { const y = terrainAt(x, z); W.spots.push(Object.assign({ key, x, y, z, r, w: 0 }, extra)); };
@@ -7419,7 +7433,7 @@ function buildObservatory(H) {
   const { K, W, B, F, S } = H, r = U.rng(303);
   const ox = 90, oz = -1300, oy = terrainAt(ox, oz);
   // the building
-  H.patch([ox - 26, oz - 26, ox + 26, oz + 26], '#d6ccb8', 'walk');
+  H.patch([ox - 26, oz - 26, ox + 26, oz + 26], '#c4b9a2', 'walk');
   K.cyl(ox, oy - 2, oz, 9, 9, '#efe8dc', { outline: 0.12, seg: 20 });
   W.boxes.push({ x0: ox - 8.5, y0: oy - 2, z0: oz - 8.5, x1: ox + 8.5, y1: oy + 7, z1: oz + 8.5, tag: 'obs' });
   K.sphere(ox, oy + 7, oz, 9.2, '#c9d2dc', { outline: 0.14, seg: 20, sy: 0.85 });
@@ -11084,6 +11098,58 @@ function streetFurniture(H) {
     }
   }
   lap('newsstands ' + nK);
+
+  // ---------- the beach: parasols with towels and people lying in the sun, lifeguard chairs, an ice-cream stand ----------
+  // (the lakeshore was laid out for the old map: on the compact one its beach was a broad empty strip of sand)
+  const CAFE = KF['Café table'], PARA = CAFE.filter(p => p.at[1] >= 1 && p.col !== 'blue' && !(p.col === 'iron' && p.size[0] === 0.03));
+  const wallZ = (x) => shoreZ(x) - 28.6, onBeach = (x, z) => x > LIDO.x1 + 6 && x < 75 && z > wallZ(x) + 3 && z < shoreZ(x) - 4 && Math.abs(x + 360) > 9;
+  const lying = [], STRIPES = ['#e4572e', '#f2c14e', '#2f8f9d', '#d9779a', '#3e8f56', '#f4ecd8', '#7fb7d8'];
+  let nP2 = 0;
+  for (let x = LIDO.x1 + 10; x < 70; x += 7 + r() * 9) {
+    const z = wallZ(x) + 6 + r() * 16; if (!onBeach(x, z) || !free(x, z, 2.2)) continue;
+    const y = terrainAt(x, z); if (y < 0.4) continue;
+    const yaw = r() * 6.28, col = pick(r, STRIPES);
+    put(PARA, { red: col, cream: '#f4ecd8', wood: '#d9d4c8' }, x, z, yaw, { y: y - 0.25 });
+    solid(x, z, 0, 0, 0, 2.0, 2.0, y + 1.95, y + 2.37, { tag: 'bounce', nocam: true });
+    const nT = 1 + (r() < 0.6 ? 1 : 0);
+    for (let k = 0; k < nT; k++) {
+      const [tx, tz] = loc(x, z, yaw, (k - (nT - 1) / 2) * 1.2 + 0.2, 0.9), tc = pick(r, STRIPES);
+      put([{ s: 'box', size: [0.95, 0.03, 1.9], at: [0, 0.02, 0], col: tc }, { s: 'box', size: [0.95, 0.035, 0.25], at: [0, 0.025, 0.6], col: '#f4ecd8' }], {}, tx, tz, yaw, { y, outline: 0 });
+      if (r() < 0.7) lying.push([tx, tz, yaw + PI, y, 'ground']);
+    }
+    nP2++;
+  }
+  if (lying.length) H.standers(lying, 'lake');
+  // lifeguard chairs: a tall white seat on legs (the seat is a ledge), a red-and-white flag
+  for (const x0 of [-300, -95, 30]) {
+    let x = x0, z = wallZ(x) + 14; for (let k = 0; k < 6 && !free(x, z, 1.6); k++) x += 5;
+    if (!onBeach(x, z) || !free(x, z, 1.6)) continue;
+    const y = terrainAt(x, z), yaw = yawTo(0, 1), legs = [[-0.7, -0.7], [0.7, -0.7], [-0.7, 0.7], [0.7, 0.7]];
+    const q2 = legs.map(([a, b]) => ({ s: 'box', size: [0.12, 2.3, 0.12], at: [a, 1.15, b], col: '#f4ecd8', rot: [b * 0.08, 0, -a * 0.08] }));
+    q2.push({ s: 'box', size: [1.7, 0.1, 1.7], at: [0, 2.3, 0], col: '#f4ecd8' }, { s: 'box', size: [0.9, 0.08, 0.7], at: [0, 2.75, 0], col: '#e4572e' }, { s: 'box', size: [0.9, 0.7, 0.08], at: [0, 3.1, -0.35], col: '#e4572e' },
+      { s: 'box', size: [0.08, 1.0, 0.08], at: [-0.42, 2.8, -0.35], col: '#f4ecd8' }, { s: 'box', size: [0.08, 1.0, 0.08], at: [0.42, 2.8, -0.35], col: '#f4ecd8' },
+      { s: 'cyl', size: [0.03, 0.03, 2.2], at: [0.8, 3.4, 0.8], col: '#2a2838', seg: 5 }, { s: 'box', size: [0.03, 0.45, 0.7], at: [0.8, 4.25, 1.15], col: '#e4572e' }, { s: 'box', size: [0.032, 0.22, 0.7], at: [0.8, 4.25, 1.15], col: '#f4ecd8' });
+    for (let k = 0; k < 4; k++) q2.push({ s: 'box', size: [0.08, 0.06, 0.9], at: [0.75, 0.5 + k * 0.45, 0.95], col: '#f4ecd8', rot: [-0.5, 0, 0] });
+    put(q2, {}, x, z, yaw, { y });
+    solid(x, z, yaw, 0, 0, 1.7, 1.7, y + 2.2, y + 2.35, { tag: 'ledge' });
+    for (const [a, b] of legs) solid(x, z, yaw, a, b, 0.16, 0.16, y - 1, y + 2.2, { tag: 'pillar' });
+    { const [px, pz] = loc(x, z, yaw, 0, 0.05); H.standers([[px, pz, yaw, y + 2.8, 'sit']], 'lake'); }
+    note('lifeguard', x, z, yaw);
+  }
+  // ice cream: the newsstand by the sea wall, people waiting
+  for (const x0 of [-250, -40]) {
+    let x = x0, z = wallZ(x) + 4.5; for (let k = 0; k < 6 && !free(x, z, 2.2, { h: 4 }); k++) x += 6;
+    if (!onBeach(x, z + 1) || !free(x, z, 2.2, { h: 4 })) continue;
+    // (its back, to the promenade, carries the menu: three cones on a cream board)
+    const menu = [{ s: 'box', size: [1.5, 1.0, 0.05], at: [0, 1.35, -0.88], col: '#f4ecd8' }];
+    ['#f2c14e', '#d9779a', '#8a5a3a'].forEach((c, i) => menu.push({ s: 'sph', size: [0.13], at: [-0.45 + i * 0.45, 1.5, -0.92], col: c, seg: 6 }, { s: 'cone', size: [0.1, 0.32], at: [-0.45 + i * 0.45, 1.24, -0.92], col: '#c9a24a', seg: 5, rot: [PI, 0, 0] }));
+    const yaw = yawTo(0, 1), y = put(KF['Kiosk'].concat(menu), { green: '#d9779a', cream: '#f4ecd8', red: '#f2c14e' }, x, z, yaw, { y: terrainAt(x, z) });
+    solid(x, z, yaw, 0, 0, 2.3, 1.8, y - 1, y + 2.8, { tag: 'pillar' });
+    solid(x, z, yaw, 0, 1.3, 2.0, 1.0, y + 2.05, y + 2.4, { tag: 'bounce', nocam: true });
+    const q3 = []; for (let k = 0; k < 3; k++) { const [px, pz] = loc(x, z, yaw, 0.3 - k * 0.15, 2.2 + k * 0.8); q3.push([px, pz, yaw + PI, y]); }
+    H.standers(q3, 'lake'); note('icecream', x, z, yaw);
+  }
+  lap('beach parasols ' + nP2);
 }
 
 // ============================================================
@@ -11773,6 +11839,7 @@ const Life = (() => {
           if (pose !== 'sit' && blocked(pt[0], pt[1], y)) continue;      // (people built into a wall or a house: left out)
           const s = person(e.style, r, { x: pt[0], z: pt[1], yaw0: pt[2] || 0, pose, sit: pose === 'sit' || pose === 'ground' });
           s.y = pose === 'sit' ? y - 0.8 * s.sc : pose === 'ground' ? y - 0.82 * s.sc + 0.12 : y;
+          if (pose === 'ground') s.when = () => Sky.night < 0.55;      // (picnics and sunbathers go home at night)
           standers.push(s);
         }
       }
@@ -13008,7 +13075,7 @@ start();
 // debug helper for tests: a perspective view from (px, py, pz) towards (tx, ty, tz); heights are above the ground there
 // what's under a point of a debugView picture (u, v in -1..1, v up): the first hits, for hunting odd shapes
 window.debugPick = (px, py, pz, tx, ty, tz, u, v, fov = 60) => {
-  const cam = new THREE.PerspectiveCamera(fov, 16 / 9, 0.3, 3000);
+  const cam = new THREE.PerspectiveCamera(fov, 16 / 9, 0.3, 9000);
   cam.position.set(px, terrainAt(px, pz) + py, pz); cam.lookAt(tx, terrainAt(tx, tz) + ty, tz); cam.updateMatrixWorld();
   Game.W.updateCells(px, pz, 5000);       // (terrain detail for this camera, every cell shown)
   const rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2(u, v), cam);
@@ -13016,7 +13083,7 @@ window.debugPick = (px, py, pz, tx, ty, tz, u, v, fov = 60) => {
     return [m.type, m.name || m.userData.kind || '', mt && mt.color ? mt.color.getHexString() : '-', mt && mt.type, 'side' + (mt && mt.side), h.point.toArray().map(a => +a.toFixed(1)).join(','), 'n' + (h.face ? h.face.normal.toArray().map(a => +a.toFixed(2)).join(',') : '')].join(' '); });
 };
 window.debugView = (px, py, pz, tx, ty, tz, w = 1280, h = 720, fov = 60) => {
-  const cam = new THREE.PerspectiveCamera(fov, w / h, 0.3, 3000);
+  const cam = new THREE.PerspectiveCamera(fov, w / h, 0.3, 9000);
   cam.position.set(px, terrainAt(px, pz) + py, pz); cam.lookAt(tx, terrainAt(tx, tz) + ty, tz);
   Game.W.updateCells(px, pz, 5000);       // (terrain detail for this camera, every cell shown)
   if (Sky.S && Sky.S.dome) Sky.S.dome.position.copy(cam.position);      // (the sky dome round this camera: round the player it showed as a seam across the sky)

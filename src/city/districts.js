@@ -208,7 +208,9 @@ function districtKit(K, S, F) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
     B.add(g, null, color, kind, { outlineT: 0, edges: false });
   };
-  H.path = (pts, width, color = '#cdbf9e', kind = 'gravel') => groundRibbon(B, pts, width, color, kind, 0.08, 3);
+  // (gravel paths a shade darker than asked: from the air they read as white lines)
+  const _pathC = new THREE.Color();
+  H.path = (pts, width, color = '#cdbf9e', kind = 'gravel') => groundRibbon(B, pts, width, kind === 'gravel' ? '#' + _pathC.set(color).multiplyScalar(0.86).getHexString() : color, kind, 0.08, 3);
   // interaction: something that plays a note when you pass close
   H.sound = (x, y, z, r, kind, data = {}) => { W.sounds.push({ x, y, z, r, kind, cd: 0, ...data }); };
   H.spot = (key, x, z, r, extra = {}) => { const y = terrainAt(x, z); W.spots.push(Object.assign({ key, x, y, z, r, w: 0 }, extra)); };
@@ -868,7 +870,7 @@ function buildObservatory(H) {
   const { K, W, B, F, S } = H, r = U.rng(303);
   const ox = 90, oz = -1300, oy = terrainAt(ox, oz);
   // the building
-  H.patch([ox - 26, oz - 26, ox + 26, oz + 26], '#d6ccb8', 'walk');
+  H.patch([ox - 26, oz - 26, ox + 26, oz + 26], '#c4b9a2', 'walk');
   K.cyl(ox, oy - 2, oz, 9, 9, '#efe8dc', { outline: 0.12, seg: 20 });
   W.boxes.push({ x0: ox - 8.5, y0: oy - 2, z0: oz - 8.5, x1: ox + 8.5, y1: oy + 7, z1: oz + 8.5, tag: 'obs' });
   K.sphere(ox, oy + 7, oz, 9.2, '#c9d2dc', { outline: 0.14, seg: 20, sy: 0.85 });
