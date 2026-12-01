@@ -72,6 +72,13 @@ function groundRibbon(B, pts, width, color, kind = 'road', lift = 0.09, step = 4
   const n = g.attributes.normal.array; if (n[1] < 0) { const p2 = g.attributes.position.array; for (let i = 0; i < p2.length; i += 9) for (let k = 0; k < 3; k++) { const t = p2[i + 3 + k]; p2[i + 3 + k] = p2[i + 6 + k]; p2[i + 6 + k] = t; } g.computeVertexNormals(); }
   B.add(g, null, color, kind, { outlineT: 0, edges: false });
   // streets are remembered (in real coordinates, only where they're drawn) so junctions can be laid over them
+  // (and the paths and lanes, so street.js can take the ones that stop short on to the sidewalk)
+  if (!groundRibbon.noLog && (kind === 'gravel' || kind === 'cobble') && width >= 2.5) {
+    const dx = (typeof XF !== 'undefined' && XF.g) ? XF.dx : 0, dz = (typeof XF !== 'undefined' && XF.g) ? XF.dz : 0;
+    let run = []; const flush = () => { if (run.length > 1) (groundRibbon.paths = groundRibbon.paths || []).push({ pts: run, w: width, color, kind, lift }); run = []; };
+    for (const p of P) { const x = p[0] + dx, z = p[1] + dz; if (typeof XF !== 'undefined' && XF.g && !xfKeepPoint(x, z)) flush(); else run.push([x, z]); }
+    flush();
+  }
   if (!groundRibbon.noLog && (kind === 'walk' || kind === 'road')) {
     if (kind === 'walk') groundRibbon.lastWalk = { pts, width };
     else {

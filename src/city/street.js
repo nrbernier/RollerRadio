@@ -197,6 +197,51 @@ function streetFurniture(H) {
   }
   lap('newsstands ' + nK);
 
+  // ---------- paths and lanes that stop a few metres short of a street run on to its sidewalk ----------
+  { let nE = 0; const _dw0 = {};
+    for (const L of (groundRibbon.paths || [])) for (const end of [0, L.pts.length - 1]) {
+      const E = L.pts[end], O = L.pts[end === 0 ? 1 : L.pts.length - 2], l = Math.hypot(E[0] - O[0], E[1] - O[1]); if (l < 0.5) continue;
+      const ux = (E[0] - O[0]) / l, uz = (E[1] - O[1]) / l;
+      // the first sidewalk straight ahead, within 14 m
+      let hit = null;
+      for (let t = 0.5; t <= 14 && !hit; t += 0.5) { const x = E[0] + ux * t, z = E[1] + uz * t; for (const R2 of roads) { const m = R2.full / 2; if (x < R2.bb[0] - m || x > R2.bb[2] + m || z < R2.bb[1] - m || z > R2.bb[3] + m) continue; if (near(R2.pts, x, z)[0] < R2.full / 2 - 0.4) { hit = t; break; } } }
+      if (!hit || hit < 1) continue;
+      if ((districtWeights(E[0], E[1], _dw0).business || 0) > 0.5) continue;      // (downtown is paved all over: its paths end at the paving)
+      let ok = true; for (let t = 0.5; t < hit; t += 1) { const x = E[0] + ux * t, z = E[1] + uz * t; if (inCanal(x, z) || inCut(x, z) || G.query(x - L.w / 2, z - L.w / 2, x + L.w / 2, z + L.w / 2, q).some(b => b.x1 > x - L.w / 2 && b.x0 < x + L.w / 2 && b.z1 > z - L.w / 2 && b.z0 < z + L.w / 2 && b.y1 > terrainAt(x, z) + 0.15 && b.y0 < terrainAt(x, z) + 2)) { ok = false; break; } }
+      if (!ok) continue;
+      groundRibbon.noLog = true; groundRibbon(H.K.B, [[E[0] - ux * 0.6, E[1] - uz * 0.6], [E[0] + ux * (hit + 0.3), E[1] + uz * (hit + 0.3)]], L.w, L.color, L.kind, L.lift, 2); groundRibbon.noLog = false;
+      nE++; note('pathrun', E[0], E[1], +hit.toFixed(1));
+    }
+    lap('paths run on ' + nE);
+  }
+
+  // ---------- the canal quarter's back lanes: bins by the back doors, bikes, lanterns, a bench, a small tree
+  // (they ran between bare lawns) ----------
+  { let nL = 0; const _dw1 = {};
+    for (const L of (groundRibbon.paths || [])) {
+      if (L.w < 3 || (districtWeights(L.pts[0][0], L.pts[0][1], _dw1).canals || 0) < 0.6) continue;
+      let s0 = 0, next = 6 + r() * 6, k = 0;
+      for (let i = 0; i < L.pts.length - 1; i++) {
+        const [ax, az] = L.pts[i], [bx, bz] = L.pts[i + 1], l = Math.hypot(bx - ax, bz - az); if (l < 1e-6) continue;
+        const ux = (bx - ax) / l, uz = (bz - az) / l;
+        while (next < s0 + l) {
+          const t = next - s0, side = (k & 1) ? 1 : -1, off = L.w / 2 + 1.3, x = ax + ux * t + uz * side * off, z = az + uz * t - ux * side * off;
+          next += 3;
+          if ((districtWeights(x, z, _dw1).canals || 0) < 0.6 || onStreet(x, z, 2) || !free(x, z, 1.1, { walk: 0.4 })) continue;
+          const what = k++ % 5, along = Math.abs(ux) > Math.abs(uz);
+          if (what === 0) { H.bin(x - ux * 0.4, z - uz * 0.4, '#3a4a3a'); H.bin(x + ux * 0.4, z + uz * 0.4, '#2f5f6a'); solid(x, z, 0, 0, 0, 1.4, 0.7, terrainAt(x, z) - 1, terrainAt(x, z) + 0.85, { tag: 'crate' }); }
+          else if (what === 1) H.bikes(x, z, along, 3, r);
+          else if (what === 2) H.lamp(x, z, { h: 3.4, color: '#2a2838' });
+          else if (what === 3) H.bench(x, z, along, { color: '#7a5a3a' });
+          else H.tree(x, z, { s: 0.6, h: 2.6, color: pick(r, ['#5f8f45', '#6f9a4a', '#4f7f42']), far: false });
+          nL++; next += 9 + r() * 10;
+        }
+        s0 += l;
+      }
+    }
+    lap('canal back lanes ' + nL);
+  }
+
   // ---------- a double row of trees in planters along the docks road's far side, where the market's paving runs on
   // past the street to the district's edge (a broad empty band of paving) ----------
   { const PL = KF['Tree in a planter'], rd = W.roads.docks, _dw = {}; let nT2 = 0;      // (where the ground is the market's stone)
