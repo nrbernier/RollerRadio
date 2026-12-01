@@ -192,7 +192,5 @@ function buildValley(H) {
     for (let z = za + 6; z < zb; z += 9) { const y = U.lerp(ya, yb, (z - za) / (zb - za)); if (y - terrainAt(x, z) > 1.2) K.box(x - 2.0, terrainAt(x, z) - 0.5, z - 0.5, x + 2.0, y - 0.5, z + 0.5, '#a39b8c', 'paving', { outlineT: 0.05, tag: 'retain' }); }
     K.rail([[x - 2.1, ya + 1.0, za], [x - 2.1, yb + 1.0, zb]], { color: '#e9e4f5', postMax: 1.2, round: 0 });
   }
-  H.sign('LOWER STREET', V.x, terrainAt(V.x, V.z0 + 30) + 6.2, V.z0 + 30, 0, 9, 1.4, '#1f2a44', '#f2ead8');
-  for (const sx of [-1, 1]) K.cyl(V.x + sx * 5.5, terrainAt(V.x + sx * 5.5, V.z0 + 30), V.z0 + 30, 0.14, 7, '#2a2838', { outline: 0.03, seg: 6 });
-  B.box(V.x - 5.6, terrainAt(V.x, V.z0 + 30) + 6.95, V.z0 + 29.9, V.x + 5.6, terrainAt(V.x, V.z0 + 30) + 7.1, V.z0 + 30.1, '#2a2838', 'plain', { outlineT: 0, edges: false });
+
 }

@@ -105,7 +105,7 @@ function buildJunctions(K) {
       if (d > b.full / 2 + 3 || d < 0.5 || inCanal(C[0], C[1]) || seen(C[0] + i * 1e-3, C[1])) continue;
       const back = a.pts[end === 0 ? 1 : a.pts.length - 2], ux = E[0] - back[0], uz = E[1] - back[1], l = Math.hypot(ux, uz) || 1;
       lay([[E[0] - ux / l * 2, E[1] - uz / l * 2], C], a.w, a.color);
-      { const [bd, bq, bi] = nearSeg(b.pts, C[0], C[1]); const db = dirOf(b.pts, bi); done.push([C[0] + i * 1e-3, C[1], Math.max(a.w, b.w), a.color, { C, dA: [ux / l, uz / l], wA: a.w, dB: db, wB: b.w, T: true }]); void bd; void bq; }
+      { const [bd, bq, bi] = nearSeg(b.pts, C[0], C[1]); const db = dirOf(b.pts, bi); done.push([C[0] + i * 1e-3, C[1], Math.max(a.w, b.w), a.color, { C, dA: [ux / l, uz / l], wA: a.w, dB: db, wB: b.w, fA: a.full, fB: b.full, T: true }]); void bd; void bq; }
     }
     // a and b crossing (X): each is carried across the other's full width
     if (i < j) for (let p = 0; p < a.pts.length - 1; p++) for (let q = 0; q < b.pts.length - 1; q++) {
@@ -115,10 +115,11 @@ function buildJunctions(K) {
       if (ea < b.full / 2 + 2 || eb < a.full / 2 + 2) continue;          // (that's a T, laid above)
       lay([at(a.pts, a.A, sa - b.full / 2 - 0.5), at(a.pts, a.A, sa + b.full / 2 + 0.5)], a.w, a.color);
       lay([at(b.pts, b.A, sb - a.full / 2 - 0.5), at(b.pts, b.A, sb + a.full / 2 + 0.5)], b.w, b.color);
-      done.push([I[0], I[1], Math.max(a.w, b.w), a.color, { C: [I[0], I[1]], dA: dirOf(a.pts, p), wA: a.w, dB: dirOf(b.pts, q), wB: b.w, T: false }]);
+      done.push([I[0], I[1], Math.max(a.w, b.w), a.color, { C: [I[0], I[1]], dA: dirOf(a.pts, p), wA: a.w, dB: dirOf(b.pts, q), wB: b.w, fA: a.full, fB: b.full, T: false }]);
     }
   }
   for (const [, , w, color, J] of done) if (w && J) junctionFillets(B, J, color, 4.5);
+  K.W.junctions = done.map(d => d[4]).filter(Boolean);      // (street furniture goes on their corners)
   // zebra crossings across every arm of every junction, just outside it (the junctions had no markings at all)
   const zDone = [];
   const zebra = (C, d, wRoad, dist) => {

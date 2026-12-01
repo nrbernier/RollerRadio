@@ -97,8 +97,6 @@ function buildSite(H) {
     flush();
   };
   fence(x0, z0, x1, z0); fence(x1, z0, x1, z1); fence(x1, z1, x0, z1); fence(x0, z1, x0, z0);
-  H.sign('BUILDING SITE', x1 + 0.3, terrainAt(x1, gates[0][1] - 10) + 1.5, gates[0][1] - 10, Math.PI / 2, 5, 1.0, '#f2c14e', '#1b1a24', { oneSide: true });
-  H.sign('MORE CITY SOON', (x0 + x1) / 2 + 2, terrainAt((x0 + x1) / 2 + 2, z1) + 1.5, z1 + 0.3, 0, 6, 1.0, '#f2c14e', '#1b1a24', { oneSide: true });
 
   // the frame: four concrete floors on columns, ramps of planks zig-zagging up through it
   const fx0 = x0 + 8, fz0 = z0 + 8, fx1 = fx0 + 36, fz1 = fz0 + 28, lv = 3.8, nL = 4, conc = '#b9b3a8';
@@ -307,7 +305,6 @@ function buildTower(H) {
   door(cx, pz0, deckY, 'LIFT · STREET', -1);
   K.box(cx - 3, gy + 3.3, gz, cx + 3, gy + 3.5, gz + 3.4, '#2a2838', 'plain', { outlineT: 0.04, nocam: true });
   H.patch([cx - 2, gz, cx + 2, gz + 9], red, 'paint', 0.11);
-  H.sign('THE TWIST', cx, gy + 4.25, gz + 3.2, 0, 6.4, 1.3, red, '#fff6e0');      // (standing on the canopy: on the wall the twisted storeys hid half of it)
   W.lifts = [{ ax: cx, ay: gy, az: gz + 1.6, bx: cx, by: deckY, bz: pz0 - 1.6, bf: -1, r: 1.5 }];
   // and for the brave: a cable from the deck's south rail all the way down to Central's plaza
   { const cs = PLAN.stations.find(s => s.key === 'central').at, a = [cx - 6, deckY + 1.4, cz + dh - 0.6];

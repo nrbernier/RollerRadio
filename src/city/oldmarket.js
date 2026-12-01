@@ -869,8 +869,6 @@ function buildDyers(H, x0, z0, x1, z1, r) {
     K.rail([[a[0], ya + 7.1, a[1]], [b[0], yb + 7.1, b[1]]], { kind: 'cable', laundry: DYES.slice(i * 3 % 9, i * 3 % 9 + 4), cloth: 3.6, posts: false, sag: 0.3, color: '#e9e4f5' });
   }
   const gy = terrainAt(cx, z0);
-  for (const s of [-1, 1]) K.cyl(cx + s * 3.6, gy - 0.3, z0 + 0.4, 0.14, 5.6, '#2f4f9d', { outline: 0.03, seg: 6 });
-  H.sign('DYERS', cx, gy + 4.6, z0 + 0.4, 0, 6.6, 1.3, '#2f4f9d', '#fff6e0');
   H.standers([[x0 + 12, z0 + 16.5, 0.6, terrainAt(x0 + 12, z0 + 16.5)], [x0 + 28, z0 + 29.5, 2.4, terrainAt(x0 + 28, z0 + 29.5)], [x0 + 46, z0 + 20, -1.5, terrainAt(x0 + 46, z0 + 20)]], 'market');
 }
 
@@ -887,13 +885,12 @@ function marketTower(H, x, z) {
   K.sphere(x, y + h + 12.6, z, 0.6, '#c9a24a', { outline: 0.05, seg: 10 });
   const e = s + 0.75, ry = y + h + 0.55;
   K.rail([[x - e, ry, z - e], [x + e, ry, z - e], [x + e, ry, z + e], [x - e, ry, z + e]], { hidden: true, loop: true, round: 0 });
-  // a clock on each face, MARKET written under it
+  // a clock on each face
   [[0, 1, 0], [1, 0, Math.PI / 2], [0, -1, Math.PI], [-1, 0, -Math.PI / 2]].forEach(([fx, fz, yaw]) => {
     const px = x + fx * (s + 0.08), pz = z + fz * (s + 0.08);
     B.add(new THREE.CylinderGeometry(2.0, 2.0, 0.14, 20), (fx ? new THREE.Matrix4().makeRotationZ(Math.PI / 2) : new THREE.Matrix4().makeRotationX(Math.PI / 2)).setPosition(px, y + 21.5, pz), '#f6f1e7', 'plain', { outlineT: 0.06, edges: false });
     put(H.SH.BOX, px + fx * 0.1, y + 22.1, pz + fz * 0.1, fx ? 0.06 : 0.14, 1.3, fz ? 0.06 : 0.14, '#1b1a24', 'plain', 0);
     put(H.SH.BOX, px + fx * 0.1 + fz * 0.4, y + 21.5, pz + fz * 0.1 + fx * 0.4, fx ? 0.06 : 0.9, 0.14, fz ? 0.06 : 0.9, '#1b1a24', 'plain', 0);
-    H.sign('MARKET', px + fx * 0.1, y + 10.2, pz + fz * 0.1, yaw, 6.4, 1.5, '#c4523a', '#fff6e0', { oneSide: true });
   });
   F.box(x - s, y, z - s, x + s, y + h + 5, z + s, wall); F.add(new THREE.ConeGeometry(6, 7, 4), new THREE.Matrix4().makeRotationY(Math.PI / 4).setPosition(x, y + h + 8.7, z), '#2f6f9d');
   H.lamp(x - 6.5, z + 6.5, { style: 'globe', h: 3.8 }); H.lamp(x + 6.5, z - 6.5, { style: 'globe', h: 3.8 });
@@ -932,8 +929,6 @@ function buildRecordShop(H, r) {
     for (const k of [-1, 1]) B.add(new THREE.CylinderGeometry(0.95, 0.95, 0.04, 20), new THREE.Matrix4().makeRotationX(Math.PI / 2).setPosition(dx, dy + 2.9, dz + k * 0.13), '#e4572e', 'plain', { outlineT: 0, edges: false });
     K.box(dx - 1.2, dy, dz - 0.5, dx + 1.2, dy + 0.35, dz + 0.5, '#2a2838', 'plain', { outlineT: 0.04 });
     W.boxes.push({ x0: dx - 2.6, y0: dy, z0: dz - 0.2, x1: dx + 2.6, y1: dy + 5.5, z1: dz + 0.2, tag: 'sign' });
-    H.sign('RECORDS', cx0 + 3, gy + 4.2, cz0 - 0.6, 0, 6, 1.5, '#e4572e', '#fff6e0');
-    for (const sx of [cx0 + 0.3, cx0 + 5.7]) K.cyl(sx, terrainAt(sx, cz0 - 0.6), cz0 - 0.6, 0.1, gy + 3.5 - terrainAt(sx, cz0 - 0.6), '#2a2838', { outline: 0.03, seg: 6 });
     H.sign('RECORD SHOP  ♪', cx0 + 6.62 - 0.72, fy + 3.5, cz1 - 5, -Math.PI / 2, 5, 0.9, '#1b1a24', '#ffd27a', { oneSide: true, bare: true });
   }
   H.reserve([cx0 - 4, cz0 - 4, cx1 + 4, cz1 + 4]);
