@@ -128,6 +128,29 @@ Still to do (found in the review):
 Still open from the review: the orchard's blossom reads grey at night up close; paths are very bright from the air;
 a few vines overlap the edge of the Vineyards station's forecourt.
 
+## Sixth pass (1 Dec): street furniture from the model sheet, buses
+- **No lettered boards** outside the stations any more (cinema, hotel, diner, post, library, arcade, radio, the
+  market's tower, the dyers, the record shop's big board, the building site, the twist, lower street). The station
+  names stay, and the shops' small signs.
+- **Street furniture** (new `src/city/street.js`, laid last on the real map): traffic lights where the side streets
+  meet the big ones downtown (one at the right-hand kerb of each way in; one street green, the other red, the
+  people's lamps the opposite), finger posts at most crossroads (a board per nearest district, in its banner
+  colour, a white line where a name would be; the ball on top in the district's own colour), tram shelters every
+  200 m or so along the big streets (the roof is a ledge and its front edge grinds; people wait on the bench),
+  hydrants and post boxes at the kerbs, scooters parked in the old town's lanes, newsstands under the elevated
+  stations. Downtown's old bus stops are the same shelters now.
+- **Cafés** use the model sheet's table, chairs with backs and parasol (it bounces); a table no longer stands in a
+  wall (one by the old town's rampart had its parasol inside it). **Bike racks** are the sheet's hoops with bikes.
+- **Buses** on the main street, the cross street, downtown's ring and the old town's ring: you can ride on the
+  roof. Downtown's ring street had no traffic at all; loops are driven round now (half each way). Every vehicle on
+  a street keeps the same speed and gap (they used to drive through each other).
+- **Vehicles were half black**: every fixed-colour part (glass, bumpers, hub caps, the bus's cream top) drew black
+  — an instanced mesh without instance colours sharing the material with one that has them. Fixed.
+- **Grass through the streets**: where the ground bends between a ribbon's samples (the foot of the old town's
+  hill by the ring street, the canal's banks) it poked up through streets and sidewalks; those cells are laid again
+  finer now (and where the ribbon stood off a hollow, the dashes no longer sink under it). Paint, junction asphalt
+  and zebras are a little higher to stay on top.
+
 ## Compact city: clean up every street and bridge (branch `compact-city`)
 The street network is decided (PLAN.roads in plan.js); how it looks on the ground is still buggy. Ride every
 street end to end on a phone, then fix:
@@ -330,10 +353,11 @@ Found and fixed: every pitched roof in the city was drawn inside out and turned 
 In the game since Nov 13 (models/kit*.js are part of the city build; src/city/models.js turns them into geometry):
 traffic (city car, saloon, taxi, van, pickup), Nao's body and skates, pedestrians (all variants), bench, lamps
 (lantern / double street lamp with banner), litter bin, and the street fronts of 701 old-town houses (light version).
+Since 1 Dec also: finger posts, kiosk (newsstand), tram shelter, café table with parasol, bike rack, post box,
+hydrant, traffic lights, bus, scooter (src/city/street.js, fill.js, life.js).
 Not yet used:
-- finger posts at crossroads (one board per neighbouring district: helps finding the way), kiosk, tram shelter,
-  café table with parasol, bike rack, bollards, post box, hydrant, traffic lights, tree in a planter
-- bus and scooter; the skater's radio / headphones look (kitOpts); house roofs and back faces from the kit
+- bollards, tree in a planter
+- the skater's radio / headphones look (kitOpts); house roofs and back faces from the kit
 - market and other districts' houses (flatHouse in oldmarket.js) still have painted windows
 - memory after all this: 323 MB of vertex data, 422 MB JS heap at the title screen (was 1,655 MB before Nov 13).
   Measure on a phone before adding more

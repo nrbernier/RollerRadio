@@ -2,7 +2,7 @@
 //  LIFE — people, cars, boats, birds
 // ============================================================
 const Life = (() => {
-  let W, cars = [], boats = [], flocks = [], pigeons = [], ducks = [], gulls = [];
+  let W, cars = [], buses = [], boats = [], flocks = [], pigeons = [], ducks = [], gulls = [];
   let birdIM, duckIM, dogIM;
   const walkers = [], standers = [], all = [], dogs = [], actors = [];
   const L = { crowdNear: 0 };
@@ -264,13 +264,21 @@ const Life = (() => {
       ...[[-0.09, 0.22], [0.09, 0.22], [-0.09, -0.22], [0.09, -0.22]].map(([lx, lz]) => [new THREE.BoxGeometry(0.07, 0.32, 0.07), T4(lx, 0.16, lz), '#ffffff']),
     ]);
     dogIM = new THREE.InstancedMesh(dogG, toon('#ffffff', { noCache: true }), Math.max(1, dogs.length)); dogIM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); dogIM.frustumCulled = false; dogIM.count = 0; dogIM.setColorAt(0, _c.set('#ffffff')); W.group.add(dogIM);
-    // cars on the big roads: two lanes each way, U-turn at the ends
-    for (const [key, n2] of [['main', 6], ['cross', 6], ['ring', 3], ['promenade', 3], ['docks', 3]]) {
+    // cars on the big roads, two lanes each way: on a street with ends they U-turn there, round a loop they just
+    // keep going (half one way, half the other). Everyone on a street keeps the same speed and the same gaps (they
+    // used to drive through each other), and a bus among them: its roof is a ride.
+    for (const [key, nCar, nBus, v] of [['main', 6, 1, 11], ['cross', 6, 1, 11], ['downtown', 8, 1, 10], ['ring', 4, 1, 7], ['promenade', 3, 0, 8], ['docks', 3, 0, 9]]) {
       const road = W.roads[key]; if (!road) continue;
-      const P = road.pts; const segs = []; let len = 0; for (let j = 0; j < P.length - 1; j++) { const l = Math.hypot(P[j + 1][0] - P[j][0], P[j + 1][1] - P[j][1]); segs.push({ a: P[j], b: P[j + 1], l, s0: len }); len += l; }
-      for (let i = 0; i < n2; i++) {
-        const g = carMesh(cars.length);
-        cars.push({ g, segs, len, s: (i / n2) * len * 2, v: key === 'ring' ? 7 : 10 + r() * 3, lane: key === 'ring' || key === 'promenade' ? 2.6 : 3.2, x: 0, z: 0, y: 0, fx: 0, fz: 1, vx: 0, vz: 0, slope: 0 });
+      const loop = !!(PLAN.roads[key] && PLAN.roads[key].loop), P = road.pts.slice();
+      if (loop && Math.hypot(P[0][0] - P[P.length - 1][0], P[0][1] - P[P.length - 1][1]) > 1) P.push(P[0]);
+      const segs = []; let len = 0; for (let j = 0; j < P.length - 1; j++) { const l = Math.hypot(P[j + 1][0] - P[j][0], P[j + 1][1] - P[j][1]); if (l < 1e-6) continue; segs.push({ a: P[j], b: P[j + 1], l, s0: len }); len += l; }
+      const n = nCar + nBus, lane = road.width <= 10 ? 2.6 : 3.2, perDir = Math.ceil(n / 2);
+      for (let i = 0; i < n; i++) {
+        const bus = nBus && i % Math.ceil(n / nBus) === 1, g = bus ? busMesh(buses.length) : carMesh(cars.length);
+        const s0 = loop ? ((i >> 1) / perDir + (i & 1) * 0.37 / perDir) * len : (i / n) * len * 2;
+        const c = { g, segs, len, loop, dir: loop && i & 1 ? -1 : 1, s: s0, v, lane, x: 0, z: 0, y: 0, fx: 0, fz: 1, vx: 0, vz: 0, slope: 0 };
+        if (bus) { c.bus = true; c.hit = { tag: 'bus', vx: 0, vz: 0 }; buses.push(c); }
+        cars.push(c);
       }
     }
     // long boats on the canal: slow, low, you can ride on them (and fall off)
@@ -355,9 +363,11 @@ const Life = (() => {
     all.applyMatrix4(new THREE.Matrix4().makeTranslation(ctr.x, ctr.y, ctr.z).multiply(new THREE.Matrix4().makeScale(sc.x, sc.y, sc.z)).multiply(new THREE.Matrix4().makeTranslation(-ctr.x, -ctr.y, -ctr.z)));
     const O = mk(all, G.outlineMat);
     let k = 0; const zero = new THREE.Matrix4().makeScale(0, 0, 0);
-    if (A) A.setColorAt(0, _c.set('#ffffff'));
+    // (the fixed colours get a white tint per instance too: with the painted mesh sharing the material, one without
+    // instance colours came out black)
+    if (A) A.setColorAt(0, _c.set('#ffffff')); if (Bm) Bm.setColorAt(0, _c.set('#ffffff'));
     return {
-      add(col) { const o = new THREE.Object3D(); o.userData.i = k; if (A) A.setColorAt(k, _c.set(col)); k++; if (A && A.instanceColor) A.instanceColor.needsUpdate = true; return o; },
+      add(col) { const o = new THREE.Object3D(); o.userData.i = k; if (A) A.setColorAt(k, _c.set(col)); if (Bm) { Bm.setColorAt(k, _c.set('#ffffff')); Bm.instanceColor.needsUpdate = true; } k++; if (A && A.instanceColor) A.instanceColor.needsUpdate = true; return o; },
       write(o) { const i = o.userData.i; let m = zero; if (o.visible) { o.updateMatrix(); m = o.matrix; } if (A) A.setMatrixAt(i, m); if (Bm) Bm.setMatrixAt(i, m); O.setMatrixAt(i, m); },
       flush() { for (const im of [A, Bm, O]) if (im) { im.count = k; im.instanceMatrix.needsUpdate = true; } },
     };
@@ -369,6 +379,12 @@ const Life = (() => {
     const v = KIT.VEHICLES.find(q => q.name === VEH[i % VEH.length]);
     if (!vehKits[v.name]) vehKits[v.name] = instKit(Models.parts(v.build()), 24, 0.05);
     const k = vehKits[v.name], o = k.add(v.paints[(i * 5 + (i >> 3)) % v.paints.length]); o.kit = k; o.box = v.box; return o;
+  }
+  let busKit = null;
+  function busMesh(i) {
+    const v = KIT.VEHICLES.find(q => q.name === 'Bus');
+    if (!busKit) busKit = instKit(Models.parts(v.build()), 8, 0.05);
+    const o = busKit.add(v.paints[i % v.paints.length]); o.kit = busKit; o.box = [2.5, 3.0, 10]; return o;
   }
   function boatMesh(c) {
     if (!boatKit) {
@@ -401,6 +417,15 @@ const Life = (() => {
     const fw = W.ferris;
     if (fw && Math.abs(x - fw.x) < fw.R + 3 && Math.abs(z - fw.z) < 1.4) {
       for (const c of fw.cab) { if (Math.abs(x - c.x) < 1.25 && c.y - 0.6 <= yMax && (!best || c.y - 0.6 > best.y)) best = { y: c.y - 0.62, hit: fw.hit }; }
+    }
+    // the buses' roofs (a ride round town; the luggage box in the middle is a step up)
+    for (const c of buses) {
+      if (!c.g.visible) continue;
+      const dx = x - c.x, dz = z - c.z; if (Math.abs(dx) > 6 || Math.abs(dz) > 6) continue;
+      const al = dx * c.fx + dz * c.fz, lat = dx * -c.fz + dz * c.fx;
+      if (Math.abs(al) > 4.85 || Math.abs(lat) > 1.2) continue;
+      const y = c.y + 3.14 + al * c.slope + (Math.abs(al + 2.5) < 1.1 && Math.abs(lat) < 0.7 ? 0.24 : 0);
+      if (y <= yMax && (!best || y > best.y)) best = { y, hit: c.hit };
     }
     for (const b of boats) {
       if (!b.hit) continue;
@@ -520,13 +545,15 @@ const Life = (() => {
     // cars
     for (const c of cars) {
       // slow down behind you
-      c.s = (c.s + c.v * dt) % (c.len * 2);
-      const back = c.s > c.len, s = back ? c.len * 2 - c.s : c.s;
+      let s, d;
+      if (c.loop) { c.s = (c.s + c.v * dt) % c.len; d = c.dir; s = d > 0 ? c.s : c.len - c.s; }
+      else { c.s = (c.s + c.v * dt) % (c.len * 2); const back = c.s > c.len; s = back ? c.len * 2 - c.s : c.s; d = back ? -1 : 1; }
       pathPos(c.segs, s, _pp);
-      const d = back ? -1 : 1, lx = -_pp.fz * d * c.lane, lz = _pp.fx * d * c.lane;
+      const lx = -_pp.fz * d * c.lane, lz = _pp.fx * d * c.lane;
       c.x = _pp.x + lx; c.z = _pp.z + lz; c.fx = _pp.fx * d; c.fz = _pp.fz * d;
       const y = walkY(c.x, c.z), y2 = walkY(c.x + c.fx * 2, c.z + c.fz * 2);       // (over a bridge: on its deck)
-      c.y = y; c.vx = c.fx * c.v; c.vz = c.fz * c.v;
+      c.y = y; c.vx = c.fx * c.v; c.vz = c.fz * c.v; c.slope = (y2 - y) / 2;
+      if (c.hit) { c.hit.vx = c.vx; c.hit.vz = c.vz; }
       c.g.position.set(c.x, y, c.z); c.g.rotation.set(0, 0, 0); c.g.rotation.order = 'YXZ'; c.g.rotation.y = Math.atan2(c.fx, c.fz); c.g.rotation.x = -Math.atan2(y2 - y, 2);
       c.g.visible = Math.abs(c.x - fx) < 600 && Math.abs(c.z - fz) < 600;
       c.g.kit.write(c.g);
@@ -535,6 +562,7 @@ const Life = (() => {
         if (al > 2 && al < 14 && lat < 2.5 && Math.abs(pl.pos.y - c.y) < 2 && Game.t > (c.hornCD || 0)) { c.hornCD = Game.t + 10; Sound.sfx.touch('horn'); } }
     }
     for (const k in vehKits) vehKits[k].flush();
+    if (busKit) busKit.flush();
     // the big wheel
     const fw = W.ferris;
     if (fw) {
@@ -628,9 +656,9 @@ const Life = (() => {
   function hits(p) {
     for (const c of cars) {
       if (!c.g.visible) continue;
-      const dx = p.x - c.x, dz = p.z - c.z; if (Math.abs(dx) > 4 || Math.abs(dz) > 4) continue;
+      const dx = p.x - c.x, dz = p.z - c.z; if (Math.abs(dx) > 6 || Math.abs(dz) > 6) continue;
       const al = dx * c.fx + dz * c.fz, lat = dx * -c.fz + dz * c.fx;
-      const bx = c.g.box; if (Math.abs(al) < bx[2] / 2 + 0.35 && Math.abs(lat) < bx[0] / 2 + 0.35 && p.y < c.y + bx[1]) return { vx: c.vx, vz: c.vz };
+      const bx = c.g.box; if (Math.abs(al) < bx[2] / 2 + 0.35 && Math.abs(lat) < bx[0] / 2 + 0.35 && p.y < c.y + bx[1] + al * c.slope - (c.bus ? 0.3 : 0)) return { vx: c.vx, vz: c.vz };      // (on a bus's roof you're riding it, even where it tilts down a hill)
     }
     return null;
   }

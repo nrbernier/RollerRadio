@@ -138,7 +138,19 @@ function districtKit(K, S, F) {
       B.addShape(sh, _km, col, light ? 'lamp' : 'plain', light || Math.min(...p.size) < 0.05 ? 0 : (o.outline ?? 0.025));
     }
   };
-  const FURN = {}; for (const [n, f] of KIT.FURNITURE) FURN[n] = f();
+  // a turned rectangle (local lx, lz from x, z; w along the piece's x, d along its z) as axis collision boxes,
+  // cut along its long side so a slanted one doesn't grow invisible corners
+  H.solidRot = (x, z, yaw, lx, lz, w, d, y0, y1, extra = {}) => {
+    const c = Math.cos(yaw), s = Math.sin(yaw), long = w >= d, n = Math.max(1, Math.min(10, Math.round((long ? w : d) / Math.max(0.5, long ? d : w) * Math.min(1, Math.abs(s * c) * 4)))), out = [];
+    for (let k = 0; k < n; k++) {
+      const t = (k + 0.5) / n - 0.5, px = lx + (long ? t * w : 0), pz = lz + (long ? 0 : t * d), a = (long ? w / n : w) / 2, b = (long ? d : d / n) / 2;
+      const wx = x + px * c + pz * s, wz = z - px * s + pz * c, hx = Math.abs(c) * a + Math.abs(s) * b, hz = Math.abs(s) * a + Math.abs(c) * b;
+      const bx = Object.assign({ x0: wx - hx, y0, z0: wz - hz, x1: wx + hx, y1, z1: wz + hz }, extra); W.boxes.push(bx); out.push(bx);
+    }
+    return out;
+  };
+  H.local = (x, z, yaw, lx, lz) => { const c = Math.cos(yaw), s = Math.sin(yaw); return [x + lx * c + lz * s, z - lx * s + lz * c]; };
+  const FURN = H.FURN = {}; for (const [n, f] of KIT.FURNITURE) FURN[n] = f();
   // the street lamp's banner takes the district's colour
   const BANNER = { business: '#e4572e', park: '#3e8f56', market: '#e8b84a', canals: '#2f8f9d', oldtown: '#b8743a', docks: '#c4523a', lake: '#7fb7d8', obs: '#8a5a9e' };
   H.lamp = (x, z, o = {}) => {
@@ -318,6 +330,7 @@ function buildDistricts(K, S, F) {
     groundLayer(H.K.B, [[cx - ux * a - vx * b, cz - uz * a - vz * b], [cx + ux * a - vx * b, cz + uz * a - vz * b], [cx + ux * a + vx * b, cz + uz * a + vz * b], [cx - ux * a + vx * b, cz - uz * a + vz * b]], '#b9b2a4', 'paving', 3, 0.09);      // (over the vineyard's grass layer: at the same height they flickered)
   }
   buildJunctions(H.K); lap('junctions');
+  streetFurniture(H); lap('street furniture');
   return H;
 }
 

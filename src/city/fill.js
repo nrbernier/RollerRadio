@@ -84,39 +84,43 @@ function fillKit(H) {
   };
   const BIN = KIT.FURNITURE.find(f => f[0] === 'Litter bin')[1]();
   H.bin = (x, z, col = '#3a4a3a') => { const y = terrainAt(x, z); H.sound(x, y, z, 1.4, 'bin'); H.kitPut(BIN, Object.assign({}, KIT.STREET_PAL, { green: col }), x, y, z, (x + z) % 6.28); };
-  // a rack of bikes (hoops and simple bikes leaning in)
+  // a rack of bikes: the model sheet's hoops (three to a rack), a bike leaning on most of them
+  const RACK = H.FURN['Bike rack'], HOOPS = RACK.slice(0, 9), BIKE = RACK.slice(9);
   H.bikes = (x, z, alongX, n, r) => {
-    const y = terrainAt(x, z), ux = alongX ? 1 : 0, uz = alongX ? 0 : 1;
-    for (let i = 0; i < n; i++) {
-      const bx = x + ux * (i - (n - 1) / 2) * 0.8, bz = z + uz * (i - (n - 1) / 2) * 0.8, yaw = alongX ? 0 : Math.PI / 2;
-      if (r() < 0.75) {
-        const col = pick(r, ['#c4523a', '#2f5f8a', '#1f1f28', '#e8c84a', '#3e8f86', '#f2efe6']);
-        // (wheels sit along the bike's axis, perpendicular to the rack)
-        const ax = alongX ? 0 : 1, az = alongX ? 1 : 0;
-        for (const s of [-0.52, 0.52]) put(WHEEL, bx + ax * s, y + 0.34, bz + az * s, 1, 1, 1, '#1f1f28', 'plain', 0, alongX ? Math.PI / 2 : 0);
-        put(BOX, bx, y + 0.62, bz, ax ? 1.0 : 0.05, 0.05, az ? 1.0 : 0.05, col, 'plain', 0);
-        put(BOX, bx + ax * 0.12, y + 0.48, bz + az * 0.12, ax ? 0.05 : 0.05, 0.42, 0.05, col, 'plain', 0, 0, az ? 0.5 : 0, ax ? -0.5 : 0);
-        put(BOX, bx - ax * 0.45, y + 0.86, bz - az * 0.45, ax ? 0.08 : 0.5, 0.04, az ? 0.08 : 0.5, '#2a2a32', 'plain', 0);
+    const y = terrainAt(x, z), yaw = alongX ? 0 : Math.PI / 2, k = Math.max(1, Math.round(n / 3));
+    for (let j = 0; j < k; j++) {
+      const [px, pz] = H.local(x, z, yaw, (j - (k - 1) / 2) * 2.2, 0);
+      H.kitPut(HOOPS, KIT.STREET_PAL, px, y, pz, yaw);
+      for (const hx of [-0.7, 0, 0.7]) if (r() < 0.75) {
+        const [bx, bz] = H.local(px, pz, yaw, hx, 0);
+        H.kitPut(BIKE, Object.assign({}, KIT.STREET_PAL, { red: pick(r, ['#c4523a', '#2f5f8a', '#1f1f28', '#e8c84a', '#3e8f86', '#f2efe6']) }), bx, y, bz, yaw);
       }
-      put(BOX, bx, y + 0.4, bz, ux ? 0.05 : 0.6, 0.8, uz ? 0.05 : 0.6, '#8a8fa8', 'plain', 0.02);
     }
   };
-  // café: round tables, chairs, people sitting; parasols if asked
+  // the model sheet's café table (its chairs have backs and iron legs) and parasol, which bounces
+  const CAFE = H.FURN['Café table'], isChair = (p) => p.col === 'blue' || (p.col === 'iron' && p.size[0] === 0.03);
+  const TABLE = CAFE.filter(p => !isChair(p) && p.at[1] < 1), PARASOL = CAFE.filter(p => !isChair(p) && p.at[1] >= 1);
+  const CHAIR = [{ s: 'box', size: [0.4, 0.04, 0.4], at: [0, 0.45, 0], col: 'blue' }, { s: 'box', size: [0.4, 0.34, 0.035], at: [0, 0.72, -0.19], col: 'blue', rot: [-0.12, 0, 0] }];
+  for (const [lx, lz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) CHAIR.push({ s: 'box', size: [0.03, lz < 0 ? 0.9 : 0.45, 0.03], at: [lx * 0.18, lz < 0 ? 0.45 : 0.225, lz * 0.18], col: 'iron' });
   H.cafe = (x0, z0, x1, z1, style, r, o = {}) => {
     const pts = [];
     for (let x = x0 + 1.4; x < x1 - 1; x += 3.2) for (let z = z0 + 1.4; z < z1 - 1; z += 3.2) {
-      const y = o.y ?? terrainAt(x, z);
-      put(CYL, x, y + 0.36, z, 0.05, 0.72, 0.05, '#2a2a32', 'plain', 0); put(CYL, x, y + 0.74, z, 0.42, 0.04, 0.42, o.table || '#f2efe6', 'plain', 0.02);
+      const y = o.y ?? terrainAt(x, z), ty = ((x * 7.3 + z * 3.1) % 6.28 + 6.28) % 6.28;
+      // (not into a wall: a table by the old town's rampart had its parasol half inside it)
+      if (W.boxes.some(b => b.x1 > x - 1.15 && b.x0 < x + 1.15 && b.z1 > z - 1.15 && b.z0 < z + 1.15 && b.y1 > y + 0.3 && b.y0 < y + 2.7 && b.tag !== 'table' && b.tag !== 'bounce')) continue;
+      const pal = Object.assign({}, KIT.STREET_PAL, { cream: o.table || '#f2efe6', blue: o.chair || '#3a4a5a', iron: '#2a2a32' });
+      H.kitPut(TABLE, pal, x, y, z, ty);
       W.boxes.push({ x0: x - 0.4, y0: y - 1, z0: z - 0.4, x1: x + 0.4, y1: y + 0.76, z1: z + 0.4, tag: 'table' });
       const n = r() < 0.5 ? 2 : 4;
       for (let k = 0; k < n; k++) {
-        const a = (k / n) * Math.PI * 2 + (n === 2 ? Math.PI / 2 : Math.PI / 4), cx = x + Math.sin(a) * 0.8, cz = z + Math.cos(a) * 0.8, yaw = a + Math.PI;
-        put(BOX, cx, y + 0.44, cz, 0.42, 0.05, 0.42, o.chair || '#3a4a5a', 'plain', 0.02, yaw);
-        put(BOX, cx + Math.sin(a) * 0.2, y + 0.7, cz + Math.cos(a) * 0.2, 0.42, 0.5, 0.04, o.chair || '#3a4a5a', 'plain', 0.02, yaw);
-        for (const s of [-0.17, 0.17]) put(BOX, cx + Math.cos(a) * s, y + 0.21, cz - Math.sin(a) * s, 0.04, 0.42, 0.04, '#2a2a32', 'plain', 0, yaw);
+        const a = (k / n) * Math.PI * 2 + (n === 2 ? Math.PI / 2 : Math.PI / 4) + ty, cx = x + Math.sin(a) * 0.78, cz = z + Math.cos(a) * 0.78, yaw = a + Math.PI;
+        H.kitPut(CHAIR, pal, cx, y, cz, yaw);
         if (r() < (o.busy ?? 0.55)) pts.push([cx - Math.sin(a) * 0.05, cz - Math.cos(a) * 0.05, yaw, y + 0.47, 'sit']);
       }
-      if (o.parasol && r() < 0.8) { put(CYL, x, y + 1.3, z, 0.04, 2.2, 0.04, '#d9d4c8', 'plain', 0); put(CONE, x, y + 2.4, z, 1.1, 0.42, 1.1, pick(r, o.parasol), 'plain', 0.03); }
+      if (o.parasol && r() < 0.8) {
+        H.kitPut(PARASOL, Object.assign({}, pal, { red: pick(r, o.parasol), cream: '#f4ecd8' }), x, y, z, ty);
+        W.boxes.push({ x0: x - 1.0, y0: y + 2.2, z0: z - 1.0, x1: x + 1.0, y1: y + 2.62, z1: z + 1.0, tag: 'bounce', nocam: true });
+      }
     }
     if (pts.length) H.standers(pts, style);
     H.sound((x0 + x1) / 2, o.y ?? terrainAt((x0 + x1) / 2, (z0 + z1) / 2), (z0 + z1) / 2, Math.max(x1 - x0, z1 - z0) / 2 + 2, 'clink');
@@ -144,15 +148,26 @@ function fillKit(H) {
     H.standers([[x + fx * ((ax ? hw : hd) + 1.6), z + fz * ((ax ? hw : hd) + 1.6), yaw + Math.PI, y]], style);
     H.reserve([x - hw - 1, z - hd - 1, x + hw + 1, z + hd + 1]);
   };
-  // a bus stop: a roof to jump onto, a bench, people waiting
-  H.busStop = (x, z, alongX, style, r) => {
-    const y = terrainAt(x, z), w = 5, d = 1.8, hw = alongX ? w / 2 : d / 2, hd = alongX ? d / 2 : w / 2;
-    K.box(x - hw, y + 2.45, z - hd, x + hw, y + 2.62, z + hd, '#e9e4f5', 'plain', { outlineT: 0.04 });
-    for (const s of [-1, 1]) { const px = alongX ? x + s * (hw - 0.2) : x, pz = alongX ? z : z + s * (hd - 0.2); put(BOX, px, y + 1.23, pz, 0.1, 2.45, 0.1, '#3a3550', 'plain', 0.02); }
-    put(BOX, alongX ? x : x - hw + 0.06, y + 1.4, alongX ? z - hd + 0.06 : z, alongX ? w - 0.4 : 0.05, 1.8, alongX ? 0.05 : w - 0.4, '#a8c4d8', 'plain', 0.02);
-    H.bench(x + (alongX ? 0 : -0.25), z + (alongX ? -0.25 : 0), alongX, { color: '#7a8a9a' });
-    if (r() < 0.8) H.standers([[x + (alongX ? 1.8 : 1.4), z + (alongX ? 1.4 : 1.8), alongX ? 0 : Math.PI / 2]], style);
-    H.reserve([x - hw - 0.5, z - hd - 0.5, x + hw + 0.5, z + hd + 0.5]);
+  // a shelter (the model sheet's tram shelter), its front to the street: a roof to jump onto (its front edge
+  // grinds), a bench, people waiting
+  H.shelter = (x, z, yaw, style, rr, o = {}) => {
+    const ad = pick(rr, ['#e4572e', '#2f8f9d', '#f2c14e', '#d9779a', '#3e8f56']), PI = Math.PI;
+    const y = o.y ?? terrainAt(x, z) + 0.02;
+    H.kitPut(H.FURN['Tram shelter'], Object.assign({}, KIT.STREET_PAL, { cream: ad, dark: o.frame || '#2e3a4a', wood2: '#a07a4a' }), x, y, z, yaw);
+    const n0 = W.boxes.length;
+    H.solidRot(x, z, yaw, 0, 0.1, 4.2, 1.9, y + 2.45, y + 2.6, { tag: 'ledge' });           // the roof
+    H.solidRot(x, z, yaw, 0, -0.7, 4.0, 0.12, y - 0.5, y + 2.4, { tag: 'pillar' });           // the glass at the back and side
+    H.solidRot(x, z, yaw, -1.98, -0.1, 0.12, 1.2, y - 0.5, y + 2.4, { tag: 'pillar' });
+    H.solidRot(x, z, yaw, -0.3, -0.45, 3.0, 0.4, y - 0.5, y + 0.53, { tag: 'benchleg' });
+    H.solidRot(x, z, yaw, 2.6, 0.7, 0.2, 0.2, y - 1, y + 2.9, { tag: 'lamp' });             // the stop's pole
+    { const a = H.local(x, z, yaw, -2.0, 1.0), b = H.local(x, z, yaw, 2.0, 1.0); K.rail([[a[0], y + 2.6, a[1]], [b[0], y + 2.6, b[1]]], { hidden: true }); }
+    const ppl = [];
+    for (const lx of [-1.3, -0.2, 0.8]) if (rr() < 0.45) { const [px, pz] = H.local(x, z, yaw, lx, -0.36); ppl.push([px, pz, yaw, y + 0.5, 'sit']); }
+    if (rr() < 0.7) { const [px, pz] = H.local(x, z, yaw, 1.7, 1.25); ppl.push([px, pz, yaw + (rr() < 0.5 ? PI / 2 : -PI / 2), y]); }
+    if (ppl.length) H.standers(ppl, style);
+    { const [a, b] = H.local(x, z, yaw, 0, 0.1); H.reserve([a - 2.6, b - 2.6, a + 2.6, b + 2.6]); }
+    (W.shelters = W.shelters || []).push([x, z]);
+    return W.boxes.slice(n0);
   };
   // flower bed: low mound of colour
   H.flowerBed = (x, z, rad, r, y) => {
@@ -263,7 +278,7 @@ function fillBusiness(H) {
     else if (what === 1) H.bench(fx, z, false, { color: '#5a4a3a' });
     else if (what === 2) H.bikes(fx, z, false, 4, r);
     else if (what === 3) H.bin(fx, z);
-    else if (what === 4 && r() < 0.3) H.busStop(fx - sd * 0.4, z, false, 'business', r);            // at the kerb, off the footway
+    else if (what === 4 && r() < 0.3) H.shelter(fx + sd * 0.25, z, -sd * Math.PI / 2, 'business', r);            // at the kerb, its front to the street
     else if (what === 5 && r() < 0.35) H.kiosk(fx + sd * 3.6, z, sd > 0 ? -Math.PI / 2 : Math.PI / 2, pick(r, ['#2f5f8a', '#3e8f86', '#7a2f3a']), r, 'business');
   }
   // the plaza: tree squares in planters, a café terrace, chess tables, food carts, people chatting,

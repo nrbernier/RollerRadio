@@ -23,6 +23,8 @@ function paintGround(x, z, y, steep, out) {
 }
 
 // a ribbon laid on the ground (roads, paths, quays): pts [[x,z],...]
+// sample points inside a triangle (barycentric), to find where the ground comes up through a ribbon
+const RIB_W = [[1 / 3, 1 / 3, 1 / 3], [0.5, 0.5, 0], [0, 0.5, 0.5], [0.5, 0, 0.5], [0.6, 0.2, 0.2], [0.2, 0.6, 0.2], [0.2, 0.2, 0.6]];
 function groundRibbon(B, pts, width, color, kind = 'road', lift = 0.09, step = 4) {
   // (streets never drape down into the sunken street's cut: they cross it on bridges; only its own street may)
   if (!groundRibbon.inCut && typeof VALLEY !== 'undefined' && (kind === 'road' || kind === 'walk')) {
@@ -50,9 +52,20 @@ function groundRibbon(B, pts, width, color, kind = 'road', lift = 0.09, step = 4
   // ground — the cut round the observatory's terrace — let the grass poke up through it)
   const nc = Math.max(2, Math.ceil(width / 4));
   const E = P.map((p, i) => { const [sx, sz] = side[i], row = []; for (let c = 0; c <= nc; c++) { const o = hw - width * c / nc, x = p[0] + sx * o, z = p[1] + sz * o; row.push([x, terrainAt(x, z) + lift, z]); } return row; });
+  // where the ground bends between the samples (the foot of the old town's hill, the canal's banks) it poked up
+  // through: those cells are laid again finer, every corner on the ground
+  // (and where it sags, the ribbon stood off the ground: the dashes on a street sank under it)
+  const over = (A, Bv, C) => { let e = 0; for (const [wa, wb, wc] of RIB_W) { const x = A[0] * wa + Bv[0] * wb + C[0] * wc, z = A[2] * wa + Bv[2] * wb + C[2] * wc; e = Math.max(e, Math.abs(terrainAt(x, z) + lift - (A[1] * wa + Bv[1] * wb + C[1] * wc))); } return e - 0.02; };
+  groundRibbon.fine = (groundRibbon.fine || 0);
   for (let i = 0; i < P.length - 1; i++) {
     const a = E[i], b = E[i + 1];
-    for (let u = 0; u < nc; u++) { const v = u + 1; pos.push(...a[u], ...b[u], ...b[v], ...a[u], ...b[v], ...a[v]); }
+    for (let u = 0; u < nc; u++) {
+      const v = u + 1, e = Math.max(over(a[u], b[u], b[v]), over(a[u], b[v], a[v]));
+      if (e <= 0) { pos.push(...a[u], ...b[u], ...b[v], ...a[u], ...b[v], ...a[v]); continue; }
+      const n = Math.min(8, Math.max(2, Math.ceil((e + 0.02) / 0.025))), G = []; groundRibbon.fine += n * n;
+      for (let s = 0; s <= n; s++) { const row = []; for (let t = 0; t <= n; t++) { const p0 = s / n, q0 = t / n, x = (a[u][0] * (1 - p0) + b[u][0] * p0) * (1 - q0) + (a[v][0] * (1 - p0) + b[v][0] * p0) * q0, z = (a[u][2] * (1 - p0) + b[u][2] * p0) * (1 - q0) + (a[v][2] * (1 - p0) + b[v][2] * p0) * q0; row.push([x, terrainAt(x, z) + lift, z]); } G.push(row); }
+      for (let s = 0; s < n; s++) for (let t = 0; t < n; t++) pos.push(...G[s][t], ...G[s + 1][t], ...G[s + 1][t + 1], ...G[s][t], ...G[s + 1][t + 1], ...G[s][t + 1]);
+    }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
   // make sure faces point up
@@ -91,7 +104,7 @@ function buildJunctions(K) {
   const nearSeg = (P, x, z) => { let bd = 1e9, bq = null, bi = 0; for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], u = U.clamp(((x - a[0]) * dx + (z - a[1]) * dz) / ((dx * dx + dz * dz) || 1), 0, 1), q = [a[0] + dx * u, a[1] + dz * u], d = Math.hypot(q[0] - x, q[1] - z); if (d < bd) { bd = d; bq = q; bi = i; } } return [bd, bq, bi]; };
   const dirOf = (P, i) => { const a = P[i], b = P[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
   const R = L.map(r => ({ ...r, A: acc(r.pts), bb: box(r.pts) }));
-  const lay = (pts, w, color) => { groundRibbon.noLog = true; groundRibbon(B, pts, w, color, 'road', 0.14, 2); groundRibbon.noLog = false; };
+  const lay = (pts, w, color) => { groundRibbon.noLog = true; groundRibbon(B, pts, w, color, 'road', 0.165, 2); groundRibbon.noLog = false; };
   const done = [];
   const inCut = (x, z) => Math.abs(x - VALLEY.x) < VALLEY.rimHalf + 2 && z > VALLEY.z0 && z < VALLEY.z3;     // (streets cross it on bridges)
   const seen = (x, z) => inCut(x, z) || done.some(([a, b]) => Math.hypot(a - x, b - z) < 3);
@@ -130,7 +143,7 @@ function buildJunctions(K) {
     if (R.some(r => { const [d2] = near(r.pts, px, pz); return d2 < r.w / 2 + 0.5 && !(Math.abs(d2) < 0.01) && Math.abs(near(r.pts, px + d[0] * 3, pz + d[1] * 3)[0] - d2) > 2.5; })) return;
     zDone.push([px, pz]);
     groundRibbon.noLog = true;
-    for (let k = -wRoad / 2 + 0.7; k <= wRoad / 2 - 0.6; k += 1.25) { const cx = px + nx * k, cz = pz + nz * k; groundRibbon(B, [[cx - d[0] * 1.5, cz - d[1] * 1.5], [cx + d[0] * 1.5, cz + d[1] * 1.5]], 0.6, '#f2efe6', 'paint', 0.17, 1); }
+    for (let k = -wRoad / 2 + 0.7; k <= wRoad / 2 - 0.6; k += 1.25) { const cx = px + nx * k, cz = pz + nz * k; groundRibbon(B, [[cx - d[0] * 1.5, cz - d[1] * 1.5], [cx + d[0] * 1.5, cz + d[1] * 1.5]], 0.6, '#f2efe6', 'paint', 0.19, 1); }
     groundRibbon.noLog = false;
   };
   for (const [, , w, , J] of done) {
@@ -149,7 +162,7 @@ function junctionFillets(B, J, color, R) {
   const meet = (oa, ob) => {        // the point on A's line offset oa and B's line offset ob
     const p = [C[0] + nA[0] * oa, C[1] + nA[1] * oa], q = [C[0] + nB[0] * ob, C[1] + nB[1] * ob];
     const den = cr(J.dA, J.dB), t = cr([q[0] - p[0], q[1] - p[1]], J.dB) / den; return [p[0] + J.dA[0] * t, p[1] + J.dA[1] * t]; };
-  const pos = [], Y = (x, z) => terrainAt(x, z) + 0.135;
+  const pos = [], Y = (x, z) => terrainAt(x, z) + 0.16;
   for (const sa of [-1, 1]) for (const sb of [-1, 1]) {
     // a T: only the corners on the side street A comes from
     if (J.T && Math.sign(-(J.dA[0] * nB[0] + J.dA[1] * nB[1])) !== sb) continue;
@@ -190,7 +203,7 @@ function roadDashes(B, P, color = '#f2ead0', w = 0.25, dash = 3, gap = 5) {
     for (let t = 0; t < L; t += 0.5) {
       const ph = (s + t) % (dash + gap); if (ph > dash) continue;
       const x0 = ax + ux * t, z0 = az + uz * t, x1 = ax + ux * Math.min(L, t + 0.5), z1 = az + uz * Math.min(L, t + 0.5);
-      const y0 = terrainAt(x0, z0) + 0.13, y1 = terrainAt(x1, z1) + 0.13;
+      const y0 = terrainAt(x0, z0) + 0.145, y1 = terrainAt(x1, z1) + 0.145;
       pos.push(x0 - uz * w, y0, z0 + ux * w, x1 - uz * w, y1, z1 + ux * w, x1 + uz * w, y1, z1 - ux * w, x0 - uz * w, y0, z0 + ux * w, x1 + uz * w, y1, z1 - ux * w, x0 + uz * w, y0, z0 - ux * w);
     }
     s += L;
