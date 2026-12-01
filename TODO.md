@@ -97,6 +97,22 @@
 - **Canal walls:** from the canal you could skate out sideways under the quay and fall out of the world (the bot
   found it at the canal's mouth). The walls now hold you in; jumping out over the coping still works.
 
+## Review with screenshots (30 Nov – 1 Dec)
+Fixed during the review:
+- Downtown's paving ended in a 6 m staircase against the ring street: cut along the outline now.
+- Zebra crossings laid twice where two junctions sit close (main street × ring street), and the junction fillets at
+  shallow merges came out as long dark slivers across the lanes: one crossing per arm, no fillet under 37°.
+- The docks' container yard was an empty paved field west of x 282: it reaches west to the canal quarter's houses.
+- A short stub of downtown street ended against the parapet of the bridge over the sunken street: gone.
+Still to do (found in the review):
+- A long pale strip runs from the canal mouth's west quay straight south into the lake (the old shore's quay?).
+- The pond is a flat dark disc from above: no banks, reeds or lighter shallows.
+- A lone container stack stands by the viaduct at the docks' west end, next to the canal quarter's grass.
+- Debug page: the arch jump lands in the canal (its ledge was shortened); "Sunken street" is fine (below sea level
+  by design, the test flags it).
+- At night the orchard's blossom crowns read as grey boulders close up.
+- The canal quarter's rows are very uniform from the air (same height and spacing); some variety would help.
+
 ## Compact city: clean up every street and bridge (branch `compact-city`)
 The street network is decided (PLAN.roads in plan.js); how it looks on the ground is still buggy. Ride every
 street end to end on a phone, then fix:

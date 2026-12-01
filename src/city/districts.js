@@ -351,6 +351,7 @@ function buildBusiness(H) {
   for (let i = 1; i < xs.length - 1; i++) for (let j = 0; j < zs.length - 1; j++) {
     if (xs[i] === 132) continue;           // (the compact city's main street runs here)
     const x = xs[i] + jog[i][j], za = j === 0 ? R[1] + 4 : zs[j] - street / 2, zb = j === zs.length - 2 ? R[3] - 4 : zs[j + 1] + street / 2;
+    if (Math.abs(x - VALLEY.x) < 6 && za > VALLEY.z2) continue;      // (south of the sunken street: a stub that ended against the parapet of the bridge over the cut)
     // (north of downtown the metro runs in a cutting: the street crosses it on a bridge)
     const cut = j === 0 ? cuttingSpan(W.metro, x, za, zb) : null;
     for (const [a, b] of (cut ? [[za, cut[0]], [cut[1], zb]] : [[za, zb]])) { groundRibbon(B, [[x, a], [x, b]], street + 6, '#cfc8bb', 'walk', 0.07); const P = groundRibbon(B, [[x, a], [x, b]], street - 4, '#55535f', 'road', 0.1); roadDashes(B, P); }

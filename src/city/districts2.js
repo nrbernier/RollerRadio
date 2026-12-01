@@ -403,7 +403,8 @@ function buildContainerTrail(H) {
   const placed = [];
   const free = (x0, z0, x1, z1, m = 0) => {
     if (placed.some(p => x1 + m > p[0] && x0 - m < p[2] && z1 + m > p[1] && z0 - m < p[3])) return false;
-    if (x0 < 282 || x1 > 638 || z0 < 268 || z1 > PLAN.docksQuayZ - 6) return false;
+    if (x0 < 232 || x1 > 638 || z0 < 268 || z1 > PLAN.docksQuayZ - 6) return false;
+    if (x0 < 282 && W.boxes.some(b => !b.dyn && b.y1 - b.y0 > 3 && x1 + 5 > b.x0 && x0 - 5 < b.x1 && z1 + 5 > b.z0 && z0 - 5 < b.z1)) return false;      // (the yard reaches west to the canal quarter's last houses now: it was an empty paved field)
     if (Math.hypot(Math.max(x0 - 262, 0, 262 - x1), Math.max(z0 - 322, 0, 322 - z1)) < 12) return false;     // the water tower
     for (const rd of Object.values(PLAN.roads)) for (const [x, z] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1], [(x0 + x1) / 2, (z0 + z1) / 2]]) if (pathDist(rd.path, x, z, 40).d < rd.width / 2 + 6) return false;
     return true;
@@ -511,7 +512,7 @@ function buildContainerTrail(H) {
   // the stacking bays: blocks of containers side by side, stacked unevenly (the yard is a store, not an empty lot).
   // Kept well clear of the trails, so they don't pull a line sideways; their tops are flat to land on
   for (let i = 0, n = 0; i < 1500 && n < 30; i++) {
-    const along = r() < 0.5, cols = 4 + Math.floor(r() * 6), rows = 1 + Math.floor(r() * 3), x = U.lerp(290, 632, r()), z = U.lerp(272, PLAN.docksQuayZ - 12, r());
+    const along = r() < 0.5, cols = 4 + Math.floor(r() * 6), rows = 1 + Math.floor(r() * 3), x = U.lerp(240, 632, r()), z = U.lerp(272, PLAN.docksQuayZ - 12, r());
     const lw = rows * (L + 0.4), cw = cols * (Wd + 0.05), w = along ? lw : cw, d = along ? cw : lw, x0 = x - w / 2, z0 = z - d / 2, x1 = x + w / 2, z1 = z + d / 2;
     if (!free(x0, z0, x1, z1, 6)) continue;
     for (let j = 0; j < rows; j++) {
@@ -526,7 +527,7 @@ function buildContainerTrail(H) {
   }
   // loose containers about the yard: singles and pairs, lying either way, now and then one on top of another
   for (let i = 0, n = 0; i < 300 && n < 22; i++) {
-    const along = r() < 0.5, x = U.lerp(290, 632, r()), z = U.lerp(272, PLAN.docksQuayZ - 12, r());
+    const along = r() < 0.5, x = U.lerp(240, 632, r()), z = U.lerp(272, PLAN.docksQuayZ - 12, r());
     const w = along ? L : Wd, d = along ? Wd : L, x0 = x - w / 2, z0 = z - d / 2, x1 = x + w / 2, z1 = z + d / 2;
     if (!free(x0, z0, x1, z1, 3)) continue;
     const h = r() < 0.7 ? 1 : 2;

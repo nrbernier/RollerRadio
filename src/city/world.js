@@ -120,15 +120,20 @@ function buildJunctions(K) {
   }
   for (const [, , w, color, J] of done) if (w && J) junctionFillets(B, J, color, 4.5);
   // zebra crossings across every arm of every junction, just outside it (the junctions had no markings at all)
+  const zDone = [];
   const zebra = (C, d, wRoad, dist) => {
     const px = C[0] + d[0] * dist, pz = C[1] + d[1] * dist, nx = -d[1], nz = d[0];
     if (inCanal(px, pz)) return;
+    // (one crossing per arm: two junctions close together laid theirs over each other; none across another street)
+    if (zDone.some(([x, z]) => Math.hypot(x - px, z - pz) < 9)) return;
+    if (R.some(r => { const [d2] = near(r.pts, px, pz); return d2 < r.w / 2 + 0.5 && !(Math.abs(d2) < 0.01) && Math.abs(near(r.pts, px + d[0] * 3, pz + d[1] * 3)[0] - d2) > 2.5; })) return;
+    zDone.push([px, pz]);
     groundRibbon.noLog = true;
     for (let k = -wRoad / 2 + 0.7; k <= wRoad / 2 - 0.6; k += 1.25) { const cx = px + nx * k, cz = pz + nz * k; groundRibbon(B, [[cx - d[0] * 1.5, cz - d[1] * 1.5], [cx + d[0] * 1.5, cz + d[1] * 1.5]], 0.6, '#f2efe6', 'paint', 0.17, 1); }
     groundRibbon.noLog = false;
   };
   for (const [, , w, , J] of done) {
-    if (!w || !J || Math.abs(J.dA[0] * J.dB[1] - J.dA[1] * J.dB[0]) < 0.35) continue;      // (not at shallow merges)
+    if (!w || !J || Math.abs(J.dA[0] * J.dB[1] - J.dA[1] * J.dB[0]) < 0.6) continue;      // (not at shallow merges)
     const gapA = J.wB / 2 + 4.5, gapB = J.wA / 2 + 4.5;
     zebra(J.C, [-J.dA[0], -J.dA[1]], J.wA, gapA); if (!J.T) zebra(J.C, J.dA, J.wA, gapA);
     zebra(J.C, J.dB, J.wB, gapB); zebra(J.C, [-J.dB[0], -J.dB[1]], J.wB, gapB);
@@ -138,7 +143,7 @@ function buildJunctions(K) {
 // sidewalk's corner is rounded. J: { C, dA, wA, dB, wB, T } (T: street A ends at B coming along dA)
 function junctionFillets(B, J, color, R) {
   const cr = (u, v) => u[0] * v[1] - u[1] * v[0];
-  if (Math.abs(cr(J.dA, J.dB)) < 0.35) return;                       // (too shallow an angle: leave it)
+  if (Math.abs(cr(J.dA, J.dB)) < 0.6) return;                       // (too shallow an angle: leave it — the fillet came out as a long dark sliver across the lanes)
   const nA = [-J.dA[1], J.dA[0]], nB = [-J.dB[1], J.dB[0]], C = J.C;
   const meet = (oa, ob) => {        // the point on A's line offset oa and B's line offset ob
     const p = [C[0] + nA[0] * oa, C[1] + nA[1] * oa], q = [C[0] + nB[0] * ob, C[1] + nB[1] * ob];
@@ -389,12 +394,18 @@ function paveDowntown(B) {
   const ok = (x, z) => districtDist(D, x, z) < -9 && !(Math.abs(x - VALLEY.x) < VALLEY.rimHalf + 1 && z > VALLEY.z0 - 2 && z < VALLEY.z3 + 2)
     && !(x > SITE[0] - 2 && x < SITE[2] + 2 && z > SITE[1] - 2 && z < SITE[3] + 2);
   const P = (x, z) => [x, terrainAt(x, z) + 0.05, z];
+  // (cells across the outline are cut along it: whole 6 m cells left a staircase edge against the ring street)
+  const other = (x, z) => (Math.abs(x - VALLEY.x) < VALLEY.rimHalf + 1 && z > VALLEY.z0 - 2 && z < VALLEY.z3 + 2) || (x > SITE[0] - 2 && x < SITE[2] + 2 && z > SITE[1] - 2 && z < SITE[3] + 2);
+  const f = (x, z) => districtDist(D, x, z) + 9;
   for (let z = z0; z < z1; z += st) for (let x = x0; x < x1; x += st) {
-    if (!ok(x, z) || !ok(x + st, z) || !ok(x, z + st) || !ok(x + st, z + st)) continue;
+    const cs = [[x, z], [x + st, z], [x + st, z + st], [x, z + st]];
+    if (cs.some(([qx, qz]) => other(qx, qz))) continue;
     if (inHole(x + st / 2, z + st / 2)) continue;
-    const a = P(x, z), b = P(x + st, z), c = P(x, z + st), d = P(x + st, z + st);
-    pos.push(...a, ...c, ...b, ...b, ...c, ...d);
-    for (const q of [a, c, b, b, c, d]) uv.push(q[0] / 6, q[2] / 6);
+    const dv = cs.map(([qx, qz]) => f(qx, qz));
+    if (dv.every(v => v >= 0)) continue;
+    let poly = cs;
+    if (dv.some(v => v >= 0)) { poly = []; for (let j = 0; j < 4; j++) { const k = (j + 1) % 4, a = dv[j], b = dv[k]; if (a < 0) poly.push(cs[j]); if ((a < 0) !== (b < 0)) { const t = a / (a - b); poly.push([U.lerp(cs[j][0], cs[k][0], t), U.lerp(cs[j][1], cs[k][1], t)]); } } }
+    for (let j = 1; j < poly.length - 1; j++) for (const q of [poly[0], poly[j + 1], poly[j]]) { const v = P(q[0], q[1]); pos.push(...v); uv.push(v[0] / 6, v[2] / 6); }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
   B.add(g, null, '#a39d92', 'paving', { outlineT: 0, edges: false });
