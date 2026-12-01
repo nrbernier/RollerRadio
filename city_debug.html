@@ -6307,7 +6307,7 @@ function buildCity() {
   buildCanal(K, S, F);
   buildRoads(K, S, F);
   paveDowntown(K.B);
-  groundLayer(K.B, PLAN_REAL.vineyards, '#7d8a4e', 'grass');
+  groundLayer(K.B, PLAN_REAL.vineyards, '#7d8a4e', 'grass', 3, 0.06);      // (finer: the terrain poked through it in dark patches)
   groundLayer(K.B, PLAN_REAL.byKey.market.shape.poly, '#a8957a', 'paving', 2.5, 0.04);      // the market: worn stone, not sand      // the vineyard: grass and soil, not the valley's sand
   buildMetro(K, M, S, F);
   buildStations(K, M, S, F);
@@ -6386,7 +6386,12 @@ function buildCanal(K, S, F) {
   };
   strip(C.half + 1.0, C.half + 15, C.quayY + 0.12, null, pave, 'walk');           // the quay apron, both sides
   // the harbour basin's west side: a stone embankment from the quay line down into the lake (the beach beyond it)
-  { const x = PLAN.docksX[0], z0 = PLAN.docksQuayZ - 1, z1 = shoreZ(x) + 34;
+  // (it stops a few metres past the real waterline, with a little light at its head: 34 m out it read as a lone
+  // pale strip running into the lake)
+  { const x = PLAN.docksX[0], z0 = PLAN.docksQuayZ - 1;
+    let za = shoreZ(x) - 10, zb = shoreZ(x) + 60; if (terrainAt(x - 3, zb) <= 0) for (let k = 0; k < 24; k++) { const m = (za + zb) / 2; if (terrainAt(x - 3, m) > 0) za = m; else zb = m; }
+    const z1 = Math.max(z0 + 6, za + 8);
+    K.cyl(x, 4.15, z1 - 0.8, 0.5, 2.2, '#e9e4f5', { seg: 8, outline: 0.04 }); B.box(x - 0.35, 6.35, z1 - 1.15, x + 0.35, 6.9, z1 - 0.45, '#5fc46a', 'lamp', { outlineT: 0.03, edges: false }); W.lamps.push([x, 6.6, z1 - 0.8]);
     K.box(x - 1.6, -6.5, z0, x + 1.6, 3.9, z1, wall, 'brick', { outlineT: 0.06 }); B.box(x - 1.9, 3.85, z0, x + 1.9, 4.15, z1 + 0.3, top, 'paving', { outlineT: 0.04, edges: false });
     // and the quay from it to the canal's west wall
     let k = n - 1; while (k > 0 && !dry(k)) k--;
@@ -6423,11 +6428,15 @@ function groundLayer(B, poly, color, kind, st = 6, lift = 0.04) {
   const inPoly = (x, z) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, zi] = poly[i], [xj, zj] = poly[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
   let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const [x, z] of poly) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
   const pos = [], uv = [], P = (x, z) => [x, terrainAt(x, z) + lift, z];
+  // (cells across the outline are cut along it — whole cells left a staircase edge — so a signed distance to it)
+  const sd = (x, z) => { let d = 1e9; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [ax, az] = poly[j], [bx, bz] = poly[i], dx = bx - ax, dz = bz - az, t = U.clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1); d = Math.min(d, Math.hypot(ax + dx * t - x, az + dz * t - z)); } return inPoly(x, z) ? -d : d; };
   for (let z = z0; z < z1; z += st) for (let x = x0; x < x1; x += st) {
-    if (!inPoly(x + st / 2, z + st / 2)) continue;
     if (inHole(x, z) || inHole(x + st, z) || inHole(x, z + st) || inHole(x + st, z + st) || inHole(x + st / 2, z + st / 2)) continue;      // (openings in the ground stay open)
-    const a = P(x, z), b = P(x + st, z), c = P(x, z + st), d = P(x + st, z + st);
-    pos.push(...a, ...c, ...b, ...b, ...c, ...d); for (const q of [a, c, b, b, c, d]) uv.push(q[0] / 6, q[2] / 6);
+    const cs = [[x, z], [x + st, z], [x + st, z + st], [x, z + st]], dv = cs.map(([qx, qz]) => sd(qx, qz));
+    if (dv.every(v => v >= 0)) continue;
+    let poly2 = cs;
+    if (dv.some(v => v >= 0)) { poly2 = []; for (let j = 0; j < 4; j++) { const k = (j + 1) % 4, a2 = dv[j], b2 = dv[k]; if (a2 < 0) poly2.push(cs[j]); if ((a2 < 0) !== (b2 < 0)) { const t = a2 / (a2 - b2); poly2.push([U.lerp(cs[j][0], cs[k][0], t), U.lerp(cs[j][1], cs[k][1], t)]); } } }
+    for (let j = 1; j < poly2.length - 1; j++) for (const q of [poly2[0], poly2[j + 1], poly2[j]]) { const v = P(q[0], q[1]); pos.push(...v); uv.push(v[0] / 6, v[2] / 6); }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
   B.add(g, null, color, kind, { outlineT: 0, edges: false });
@@ -6837,7 +6846,7 @@ function buildDistricts(K, S, F) {
   for (const st of H.W.stations || []) {
     if (st.under || !st.p) continue;
     const ux = st.p.dx, uz = st.p.dz, vx = -uz, vz = ux, cx = st.p.x, cz = st.p.z, a = 40, b = 17;
-    groundLayer(H.K.B, [[cx - ux * a - vx * b, cz - uz * a - vz * b], [cx + ux * a - vx * b, cz + uz * a - vz * b], [cx + ux * a + vx * b, cz + uz * a + vz * b], [cx - ux * a + vx * b, cz - uz * a + vz * b]], '#b9b2a4', 'paving', 3, 0.06);
+    groundLayer(H.K.B, [[cx - ux * a - vx * b, cz - uz * a - vz * b], [cx + ux * a - vx * b, cz + uz * a - vz * b], [cx + ux * a + vx * b, cz + uz * a + vz * b], [cx - ux * a + vx * b, cz - uz * a + vz * b]], '#b9b2a4', 'paving', 3, 0.09);      // (over the vineyard's grass layer: at the same height they flickered)
   }
   buildJunctions(H.K); lap('junctions');
   return H;
@@ -6995,13 +7004,21 @@ function meadows(H, r) {
     H.tree(tx, tz, { s: 0.6 + r() * 0.2, h: 2.6, color: pick(r, ['#f2c6d4', '#f7e6ee', '#7fb25a', '#e8b0c4']), single: true }); H.reserve([tx - 1.5, tz - 1.5, tx + 1.5, tz + 1.5]);
   }
 }
+// is (x, z) in the vineyards, or within m of them? (groves stay out: trees stood among the vines)
+function nearVines(x, z, m) {
+  const P = PLAN.vineyards; if (!P) return false;
+  let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, zi] = P[i], [xj, zj] = P[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; }
+  if (c) return true;
+  for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [ax, az] = P[j], [bx, bz] = P[i], dx = bx - ax, dz = bz - az, t = U.clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1); if (Math.hypot(ax + dx * t - x, az + dz * t - z) < m) return true; }
+  return false;
+}
 // the big bare slopes between the summit, downtown and the old town: groves of trees here and there, a few lone ones
 function groves(H, r) {
   const W = H.W, BG = makeGrid(32); for (const b of W.boxes) if (!b.dyn && b.y1 - b.y0 > 0.3) BG.add(b, b.x0, b.z0, b.x1, b.z1);
   const _q = [], mine = [];
   const free = (x, z, rad) => H.clearOf(x - rad, z - rad, x + rad, z + rad, 1) && !inCanal(x, z) && !mine.some(([a, b]) => Math.hypot(a - x, b - z) < 2.6)
     && !BG.query(x - rad - 1, z - rad - 1, x + rad + 1, z + rad + 1, _q).some(b => x + rad + 1 > b.x0 && x - rad - 1 < b.x1 && z + rad + 1 > b.z0 && z - rad - 1 < b.z1)
-    && Object.values(PLAN.roads).every(rd => pathDist(rd.path, x, z, 40).d > rd.width / 2 + 6) && shapeDist(PLAN_REAL.byKey.business.shape, x, z) > 6;
+    && Object.values(PLAN.roads).every(rd => pathDist(rd.path, x, z, 40).d > rd.width / 2 + 6) && shapeDist(PLAN_REAL.byKey.business.shape, x, z) > 6 && !nearVines(x, z, 8);
   const cols = ['#4f8f4a', '#5a9a4a', '#6fa85a', '#3f7a3a', '#7aa85a'];
   let n = 0;
   for (const [x0, z0, x1, z1, k0] of [[-200, -560, -30, -215, 26], [-20, -470, 200, -215, 30], [-250, 215, 200, 280, 10]]) {
@@ -7233,6 +7250,21 @@ function buildPark(H) {
   const pm = new THREE.Mesh(new THREE.CircleGeometry(pond.r * 0.7, 72), new THREE.MeshBasicMaterial({ color: 0x3f6f5a, map: W.mats.waterTex, transparent: true, opacity: 0.85, depthWrite: false }));
   pm.rotation.x = -Math.PI / 2; pm.position.set(pond.x, pond.y, pond.z); pm.renderOrder = 3; W.group.add(pm);
   const puv = pm.geometry.attributes.uv; for (let i = 0; i < puv.count; i++) puv.setXY(i, puv.getX(i) * 13, puv.getY(i) * 13); puv.needsUpdate = true;
+  pm.material.color.set(0x4a8070);      // (lighter: from above it read as a flat dark disc)
+  // shallows: a paler ring along the edge, then lily pads (the pond had no depth to it)
+  { // (four wobbly rings, each a little paler towards the bank: a gradient, not one hard circle)
+    const shm = new THREE.MeshBasicMaterial({ color: 0x8ec2ae, transparent: true, opacity: 0.2, depthWrite: false });
+    for (let k = 0; k < 4; k++) {
+      const g = new THREE.RingGeometry(pond.r * (0.44 + k * 0.065), pond.r * 0.71, 96, 1), ps = g.attributes.position;
+      for (let i = 0; i < ps.count; i++) { const x = ps.getX(i), y = ps.getY(i), rr = Math.hypot(x, y); if (rr > pond.r * 0.705) continue; const a = Math.atan2(y, x), f = 1 + 0.06 * Math.sin(3 * a + k) + 0.04 * Math.sin(7 * a + 2 * k); ps.setXY(i, x * f, y * f); }
+      const sh = new THREE.Mesh(g, shm); sh.rotation.x = -Math.PI / 2; sh.position.set(pond.x, pond.y + 0.02 + k * 0.005, pond.z); sh.renderOrder = 4; W.group.add(sh);
+    }
+    const lr = U.rng(7171);
+    for (let i = 0; i < 70; i++) { const a = lr() * Math.PI * 2, d = pond.r * (0.45 + lr() * 0.22), x = pond.x + Math.cos(a) * d, z = pond.z + Math.sin(a) * d;
+      if (Math.abs((x - pond.x) * 0.24 + (z - pond.z)) < 8) continue;      // (not under the boardwalk)
+      const rr = 0.6 + lr() * 0.7, g = new THREE.CircleGeometry(rr, 9, 0.5, Math.PI * 2 - 0.6); g.rotateX(-Math.PI / 2); g.rotateY(lr() * 6.28);
+      B.add(g, new THREE.Matrix4().makeTranslation(x, pond.y + 0.06, z), lr() < 0.15 ? '#7fb25a' : '#4f8f4a', 'plain', { outlineT: 0, edges: false });
+      if (lr() < 0.18) B.add(new THREE.SphereGeometry(0.22, 6, 4), new THREE.Matrix4().makeTranslation(x + 0.2, pond.y + 0.2, z), lr() < 0.5 ? '#f7e6ee' : '#f2c6d4', 'plain', { outlineT: 0.02, edges: false }); } }
   W.waters.push({ x0: pond.x - pond.r * 0.7, z0: pond.z - pond.r * 0.7, x1: pond.x + pond.r * 0.7, z1: pond.z + pond.r * 0.7, y: pond.y, deep: true, pond: true });
   W.pond = pond;
   // a smooth sandy rim where the water meets the bank (the terrain's own contour is all corners)
@@ -7255,6 +7287,13 @@ function buildPark(H) {
     if (s % 12 === 0) H.sound(x, yy, z, 2.4, 'plank');
   }
   for (let i = 0; i < 160; i++) { const a = r() * Math.PI * 2, d = pond.r * (0.85 + r() * 0.2), x = pond.x + Math.cos(a) * d, z = pond.z + Math.sin(a) * d; B.add(new THREE.ConeGeometry(0.25, 1.6 + r(), 4), new THREE.Matrix4().makeTranslation(x, pond.y + 0.5, z), '#6f8f4a', 'flat', { outlineT: 0, edges: false }); }
+  // reed beds at the water's edge, in clumps (the ones above stand on the bank, mostly buried in it)
+  { const rr = U.rng(7272);
+    for (let c = 0; c < 16; c++) { const a0 = rr() * Math.PI * 2, n = 10 + Math.floor(rr() * 14);
+      for (let i = 0; i < n; i++) { const a = a0 + (rr() - 0.5) * 0.22, d = pond.r * (0.66 + rr() * 0.07), x = pond.x + Math.cos(a) * d, z = pond.z + Math.sin(a) * d;
+        if (Math.abs((x - pond.x) * 0.24 + (z - pond.z)) < 6) continue;
+        const h = 1.4 + rr() * 1.3; B.add(new THREE.ConeGeometry(0.16, h, 4), new THREE.Matrix4().makeTranslation(x, pond.y + h / 2 - 0.1, z), rr() < 0.3 ? '#8fa85a' : '#5f8a44', 'flat', { outlineT: 0, edges: false });
+        if (rr() < 0.15) B.add(new THREE.CylinderGeometry(0.09, 0.09, 0.4, 5), new THREE.Matrix4().makeTranslation(x, pond.y + h - 0.1, z), '#6a4a2e', 'plain', { outlineT: 0, edges: false }); } } }
   H.sound(pond.x, pond.y, pond.z, pond.r + 15, 'pond');
   H.spot('frogs', pond.x, pond.z, pond.r + 30);
   // the glasshouse
@@ -7701,13 +7740,18 @@ function buildCanals(H) {
   const house = (cx, cz, alongX, w, d, front) => {
     const hw = alongX ? w / 2 : d / 2, hd = alongX ? d / 2 : w / 2, x0 = cx - hw, x1 = cx + hw, z0 = cz - hd, z1 = cz + hd;
     if (shapeDist(keep, cx, cz) > -4 || !H.clearOf(x0, z0, x1, z1, 0.3)) return false;
-    const bb = H.bldg(x0, z0, x1, z1, 10 + r() * 8, pick(r, cols), { trim: '#f2ede2', outline: 0.12, kind: 'house' });
+    // (the rows step down away from the water — tall on the quay, lower behind, small at the back lane — and now and
+    // then a house a storey taller or lower: from above the quarter was one flat carpet of equal roofs)
+    const hb = rowNo === 0 ? 12 + r() * 8 : rowNo === 1 ? 9 + r() * 6 : 6.5 + r() * 4, odd = (Math.abs(Math.sin(cx * 3.1 + cz * 1.7)) * 10) % 1;
+    const bb = H.bldg(x0, z0, x1, z1, hb + (odd < 0.12 ? 3.2 : odd > 0.9 ? -2.8 : 0), pick(r, cols), { trim: '#f2ede2', outline: 0.12, kind: 'house' });
     if (alongX) H.frontage(x0, x1, front > 0 ? z0 : z1, front, bb.hi, bb.top, r, { shop: 0.25, balcony: 0.45 });
-    H.roof(x0, z0, x1, z1, bb.top, 3.5 + r() * 2, pick(r, ['#5a4a42', '#6a5a52', '#4a4a52', '#7a4a3a']), alongX);
+    H.roof(x0, z0, x1, z1, bb.top, 3.5 + r() * 2, pick(r, ['#5a4a42', '#6a5a52', '#4a4a52', '#7a4a3a']).replace('#5a4a42', odd > 0.5 ? '#8a4a3a' : '#5a4a42'), alongX);
     H.reserve([x0, z0, x1, z1]);
     return true;
   };
+  let rowNo = 0;
   for (const sd of [-1, 1]) for (const depth of [C.half + 19.5, C.half + 48, C.half + 78]) {      // (three rows: on the water, behind, and a lane further back)
+    rowNo = depth < C.half + 30 ? 0 : depth < C.half + 60 ? 1 : 2;
     let s = 20;
     while (s < C.path.len - 30) {
       const w = 6.5 + r() * 4, d = 12 + r() * 4, q = at(s + w / 2);
@@ -7716,7 +7760,9 @@ function buildCanals(H) {
       // the house faces the canal: +1 if the water is to its north
       const front = alongX ? (q.nz * sd > 0 ? 1 : -1) : 0;
       house(cx, cz, alongX, w, d, front);
-      s += w + (r() < 0.15 ? 7 : 0.4);
+      const gap = r() < 0.15;
+      if (gap && rowNo > 0) { const g = at(s + w + 3.5), gx = g.x + g.nx * sd * (depth + 6), gz = g.z + g.nz * sd * (depth + 6); if (H.clearOf(gx - 1.5, gz - 1.5, gx + 1.5, gz + 1.5, 0)) { H.tree(gx, gz, { s: 0.9, color: '#5a9a4a' }); H.reserve([gx - 1.5, gz - 1.5, gx + 1.5, gz + 1.5]); } }      // (a tree in the gap)
+      s += w + (gap ? 7 : 0.4);
     }
   }
   // lanes behind the rows: the second and third rows face a cobbled lane (they stood in a lawn with no way to their doors)
@@ -7770,7 +7816,7 @@ function buildCanals(H) {
 function buildDocks(H) {
   const { K, W, B, F, S } = H, r = U.rng(707);
   const R = PLAN.byKey.docks.rect, QZ = PLAN.docksQuayZ;
-  H.patch([R[0] - 4, R[1] - 6, R[2] + 20, QZ], '#8c877e', 'walk', 0.05);
+  H.patch([Math.max(R[0] - 4, 232 - XF.dx), R[1] - 6, R[2] + 20, QZ], '#8c877e', 'walk', 0.05);      // (from the siding east: west of it the paving ran under the canal quarter's houses and paths)
   // quay edge: a stone wall down into the harbour, bollards
   for (let x = R[0] - 4; x < R[2] + 20; x += 40) {
     B.box(x, -6, QZ, Math.min(R[2] + 20, x + 40), 3.9, QZ + 1, '#6f6a62', 'brick', { outlineT: 0, edges: false });
@@ -8032,7 +8078,7 @@ function buildContainerTrail(H) {
   const placed = [];
   const free = (x0, z0, x1, z1, m = 0) => {
     if (placed.some(p => x1 + m > p[0] && x0 - m < p[2] && z1 + m > p[1] && z0 - m < p[3])) return false;
-    if (x0 < 232 || x1 > 638 || z0 < 268 || z1 > PLAN.docksQuayZ - 6) return false;
+    if (x0 < 246 || x1 > 638 || z0 < 268 || z1 > PLAN.docksQuayZ - 6) return false;
     if (x0 < 282 && W.boxes.some(b => !b.dyn && b.y1 - b.y0 > 3 && x1 + 5 > b.x0 && x0 - 5 < b.x1 && z1 + 5 > b.z0 && z0 - 5 < b.z1)) return false;      // (the yard reaches west to the canal quarter's last houses now: it was an empty paved field)
     if (Math.hypot(Math.max(x0 - 262, 0, 262 - x1), Math.max(z0 - 322, 0, 322 - z1)) < 12) return false;     // the water tower
     for (const rd of Object.values(PLAN.roads)) for (const [x, z] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1], [(x0 + x1) / 2, (z0 + z1) / 2]]) if (pathDist(rd.path, x, z, 40).d < rd.width / 2 + 6) return false;
@@ -8141,7 +8187,7 @@ function buildContainerTrail(H) {
   // the stacking bays: blocks of containers side by side, stacked unevenly (the yard is a store, not an empty lot).
   // Kept well clear of the trails, so they don't pull a line sideways; their tops are flat to land on
   for (let i = 0, n = 0; i < 1500 && n < 30; i++) {
-    const along = r() < 0.5, cols = 4 + Math.floor(r() * 6), rows = 1 + Math.floor(r() * 3), x = U.lerp(240, 632, r()), z = U.lerp(272, PLAN.docksQuayZ - 12, r());
+    const along = r() < 0.5, cols = 4 + Math.floor(r() * 6), rows = 1 + Math.floor(r() * 3), x = U.lerp(250, 632, r()), z = U.lerp(272, PLAN.docksQuayZ - 12, r());
     const lw = rows * (L + 0.4), cw = cols * (Wd + 0.05), w = along ? lw : cw, d = along ? cw : lw, x0 = x - w / 2, z0 = z - d / 2, x1 = x + w / 2, z1 = z + d / 2;
     if (!free(x0, z0, x1, z1, 6)) continue;
     for (let j = 0; j < rows; j++) {
@@ -8156,7 +8202,7 @@ function buildContainerTrail(H) {
   }
   // loose containers about the yard: singles and pairs, lying either way, now and then one on top of another
   for (let i = 0, n = 0; i < 300 && n < 22; i++) {
-    const along = r() < 0.5, x = U.lerp(240, 632, r()), z = U.lerp(272, PLAN.docksQuayZ - 12, r());
+    const along = r() < 0.5, x = U.lerp(250, 632, r()), z = U.lerp(272, PLAN.docksQuayZ - 12, r());
     const w = along ? L : Wd, d = along ? Wd : L, x0 = x - w / 2, z0 = z - d / 2, x1 = x + w / 2, z1 = z + d / 2;
     if (!free(x0, z0, x1, z1, 3)) continue;
     const h = r() < 0.7 ? 1 : 2;

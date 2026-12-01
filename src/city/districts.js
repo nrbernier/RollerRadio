@@ -315,7 +315,7 @@ function buildDistricts(K, S, F) {
   for (const st of H.W.stations || []) {
     if (st.under || !st.p) continue;
     const ux = st.p.dx, uz = st.p.dz, vx = -uz, vz = ux, cx = st.p.x, cz = st.p.z, a = 40, b = 17;
-    groundLayer(H.K.B, [[cx - ux * a - vx * b, cz - uz * a - vz * b], [cx + ux * a - vx * b, cz + uz * a - vz * b], [cx + ux * a + vx * b, cz + uz * a + vz * b], [cx - ux * a + vx * b, cz - uz * a + vz * b]], '#b9b2a4', 'paving', 3, 0.06);
+    groundLayer(H.K.B, [[cx - ux * a - vx * b, cz - uz * a - vz * b], [cx + ux * a - vx * b, cz + uz * a - vz * b], [cx + ux * a + vx * b, cz + uz * a + vz * b], [cx - ux * a + vx * b, cz - uz * a + vz * b]], '#b9b2a4', 'paving', 3, 0.09);      // (over the vineyard's grass layer: at the same height they flickered)
   }
   buildJunctions(H.K); lap('junctions');
   return H;
@@ -473,13 +473,21 @@ function meadows(H, r) {
     H.tree(tx, tz, { s: 0.6 + r() * 0.2, h: 2.6, color: pick(r, ['#f2c6d4', '#f7e6ee', '#7fb25a', '#e8b0c4']), single: true }); H.reserve([tx - 1.5, tz - 1.5, tx + 1.5, tz + 1.5]);
   }
 }
+// is (x, z) in the vineyards, or within m of them? (groves stay out: trees stood among the vines)
+function nearVines(x, z, m) {
+  const P = PLAN.vineyards; if (!P) return false;
+  let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, zi] = P[i], [xj, zj] = P[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; }
+  if (c) return true;
+  for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [ax, az] = P[j], [bx, bz] = P[i], dx = bx - ax, dz = bz - az, t = U.clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1); if (Math.hypot(ax + dx * t - x, az + dz * t - z) < m) return true; }
+  return false;
+}
 // the big bare slopes between the summit, downtown and the old town: groves of trees here and there, a few lone ones
 function groves(H, r) {
   const W = H.W, BG = makeGrid(32); for (const b of W.boxes) if (!b.dyn && b.y1 - b.y0 > 0.3) BG.add(b, b.x0, b.z0, b.x1, b.z1);
   const _q = [], mine = [];
   const free = (x, z, rad) => H.clearOf(x - rad, z - rad, x + rad, z + rad, 1) && !inCanal(x, z) && !mine.some(([a, b]) => Math.hypot(a - x, b - z) < 2.6)
     && !BG.query(x - rad - 1, z - rad - 1, x + rad + 1, z + rad + 1, _q).some(b => x + rad + 1 > b.x0 && x - rad - 1 < b.x1 && z + rad + 1 > b.z0 && z - rad - 1 < b.z1)
-    && Object.values(PLAN.roads).every(rd => pathDist(rd.path, x, z, 40).d > rd.width / 2 + 6) && shapeDist(PLAN_REAL.byKey.business.shape, x, z) > 6;
+    && Object.values(PLAN.roads).every(rd => pathDist(rd.path, x, z, 40).d > rd.width / 2 + 6) && shapeDist(PLAN_REAL.byKey.business.shape, x, z) > 6 && !nearVines(x, z, 8);
   const cols = ['#4f8f4a', '#5a9a4a', '#6fa85a', '#3f7a3a', '#7aa85a'];
   let n = 0;
   for (const [x0, z0, x1, z1, k0] of [[-200, -560, -30, -215, 26], [-20, -470, 200, -215, 30], [-250, 215, 200, 280, 10]]) {
@@ -711,6 +719,21 @@ function buildPark(H) {
   const pm = new THREE.Mesh(new THREE.CircleGeometry(pond.r * 0.7, 72), new THREE.MeshBasicMaterial({ color: 0x3f6f5a, map: W.mats.waterTex, transparent: true, opacity: 0.85, depthWrite: false }));
   pm.rotation.x = -Math.PI / 2; pm.position.set(pond.x, pond.y, pond.z); pm.renderOrder = 3; W.group.add(pm);
   const puv = pm.geometry.attributes.uv; for (let i = 0; i < puv.count; i++) puv.setXY(i, puv.getX(i) * 13, puv.getY(i) * 13); puv.needsUpdate = true;
+  pm.material.color.set(0x4a8070);      // (lighter: from above it read as a flat dark disc)
+  // shallows: a paler ring along the edge, then lily pads (the pond had no depth to it)
+  { // (four wobbly rings, each a little paler towards the bank: a gradient, not one hard circle)
+    const shm = new THREE.MeshBasicMaterial({ color: 0x8ec2ae, transparent: true, opacity: 0.2, depthWrite: false });
+    for (let k = 0; k < 4; k++) {
+      const g = new THREE.RingGeometry(pond.r * (0.44 + k * 0.065), pond.r * 0.71, 96, 1), ps = g.attributes.position;
+      for (let i = 0; i < ps.count; i++) { const x = ps.getX(i), y = ps.getY(i), rr = Math.hypot(x, y); if (rr > pond.r * 0.705) continue; const a = Math.atan2(y, x), f = 1 + 0.06 * Math.sin(3 * a + k) + 0.04 * Math.sin(7 * a + 2 * k); ps.setXY(i, x * f, y * f); }
+      const sh = new THREE.Mesh(g, shm); sh.rotation.x = -Math.PI / 2; sh.position.set(pond.x, pond.y + 0.02 + k * 0.005, pond.z); sh.renderOrder = 4; W.group.add(sh);
+    }
+    const lr = U.rng(7171);
+    for (let i = 0; i < 70; i++) { const a = lr() * Math.PI * 2, d = pond.r * (0.45 + lr() * 0.22), x = pond.x + Math.cos(a) * d, z = pond.z + Math.sin(a) * d;
+      if (Math.abs((x - pond.x) * 0.24 + (z - pond.z)) < 8) continue;      // (not under the boardwalk)
+      const rr = 0.6 + lr() * 0.7, g = new THREE.CircleGeometry(rr, 9, 0.5, Math.PI * 2 - 0.6); g.rotateX(-Math.PI / 2); g.rotateY(lr() * 6.28);
+      B.add(g, new THREE.Matrix4().makeTranslation(x, pond.y + 0.06, z), lr() < 0.15 ? '#7fb25a' : '#4f8f4a', 'plain', { outlineT: 0, edges: false });
+      if (lr() < 0.18) B.add(new THREE.SphereGeometry(0.22, 6, 4), new THREE.Matrix4().makeTranslation(x + 0.2, pond.y + 0.2, z), lr() < 0.5 ? '#f7e6ee' : '#f2c6d4', 'plain', { outlineT: 0.02, edges: false }); } }
   W.waters.push({ x0: pond.x - pond.r * 0.7, z0: pond.z - pond.r * 0.7, x1: pond.x + pond.r * 0.7, z1: pond.z + pond.r * 0.7, y: pond.y, deep: true, pond: true });
   W.pond = pond;
   // a smooth sandy rim where the water meets the bank (the terrain's own contour is all corners)
@@ -733,6 +756,13 @@ function buildPark(H) {
     if (s % 12 === 0) H.sound(x, yy, z, 2.4, 'plank');
   }
   for (let i = 0; i < 160; i++) { const a = r() * Math.PI * 2, d = pond.r * (0.85 + r() * 0.2), x = pond.x + Math.cos(a) * d, z = pond.z + Math.sin(a) * d; B.add(new THREE.ConeGeometry(0.25, 1.6 + r(), 4), new THREE.Matrix4().makeTranslation(x, pond.y + 0.5, z), '#6f8f4a', 'flat', { outlineT: 0, edges: false }); }
+  // reed beds at the water's edge, in clumps (the ones above stand on the bank, mostly buried in it)
+  { const rr = U.rng(7272);
+    for (let c = 0; c < 16; c++) { const a0 = rr() * Math.PI * 2, n = 10 + Math.floor(rr() * 14);
+      for (let i = 0; i < n; i++) { const a = a0 + (rr() - 0.5) * 0.22, d = pond.r * (0.66 + rr() * 0.07), x = pond.x + Math.cos(a) * d, z = pond.z + Math.sin(a) * d;
+        if (Math.abs((x - pond.x) * 0.24 + (z - pond.z)) < 6) continue;
+        const h = 1.4 + rr() * 1.3; B.add(new THREE.ConeGeometry(0.16, h, 4), new THREE.Matrix4().makeTranslation(x, pond.y + h / 2 - 0.1, z), rr() < 0.3 ? '#8fa85a' : '#5f8a44', 'flat', { outlineT: 0, edges: false });
+        if (rr() < 0.15) B.add(new THREE.CylinderGeometry(0.09, 0.09, 0.4, 5), new THREE.Matrix4().makeTranslation(x, pond.y + h - 0.1, z), '#6a4a2e', 'plain', { outlineT: 0, edges: false }); } } }
   H.sound(pond.x, pond.y, pond.z, pond.r + 15, 'pond');
   H.spot('frogs', pond.x, pond.z, pond.r + 30);
   // the glasshouse

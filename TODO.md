@@ -105,13 +105,28 @@ Fixed during the review:
 - The docks' container yard was an empty paved field west of x 282: it reaches west to the canal quarter's houses.
 - A short stub of downtown street ended against the parapet of the bridge over the sunken street: gone.
 Still to do (found in the review):
-- A long pale strip runs from the canal mouth's west quay straight south into the lake (the old shore's quay?).
-- The pond is a flat dark disc from above: no banks, reeds or lighter shallows.
-- A lone container stack stands by the viaduct at the docks' west end, next to the canal quarter's grass.
+- (Done 1 Dec: it's the harbour's west embankment, now ending just past the waterline.) A long pale strip runs from the canal mouth's west quay straight south into the lake.
+- (Done 1 Dec.) The pond is a flat dark disc from above.
+- (Done 1 Dec: the yard and its paving start at the siding.) A lone container stack by the viaduct.
 - Debug page: the arch jump lands in the canal (its ledge was shortened); "Sunken street" is fine (below sea level
   by design, the test flags it).
 - At night the orchard's blossom crowns read as grey boulders close up.
-- The canal quarter's rows are very uniform from the air (same height and spacing); some variety would help.
+- (Done 1 Dec.) The canal quarter's rows are very uniform from the air.
+
+## Fifth pass (1 Dec)
+- **Pond:** lighter water, a gradient of paler shallows to the bank (wobbly, not one hard ring), lily pads with a few
+  flowers, reed beds in clumps at the water's edge (the old reeds stood on the bank, mostly buried in it).
+- **Docks' paving** starts at the siding: west of it, it ran under the canal quarter's houses, trees and paths.
+- **Canal quarter:** the rows step down away from the water (tall on the quay, lower behind, small at the back
+  lane), the odd house a storey taller or lower, some red roofs; trees in the gaps. It was one flat carpet of roofs.
+- **Vineyards:** the groves from the last pass had put trees among the vines (removed: groves keep 8 m off them);
+  the vineyard's grass layer had a staircase edge and dark patches of terrain poking through (cut along its outline,
+  finer); the Vineyards station's forecourt flickered against it (now above it). The same outline cut applies to
+  every ground layer (the market's stone too).
+- The harbour's west embankment stops 8 m past the waterline, with a green light at its head.
+- Checked: the arch jump lands on the ledge under the bridge (it's meant to be low; the test flagged the canal).
+Still open from the review: the orchard's blossom reads grey at night up close; paths are very bright from the air;
+a few vines overlap the edge of the Vineyards station's forecourt.
 
 ## Compact city: clean up every street and bridge (branch `compact-city`)
 The street network is decided (PLAN.roads in plan.js); how it looks on the ground is still buggy. Ride every

@@ -261,7 +261,7 @@ function buildCity() {
   buildCanal(K, S, F);
   buildRoads(K, S, F);
   paveDowntown(K.B);
-  groundLayer(K.B, PLAN_REAL.vineyards, '#7d8a4e', 'grass');
+  groundLayer(K.B, PLAN_REAL.vineyards, '#7d8a4e', 'grass', 3, 0.06);      // (finer: the terrain poked through it in dark patches)
   groundLayer(K.B, PLAN_REAL.byKey.market.shape.poly, '#a8957a', 'paving', 2.5, 0.04);      // the market: worn stone, not sand      // the vineyard: grass and soil, not the valley's sand
   buildMetro(K, M, S, F);
   buildStations(K, M, S, F);
@@ -340,7 +340,12 @@ function buildCanal(K, S, F) {
   };
   strip(C.half + 1.0, C.half + 15, C.quayY + 0.12, null, pave, 'walk');           // the quay apron, both sides
   // the harbour basin's west side: a stone embankment from the quay line down into the lake (the beach beyond it)
-  { const x = PLAN.docksX[0], z0 = PLAN.docksQuayZ - 1, z1 = shoreZ(x) + 34;
+  // (it stops a few metres past the real waterline, with a little light at its head: 34 m out it read as a lone
+  // pale strip running into the lake)
+  { const x = PLAN.docksX[0], z0 = PLAN.docksQuayZ - 1;
+    let za = shoreZ(x) - 10, zb = shoreZ(x) + 60; if (terrainAt(x - 3, zb) <= 0) for (let k = 0; k < 24; k++) { const m = (za + zb) / 2; if (terrainAt(x - 3, m) > 0) za = m; else zb = m; }
+    const z1 = Math.max(z0 + 6, za + 8);
+    K.cyl(x, 4.15, z1 - 0.8, 0.5, 2.2, '#e9e4f5', { seg: 8, outline: 0.04 }); B.box(x - 0.35, 6.35, z1 - 1.15, x + 0.35, 6.9, z1 - 0.45, '#5fc46a', 'lamp', { outlineT: 0.03, edges: false }); W.lamps.push([x, 6.6, z1 - 0.8]);
     K.box(x - 1.6, -6.5, z0, x + 1.6, 3.9, z1, wall, 'brick', { outlineT: 0.06 }); B.box(x - 1.9, 3.85, z0, x + 1.9, 4.15, z1 + 0.3, top, 'paving', { outlineT: 0.04, edges: false });
     // and the quay from it to the canal's west wall
     let k = n - 1; while (k > 0 && !dry(k)) k--;
@@ -377,11 +382,15 @@ function groundLayer(B, poly, color, kind, st = 6, lift = 0.04) {
   const inPoly = (x, z) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, zi] = poly[i], [xj, zj] = poly[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
   let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const [x, z] of poly) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
   const pos = [], uv = [], P = (x, z) => [x, terrainAt(x, z) + lift, z];
+  // (cells across the outline are cut along it — whole cells left a staircase edge — so a signed distance to it)
+  const sd = (x, z) => { let d = 1e9; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [ax, az] = poly[j], [bx, bz] = poly[i], dx = bx - ax, dz = bz - az, t = U.clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1); d = Math.min(d, Math.hypot(ax + dx * t - x, az + dz * t - z)); } return inPoly(x, z) ? -d : d; };
   for (let z = z0; z < z1; z += st) for (let x = x0; x < x1; x += st) {
-    if (!inPoly(x + st / 2, z + st / 2)) continue;
     if (inHole(x, z) || inHole(x + st, z) || inHole(x, z + st) || inHole(x + st, z + st) || inHole(x + st / 2, z + st / 2)) continue;      // (openings in the ground stay open)
-    const a = P(x, z), b = P(x + st, z), c = P(x, z + st), d = P(x + st, z + st);
-    pos.push(...a, ...c, ...b, ...b, ...c, ...d); for (const q of [a, c, b, b, c, d]) uv.push(q[0] / 6, q[2] / 6);
+    const cs = [[x, z], [x + st, z], [x + st, z + st], [x, z + st]], dv = cs.map(([qx, qz]) => sd(qx, qz));
+    if (dv.every(v => v >= 0)) continue;
+    let poly2 = cs;
+    if (dv.some(v => v >= 0)) { poly2 = []; for (let j = 0; j < 4; j++) { const k = (j + 1) % 4, a2 = dv[j], b2 = dv[k]; if (a2 < 0) poly2.push(cs[j]); if ((a2 < 0) !== (b2 < 0)) { const t = a2 / (a2 - b2); poly2.push([U.lerp(cs[j][0], cs[k][0], t), U.lerp(cs[j][1], cs[k][1], t)]); } } }
+    for (let j = 1; j < poly2.length - 1; j++) for (const q of [poly2[0], poly2[j + 1], poly2[j]]) { const v = P(q[0], q[1]); pos.push(...v); uv.push(v[0] / 6, v[2] / 6); }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
   B.add(g, null, color, kind, { outlineT: 0, edges: false });
