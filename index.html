@@ -370,7 +370,9 @@ function initRenderer() {
   const grad = new THREE.DataTexture(ramp, 3, 1, THREE.RGBAFormat);
   grad.minFilter = grad.magFilter = THREE.NearestFilter; grad.generateMipmaps = false; grad.needsUpdate = true;
   G.grad = grad;
-  G.outlineMat = new THREE.MeshBasicMaterial({ color: 0x14101f, side: THREE.BackSide, fog: true });
+  // (pushed back in depth as much as the surfaces are — they all have polygonOffset 1, 1 — or at a grazing angle a thin
+  // slab's outline shell came through its top: the market's awnings looked black from 30 m)
+  G.outlineMat = new THREE.MeshBasicMaterial({ color: 0x14101f, side: THREE.BackSide, fog: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
   G.lineMat = new THREE.LineBasicMaterial({ color: 0x14101f, fog: true, transparent: true, opacity: 0.85 });
   G.toonCache = {};
   window.addEventListener('resize', onResize);
