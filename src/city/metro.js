@@ -302,6 +302,24 @@ function buildMetro(K, M, S, F) {
   for (const q of (M.portals || [])) {
     const [hx0, hz0, hx1, hz1] = q.hole, roof = q.y + 7.5, wc = '#9d968a';
     K.box(hx0, roof, hz0, hx1, q.top + 0.3, hz1, wc, 'paving', { outlineT: 0.06 });
+    // its top planted: a lawn with shrubs round the edge and two trees (it was a bare concrete slab on the hillside)
+    { const gy = q.top + 0.3, rr = U.rng(hx0 * 7 + hz0 | 0);
+      B.box(hx0 + 0.45, gy, hz0 + 0.45, hx1 - 0.45, gy + 0.05, hz1 - 0.45, '#7da35a', 'grass', { outlineT: 0, edges: false });
+      const per = 2 * (hx1 - hx0 + hz1 - hz0);
+      for (let t = 0; t < per; t += 2.2 + rr() * 2) {
+        if (rr() < 0.35) continue;
+        let x, z; const a = t % per, W2 = hx1 - hx0, D2 = hz1 - hz0;
+        if (a < W2) { x = hx0 + a; z = hz0 + 1.2; } else if (a < W2 + D2) { x = hx1 - 1.2; z = hz0 + a - W2; } else if (a < 2 * W2 + D2) { x = hx1 - (a - W2 - D2); z = hz1 - 1.2; } else { x = hx0 + 1.2; z = hz1 - (a - 2 * W2 - D2); }
+        const s2 = 0.6 + rr() * 0.5;
+        B.add(new THREE.IcosahedronGeometry(1, 0), new THREE.Matrix4().compose(V3(x, gy + s2 * 0.55, z), new THREE.Quaternion(), V3(s2 * 1.2, s2 * 0.9, s2 * 1.2)), pick(rr, ['#5a8f4a', '#4f8545', '#66984e']), 'flat', { outlineT: 0.04, edges: false });
+      }
+      for (const [fx, fz] of [[0.3, 0.35], [0.7, 0.65]]) {
+        const x = U.lerp(hx0 + 4, hx1 - 4, fx), z = U.lerp(hz0 + 4, hz1 - 4, fz);
+        K.cyl(x, gy, z, 0.22, 2.6, '#6b4a35', { outline: 0.04, seg: 6 });
+        B.add(new THREE.IcosahedronGeometry(1.9, 0), new THREE.Matrix4().makeTranslation(x, gy + 3.6, z), pick(rr, ['#4f8a4a', '#5aa35a']), 'flat', { outlineT: 0.06, edges: false });
+        W.boxes.push({ x0: x - 0.3, y0: gy, z0: z - 0.3, x1: x + 0.3, y1: gy + 3, z1: z + 0.3, tag: 'tree' });
+      }
+    }
     const near = (x, z) => { let bi = 0, bd = 1e9; for (let i = 0; i < N; i++) { const p = M.pts[i], d = (p.x - x) ** 2 + (p.z - z) ** 2; if (d < bd) { bd = d; bi = i; } } const p = M.pts[bi]; return Math.abs((x - p.x) * -p.dz + (z - p.z) * p.dx); };
     for (let x = hx0; x < hx1; x += 3) for (let z = hz0; z < hz1; z += 3) if (near(x + 1.5, z + 1.5) > 7.4) K.box(x, q.y - 2, z, x + 3, roof + 0.05, z + 3, wc, 'paving', { outlineT: 0.04 });
   }

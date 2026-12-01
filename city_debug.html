@@ -5584,6 +5584,24 @@ function buildMetro(K, M, S, F) {
   for (const q of (M.portals || [])) {
     const [hx0, hz0, hx1, hz1] = q.hole, roof = q.y + 7.5, wc = '#9d968a';
     K.box(hx0, roof, hz0, hx1, q.top + 0.3, hz1, wc, 'paving', { outlineT: 0.06 });
+    // its top planted: a lawn with shrubs round the edge and two trees (it was a bare concrete slab on the hillside)
+    { const gy = q.top + 0.3, rr = U.rng(hx0 * 7 + hz0 | 0);
+      B.box(hx0 + 0.45, gy, hz0 + 0.45, hx1 - 0.45, gy + 0.05, hz1 - 0.45, '#7da35a', 'grass', { outlineT: 0, edges: false });
+      const per = 2 * (hx1 - hx0 + hz1 - hz0);
+      for (let t = 0; t < per; t += 2.2 + rr() * 2) {
+        if (rr() < 0.35) continue;
+        let x, z; const a = t % per, W2 = hx1 - hx0, D2 = hz1 - hz0;
+        if (a < W2) { x = hx0 + a; z = hz0 + 1.2; } else if (a < W2 + D2) { x = hx1 - 1.2; z = hz0 + a - W2; } else if (a < 2 * W2 + D2) { x = hx1 - (a - W2 - D2); z = hz1 - 1.2; } else { x = hx0 + 1.2; z = hz1 - (a - 2 * W2 - D2); }
+        const s2 = 0.6 + rr() * 0.5;
+        B.add(new THREE.IcosahedronGeometry(1, 0), new THREE.Matrix4().compose(V3(x, gy + s2 * 0.55, z), new THREE.Quaternion(), V3(s2 * 1.2, s2 * 0.9, s2 * 1.2)), pick(rr, ['#5a8f4a', '#4f8545', '#66984e']), 'flat', { outlineT: 0.04, edges: false });
+      }
+      for (const [fx, fz] of [[0.3, 0.35], [0.7, 0.65]]) {
+        const x = U.lerp(hx0 + 4, hx1 - 4, fx), z = U.lerp(hz0 + 4, hz1 - 4, fz);
+        K.cyl(x, gy, z, 0.22, 2.6, '#6b4a35', { outline: 0.04, seg: 6 });
+        B.add(new THREE.IcosahedronGeometry(1.9, 0), new THREE.Matrix4().makeTranslation(x, gy + 3.6, z), pick(rr, ['#4f8a4a', '#5aa35a']), 'flat', { outlineT: 0.06, edges: false });
+        W.boxes.push({ x0: x - 0.3, y0: gy, z0: z - 0.3, x1: x + 0.3, y1: gy + 3, z1: z + 0.3, tag: 'tree' });
+      }
+    }
     const near = (x, z) => { let bi = 0, bd = 1e9; for (let i = 0; i < N; i++) { const p = M.pts[i], d = (p.x - x) ** 2 + (p.z - z) ** 2; if (d < bd) { bd = d; bi = i; } } const p = M.pts[bi]; return Math.abs((x - p.x) * -p.dz + (z - p.z) * p.dx); };
     for (let x = hx0; x < hx1; x += 3) for (let z = hz0; z < hz1; z += 3) if (near(x + 1.5, z + 1.5) > 7.4) K.box(x, q.y - 2, z, x + 3, roof + 0.05, z + 3, wc, 'paving', { outlineT: 0.04 });
   }
@@ -8668,6 +8686,7 @@ function buildOldTown(H) {
   }
   // and single houses in what is left
   // outside the wall: small houses, each in its garden (fruit trees, a shed, a vegetable patch)
+  const rh = U.rng(4711);
   for (let i = 0; i < 700; i++) {
     const x = U.lerp(R[0] + 6, R[2] - 6, r()), z = U.lerp(R[1] + 6, R[3] - 6, r()), w = 5.5 + r() * 2.5, d = 6 + r() * 2.5;
     if (oldWallIn(x, z, -18) || !H.clearOf(x - w / 2 - 5, z - d / 2 - 5, x + w / 2 + 5, z + d / 2 + 5, 1)) continue;
@@ -8676,6 +8695,19 @@ function buildOldTown(H) {
     if (r() < 0.5) H.blob(gx, gz, 2.6, 1.8, '#6a5a3a', 'gravel', 0.06, i);
     else H.tree(gx, gz, { s: 0.6, h: 2.4, color: pick(r, ['#6f9a4a', '#8aa04a', '#5f8f45']), far: false });
     if (r() < 0.35) { const sx = x + (r() - 0.5) * w, sz = z + (r() < 0.5 ? -1 : 1) * (d / 2 + 3); const y = terrainAt(sx, sz); K.box(sx - 1.2, y - 0.3, sz - 1, sx + 1.2, y + 2.1, sz + 1, '#8a6a4a', 'wood', { outlineT: 0.05 }); }
+    // most gardens have a hedge round them (a ledge to grind), open on the side towards the town
+    if (rh() < 0.6) {
+      const a0 = x - w / 2 - 4.7, a1 = x + w / 2 + 4.7, b0 = z - d / 2 - 4.7, b1 = z + d / 2 + 4.7, tx = OLDWALL.c[0] - x, tz = OLDWALL.c[1] - z;
+      const open = Math.abs(tx) > Math.abs(tz) ? (tx > 0 ? 'e' : 'w') : (tz > 0 ? 's' : 'n'), g = 1.8, mx = (a0 + a1) / 2, mz = (b0 + b1) / 2;
+      const sides = { n: [[a0, b0], [a1, b0]], e: [[a1, b0], [a1, b1]], s: [[a1, b1], [a0, b1]], w: [[a0, b1], [a0, b0]] };
+      const hedge = { h: 0.75 + rh() * 0.25, w: 0.7, color: '#4f7f42', kind: 'flat', shrub: pick(rh, ['#5a8f4a', '#4f8545', '#66984e']) };
+      for (const k of ['n', 'e', 's', 'w']) {
+        const [[p0, q0], [p1, q1]] = sides[k];
+        if (k !== open) H.ledge([[p0, q0], [p1, q1]], hedge);
+        else if (k === 'n' || k === 's') { H.ledge([[p0, q0], [mx + (p0 < p1 ? -g : g), q0]], hedge); H.ledge([[mx + (p0 < p1 ? g : -g), q0], [p1, q1]], hedge); }
+        else { H.ledge([[p0, q0], [p0, mz + (q0 < q1 ? -g : g)]], hedge); H.ledge([[p0, mz + (q0 < q1 ? g : -g)], [p1, q1]], hedge); }
+      }
+    }
     H.reserve([x - w / 2 - 5, z - d / 2 - 5, x + w / 2 + 5, z + d / 2 + 5]);
   }
   // roof level: ways up, then everything that ties the roofs together
@@ -11090,6 +11122,33 @@ function streetFurniture(H) {
     }
   }
   lap('newsstands ' + nK);
+
+  // ---------- a double row of trees in planters along the docks road's far side, where the market's paving runs on
+  // past the street to the district's edge (a broad empty band of paving) ----------
+  { const PL = KF['Tree in a planter'], rd = W.roads.docks, _dw = {}; let nT2 = 0;      // (where the ground is the market's stone)
+    if (rd) { const P = rd.pts; let s0 = 0;
+      for (let i = 0; i < P.length - 1; i++) {
+        const [ax, az] = P[i], [bx, bz] = P[i + 1], l = Math.hypot(bx - ax, bz - az); if (l < 1e-6) continue;
+        const ux = (bx - ax) / l, uz = (bz - az) / l, nx = uz, nz = -ux;      // (the east side, away from the market)
+        for (let t = (14 - s0 % 14) % 14; t < l; t += 14) {
+          const sAt = s0 + t, cx = ax + ux * t, cz = az + uz * t;
+          for (const [row, off] of [[0, rd.width / 2 + 3.5 + 4], [1, rd.width / 2 + 3.5 + 13]]) {
+            const x = cx + nx * off, z = cz + nz * off;
+            if ((districtWeights(x, z, _dw).market || 0) < 0.7 || onStreet(x, z, 3) || !free(x, z, 1.6, { walk: 0.6 })) continue;
+            const y = put(PL, { leaf: pick(r, ['#5a9a52', '#4f8a4a', '#6aa85a']) }, x, z, 0, { y: terrainAt(x, z) });
+            solid(x, z, 0, 0, 0, 1.4, 1.4, y - 0.5, y + 0.6, { tag: 'ledge' });
+            solid(x, z, 0, 0, 0, 0.3, 0.3, y + 0.6, y + 3, { tag: 'tree' });
+            for (const [p0, p1] of [[[-0.66, 0.66], [0.66, 0.66]], [[-0.66, -0.66], [0.66, -0.66]]]) K.rail([[x + p0[0], y + 0.69, z + p0[1]], [x + p1[0], y + 0.69, z + p1[1]]], { hidden: true });
+            // a bench between the trees of the first row, looking at the street
+            if (row === 0 && (sAt / 14 | 0) % 2) { const bx2 = x - ux * 7, bz2 = z - uz * 7; if (free(bx2, bz2, 1.2, { walk: 0.6 })) H.bench(bx2, bz2, Math.abs(ux) > Math.abs(uz), { color: '#7a5a3a' }); }
+            nT2++;
+          }
+        }
+        s0 += l;
+      }
+    }
+    lap('market avenue ' + nT2);
+  }
 
   // ---------- the beach: parasols with towels and people lying in the sun, lifeguard chairs, an ice-cream stand ----------
   // (the lakeshore was laid out for the old map: on the compact one its beach was a broad empty strip of sand)

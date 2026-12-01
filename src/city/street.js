@@ -197,6 +197,33 @@ function streetFurniture(H) {
   }
   lap('newsstands ' + nK);
 
+  // ---------- a double row of trees in planters along the docks road's far side, where the market's paving runs on
+  // past the street to the district's edge (a broad empty band of paving) ----------
+  { const PL = KF['Tree in a planter'], rd = W.roads.docks, _dw = {}; let nT2 = 0;      // (where the ground is the market's stone)
+    if (rd) { const P = rd.pts; let s0 = 0;
+      for (let i = 0; i < P.length - 1; i++) {
+        const [ax, az] = P[i], [bx, bz] = P[i + 1], l = Math.hypot(bx - ax, bz - az); if (l < 1e-6) continue;
+        const ux = (bx - ax) / l, uz = (bz - az) / l, nx = uz, nz = -ux;      // (the east side, away from the market)
+        for (let t = (14 - s0 % 14) % 14; t < l; t += 14) {
+          const sAt = s0 + t, cx = ax + ux * t, cz = az + uz * t;
+          for (const [row, off] of [[0, rd.width / 2 + 3.5 + 4], [1, rd.width / 2 + 3.5 + 13]]) {
+            const x = cx + nx * off, z = cz + nz * off;
+            if ((districtWeights(x, z, _dw).market || 0) < 0.7 || onStreet(x, z, 3) || !free(x, z, 1.6, { walk: 0.6 })) continue;
+            const y = put(PL, { leaf: pick(r, ['#5a9a52', '#4f8a4a', '#6aa85a']) }, x, z, 0, { y: terrainAt(x, z) });
+            solid(x, z, 0, 0, 0, 1.4, 1.4, y - 0.5, y + 0.6, { tag: 'ledge' });
+            solid(x, z, 0, 0, 0, 0.3, 0.3, y + 0.6, y + 3, { tag: 'tree' });
+            for (const [p0, p1] of [[[-0.66, 0.66], [0.66, 0.66]], [[-0.66, -0.66], [0.66, -0.66]]]) K.rail([[x + p0[0], y + 0.69, z + p0[1]], [x + p1[0], y + 0.69, z + p1[1]]], { hidden: true });
+            // a bench between the trees of the first row, looking at the street
+            if (row === 0 && (sAt / 14 | 0) % 2) { const bx2 = x - ux * 7, bz2 = z - uz * 7; if (free(bx2, bz2, 1.2, { walk: 0.6 })) H.bench(bx2, bz2, Math.abs(ux) > Math.abs(uz), { color: '#7a5a3a' }); }
+            nT2++;
+          }
+        }
+        s0 += l;
+      }
+    }
+    lap('market avenue ' + nT2);
+  }
+
   // ---------- the beach: parasols with towels and people lying in the sun, lifeguard chairs, an ice-cream stand ----------
   // (the lakeshore was laid out for the old map: on the compact one its beach was a broad empty strip of sand)
   const CAFE = KF['Café table'], PARA = CAFE.filter(p => p.at[1] >= 1 && p.col !== 'blue' && !(p.col === 'iron' && p.size[0] === 0.03));

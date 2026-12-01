@@ -100,6 +100,7 @@ function buildOldTown(H) {
   }
   // and single houses in what is left
   // outside the wall: small houses, each in its garden (fruit trees, a shed, a vegetable patch)
+  const rh = U.rng(4711);
   for (let i = 0; i < 700; i++) {
     const x = U.lerp(R[0] + 6, R[2] - 6, r()), z = U.lerp(R[1] + 6, R[3] - 6, r()), w = 5.5 + r() * 2.5, d = 6 + r() * 2.5;
     if (oldWallIn(x, z, -18) || !H.clearOf(x - w / 2 - 5, z - d / 2 - 5, x + w / 2 + 5, z + d / 2 + 5, 1)) continue;
@@ -108,6 +109,19 @@ function buildOldTown(H) {
     if (r() < 0.5) H.blob(gx, gz, 2.6, 1.8, '#6a5a3a', 'gravel', 0.06, i);
     else H.tree(gx, gz, { s: 0.6, h: 2.4, color: pick(r, ['#6f9a4a', '#8aa04a', '#5f8f45']), far: false });
     if (r() < 0.35) { const sx = x + (r() - 0.5) * w, sz = z + (r() < 0.5 ? -1 : 1) * (d / 2 + 3); const y = terrainAt(sx, sz); K.box(sx - 1.2, y - 0.3, sz - 1, sx + 1.2, y + 2.1, sz + 1, '#8a6a4a', 'wood', { outlineT: 0.05 }); }
+    // most gardens have a hedge round them (a ledge to grind), open on the side towards the town
+    if (rh() < 0.6) {
+      const a0 = x - w / 2 - 4.7, a1 = x + w / 2 + 4.7, b0 = z - d / 2 - 4.7, b1 = z + d / 2 + 4.7, tx = OLDWALL.c[0] - x, tz = OLDWALL.c[1] - z;
+      const open = Math.abs(tx) > Math.abs(tz) ? (tx > 0 ? 'e' : 'w') : (tz > 0 ? 's' : 'n'), g = 1.8, mx = (a0 + a1) / 2, mz = (b0 + b1) / 2;
+      const sides = { n: [[a0, b0], [a1, b0]], e: [[a1, b0], [a1, b1]], s: [[a1, b1], [a0, b1]], w: [[a0, b1], [a0, b0]] };
+      const hedge = { h: 0.75 + rh() * 0.25, w: 0.7, color: '#4f7f42', kind: 'flat', shrub: pick(rh, ['#5a8f4a', '#4f8545', '#66984e']) };
+      for (const k of ['n', 'e', 's', 'w']) {
+        const [[p0, q0], [p1, q1]] = sides[k];
+        if (k !== open) H.ledge([[p0, q0], [p1, q1]], hedge);
+        else if (k === 'n' || k === 's') { H.ledge([[p0, q0], [mx + (p0 < p1 ? -g : g), q0]], hedge); H.ledge([[mx + (p0 < p1 ? g : -g), q0], [p1, q1]], hedge); }
+        else { H.ledge([[p0, q0], [p0, mz + (q0 < q1 ? -g : g)]], hedge); H.ledge([[p0, mz + (q0 < q1 ? g : -g)], [p1, q1]], hedge); }
+      }
+    }
     H.reserve([x - w / 2 - 5, z - d / 2 - 5, x + w / 2 + 5, z + d / 2 + 5]);
   }
   // roof level: ways up, then everything that ties the roofs together

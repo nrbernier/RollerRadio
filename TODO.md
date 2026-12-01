@@ -161,6 +161,11 @@ a few vines overlap the edge of the Vineyards station's forecourt.
   chairs (the seat is a ledge), two ice-cream stands by the sea wall (a menu on the back). Picnics and sunbathers go
   home at night.
 - Gravel paths a shade darker (from the air they read as white lines); the observatory's terrace too.
+- Gardens outside the old town's wall: most have a hedge round them now (a ledge to grind), open towards the town.
+- The metro's tunnel portal into the old town's hill was a bare concrete slab on the hillside: its top is planted
+  (lawn, shrubs round the edge, two trees).
+- East of the docks road the market's stone runs on, a broad empty band: a double row of trees in planters (the
+  sheet's, the rims grind) with benches facing the street.
 - Debug views (`debugView`, `debugTopDown`) see as far as the game (the far plane at 3 km cut the hills into a pale
   wedge on the lake's horizon and hid the mountains).
 
@@ -368,8 +373,9 @@ traffic (city car, saloon, taxi, van, pickup), Nao's body and skates, pedestrian
 (lantern / double street lamp with banner), litter bin, and the street fronts of 701 old-town houses (light version).
 Since 1 Dec also: finger posts, kiosk (newsstand), tram shelter, café table with parasol, bike rack, post box,
 hydrant, traffic lights, bus, scooter (src/city/street.js, fill.js, life.js).
+Since 1 Dec also: tree in a planter (the avenue east of the docks road).
 Not yet used:
-- bollards, tree in a planter
+- bollards (no lane mouths onto streets in the walled old town: the lanes end at the wall)
 - the skater's radio / headphones look (kitOpts); house roofs and back faces from the kit
 - market and other districts' houses (flatHouse in oldmarket.js) still have painted windows
 - memory after all this: 323 MB of vertex data, 422 MB JS heap at the title screen (was 1,655 MB before Nov 13).
