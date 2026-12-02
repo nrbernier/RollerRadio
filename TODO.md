@@ -1,5 +1,13 @@
 # Downtone — to do
 
+## Feedback 2 Dec 2026
+- [ ] **Coastline outside the playable area is a staircase:** since the city was resized, the coast beyond the map's
+  edge is offset from the one inside it, so the shoreline steps along in a weird staircase shape. Make the outer
+  coast follow on from the real shore.
+- [ ] **Solids you can go through:** the walls round the base of the tall tower (the Twist) can be walked through;
+  the rail at the top and the rail on the twist ramp too. Check every solid thoroughly (walls, parapets, rails,
+  railings — collision matching what you see), not just these.
+
 ## Feedback 25 Nov 2026 (playing `main`) — done 30 Nov
 - [x] **The Twist is the tallest tower.** Its sky deck is now 96 m over the plaza (was 80; the gallery ramp has one more
   turn), and every downtown body stops 10 m under the deck; masts and spires that would reach past that are left off
