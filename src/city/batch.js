@@ -10,8 +10,23 @@ const BOX_EDGE_IDX = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5
 let _boxEdges = new Float32Array(0), _unitBox = null;
 const _bm = new THREE.Matrix4(), _bp = new Float32Array(108), _bn = new Float32Array(108), _bc1 = new THREE.Color(), _bc2 = new THREE.Color();
 const BUCKET_ALIAS = { flat: 'plain', metal: 'plain' };     // same look, one draw call
+// What you see stops you: every drawn primitive (box, cylinder, blob, model part) is remembered with its local box and
+// matrix, and the world gives it a collider once everything is built (autoSolids in world.js). Not for these kinds,
+// nor for parts added with { solid: false } / collide: false, nor while B.noSolid is set (reeds, ropes on the water).
+const SOLID_GEO = { BoxGeometry: 0, CylinderGeometry: 1, ConeGeometry: 1, SphereGeometry: 1, IcosahedronGeometry: 1, CapsuleGeometry: 1, TorusGeometry: 1 };
+const UNIT_SOLID_FORCE = { min: [-0.5, -0.5, -0.5], max: [0.5, 0.5, 0.5], round: false, force: true };
+const NOSOLID_KIND = new Set(['water', 'pool', 'paint', 'outline', 'glow', 'lamp']);
+function solidInfo(geo, round) {
+  const u = geo.userData || (geo.userData = {});
+  if (u.solid !== undefined) return u.solid;
+  const t = SOLID_GEO[geo.type];
+  if (t === undefined && round === undefined) return (u.solid = null);
+  if (!geo.boundingBox) geo.computeBoundingBox();
+  const b = geo.boundingBox;
+  return (u.solid = { min: [b.min.x, b.min.y, b.min.z], max: [b.max.x, b.max.y, b.max.z], round: round ?? t > 0 });
+}
 class CellBatch extends StaticBatch {
-  constructor() { super(); this.cellLines = {}; this.split = { house: ['roof', 'house'], oldhouse: ['roof', 'oldhouse'], shed: ['roof', 'brick'], tower: ['roof', 'tower'], grid: ['roof', 'grid'], deco: ['roof', 'deco'] }; }
+  constructor() { super(); this.cellLines = {}; this.solids = []; this.noSolid = 0; this.split = { house: ['roof', 'house'], oldhouse: ['roof', 'oldhouse'], shed: ['roof', 'brick'], tower: ['roof', 'tower'], grid: ['roof', 'grid'], deco: ['roof', 'deco'] }; }
   bucket(name, x, z) {
     name = BUCKET_ALIAS[name] || name;
     const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL);
@@ -26,6 +41,7 @@ class CellBatch extends StaticBatch {
     // a kit ramp is a box pulled into a wedge: it must not take the fast box path (that drew a unit cube at the origin).
     // Roofs are shown by their far copy; every other ramp is drawn here
     if (geo.userData && geo.userData.wedge) { if (kind !== 'roof') super.add(geo.toNonIndexed(), matrix, color, kind, Object.assign({}, o, { edges: false })); return; }
+    this.solid(solidInfo(geo), matrix, kind, o);
     if (geo.type === 'BoxGeometry') this.addBox(geo.parameters, matrix, color, kind, o);
     else super.add(geo, matrix, color, kind, Object.assign({}, o, { edges: false }));
     if (o.edges === false) return;
@@ -92,8 +108,18 @@ class CellBatch extends StaticBatch {
       }
     }
   }
+  solid(info, m, kind, o) {
+    if (!info || !this.solids || this.noSolid || NOSOLID_KIND.has(kind) || (o && (o.solid === false || o.collide === false))) return;
+    this.solids.push(info, m ? Float32Array.from(m.elements) : null);
+  }
+  // a collider for something drawn another way (custom geometry): a box w × h × d centred at (cx, cy, cz), turned by yaw
+  // (solid even where a riding surface runs over its top, as a platform's slab does)
+  solidBox(cx, cy, cz, w, h, d, yaw = 0) {
+    this.solid(UNIT_SOLID_FORCE, new THREE.Matrix4().compose(V3(cx, cy, cz), new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), yaw), V3(w, h, d)), 'plain');
+  }
   // fast path for shapes used thousands of times (trees): no cloning, no edges
-  addShape(sh, m, color, kind, outlineT = 0) {
+  addShape(sh, m, color, kind, outlineT = 0, o) {
+    this.solid(sh.solid, m, kind, o);
     const e = m.elements, P = sh.pos, Nn = sh.nor, n = P.length / 3;
     const nm = _nm3.getNormalMatrix(m).elements, c = _sc.set(color);
     const tp = _tp.length >= P.length ? _tp : (_tp = new Float32Array(P.length)), tn = _tn.length >= P.length ? _tn : (_tn = new Float32Array(P.length));
@@ -167,7 +193,7 @@ function freeOnUpload(g) {
 }
 // far skyline: plain coloured boxes and blobs merged into a few tiles, no outlines, no textures
 const _nm3 = new THREE.Matrix3(), _sc = new THREE.Color(); let _tp = new Float32Array(0), _tn = new Float32Array(0);
-function prepShape(geo) { const g = geo.index ? geo.toNonIndexed() : geo; if (!g.attributes.normal) g.computeVertexNormals(); return { pos: g.attributes.position.array, nor: g.attributes.normal.array }; }
+function prepShape(geo, round) { const g = geo.index ? geo.toNonIndexed() : geo; if (!g.attributes.normal) g.computeVertexNormals(); return { pos: g.attributes.position.array, nor: g.attributes.normal.array, solid: solidInfo(geo, round) }; }
 const FAR_TILE = 1100;
 class FarBatch {
   constructor() { this.tiles = {}; }

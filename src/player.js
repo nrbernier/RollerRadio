@@ -165,7 +165,7 @@ class Player {
       let ox = p.x - cx, oz = p.z - cz, d = Math.hypot(ox, oz); if (d >= R) continue;
       const L = Math.sqrt(L2), nx = -dz / L, nz = dx / L;
       const g1 = W.groundAt(cx + nx * 1.1, cz + nz * 1.1, cy + 0.3, 0.2).y, g2 = W.groundAt(cx - nx * 1.1, cz - nz * 1.1, cy + 0.3, 0.2).y;
-      if (Math.abs(g1 - g2) < 1.0) continue;     // flat on both sides: just a rail to grind, skate past it
+      if (!r.guard && Math.abs(g1 - g2) < 1.0) continue;     // flat on both sides: just a rail to grind, skate past it (a guard rail always stops you)
       if (d < 1e-4) { const sd = Math.sign(g1 - g2) || 1; ox = nx * sd; oz = nz * sd; d = 1; }
       ox /= d; oz /= d;
       p.x = cx + ox * R; p.z = cz + oz * R;

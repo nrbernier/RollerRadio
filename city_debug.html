@@ -1855,7 +1855,7 @@ function makeKit(meta) {
       } else {
         P = fillet(P, d.round ?? (kind === 'cable' ? 0 : 2.6), d.loop);
       }
-      const r = { pts: P, segs: [], loop: !!d.loop, endBoost: d.endBoost || 0, kind, minSpeed: d.minSpeed || 0, hidden: !!d.hidden, voice: d.voice };
+      const r = { pts: P, segs: [], loop: !!d.loop, endBoost: d.endBoost || 0, kind, minSpeed: d.minSpeed || 0, hidden: !!d.hidden, voice: d.voice, guard: !!d.guard };
       let L = 0;
       for (let i = 0; i < P.length - 1; i++) {
         const a = P[i], b = P[i + 1], len = a.distanceTo(b);
@@ -1900,7 +1900,7 @@ function makeKit(meta) {
         for (let i = 0; i <= n; i++) {
           const pp = railPoint(r, L * i / n);
           const g = W.groundAt(pp.x, pp.z, pp.y - 0.25, 0).y;
-          if (g > -1e8 && pp.y - g < pm && pp.y - g > 0.15) K.cyl(pp.x, g, pp.z, 0.06, pp.y - g - 0.05, d.postColor || '#3a3550', { outline: 0.025, seg: 6 });
+          if (g > -1e8 && pp.y - g < pm && pp.y - g > 0.15) { K.cyl(pp.x, g, pp.z, 0.06, pp.y - g - 0.05, d.postColor || '#3a3550', { outline: 0.025, seg: 6 }); if (W.solidPosts && d.solidPosts !== false && W.grid) { const b = { x0: pp.x - 0.07, y0: g, z0: pp.z - 0.07, x1: pp.x + 0.07, y1: pp.y - 0.05, z1: pp.z + 0.07, tag: 'post', nocam: true }; W.boxes.push(b); W.grid.add(b, b.x0, b.z0, b.x1, b.z1); } }      // (posts stop you too)
         }
       } else if (kind === 'cable' && d.posts !== false) {
         for (const pp of [P[0], P[P.length - 1]]) {
@@ -2112,7 +2112,7 @@ class Player {
       let ox = p.x - cx, oz = p.z - cz, d = Math.hypot(ox, oz); if (d >= R) continue;
       const L = Math.sqrt(L2), nx = -dz / L, nz = dx / L;
       const g1 = W.groundAt(cx + nx * 1.1, cz + nz * 1.1, cy + 0.3, 0.2).y, g2 = W.groundAt(cx - nx * 1.1, cz - nz * 1.1, cy + 0.3, 0.2).y;
-      if (Math.abs(g1 - g2) < 1.0) continue;     // flat on both sides: just a rail to grind, skate past it
+      if (!r.guard && Math.abs(g1 - g2) < 1.0) continue;     // flat on both sides: just a rail to grind, skate past it (a guard rail always stops you)
       if (d < 1e-4) { const sd = Math.sign(g1 - g2) || 1; ox = nx * sd; oz = nz * sd; d = 1; }
       ox /= d; oz /= d;
       p.x = cx + ox * R; p.z = cz + oz * R;
@@ -3612,8 +3612,23 @@ const BOX_EDGE_IDX = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5
 let _boxEdges = new Float32Array(0), _unitBox = null;
 const _bm = new THREE.Matrix4(), _bp = new Float32Array(108), _bn = new Float32Array(108), _bc1 = new THREE.Color(), _bc2 = new THREE.Color();
 const BUCKET_ALIAS = { flat: 'plain', metal: 'plain' };     // same look, one draw call
+// What you see stops you: every drawn primitive (box, cylinder, blob, model part) is remembered with its local box and
+// matrix, and the world gives it a collider once everything is built (autoSolids in world.js). Not for these kinds,
+// nor for parts added with { solid: false } / collide: false, nor while B.noSolid is set (reeds, ropes on the water).
+const SOLID_GEO = { BoxGeometry: 0, CylinderGeometry: 1, ConeGeometry: 1, SphereGeometry: 1, IcosahedronGeometry: 1, CapsuleGeometry: 1, TorusGeometry: 1 };
+const UNIT_SOLID_FORCE = { min: [-0.5, -0.5, -0.5], max: [0.5, 0.5, 0.5], round: false, force: true };
+const NOSOLID_KIND = new Set(['water', 'pool', 'paint', 'outline', 'glow', 'lamp']);
+function solidInfo(geo, round) {
+  const u = geo.userData || (geo.userData = {});
+  if (u.solid !== undefined) return u.solid;
+  const t = SOLID_GEO[geo.type];
+  if (t === undefined && round === undefined) return (u.solid = null);
+  if (!geo.boundingBox) geo.computeBoundingBox();
+  const b = geo.boundingBox;
+  return (u.solid = { min: [b.min.x, b.min.y, b.min.z], max: [b.max.x, b.max.y, b.max.z], round: round ?? t > 0 });
+}
 class CellBatch extends StaticBatch {
-  constructor() { super(); this.cellLines = {}; this.split = { house: ['roof', 'house'], oldhouse: ['roof', 'oldhouse'], shed: ['roof', 'brick'], tower: ['roof', 'tower'], grid: ['roof', 'grid'], deco: ['roof', 'deco'] }; }
+  constructor() { super(); this.cellLines = {}; this.solids = []; this.noSolid = 0; this.split = { house: ['roof', 'house'], oldhouse: ['roof', 'oldhouse'], shed: ['roof', 'brick'], tower: ['roof', 'tower'], grid: ['roof', 'grid'], deco: ['roof', 'deco'] }; }
   bucket(name, x, z) {
     name = BUCKET_ALIAS[name] || name;
     const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL);
@@ -3628,6 +3643,7 @@ class CellBatch extends StaticBatch {
     // a kit ramp is a box pulled into a wedge: it must not take the fast box path (that drew a unit cube at the origin).
     // Roofs are shown by their far copy; every other ramp is drawn here
     if (geo.userData && geo.userData.wedge) { if (kind !== 'roof') super.add(geo.toNonIndexed(), matrix, color, kind, Object.assign({}, o, { edges: false })); return; }
+    this.solid(solidInfo(geo), matrix, kind, o);
     if (geo.type === 'BoxGeometry') this.addBox(geo.parameters, matrix, color, kind, o);
     else super.add(geo, matrix, color, kind, Object.assign({}, o, { edges: false }));
     if (o.edges === false) return;
@@ -3694,8 +3710,18 @@ class CellBatch extends StaticBatch {
       }
     }
   }
+  solid(info, m, kind, o) {
+    if (!info || !this.solids || this.noSolid || NOSOLID_KIND.has(kind) || (o && (o.solid === false || o.collide === false))) return;
+    this.solids.push(info, m ? Float32Array.from(m.elements) : null);
+  }
+  // a collider for something drawn another way (custom geometry): a box w × h × d centred at (cx, cy, cz), turned by yaw
+  // (solid even where a riding surface runs over its top, as a platform's slab does)
+  solidBox(cx, cy, cz, w, h, d, yaw = 0) {
+    this.solid(UNIT_SOLID_FORCE, new THREE.Matrix4().compose(V3(cx, cy, cz), new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), yaw), V3(w, h, d)), 'plain');
+  }
   // fast path for shapes used thousands of times (trees): no cloning, no edges
-  addShape(sh, m, color, kind, outlineT = 0) {
+  addShape(sh, m, color, kind, outlineT = 0, o) {
+    this.solid(sh.solid, m, kind, o);
     const e = m.elements, P = sh.pos, Nn = sh.nor, n = P.length / 3;
     const nm = _nm3.getNormalMatrix(m).elements, c = _sc.set(color);
     const tp = _tp.length >= P.length ? _tp : (_tp = new Float32Array(P.length)), tn = _tn.length >= P.length ? _tn : (_tn = new Float32Array(P.length));
@@ -3769,7 +3795,7 @@ function freeOnUpload(g) {
 }
 // far skyline: plain coloured boxes and blobs merged into a few tiles, no outlines, no textures
 const _nm3 = new THREE.Matrix3(), _sc = new THREE.Color(); let _tp = new Float32Array(0), _tn = new Float32Array(0);
-function prepShape(geo) { const g = geo.index ? geo.toNonIndexed() : geo; if (!g.attributes.normal) g.computeVertexNormals(); return { pos: g.attributes.position.array, nor: g.attributes.normal.array }; }
+function prepShape(geo, round) { const g = geo.index ? geo.toNonIndexed() : geo; if (!g.attributes.normal) g.computeVertexNormals(); return { pos: g.attributes.position.array, nor: g.attributes.normal.array, solid: solidInfo(geo, round) }; }
 const FAR_TILE = 1100;
 class FarBatch {
   constructor() { this.tiles = {}; }
@@ -5642,6 +5668,7 @@ function buildStations(K, M, S, F) {
         if (sd > 0) { q(quads.side, L(a, oi, 0), L(b, oi, 0), L(b, oi, PH), L(a, oi, PH)); q(quads.side, L(a, oo, PH), L(b, oo, PH), L(b, oo, -2.2), L(a, oo, -2.2)); }
         else { q(quads.side, L(a, oi, PH), L(b, oi, PH), L(b, oi, 0), L(a, oi, 0)); q(quads.side, L(a, oo, -2.2), L(b, oo, -2.2), L(b, oo, PH), L(a, oo, PH)); }
         S.add(...L(a, om, PH), ...L(b, om, PH), WIDTH / 2);
+        { const [ax, ay, az] = L(a, om), [bx, , bz] = L(b, om); B.solidBox((ax + bx) / 2, ay + PH / 2 - 0.3, (az + bz) / 2, WIDTH, PH + 0.6, Math.hypot(bx - ax, bz - az) + 0.05, Math.atan2(bx - ax, bz - az)); }      // its body: a wall from the track
         // canopy over the middle two thirds
         if (!st.under && Math.abs(k) < hn * 0.7) {
           const c0 = sd * (IN + 0.3), c1 = sd * (IN + WIDTH + 0.6), C = sd > 0 ? [c0, c1] : [c1, c0];
@@ -6315,7 +6342,7 @@ function buildCity() {
   const B = new CellBatch(), F = new FarBatch(), S = makeSlabs();
   const mats = cityMaterials();
   const K = makeKit({
-    name: 'Downtone', killY: -30, batch: B, lowPoly: true,
+    name: 'Downtone', killY: -30, batch: B, lowPoly: true, solidPosts: true,
     phys: { friction: 0.5, fastFriction: 0.55, overDecay: 0.6, slopeK: 0.45, drag: 0.0012, climb: 1.6 },
     buildBatch: (b, W) => {
       W.cells = b.buildCells(mats);
@@ -6355,6 +6382,8 @@ function buildCity() {
   lap('districts');
   // the edges of the world: soft invisible walls on the hills
   for (const b of [[-900, -1100, -650, 800], [650, -1100, 900, 800], [-900, -1100, 900, -760]]) W.boxes.push({ x0: b[0], y0: -50, z0: b[1], x1: b[2], y1: 400, z1: b[3], tag: 'edge', nocam: true });
+  autoSolids(W, B, S);
+  lap('solids');
   K.finish();
   lap('finish');
   // ground = terrain (with canals open), slabs, train roofs, plus kit boxes
@@ -6378,6 +6407,96 @@ function buildCity() {
     }
   };
   return W;
+}
+
+// ---------- what you see stops you ----------
+// Every primitive the cell batch drew (B.solids: local box + matrix) that stands in your way gets a collider: from the
+// floor under it up to its top, if it starts lower than 1.6 m over a floor beside it (higher: awnings, crowns, signs — you
+// pass under) and rises more than 0.25 m over it (lower: paving, rugs). Upright or gently sloped only (a part leaning
+// more than ~14° is a ramp, a roof, a strut: left alone). Turned or sloped parts are cut into pieces of 0.35–1 m, each
+// its own box (a big one only round its rim); a piece a box already stops is left out.
+function autoSolids(W, B, S) {
+  const L = B.solids; B.solids = null; if (!L) return;
+  const grid = makeGrid(16), q = [], rq = [], rgrid = makeGrid(16);
+  for (const b of W.boxes) if (!b.dyn) grid.add(b, b.x0, b.z0, b.x1, b.z1);
+  for (const rp of W.ramps) rgrid.add(rp, rp.x0, rp.z0, rp.x1, rp.z1);
+  const floorAt = (x, z, yTop) => {
+    let y = inCanal(x, z) ? PLAN.canal.bedY : inHole(x, z) ? -1e9 : terrainAt(x, z); if (y > yTop) y = -1e9;
+    const s = S.query(x, z, yTop); if (s && s.y > y) y = s.y;
+    for (const b of grid.query(x, z, x, z, q)) if (x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && b.y1 <= yTop && b.y1 > y && b.tag !== 'canopy') y = b.y1;
+    for (const rp of rgrid.query(x, z, x, z, rq)) if (x >= rp.x0 && x <= rp.x1 && z >= rp.z0 && z <= rp.z1) { const h = rampH(rp, x, z); if (h <= yTop && h > y) y = h; }
+    return y;
+  };
+  // already stopped by a box (most of its footprint, the part of its height you'd meet), or touching a surface with a
+  // job of its own (a bouncy awning, a launch pad, a tree's canopy): leave it
+  const SPECIAL = new Set(['bounce', 'canopy', 'pad', 'lift', 'hazard']);
+  const covered = (x0, y0, z0, x1, y1, z1, lo) => {
+    const A0 = (x1 - x0) * (z1 - z0), m0 = Math.max(y0, lo), m1 = y1 - 0.2;
+    for (const b of grid.query(x0, z0, x1, z1, q)) {
+      const ix = Math.min(x1, b.x1) - Math.max(x0, b.x0), iz = Math.min(z1, b.z1) - Math.max(z0, b.z0);
+      if (ix <= 0 || iz <= 0) continue;
+      if (SPECIAL.has(b.tag) && b.y1 > y0 && b.y0 < y1) return true;
+      if (ix * iz >= 0.97 * A0 && b.y0 <= m0 + 0.05 && b.y1 >= m1) return true;
+    }
+    return false;
+  };
+  const A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], lc = [0, 0, 0];
+  let n = 0;
+  const DBG = typeof window !== 'undefined' && window.SOLID_DEBUG, why = (cx, cz, w) => { if (DBG && Math.hypot(cx - DBG[0], cz - DBG[1]) < DBG[2]) console.log('solid ' + cx.toFixed(1) + ',' + cz.toFixed(1) + ' ' + w); };
+  const piece = (cx, cy, cz, px, py, pz, qx, qy, qz, hy, round, force) => {
+    let hx = Math.abs(px) + Math.abs(qx), hz = Math.abs(pz) + Math.abs(qz);
+    if (round) { hx *= 0.8; hz *= 0.8; }
+    const yr = hy + Math.abs(py) + Math.abs(qy), y0 = cy - yr, y1 = cy + yr;
+    // the floor under it (something sunk in the ground: the ground round it), and the floors just round it: if none is
+    // within 1.5 m under its bottom, it hangs overhead and you pass under it
+    let f = floorAt(cx, cz, y0 + 0.3); if (!(f > -1e8)) f = floorAt(cx, cz, (y0 + y1) / 2);
+    if (!(f > -1e8)) return why(cx, cz, 'no floor');
+    if (y1 < f + 0.25 || y1 <= f + 0.45 && hx < 0.06 && hz < 0.06) return why(cx, cz, 'low ' + y1.toFixed(1) + ' f ' + f.toFixed(1));
+    let near = f <= y1 - 0.25 ? f : -1e9, flo = f;
+    const rx = (round ? hx / 0.8 : hx) + 0.9, rz = (round ? hz / 0.8 : hz) + 0.9;
+    for (const [sx, sz] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const g = floorAt(cx + sx * rx, cz + sz * rz, y1 - 0.25); if (g > -1e8) { near = Math.max(near, g); flo = Math.min(flo, g); } }
+    if (near < y0 - 1.6) return why(cx, cz, 'overhead y0 ' + y0.toFixed(1) + ' near ' + near.toFixed(1));
+    if (!force) {      // a floor, a step, a stair block drawn round a riding surface (slab, ramp) that runs through its top: the surface is the floor
+      const s = S.query(cx, cz, y1 + 0.5); if (s && s.y > y1 - 0.35) return why(cx, cz, 'on slab');
+      for (const rp of rgrid.query(cx, cz, cx, cz, rq)) if (cx >= rp.x0 && cx <= rp.x1 && cz >= rp.z0 && cz <= rp.z1) { const h = rampH(rp, cx, cz); if (h > y1 - 0.35 && h < y1 + 0.5) return why(cx, cz, 'on ramp'); }
+    }
+    f = flo;
+    const b0 = Math.max(y0, f - 0.5);
+    if (covered(cx - hx, b0, cz - hz, cx + hx, y1, cz + hz, f + 0.4)) return why(cx, cz, 'covered');
+    why(cx, cz, 'box ' + [cx - hx, b0, cz - hz, cx + hx, y1, cz + hz].map(v => v.toFixed(2)).join(','));
+    const b = { x0: cx - hx, y0: b0, z0: cz - hz, x1: cx + hx, y1, z1: cz + hz, tag: 'auto', nocam: true };
+    W.boxes.push(b); grid.add(b, b.x0, b.z0, b.x1, b.z1); n++;
+  };
+  for (let i = 0; i < L.length; i += 2) {
+    const info = L[i], e = L[i + 1], mn = info.min, mx = info.max;
+    for (let k = 0; k < 3; k++) lc[k] = (mn[k] + mx[k]) / 2;
+    const cx = e ? e[0] * lc[0] + e[4] * lc[1] + e[8] * lc[2] + e[12] : lc[0], cy = e ? e[1] * lc[0] + e[5] * lc[1] + e[9] * lc[2] + e[13] : lc[1], cz = e ? e[2] * lc[0] + e[6] * lc[1] + e[10] * lc[2] + e[14] : lc[2];
+    let kv = -1, best = 0.97;
+    for (let k = 0; k < 3; k++) {
+      const h = (mx[k] - mn[k]) / 2, a = A[k];
+      if (e) { a[0] = e[k * 4] * h; a[1] = e[k * 4 + 1] * h; a[2] = e[k * 4 + 2] * h; } else { a[0] = a[1] = a[2] = 0; a[k] = h; }
+      const l = Math.hypot(a[0], a[1], a[2]); if (l > 1e-5 && Math.abs(a[1]) / l > best) { best = Math.abs(a[1]) / l; kv = k; }
+    }
+    if (kv < 0) {      // leaning: a ramp, a roof, a strut — unless it's a blob (a crown, a bush, a boulder): its box, a little smaller
+      const l0 = Math.hypot(...A[0]), l1 = Math.hypot(...A[1]), l2 = Math.hypot(...A[2]);
+      if (!info.round || Math.max(l0, l1, l2) > 3 * Math.min(l0, l1, l2)) { why(cx, cz, 'leaning'); continue; }
+      const ex = 0.75 * (Math.abs(A[0][0]) + Math.abs(A[1][0]) + Math.abs(A[2][0])), ey = 0.8 * (Math.abs(A[0][1]) + Math.abs(A[1][1]) + Math.abs(A[2][1])), ez = 0.75 * (Math.abs(A[0][2]) + Math.abs(A[1][2]) + Math.abs(A[2][2]));
+      piece(cx, cy, cz, ex, 0, 0, 0, 0, ez, ey, false); continue;
+    }
+    const V = A[kv], P = A[(kv + 1) % 3], Q = A[(kv + 2) % 3], hy = Math.abs(V[1]);
+    const lp = Math.hypot(P[0], P[2]), lq = Math.hypot(Q[0], Q[2]);
+    if (Math.max(lp, lq) < 0.04 || hy < 0.02) { why(cx, cz, 'thin'); continue; }       // wires, threads, decals
+    const hx = Math.abs(P[0]) + Math.abs(Q[0]), hz = Math.abs(P[2]) + Math.abs(Q[2]);
+    const turned = hx * hz > lp * lq * 1.15 + 0.05, sloped = Math.abs(P[1]) + Math.abs(Q[1]) > 0.1;
+    if (!turned && !sloped && lp < 2 && lq < 2) { piece(cx, cy, cz, P[0], P[1], P[2], Q[0], Q[1], Q[2], hy, info.round, info.force); continue; }
+    const sz = !turned && !sloped ? 4 : Math.max(0.35, Math.min(1.0, 2 * Math.min(lp, lq))), np = Math.max(1, Math.ceil(2 * lp / sz)), nq = Math.max(1, Math.ceil(2 * lq / sz));
+    for (let a = 0; a < np; a++) for (let c = 0; c < nq; c++) {
+      if (np > 2 && nq > 2 && a > 0 && a < np - 1 && c > 0 && c < nq - 1) continue;      // inside the rim: can't be reached
+      const fa = (2 * a + 1) / np - 1, fc = (2 * c + 1) / nq - 1;
+      piece(cx + P[0] * fa + Q[0] * fc, cy + P[1] * fa + Q[1] * fc, cz + P[2] * fa + Q[2] * fc, P[0] / np, P[1] / np, P[2] / np, Q[0] / nq, Q[1] / nq, Q[2] / nq, hy, info.round, info.force);
+    }
+  }
+  console.log('solids: ' + (L.length / 2) + ' parts, ' + n + ' colliders');
 }
 
 // ---------- canal ----------
@@ -6679,7 +6798,7 @@ function districtKit(K, S, F) {
   };
   // trees: faceted canopies (flat-shaded), trunk collider; big ones have no camera box (you're under them)
   // shared unit shapes, scaled into place (allocating fresh geometry for thousands of trees is slow)
-  const ICO = (() => { const g = flatGeo(new THREE.IcosahedronGeometry(1, 0)); g.computeVertexNormals(); return prepShape(g); })();
+  const ICO = (() => { const g = flatGeo(new THREE.IcosahedronGeometry(1, 0)); g.computeVertexNormals(); return prepShape(g, true); })();
   const TRUNK = prepShape(new THREE.CylinderGeometry(0.7, 1, 1, 6)), ICOF = prepShape(new THREE.IcosahedronGeometry(1, 0));
   const _tq = new THREE.Quaternion(), _te = new THREE.Euler(), _tm = new THREE.Matrix4(), _tv = V3(), _ts = V3();
   H.tree = (x, z, o = {}) => {
@@ -9558,8 +9677,8 @@ function buildRecordShop(H, r) {
 function fillKit(H) {
   const { K, W, B, F } = H;
   const BOX = prepShape(new THREE.BoxGeometry(1, 1, 1)), CYL = prepShape(new THREE.CylinderGeometry(1, 1, 1, 8));
-  const ICO = (() => { const g = flatGeo(new THREE.IcosahedronGeometry(1, 0)); g.computeVertexNormals(); return prepShape(g); })();
-  const CONE = prepShape(new THREE.ConeGeometry(1, 1, 10)), FERN = prepShape(flatGeo(new THREE.ConeGeometry(1, 1, 5))), WHEEL = prepShape(new THREE.TorusGeometry(0.32, 0.035, 4, 12));
+  const ICO = (() => { const g = flatGeo(new THREE.IcosahedronGeometry(1, 0)); g.computeVertexNormals(); return prepShape(g, true); })();
+  const CONE = prepShape(new THREE.ConeGeometry(1, 1, 10)), FERN = prepShape(flatGeo(new THREE.ConeGeometry(1, 1, 5)), true), WHEEL = prepShape(new THREE.TorusGeometry(0.32, 0.035, 4, 12));
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = V3(), _s = V3(), _e = new THREE.Euler();
   // one call per little box/cylinder/blob, straight into the cell batch
   const put = H.put = (sh, x, y, z, sx, sy, sz, col, kind = 'plain', ol = 0.03, ry = 0, rx = 0, rz = 0) => {
@@ -10861,7 +10980,7 @@ function buildTower(H) {
   W.boxes.push({ x0: cx - dh * 0.92, y0: deckY - 1.2, z0: cz - dh * 0.92, x1: cx + dh * 0.92, y1: deckY, z1: cz + dh * 0.92, tag: 'deck' });
   K.cyl(cx, deckY - 1.6, cz, dh + 0.3, 0.4, red, { seg: 32, outline: 0.04 });
   { const ring = []; for (let a = -0.95; a <= -1.62 + Math.PI * 2 + 1e-6; a += (Math.PI * 2 - 0.67) / 29) ring.push([cx + Math.cos(a) * (dh - 0.4), deckY + 1.05, cz + Math.sin(a) * (dh - 0.4)]);      // (open only where the ramp starts: just west of north round to its first bend east)
-    K.rail(ring, { color: '#e9e4f5', postColor: '#6a6458', round: 2 }); }
+    K.rail(ring, { color: '#e9e4f5', postColor: '#6a6458', round: 2, guard: true }); }      // (a guard rail: it stops you even where the ramp starts level outside it)
   F.add(new THREE.CylinderGeometry(dh, dh, 1.6, 12), new THREE.Matrix4().makeTranslation(cx, deckY - 0.8, cz), '#cfc8bb');
   // the gallery: a ramp winding round the tower from the deck's east edge down to the plaza, a parapet along its
   // outer edge whose top is one long grind (nothing above it: easy to land on), brackets back to the shaft
@@ -11436,6 +11555,7 @@ function xfInstall(H) {
       if (!geo.boundingBox) geo.computeBoundingBox();
       const bb = geo.boundingBox;
       if (Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) > 36) {        // big pieces (ground patches, streets): trimmed triangle by triangle
+        if (obj.solid) { _b.copy(bb).getCenter(_c).applyMatrix4(M); if (xfKeepPoint(_c.x, _c.z)) obj.solid(solidInfo(geo), M, rest[1], rest[2]); }      // (still solid: the clipped copy is plain triangles)
         const g = xfClip(geo, M); if (g) add(g, new THREE.Matrix4(), ...rest); return;
       }
       _b.copy(bb).getCenter(_c).applyMatrix4(M);

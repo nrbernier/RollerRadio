@@ -41,7 +41,7 @@ async def main():
         await pg.wait_for_function("typeof Game !== 'undefined' && (Game.state === 'title' || Game.state === 'play')", timeout=240000, polling=1000)
         print(await pg.evaluate(SETUP), flush=True)
         await pg.wait_for_timeout(1000)
-        for k in ['business','market','oldtown','obs','park','canals','lake','docks']:
+        for k in (sys.argv[3].split(',') if len(sys.argv) > 3 else ['business','market','oldtown','obs','park','canals','lake','docks']):
             for s in range(seeds):
                 print(await pg.evaluate(f"runBot('{k}',{s*97+13},{secs})"), flush=True)
         log = await pg.evaluate("JSON.stringify(LOG)")

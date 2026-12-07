@@ -4,9 +4,23 @@
 - [ ] **Coastline outside the playable area is a staircase:** since the city was resized, the coast beyond the map's
   edge is offset from the one inside it, so the shoreline steps along in a weird staircase shape. Make the outer
   coast follow on from the real shore.
-- [ ] **Solids you can go through:** the walls round the base of the tall tower (the Twist) can be walked through;
-  the rail at the top and the rail on the twist ramp too. Check every solid thoroughly (walls, parapets, rails,
-  railings — collision matching what you see), not just these.
+- [x] **Solids you can go through** (done 7 Dec): what you see stops you now, everywhere. Every box, cylinder, blob
+  and model part the city draws gets a collider once the city is built (`autoSolids` in world.js), from the floor under
+  it up to its top, unless it hangs more than 1.6 m over every floor beside it (awnings, crowns, signs: you pass under)
+  or is flat on the ground. Turned or sloped parts are cut into pieces (0.35–1 m, a big one only round its rim); a part
+  that leans more than ~14° is left alone (a ramp, a roof, a strut), except blobs (crowns, bushes). Floors and steps
+  drawn round a riding slab or ramp stay the slab's. Rail posts stop you too. Not solid on purpose: things added with
+  `{ solid: false }`, the kinds water / paint / glow / lamp, anything added while `B.noSolid` is set.
+  The Twist: its shaft's glass, the gallery's parapet and the sky deck's rail (now a guard rail: `K.rail(..., { guard:
+  true })` stops you even where there's no drop beside it) all stop you. Metro platforms stop you from the track.
+  ~98 000 colliders were added (11 600 before); the city takes ~1 s longer to build; a player step costs ~50 µs in the
+  vineyard (6 before), ~20 elsewhere. Rides (station stairs and ramps, old wall stairs) unchanged.
+- [ ] **Leaks still found by `tools/solids.py`** (15 000 points in 1 700 spots, was 97 000 in 3 400). Biggest kinds:
+  the market's stalls and canvas (cable-hung, `#6a4a2e` / `#c9a878` and the cloth colours), tree crowns near raised
+  floors (the viaduct by the lakeshore), the old town wall's outer face (`#c2b8a6`, custom geometry), grape bunches
+  sticking out of the vine rows, the Twist gallery's underside near its foot (head height), the lido's boardwalk
+  sides, parasol edges, the docks' quay steps. Run it, look at each spot, fix it or put it in `tools/solids_ok.json`
+  with a reason; repeat until the list is empty.
 
 ## Feedback 25 Nov 2026 (playing `main`) — done 30 Nov
 - [x] **The Twist is the tallest tower.** Its sky deck is now 96 m over the plaza (was 80; the gallery ramp has one more

@@ -10,12 +10,13 @@ Chrome path is `/usr/bin/google-chrome` with SwiftShader; change it in the scrip
 | `geom.py` | pedestrians' paths through buildings, cars through obstacles, trees in boxes, rails buried in boxes or terrain |
 | `q_now.py page.html query.js` | starts the game and prints the result of a JS expression (e.g. `q_tunnel.js`: anything inside the metro tunnels, `q_pipes.js`: pipes through boxes and walkers inside walls) |
 | `ride.py rides.json` | puts the player somewhere and skates to a target (steering itself, through `via` points): reached or not, closest distance, height climbed, knocks; a ride can be a JS expression that returns rides |
-| `bot.py secs seeds` | a bot skates each district at random: logs stuck spots, falls through the ground, camera inside boxes or foliage |
+| `bot.py secs seeds [districts]` | a bot skates each district at random: logs stuck spots, falls through the ground, camera inside boxes or foliage |
 | `audio.py scenario.json` | records the master output (`aud/all.wav`) plus every note (time, pitch, instrument, key, mode) and sfx call (`aud/meta.json`) |
 | `aud_an.py` | levels per segment, notes outside the current scale by instrument, highest notes |
 | `aud_bal.py` | spectral balance per segment (sub-bass vs what a phone speaker plays) |
 | `aud_sfxan.py` | loudness of each interaction sound vs the music (with `audio_sfx.json`) |
 | `aud_spec.py seg…` | spectrograms with the loudness curve |
+| `solids.py [out.json]` | every visible upright surface at body height: does the player skate through it? (the game's own physics, 0.5 m samples). Spots biggest first, by kind (bucket + colour), invisible walls; passable-on-purpose list in `solids_ok.json`. To see why a part got no collider: load the page with `window.SOLID_DEBUG = [x, z, r]` set first (console lines `solid …`) |
 | `errs.py page.html` | page errors and console errors while loading |
 
 Scenarios: `audio_districts.json` (each district by day and night, a key change), `audio_sfx.json` (each sound alone, then the music).

@@ -849,7 +849,7 @@ function makeKit(meta) {
       } else {
         P = fillet(P, d.round ?? (kind === 'cable' ? 0 : 2.6), d.loop);
       }
-      const r = { pts: P, segs: [], loop: !!d.loop, endBoost: d.endBoost || 0, kind, minSpeed: d.minSpeed || 0, hidden: !!d.hidden, voice: d.voice };
+      const r = { pts: P, segs: [], loop: !!d.loop, endBoost: d.endBoost || 0, kind, minSpeed: d.minSpeed || 0, hidden: !!d.hidden, voice: d.voice, guard: !!d.guard };
       let L = 0;
       for (let i = 0; i < P.length - 1; i++) {
         const a = P[i], b = P[i + 1], len = a.distanceTo(b);
@@ -894,7 +894,7 @@ function makeKit(meta) {
         for (let i = 0; i <= n; i++) {
           const pp = railPoint(r, L * i / n);
           const g = W.groundAt(pp.x, pp.z, pp.y - 0.25, 0).y;
-          if (g > -1e8 && pp.y - g < pm && pp.y - g > 0.15) K.cyl(pp.x, g, pp.z, 0.06, pp.y - g - 0.05, d.postColor || '#3a3550', { outline: 0.025, seg: 6 });
+          if (g > -1e8 && pp.y - g < pm && pp.y - g > 0.15) { K.cyl(pp.x, g, pp.z, 0.06, pp.y - g - 0.05, d.postColor || '#3a3550', { outline: 0.025, seg: 6 }); if (W.solidPosts && d.solidPosts !== false && W.grid) { const b = { x0: pp.x - 0.07, y0: g, z0: pp.z - 0.07, x1: pp.x + 0.07, y1: pp.y - 0.05, z1: pp.z + 0.07, tag: 'post', nocam: true }; W.boxes.push(b); W.grid.add(b, b.x0, b.z0, b.x1, b.z1); } }      // (posts stop you too)
         }
       } else if (kind === 'cable' && d.posts !== false) {
         for (const pp of [P[0], P[P.length - 1]]) {

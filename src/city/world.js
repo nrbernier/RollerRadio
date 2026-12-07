@@ -251,7 +251,7 @@ function buildCity() {
   const B = new CellBatch(), F = new FarBatch(), S = makeSlabs();
   const mats = cityMaterials();
   const K = makeKit({
-    name: 'Downtone', killY: -30, batch: B, lowPoly: true,
+    name: 'Downtone', killY: -30, batch: B, lowPoly: true, solidPosts: true,
     phys: { friction: 0.5, fastFriction: 0.55, overDecay: 0.6, slopeK: 0.45, drag: 0.0012, climb: 1.6 },
     buildBatch: (b, W) => {
       W.cells = b.buildCells(mats);
@@ -291,6 +291,8 @@ function buildCity() {
   lap('districts');
   // the edges of the world: soft invisible walls on the hills
   for (const b of [[-900, -1100, -650, 800], [650, -1100, 900, 800], [-900, -1100, 900, -760]]) W.boxes.push({ x0: b[0], y0: -50, z0: b[1], x1: b[2], y1: 400, z1: b[3], tag: 'edge', nocam: true });
+  autoSolids(W, B, S);
+  lap('solids');
   K.finish();
   lap('finish');
   // ground = terrain (with canals open), slabs, train roofs, plus kit boxes
@@ -314,6 +316,96 @@ function buildCity() {
     }
   };
   return W;
+}
+
+// ---------- what you see stops you ----------
+// Every primitive the cell batch drew (B.solids: local box + matrix) that stands in your way gets a collider: from the
+// floor under it up to its top, if it starts lower than 1.6 m over a floor beside it (higher: awnings, crowns, signs — you
+// pass under) and rises more than 0.25 m over it (lower: paving, rugs). Upright or gently sloped only (a part leaning
+// more than ~14° is a ramp, a roof, a strut: left alone). Turned or sloped parts are cut into pieces of 0.35–1 m, each
+// its own box (a big one only round its rim); a piece a box already stops is left out.
+function autoSolids(W, B, S) {
+  const L = B.solids; B.solids = null; if (!L) return;
+  const grid = makeGrid(16), q = [], rq = [], rgrid = makeGrid(16);
+  for (const b of W.boxes) if (!b.dyn) grid.add(b, b.x0, b.z0, b.x1, b.z1);
+  for (const rp of W.ramps) rgrid.add(rp, rp.x0, rp.z0, rp.x1, rp.z1);
+  const floorAt = (x, z, yTop) => {
+    let y = inCanal(x, z) ? PLAN.canal.bedY : inHole(x, z) ? -1e9 : terrainAt(x, z); if (y > yTop) y = -1e9;
+    const s = S.query(x, z, yTop); if (s && s.y > y) y = s.y;
+    for (const b of grid.query(x, z, x, z, q)) if (x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && b.y1 <= yTop && b.y1 > y && b.tag !== 'canopy') y = b.y1;
+    for (const rp of rgrid.query(x, z, x, z, rq)) if (x >= rp.x0 && x <= rp.x1 && z >= rp.z0 && z <= rp.z1) { const h = rampH(rp, x, z); if (h <= yTop && h > y) y = h; }
+    return y;
+  };
+  // already stopped by a box (most of its footprint, the part of its height you'd meet), or touching a surface with a
+  // job of its own (a bouncy awning, a launch pad, a tree's canopy): leave it
+  const SPECIAL = new Set(['bounce', 'canopy', 'pad', 'lift', 'hazard']);
+  const covered = (x0, y0, z0, x1, y1, z1, lo) => {
+    const A0 = (x1 - x0) * (z1 - z0), m0 = Math.max(y0, lo), m1 = y1 - 0.2;
+    for (const b of grid.query(x0, z0, x1, z1, q)) {
+      const ix = Math.min(x1, b.x1) - Math.max(x0, b.x0), iz = Math.min(z1, b.z1) - Math.max(z0, b.z0);
+      if (ix <= 0 || iz <= 0) continue;
+      if (SPECIAL.has(b.tag) && b.y1 > y0 && b.y0 < y1) return true;
+      if (ix * iz >= 0.97 * A0 && b.y0 <= m0 + 0.05 && b.y1 >= m1) return true;
+    }
+    return false;
+  };
+  const A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], lc = [0, 0, 0];
+  let n = 0;
+  const DBG = typeof window !== 'undefined' && window.SOLID_DEBUG, why = (cx, cz, w) => { if (DBG && Math.hypot(cx - DBG[0], cz - DBG[1]) < DBG[2]) console.log('solid ' + cx.toFixed(1) + ',' + cz.toFixed(1) + ' ' + w); };
+  const piece = (cx, cy, cz, px, py, pz, qx, qy, qz, hy, round, force) => {
+    let hx = Math.abs(px) + Math.abs(qx), hz = Math.abs(pz) + Math.abs(qz);
+    if (round) { hx *= 0.8; hz *= 0.8; }
+    const yr = hy + Math.abs(py) + Math.abs(qy), y0 = cy - yr, y1 = cy + yr;
+    // the floor under it (something sunk in the ground: the ground round it), and the floors just round it: if none is
+    // within 1.5 m under its bottom, it hangs overhead and you pass under it
+    let f = floorAt(cx, cz, y0 + 0.3); if (!(f > -1e8)) f = floorAt(cx, cz, (y0 + y1) / 2);
+    if (!(f > -1e8)) return why(cx, cz, 'no floor');
+    if (y1 < f + 0.25 || y1 <= f + 0.45 && hx < 0.06 && hz < 0.06) return why(cx, cz, 'low ' + y1.toFixed(1) + ' f ' + f.toFixed(1));
+    let near = f <= y1 - 0.25 ? f : -1e9, flo = f;
+    const rx = (round ? hx / 0.8 : hx) + 0.9, rz = (round ? hz / 0.8 : hz) + 0.9;
+    for (const [sx, sz] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const g = floorAt(cx + sx * rx, cz + sz * rz, y1 - 0.25); if (g > -1e8) { near = Math.max(near, g); flo = Math.min(flo, g); } }
+    if (near < y0 - 1.6) return why(cx, cz, 'overhead y0 ' + y0.toFixed(1) + ' near ' + near.toFixed(1));
+    if (!force) {      // a floor, a step, a stair block drawn round a riding surface (slab, ramp) that runs through its top: the surface is the floor
+      const s = S.query(cx, cz, y1 + 0.5); if (s && s.y > y1 - 0.35) return why(cx, cz, 'on slab');
+      for (const rp of rgrid.query(cx, cz, cx, cz, rq)) if (cx >= rp.x0 && cx <= rp.x1 && cz >= rp.z0 && cz <= rp.z1) { const h = rampH(rp, cx, cz); if (h > y1 - 0.35 && h < y1 + 0.5) return why(cx, cz, 'on ramp'); }
+    }
+    f = flo;
+    const b0 = Math.max(y0, f - 0.5);
+    if (covered(cx - hx, b0, cz - hz, cx + hx, y1, cz + hz, f + 0.4)) return why(cx, cz, 'covered');
+    why(cx, cz, 'box ' + [cx - hx, b0, cz - hz, cx + hx, y1, cz + hz].map(v => v.toFixed(2)).join(','));
+    const b = { x0: cx - hx, y0: b0, z0: cz - hz, x1: cx + hx, y1, z1: cz + hz, tag: 'auto', nocam: true };
+    W.boxes.push(b); grid.add(b, b.x0, b.z0, b.x1, b.z1); n++;
+  };
+  for (let i = 0; i < L.length; i += 2) {
+    const info = L[i], e = L[i + 1], mn = info.min, mx = info.max;
+    for (let k = 0; k < 3; k++) lc[k] = (mn[k] + mx[k]) / 2;
+    const cx = e ? e[0] * lc[0] + e[4] * lc[1] + e[8] * lc[2] + e[12] : lc[0], cy = e ? e[1] * lc[0] + e[5] * lc[1] + e[9] * lc[2] + e[13] : lc[1], cz = e ? e[2] * lc[0] + e[6] * lc[1] + e[10] * lc[2] + e[14] : lc[2];
+    let kv = -1, best = 0.97;
+    for (let k = 0; k < 3; k++) {
+      const h = (mx[k] - mn[k]) / 2, a = A[k];
+      if (e) { a[0] = e[k * 4] * h; a[1] = e[k * 4 + 1] * h; a[2] = e[k * 4 + 2] * h; } else { a[0] = a[1] = a[2] = 0; a[k] = h; }
+      const l = Math.hypot(a[0], a[1], a[2]); if (l > 1e-5 && Math.abs(a[1]) / l > best) { best = Math.abs(a[1]) / l; kv = k; }
+    }
+    if (kv < 0) {      // leaning: a ramp, a roof, a strut — unless it's a blob (a crown, a bush, a boulder): its box, a little smaller
+      const l0 = Math.hypot(...A[0]), l1 = Math.hypot(...A[1]), l2 = Math.hypot(...A[2]);
+      if (!info.round || Math.max(l0, l1, l2) > 3 * Math.min(l0, l1, l2)) { why(cx, cz, 'leaning'); continue; }
+      const ex = 0.75 * (Math.abs(A[0][0]) + Math.abs(A[1][0]) + Math.abs(A[2][0])), ey = 0.8 * (Math.abs(A[0][1]) + Math.abs(A[1][1]) + Math.abs(A[2][1])), ez = 0.75 * (Math.abs(A[0][2]) + Math.abs(A[1][2]) + Math.abs(A[2][2]));
+      piece(cx, cy, cz, ex, 0, 0, 0, 0, ez, ey, false); continue;
+    }
+    const V = A[kv], P = A[(kv + 1) % 3], Q = A[(kv + 2) % 3], hy = Math.abs(V[1]);
+    const lp = Math.hypot(P[0], P[2]), lq = Math.hypot(Q[0], Q[2]);
+    if (Math.max(lp, lq) < 0.04 || hy < 0.02) { why(cx, cz, 'thin'); continue; }       // wires, threads, decals
+    const hx = Math.abs(P[0]) + Math.abs(Q[0]), hz = Math.abs(P[2]) + Math.abs(Q[2]);
+    const turned = hx * hz > lp * lq * 1.15 + 0.05, sloped = Math.abs(P[1]) + Math.abs(Q[1]) > 0.1;
+    if (!turned && !sloped && lp < 2 && lq < 2) { piece(cx, cy, cz, P[0], P[1], P[2], Q[0], Q[1], Q[2], hy, info.round, info.force); continue; }
+    const sz = !turned && !sloped ? 4 : Math.max(0.35, Math.min(1.0, 2 * Math.min(lp, lq))), np = Math.max(1, Math.ceil(2 * lp / sz)), nq = Math.max(1, Math.ceil(2 * lq / sz));
+    for (let a = 0; a < np; a++) for (let c = 0; c < nq; c++) {
+      if (np > 2 && nq > 2 && a > 0 && a < np - 1 && c > 0 && c < nq - 1) continue;      // inside the rim: can't be reached
+      const fa = (2 * a + 1) / np - 1, fc = (2 * c + 1) / nq - 1;
+      piece(cx + P[0] * fa + Q[0] * fc, cy + P[1] * fa + Q[1] * fc, cz + P[2] * fa + Q[2] * fc, P[0] / np, P[1] / np, P[2] / np, Q[0] / nq, Q[1] / nq, Q[2] / nq, hy, info.round, info.force);
+    }
+  }
+  console.log('solids: ' + (L.length / 2) + ' parts, ' + n + ' colliders');
 }
 
 // ---------- canal ----------

@@ -243,7 +243,7 @@ function buildTower(H) {
   W.boxes.push({ x0: cx - dh * 0.92, y0: deckY - 1.2, z0: cz - dh * 0.92, x1: cx + dh * 0.92, y1: deckY, z1: cz + dh * 0.92, tag: 'deck' });
   K.cyl(cx, deckY - 1.6, cz, dh + 0.3, 0.4, red, { seg: 32, outline: 0.04 });
   { const ring = []; for (let a = -0.95; a <= -1.62 + Math.PI * 2 + 1e-6; a += (Math.PI * 2 - 0.67) / 29) ring.push([cx + Math.cos(a) * (dh - 0.4), deckY + 1.05, cz + Math.sin(a) * (dh - 0.4)]);      // (open only where the ramp starts: just west of north round to its first bend east)
-    K.rail(ring, { color: '#e9e4f5', postColor: '#6a6458', round: 2 }); }
+    K.rail(ring, { color: '#e9e4f5', postColor: '#6a6458', round: 2, guard: true }); }      // (a guard rail: it stops you even where the ramp starts level outside it)
   F.add(new THREE.CylinderGeometry(dh, dh, 1.6, 12), new THREE.Matrix4().makeTranslation(cx, deckY - 0.8, cz), '#cfc8bb');
   // the gallery: a ramp winding round the tower from the deck's east edge down to the plaza, a parapet along its
   // outer edge whose top is one long grind (nothing above it: easy to land on), brackets back to the shaft

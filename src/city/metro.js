@@ -360,6 +360,7 @@ function buildStations(K, M, S, F) {
         if (sd > 0) { q(quads.side, L(a, oi, 0), L(b, oi, 0), L(b, oi, PH), L(a, oi, PH)); q(quads.side, L(a, oo, PH), L(b, oo, PH), L(b, oo, -2.2), L(a, oo, -2.2)); }
         else { q(quads.side, L(a, oi, PH), L(b, oi, PH), L(b, oi, 0), L(a, oi, 0)); q(quads.side, L(a, oo, -2.2), L(b, oo, -2.2), L(b, oo, PH), L(a, oo, PH)); }
         S.add(...L(a, om, PH), ...L(b, om, PH), WIDTH / 2);
+        { const [ax, ay, az] = L(a, om), [bx, , bz] = L(b, om); B.solidBox((ax + bx) / 2, ay + PH / 2 - 0.3, (az + bz) / 2, WIDTH, PH + 0.6, Math.hypot(bx - ax, bz - az) + 0.05, Math.atan2(bx - ax, bz - az)); }      // its body: a wall from the track
         // canopy over the middle two thirds
         if (!st.under && Math.abs(k) < hn * 0.7) {
           const c0 = sd * (IN + 0.3), c1 = sd * (IN + WIDTH + 0.6), C = sd > 0 ? [c0, c1] : [c1, c0];

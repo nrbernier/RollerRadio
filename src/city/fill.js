@@ -6,8 +6,8 @@
 function fillKit(H) {
   const { K, W, B, F } = H;
   const BOX = prepShape(new THREE.BoxGeometry(1, 1, 1)), CYL = prepShape(new THREE.CylinderGeometry(1, 1, 1, 8));
-  const ICO = (() => { const g = flatGeo(new THREE.IcosahedronGeometry(1, 0)); g.computeVertexNormals(); return prepShape(g); })();
-  const CONE = prepShape(new THREE.ConeGeometry(1, 1, 10)), FERN = prepShape(flatGeo(new THREE.ConeGeometry(1, 1, 5))), WHEEL = prepShape(new THREE.TorusGeometry(0.32, 0.035, 4, 12));
+  const ICO = (() => { const g = flatGeo(new THREE.IcosahedronGeometry(1, 0)); g.computeVertexNormals(); return prepShape(g, true); })();
+  const CONE = prepShape(new THREE.ConeGeometry(1, 1, 10)), FERN = prepShape(flatGeo(new THREE.ConeGeometry(1, 1, 5)), true), WHEEL = prepShape(new THREE.TorusGeometry(0.32, 0.035, 4, 12));
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = V3(), _s = V3(), _e = new THREE.Euler();
   // one call per little box/cylinder/blob, straight into the cell batch
   const put = H.put = (sh, x, y, z, sx, sy, sz, col, kind = 'plain', ol = 0.03, ry = 0, rx = 0, rz = 0) => {
