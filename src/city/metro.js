@@ -402,6 +402,8 @@ function buildStations(K, M, S, F) {
         for (let d = 4; d <= len && !hit; d += 2) { const x = sx + ux * d, z = sz + uz * d, y = U.lerp(p.y + PH, gy, d / len); hit = [typeof MKT !== 'undefined' && MKT.hall, typeof SITE !== 'undefined' && SITE].some(R => R && x > R[0] - 3 && x < R[2] + 3 && z > R[1] - 3 && z < R[3] + 3) || W.boxes.some(b => b.tag !== 'pillar' && x > b.x0 - 2.2 && x < b.x1 + 2.2 && z > b.z0 - 2.2 && z < b.z1 + 2.2 && b.y1 > y - 1 && b.y0 < y + 3); }
         // (nor land in a road: then it stops short of it, a little steeper)
         const inRoad = (l) => { const ex = sx + ux * l, ez = sz + uz * l; return Object.values(PLAN.roads).some(rd => pathDist(rd.path, ex, ez, 40).d < rd.width / 2 + 2.5); };
+        // (nor cross a road too low to drive under: then it lands before the road, a little steeper)
+        if (!hit) for (let d = 6; d < len; d += 2) { const y = U.lerp(p.y + PH, gy, d / len), gx = sx + ux * d, gz = sz + uz * d; if (inRoad(d) && y - terrainAt(gx, gz) < 4.8) { let l = d - 2; while (l > 24 && inRoad(l)) l -= 2; const g2 = terrainAt(sx + ux * l, sz + uz * l); if (!inRoad(l) && l > 20 && (p.y + PH - g2) / l < 0.22) { len = l; gy = g2; } else hit = true; break; } }
         if (!hit && inRoad(len)) { let l = len; while (l > 24 && inRoad(l)) l -= 2; const g2 = terrainAt(sx + ux * l, sz + uz * l); if (!inRoad(l) && (p.y + PH - g2) / l < 0.2) { len = l; gy = g2; } else hit = true; }
         if (!hit) break;
       }

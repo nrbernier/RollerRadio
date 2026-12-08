@@ -48,6 +48,8 @@ function fillKit(H) {
   };
   // a raised planter: a ledge to land on and grind along its long edges
   H.planter = (x, z, w, d, o = {}) => {
+    { const rx = x + (XF.g ? XF.dx : 0), rz = z + (XF.g ? XF.dz : 0), m = Math.max(w, d) / 2 + 0.3;      // (never on a road: squares laid out before the ring road crossed a corner of one)
+      if (Object.values(PLAN_REAL.roads).some(rd => pathDist(rd.path, rx, rz, 40).d < rd.width / 2 + m)) return; }
     const x0 = x - w / 2, x1 = x + w / 2, z0 = z - d / 2, z1 = z + d / 2, [lo, hi] = groundSpan(x0, z0, x1, z1);
     const top = hi + (o.h ?? 0.55);
     K.box(x0, lo - 0.3, z0, x1, top, z1, o.color || '#b9b0a0', 'paving', { outlineT: 0.05 });
