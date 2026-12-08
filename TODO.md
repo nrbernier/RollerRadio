@@ -1,5 +1,26 @@
 # Downtone — to do
 
+## Autonomous pass (8–9 Dec 2026)
+- [x] Observatory summit: its fill used the old district's coordinates and nearly all of it was trimmed away; the
+  radio dishes, the stone ring, dry stone walls, sheep and pines are now inside the compact summit; telescopes on
+  the dome's forecourt (smaller forecourt); the terrace ramp's body is solid.
+- [x] Hill trees outside the map sit on the coarse outer mesh (not floating over it) and have trunks.
+- [x] Washing lines and plank bridges between roofs never run through anything standing in the gap.
+- [x] Benches keep their own colliders (the auto ones on the backrest buried the seat's grind); no tree crown over
+  a station's stairs; station ramps never cross a road too low to drive under (one crossed the main street at
+  1 m); planters never on a road (one stood in the old town ring's lane).
+- [x] Outer hills: by the lake, the row next to the map edge sits just under the city's ground (a strip of lake ran
+  along the shore by the docks); big pieces of moved districts are cut along the map edge (saw-tooth paving at the
+  docks' east end); ground patches use the terrain's own triangle split.
+- [x] Lean-tos under the roof slides are plastered and windowed like their house.
+- [x] Allotments on the lawn under the metro west of downtown.
+- [x] Leaning slabs and blocks (ramp paving, stringers, sloped decks) get columns of colliders.
+- Notes: `ride.py` results vary from run to run on the old wall stairs (a ride that passes one run bonks the next);
+  the Vineyards' long ramp (126 m) can't be ridden up in 12 s, it isn't broken.
+- Still open: the docks' paving now ends in a straight line at the map's edge with sand beyond (outer mesh); the
+  park's lawns and the slopes below the summit could take sports pitches; the main street ends against the
+  terrace's corner without a little square.
+
 ## Feedback 2 Dec 2026
 - [x] **Coastline outside the playable area is a staircase** (done 8 Dec): the hills outside the map (`hillY` in
   terrain.js) now follow the city's own shore (`shoreZ`, same beach and lake bed as `cityHeight`) and only bend
