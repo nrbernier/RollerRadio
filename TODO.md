@@ -15,11 +15,19 @@
 - [x] Lean-tos under the roof slides are plastered and windowed like their house.
 - [x] Allotments on the lawn under the metro west of downtown.
 - [x] Leaning slabs and blocks (ramp paving, stringers, sloped decks) get columns of colliders.
+- [x] A little square where the main street ends below the observatory terrace.
+- [x] The hills round the map use the ground's toon shading and grain, the city's colours fading into theirs (no
+  seam at the map's edge).
+- [x] `autoSolids` twice as fast (2.1 s → 1.3 s in the headless test browser): floors and overlaps are checked
+  against the boxes that were there (small grids of their own), the canal test only near the canal, slab caps only
+  where a slab or ramp is near, the ring of floors only for parts that may hang overhead; boxes that line up are
+  merged (8 % fewer). The whole city builds in ~7.8 s there (6.0 s before the solids).
+- Tried and dropped: a football pitch. The city is on a hillside: no lawn is flat enough (4–6 m of fall over a
+  pitch); the only flat spot that came up was the pond.
 - Notes: `ride.py` results vary from run to run on the old wall stairs (a ride that passes one run bonks the next);
   the Vineyards' long ramp (126 m) can't be ridden up in 12 s, it isn't broken.
 - Still open: the docks' paving now ends in a straight line at the map's edge with sand beyond (outer mesh); the
-  park's lawns and the slopes below the summit could take sports pitches; the main street ends against the
-  terrace's corner without a little square.
+  park's lawns could take a terraced sports pitch (cut into the slope, a retaining wall on the low side).
 
 ## Feedback 2 Dec 2026
 - [x] **Coastline outside the playable area is a staircase** (done 8 Dec): the hills outside the map (`hillY` in
