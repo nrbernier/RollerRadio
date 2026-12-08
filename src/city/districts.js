@@ -110,7 +110,8 @@ function districtKit(K, S, F) {
     const s = o.s ?? 1, h = (o.h ?? 4) * s, r = (o.r ?? 2.6) * s, y = o.y ?? terrainAt(x, z), col = o.color || '#3f8a4a', rot = (x * 13.1 + z * 7.7) % 6.28;
     // (no tree whose crown would reach over the metro's deck: the trains, and you on the track, would run through it)
     if (M) { const rx = x + (XF.g ? XF.dx : 0), rz = z + (XF.g ? XF.dz : 0), reach = r * 1.3 + 5;
-      for (let i = 0; i < M.N; i += 2) { const p = M.pts[i]; if (Math.abs(p.x - rx) < reach && Math.abs(p.z - rz) < reach && Math.hypot(p.x - rx, p.z - rz) < reach && !p.covered && p.y + 4.5 > y + h - 0.5 && p.y - 1.6 < y + h + r * 1.5) return; } }
+      for (let i = 0; i < M.N; i += 2) { const p = M.pts[i]; if (Math.abs(p.x - rx) < reach && Math.abs(p.z - rz) < reach && Math.hypot(p.x - rx, p.z - rz) < reach && !p.covered && p.y + 4.5 > y + h - 0.5 && p.y - 1.6 < y + h + r * 1.5) return; }
+      for (const st of (W.stations || [])) for (const t of (st.stairs || [])) { const dx = t.bottom[0] - t.top[0], dz = t.bottom[1] - t.top[1], L2 = dx * dx + dz * dz || 1, u = U.clamp(((rx - t.top[0]) * dx + (rz - t.top[1]) * dz) / L2, 0, 1); if (Math.hypot(rx - t.top[0] - dx * u, rz - t.top[1] - dz * u) < reach - 1) return; } }      // (nor over a station's stairs)
     _tm.compose(_tv.set(x, y - 0.3 + (h + 0.6) / 2, z), _tq.identity(), _ts.set(0.4 * s, h + 0.6, 0.4 * s));
     B.addShape(TRUNK, _tm, o.trunk || '#6b4a35', 'plain', 0.05 * s);
     _tq.setFromEuler(_te.set(rot, rot * 2, 0));
@@ -136,18 +137,20 @@ function districtKit(K, S, F) {
   const _kbb = new Map();
   H.kitPut = (parts, pal, x, y, z, yaw = 0, sc = 1, o = {}) => {
     _kb.compose(_kv.set(x, y, z), _kq.setFromAxisAngle(_ky, yaw), Array.isArray(sc) ? _ks.fromArray(sc) : _ks.set(sc, sc, sc));
+    if (o.solid === false) B.noSolid++;      // (its own colliders are set by the caller: a bench, whose seat is a grind)
     for (const p of parts) {
       const g = Models.geo(p); let sh = _kp.get(g); if (!sh) _kp.set(g, sh = prepShape(g));
       const light = p.tag === 'light', col = light ? (o.glow || pal[p.col] || p.col) : p.col[0] === '#' ? p.col : (pal[p.col] || '#ff00ff');
       _km.multiplyMatrices(_kb, Models.mat(p));
       B.addShape(sh, _km, col, light ? 'lamp' : 'plain', light || Math.min(...p.size) < 0.05 ? 0 : (o.outline ?? 0.025));
     }
+    if (o.solid === false) { B.noSolid--; return; }
     // { body: true }: one collider round the whole model (bikes, racks: thin tubes that each would slip through)
     let bb = _kbb.get(parts);
     if (!bb) { bb = new THREE.Box3(); for (const p of parts) { const g = Models.geo(p); if (!g.boundingBox) g.computeBoundingBox(); bb.union(g.boundingBox.clone().applyMatrix4(Models.mat(p))); } _kbb.set(parts, bb); }
     const s0 = Array.isArray(sc) ? sc : [sc, sc, sc];
-    // (small low models — bikes, scooters, bins, hydrants, post boxes — get one by default: they're mostly thin parts)
-    const body = o.body ?? ((bb.max.y - bb.min.y) * s0[1] < 1.7 && (bb.max.x - bb.min.x) * s0[0] < 2.6 && (bb.max.z - bb.min.z) * s0[2] < 2.6);
+    // (small low models — bikes, scooters, bins, hydrants, post boxes — get one by default: they are mostly thin parts; not benches, whose seats are grinds)
+    const body = o.body ?? ((bb.max.y - bb.min.y) * s0[1] < 1.7 && (bb.max.x - bb.min.x) * s0[0] < 2.1 && (bb.max.z - bb.min.z) * s0[2] < 2.1);
     if (body && B.solidBox) {
       const s1 = s0, c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3());
       const [wx, wz] = [Math.cos(yaw) * c.x * s1[0] + Math.sin(yaw) * c.z * s1[2], -Math.sin(yaw) * c.x * s1[0] + Math.cos(yaw) * c.z * s1[2]];
@@ -201,7 +204,7 @@ function districtKit(K, S, F) {
   H.bench = (x, z, alongX = true, o = {}) => {
     const y = o.y ?? terrainAt(x, z) + 0.02, wood = new THREE.Color(o.color || '#b8743a');
     // the model sheet's slatted bench, stretched to the game's 4 m; collision and the hidden grind rail as before
-    H.kitPut(FURN['Bench'], Object.assign({}, KIT.STREET_PAL, { wood: '#' + wood.getHexString(), wood2: '#' + wood.clone().multiplyScalar(1.15).getHexString() }), x, y, z, alongX ? ((x * 3 + z) % 2 < 1 ? 0 : Math.PI) : ((x + z * 3) % 2 < 1 ? Math.PI / 2 : -Math.PI / 2), [2.3, 1, 1]);
+    H.kitPut(FURN['Bench'], Object.assign({}, KIT.STREET_PAL, { wood: '#' + wood.getHexString(), wood2: '#' + wood.clone().multiplyScalar(1.15).getHexString() }), x, y, z, alongX ? ((x * 3 + z) % 2 < 1 ? 0 : Math.PI) : ((x + z * 3) % 2 < 1 ? Math.PI / 2 : -Math.PI / 2), [2.3, 1, 1], { solid: false });
     { const hw = 2, hd = 0.4, [x0, x1, z0, z1] = alongX ? [x - hw, x + hw, z - hd, z + hd] : [x - hd, x + hd, z - hw, z + hw];
       W.boxes.push({ x0, y0: y + 0.38, z0, x1, y1: y + 0.5, z1 }); W.boxes.push({ x0, y0: y, z0, x1, y1: y + 0.38, z1, tag: 'benchleg' });
       if (o.rail ?? true) { if (alongX) K.rail([[x0 + 0.1, y + 0.52, z], [x1 - 0.1, y + 0.52, z]], { hidden: true }); else K.rail([[x, y + 0.52, z0 + 0.1], [x, y + 0.52, z1 - 0.1]], { hidden: true }); } }
