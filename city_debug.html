@@ -3375,7 +3375,7 @@ function outerHills(mat) {
   // vertices line up with the terrain grid (every 6th), so the seam at the edge is clean
   // (whole steps from the west edge: the map's width need not be a multiple of the step)
   const step = 48, X0 = TER.x0 - step * 40, nx = Math.ceil((TER.x1 + step * 40 - X0) / step), X1 = X0 + nx * step, Z0 = TER.z0 - step * 44, Z1 = TER.z0 + step * 100;
-  const nz = (Z1 - Z0) / step, pos = [], cols = [], idx = [], col = new THREE.Color(), c2 = new THREE.Color();
+  const nz = (Z1 - Z0) / step, pos = [], cols = [], uvs = [], idx = [], col = new THREE.Color(), c2 = new THREE.Color();
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
     const x = X0 + i * step, z = Z0 + j * step;
     const inside = x > TER.x0 + 1 && x < TER.x1 - 1 && z > TER.z0 + 1 && z < TER.z1 - 1;      // (south of the map too: the lake bed carries on there)
@@ -3388,12 +3388,15 @@ function outerHills(mat) {
     const wood = hillWood(x, z), field = !wood && Math.sin(x * 0.02) * Math.sin(z * 0.017) > 0.55;
     col.set(wood ? '#3f6a3a' : field ? '#b8b06a' : '#6f9a4e');
     c2.set('#8aa07a'); col.lerp(c2, U.clamp((y - 180) / 120, 0, 0.6));
-    cols.push(col.r, col.g, col.b);
+    // next to the map, the city's own ground colour, fading into the hills' over 150 m (a hard change of colour at the edge)
+    if (typeof paintGround === 'function') { const dOut = Math.max(TER.x0 - x, x - TER.x1, TER.z0 - z, 0); if (dOut < 150 && !(z > shoreZ(x) - 60)) { paintGround(x, z, y, 0, c2); col.lerp(c2, 1 - U.smooth(U.clamp(dOut / 150, 0, 1))); } }
+    cols.push(col.r, col.g, col.b); uvs.push(x / 24, z / 24);
   }
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   g.setIndex(idx); g.computeVertexNormals();
   return new THREE.Mesh(g, mat);
 }
@@ -3971,7 +3974,7 @@ function cityMaterials() {
   M.far = new THREE.MeshLambertMaterial({ vertexColors: true });
   // pools of lamplight on the ground (only visible at night)
   M.pool = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 });
-  M.hills = new THREE.MeshLambertMaterial({ vertexColors: true });
+  M.hills = M.ground.clone();      // (the same toon shading and grain as the city's ground: a Lambert hill showed a seam at the map's edge)
   // things lying on the ground are pulled towards the camera so they never flicker into the terrain
   const decal = (map, f = -2) => new THREE.MeshToonMaterial({ vertexColors: true, map, gradientMap: G.grad, polygonOffset: true, polygonOffsetFactor: f, polygonOffsetUnits: f * 2 });
   // cobbles: small rounded stones of a few greys and ochres, dark joints (8 m of ground per tile)

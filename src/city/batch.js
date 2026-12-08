@@ -348,7 +348,7 @@ function cityMaterials() {
   M.far = new THREE.MeshLambertMaterial({ vertexColors: true });
   // pools of lamplight on the ground (only visible at night)
   M.pool = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 });
-  M.hills = new THREE.MeshLambertMaterial({ vertexColors: true });
+  M.hills = M.ground.clone();      // (the same toon shading and grain as the city's ground: a Lambert hill showed a seam at the map's edge)
   // things lying on the ground are pulled towards the camera so they never flicker into the terrain
   const decal = (map, f = -2) => new THREE.MeshToonMaterial({ vertexColors: true, map, gradientMap: G.grad, polygonOffset: true, polygonOffsetFactor: f, polygonOffsetUnits: f * 2 });
   // cobbles: small rounded stones of a few greys and ochres, dark joints (8 m of ground per tile)
