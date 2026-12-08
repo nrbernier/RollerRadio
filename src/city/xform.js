@@ -131,7 +131,9 @@ function xfClip(geo, M) {
   // triangles across the district's outline are cut along it (they used to be kept or dropped whole by their centre:
   // zig-zag edges of triangles round every trimmed ground patch). Other reasons to drop one (the canal, the map's
   // edge) still go by the centre.
-  const S = XF.keep ? PLAN_REAL.byKey[XF.keep].shape : null, sd = (x, z) => S ? shapeDist(S, x, z) - XF.margin : -1;
+  // (the map's edge is cut along too: dropped by the centre, the docks' paving ended in a saw-tooth at the east edge)
+  const TX0 = TER.x0 + 4, TX1 = TER.x0 + TER.nx * TER.cell - 4, TZ0 = TER.z0 + 4, TZ1 = TER.z0 + TER.nz * TER.cell - 4;
+  const S = XF.keep ? PLAN_REAL.byKey[XF.keep].shape : null, sd = (x, z) => Math.max(S ? shapeDist(S, x, z) - XF.margin : -1, TX0 - x, x - TX1, TZ0 - z, z - TZ1);
   const names = Object.keys(g.attributes), out = Object.fromEntries(names.map(k => [k, []]));
   const vert = (t, j) => names.map(k => { const a = g.attributes[k], s2 = a.itemSize; return Array.from(a.array.subarray((t * 3 + j) * s2, (t * 3 + j + 1) * s2)); });
   const lerpV = (u, v, f) => u.map((arr, i) => arr.map((x, k) => x + (v[i][k] - x) * f));
@@ -140,7 +142,7 @@ function xfClip(geo, M) {
   for (let t = 0; t < n; t++) {
     const i = t * 9, cx = (P[i] + P[i + 3] + P[i + 6]) / 3, cz = (P[i + 2] + P[i + 5] + P[i + 8]) / 3;
     const V = [0, 1, 2].map(j => vert(t, j)), d = [0, 1, 2].map(j => sd(P[i + j * 3], P[i + j * 3 + 2]));
-    const otherOk = XF_REAL.inCanal ? !XF_REAL.inCanal(cx, cz) && cx > TER.x0 + 4 && cx < TER.x0 + TER.nx * TER.cell - 4 && cz > TER.z0 + 4 && cz < TER.z0 + TER.nz * TER.cell - 4 : xfKeepPoint(cx, cz);
+    const otherOk = XF_REAL.inCanal ? !XF_REAL.inCanal(cx, cz) : xfKeepPoint(cx, cz);
     if (!otherOk) { changed = true; continue; }
     if (d.every(x => x <= 0)) { emit(V); continue; }
     changed = true;
