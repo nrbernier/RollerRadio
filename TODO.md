@@ -1,9 +1,11 @@
 # Downtone — to do
 
 ## Feedback 2 Dec 2026
-- [ ] **Coastline outside the playable area is a staircase:** since the city was resized, the coast beyond the map's
-  edge is offset from the one inside it, so the shoreline steps along in a weird staircase shape. Make the outer
-  coast follow on from the real shore.
+- [x] **Coastline outside the playable area is a staircase** (done 8 Dec): the hills outside the map (`hillY` in
+  terrain.js) now follow the city's own shore (`shoreZ`, same beach and lake bed as `cityHeight`) and only bend
+  south round the headlands well past the edge; their mesh was also tucked under the terrain south of the map
+  (where there is none), which drew a straight dark edge across the lake. One small step remains east of the docks,
+  where the docks' quay cuts the shore inside the map.
 - [x] **Solids you can go through** (done 7 Dec): what you see stops you now, everywhere. Every box, cylinder, blob
   and model part the city draws gets a collider once the city is built (`autoSolids` in world.js), from the floor under
   it up to its top, unless it hangs more than 1.6 m over every floor beside it (awnings, crowns, signs: you pass under)
@@ -15,12 +17,16 @@
   true })` stops you even where there's no drop beside it) all stop you. Metro platforms stop you from the track.
   ~98 000 colliders were added (11 600 before); the city takes ~1 s longer to build; a player step costs ~50 µs in the
   vineyard (6 before), ~20 elsewhere. Rides (station stairs and ramps, old wall stairs) unchanged.
-- [ ] **Leaks still found by `tools/solids.py`** (15 000 points in 1 700 spots, was 97 000 in 3 400). Biggest kinds:
-  the market's stalls and canvas (cable-hung, `#6a4a2e` / `#c9a878` and the cloth colours), tree crowns near raised
-  floors (the viaduct by the lakeshore), the old town wall's outer face (`#c2b8a6`, custom geometry), grape bunches
-  sticking out of the vine rows, the Twist gallery's underside near its foot (head height), the lido's boardwalk
-  sides, parasol edges, the docks' quay steps. Run it, look at each spot, fix it or put it in `tools/solids_ok.json`
-  with a reason; repeat until the list is empty.
+- [ ] **Leaks still found by `tools/solids.py`** (8 Dec: 3 200 points in 510 spots; 7 Dec 15 000 in 1 700; before
+  97 000 in 3 400). Fixed on 8 Dec: posts under bouncy awnings (they stop under the awning now), terraces and
+  stair blocks under a riding slab (a wall below the slab instead of nothing), crowns on slopes and beside raised
+  floors, masts by the pontoons. Laundry and bunting on the washing lines are passable on purpose
+  (`solids_ok.json`). The audit no longer counts sliding along a wall, or starting from the top of a post or a
+  crown, as going through. Left, biggest first: the marina's moored boats (`#d9d4c8`, 450), small street things
+  under special surfaces (`#c9d2da`, hydrants / bins?), a long red thing at the lakeshore park (`#8a4a3a`,
+  (-122, 20, 142)), roof furniture downtown (`#2f4a6a` at (-23, 100, 45), `#c9a24a` at (-23, 49, -135)), a paved
+  feature repeated round the city (`#dcd4c4` / `#cfc7b8`, e.g. (-37, 6, 242), (310, 7, 92)), the old town's roof
+  gardens. Look at each, fix or allow, run again.
 
 ## Feedback 25 Nov 2026 (playing `main`) — done 30 Nov
 - [x] **The Twist is the tallest tower.** Its sky deck is now 96 m over the plaza (was 80; the gallery ramp has one more

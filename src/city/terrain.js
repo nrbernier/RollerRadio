@@ -164,10 +164,17 @@ const hillWood = (x, z) => hillFbm(x * 1.7 + 300, z * 1.7 - 200) > 0.25;
 function hillY(x, z) {
   const out = Math.max(0, Math.abs(x) - 690, -820 - z);
   let y = landH(x, z) - 0.4 + U.smooth(U.clamp(out / 600, 0, 1)) * (hillFbm(x, z) * 55 + Math.sin(x * 0.0013 + 2) * 25);
-  // the lake lies between two headlands: the hills carry on down both shores and sink slowly into the water
-  // far to the south (no wall of mountains stopping dead at the beach)
-  if (z > 470) { const lake = 1 - U.smooth(U.clamp((Math.abs(x) - 640) / 450, 0, 1)), far = U.smooth(U.clamp((z - 1000) / 900, 0, 1));
-    y = Math.min(y, U.lerp(y, -8, Math.max(lake * U.clamp((z - 470) / 140, 0, 1), far))); }
+  // the lake: its shore carries on from the city's own (shoreZ, the same beach and lake bed as cityHeight), then
+  // bends south round the two headlands; the hills come down to it over a wider band where they're high, and
+  // everything sinks slowly into the water far to the south (no wall of mountains stopping dead at the beach)
+  const ax = Math.max(0, Math.abs(x) - 760), sz = shoreZ(x) + ax * ax / 700, dz = z - sz;
+  const band = 50 + U.clamp(y - 2, 0, 100) * 1.5;
+  if (dz > -band) {
+    const bed = dz > 0 ? 2.0 - dz * 0.09 - Math.max(0, dz - 40) * 0.06 : 2.0;      // (as steep as the city's own: the dark floor at −14 hides it)
+    y = U.lerp(y, bed, U.smooth(U.clamp((dz + band) / band, 0, 1)));
+  }
+  const far = U.smooth(U.clamp((z - 1000) / 900, 0, 1)) * U.smooth(U.clamp(1 - (Math.abs(x) - 900) / 900, 0, 1));
+  if (z > 1000) y = Math.min(y, U.lerp(y, -8, far));
   return y;
 }
 function outerHills(mat) {
@@ -177,7 +184,7 @@ function outerHills(mat) {
   const nz = (Z1 - Z0) / step, pos = [], cols = [], idx = [], col = new THREE.Color(), c2 = new THREE.Color();
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
     const x = X0 + i * step, z = Z0 + j * step;
-    const inside = x > TER.x0 + 1 && x < TER.x1 - 1 && z > TER.z0 + 1;
+    const inside = x > TER.x0 + 1 && x < TER.x1 - 1 && z > TER.z0 + 1 && z < TER.z1 - 1;      // (south of the map too: the lake bed carries on there)
     let y = hillY(x, z);
     if (inside) y -= 30;                                   // tucked under the real terrain
     pos.push(x, y, z);

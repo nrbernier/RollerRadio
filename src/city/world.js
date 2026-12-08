@@ -332,30 +332,28 @@ function autoSolids(W, B, S) {
   const floorAt = (x, z, yTop) => {
     let y = inCanal(x, z) ? PLAN.canal.bedY : inHole(x, z) ? -1e9 : terrainAt(x, z); if (y > yTop) y = -1e9;
     const s = S.query(x, z, yTop); if (s && s.y > y) y = s.y;
-    for (const b of grid.query(x, z, x, z, q)) if (x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && b.y1 <= yTop && b.y1 > y && b.tag !== 'canopy') y = b.y1;
+    for (const b of grid.query(x, z, x, z, q)) if (x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && b.y1 <= yTop && b.y1 > y && b.tag !== 'canopy' && b.tag !== 'auto') y = b.y1;      // (not the tops of the parts given colliders here: a crown on a crown isn't a floor)
     for (const rp of rgrid.query(x, z, x, z, rq)) if (x >= rp.x0 && x <= rp.x1 && z >= rp.z0 && z <= rp.z1) { const h = rampH(rp, x, z); if (h <= yTop && h > y) y = h; }
     return y;
   };
-  // already stopped by a box (most of its footprint, the part of its height you'd meet), or touching a surface with a
-  // job of its own (a bouncy awning, a launch pad, a tree's canopy): leave it
+  // already stopped by a box (nearly all its footprint, the part of its height you'd meet): leave it
   const SPECIAL = new Set(['bounce', 'canopy', 'pad', 'lift', 'hazard']);
   const covered = (x0, y0, z0, x1, y1, z1, lo) => {
     const A0 = (x1 - x0) * (z1 - z0), m0 = Math.max(y0, lo), m1 = y1 - 0.2;
     for (const b of grid.query(x0, z0, x1, z1, q)) {
       const ix = Math.min(x1, b.x1) - Math.max(x0, b.x0), iz = Math.min(z1, b.z1) - Math.max(z0, b.z0);
       if (ix <= 0 || iz <= 0) continue;
-      if (SPECIAL.has(b.tag) && b.y1 > y0 && b.y0 < y1) return true;
       if (ix * iz >= 0.97 * A0 && b.y0 <= m0 + 0.05 && b.y1 >= m1) return true;
     }
     return false;
   };
-  const A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], lc = [0, 0, 0];
+  const A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], lc = [0, 0, 0], RING = [[-1, 0], [1, 0], [0, -1], [0, 1], [-0.7, -0.7], [0.7, -0.7], [-0.7, 0.7], [0.7, 0.7]];
   let n = 0;
-  const DBG = typeof window !== 'undefined' && window.SOLID_DEBUG, why = (cx, cz, w) => { if (DBG && Math.hypot(cx - DBG[0], cz - DBG[1]) < DBG[2]) console.log('solid ' + cx.toFixed(1) + ',' + cz.toFixed(1) + ' ' + w); };
+  const DBG = typeof window !== 'undefined' && window.SOLID_DEBUG, DBGL = DBG ? (Array.isArray(DBG[0]) ? DBG : [DBG]) : [], why = (cx, cz, w) => { if (DBG && DBGL.some(d => Math.hypot(cx - d[0], cz - d[1]) < d[2])) console.log('solid ' + cx.toFixed(1) + ',' + cz.toFixed(1) + ' ' + w); };
   const piece = (cx, cy, cz, px, py, pz, qx, qy, qz, hy, round, force) => {
     let hx = Math.abs(px) + Math.abs(qx), hz = Math.abs(pz) + Math.abs(qz);
     if (round) { hx *= 0.8; hz *= 0.8; }
-    const yr = hy + Math.abs(py) + Math.abs(qy), y0 = cy - yr, y1 = cy + yr;
+    const yr = hy + Math.abs(py) + Math.abs(qy), y0 = cy - yr; let y1 = cy + yr;
     // the floor under it (something sunk in the ground: the ground round it), and the floors just round it: if none is
     // within 1.5 m under its bottom, it hangs overhead and you pass under it
     let f = floorAt(cx, cz, y0 + 0.3); if (!(f > -1e8)) f = floorAt(cx, cz, (y0 + y1) / 2);
@@ -363,14 +361,25 @@ function autoSolids(W, B, S) {
     if (y1 < f + 0.25 || y1 <= f + 0.45 && hx < 0.06 && hz < 0.06) return why(cx, cz, 'low ' + y1.toFixed(1) + ' f ' + f.toFixed(1));
     let near = f <= y1 - 0.25 ? f : -1e9, flo = f;
     const rx = (round ? hx / 0.8 : hx) + 0.9, rz = (round ? hz / 0.8 : hz) + 0.9;
-    for (const [sx, sz] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const g = floorAt(cx + sx * rx, cz + sz * rz, y1 - 0.25); if (g > -1e8) { near = Math.max(near, g); flo = Math.min(flo, g); } }
+    for (const [sx, sz] of RING) { const g = floorAt(cx + sx * rx, cz + sz * rz, y1 - 0.25); if (g > -1e8) { near = Math.max(near, g); flo = Math.min(flo, g); } }
     if (near < y0 - 1.6) return why(cx, cz, 'overhead y0 ' + y0.toFixed(1) + ' near ' + near.toFixed(1));
-    if (!force) {      // a floor, a step, a stair block drawn round a riding surface (slab, ramp) that runs through its top: the surface is the floor
-      const s = S.query(cx, cz, y1 + 0.5); if (s && s.y > y1 - 0.35) return why(cx, cz, 'on slab');
-      for (const rp of rgrid.query(cx, cz, cx, cz, rq)) if (cx >= rp.x0 && cx <= rp.x1 && cz >= rp.z0 && cz <= rp.z1) { const h = rampH(rp, cx, cz); if (h > y1 - 0.35 && h < y1 + 0.5) return why(cx, cz, 'on ramp'); }
+    if (!force) {      // a floor, a step, a stair block, a terrace drawn round a riding surface (slab, ramp) that runs through or
+      // over its top: the surface is the floor; the part stays a wall below it (from a lower floor beside it), its top
+      // tucked just under the surface's lowest point over it
+      let cap = Infinity, hit = false;
+      for (const [sx, sz] of [[0, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+        const x = cx + sx * hx, z = cz + sz * hz, s = S.query(x, z, y1 + 0.5);
+        let sy = s && s.y > y0 ? s.y : -Infinity;
+        for (const rp of rgrid.query(x, z, x, z, rq)) if (x >= rp.x0 && x <= rp.x1 && z >= rp.z0 && z <= rp.z1) { const h = rampH(rp, x, z); if (h > y0 && h < y1 + 0.5 && h > sy) sy = h; }
+        if (sy > y1 - 0.35) { hit = true; cap = Math.min(cap, sy); } else if (sy > -Infinity) cap = Math.min(cap, sy);
+      }
+      if (hit) { y1 = Math.min(y1, cap - 0.08); if (y1 < f + 0.45) return why(cx, cz, 'on slab'); }
     }
     f = flo;
     const b0 = Math.max(y0, f - 0.5);
+    // under a surface with a job of its own (a bouncy awning, a launch pad, a canopy): stop just below it
+    for (const b of grid.query(cx - hx, cz - hz, cx + hx, cz + hz, q)) if (SPECIAL.has(b.tag) && b.x1 > cx - hx && b.x0 < cx + hx && b.z1 > cz - hz && b.z0 < cz + hz && b.y1 > b0 && b.y0 < y1) y1 = Math.min(y1, b.y0 - 0.05);
+    if (y1 < b0 + 0.1 || y1 < f + 0.25) return why(cx, cz, 'under a special surface');
     if (covered(cx - hx, b0, cz - hz, cx + hx, y1, cz + hz, f + 0.4)) return why(cx, cz, 'covered');
     why(cx, cz, 'box ' + [cx - hx, b0, cz - hz, cx + hx, y1, cz + hz].map(v => v.toFixed(2)).join(','));
     const b = { x0: cx - hx, y0: b0, z0: cz - hz, x1: cx + hx, y1, z1: cz + hz, tag: 'auto', nocam: true };
@@ -389,7 +398,7 @@ function autoSolids(W, B, S) {
     if (kv < 0) {      // leaning: a ramp, a roof, a strut — unless it's a blob (a crown, a bush, a boulder): its box, a little smaller
       const l0 = Math.hypot(...A[0]), l1 = Math.hypot(...A[1]), l2 = Math.hypot(...A[2]);
       if (!info.round || Math.max(l0, l1, l2) > 3 * Math.min(l0, l1, l2)) { why(cx, cz, 'leaning'); continue; }
-      const ex = 0.75 * (Math.abs(A[0][0]) + Math.abs(A[1][0]) + Math.abs(A[2][0])), ey = 0.8 * (Math.abs(A[0][1]) + Math.abs(A[1][1]) + Math.abs(A[2][1])), ez = 0.75 * (Math.abs(A[0][2]) + Math.abs(A[1][2]) + Math.abs(A[2][2]));
+      const ex = 0.75 * (Math.abs(A[0][0]) + Math.abs(A[1][0]) + Math.abs(A[2][0])), ey = 0.95 * (Math.abs(A[0][1]) + Math.abs(A[1][1]) + Math.abs(A[2][1])), ez = 0.75 * (Math.abs(A[0][2]) + Math.abs(A[1][2]) + Math.abs(A[2][2]));
       piece(cx, cy, cz, ex, 0, 0, 0, 0, ez, ey, false); continue;
     }
     const V = A[kv], P = A[(kv + 1) % 3], Q = A[(kv + 2) % 3], hy = Math.abs(V[1]);

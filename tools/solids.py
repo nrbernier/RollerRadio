@@ -11,7 +11,7 @@ usage: python3 solids.py [out.json]        (after python3 build.py; uses dist/ci
    can paste into ride.py to see it. Grind rails on flat ground (passable on purpose) are counted apart.
 5. The other way round: collision boxes at body height with nothing drawn on their face (invisible walls).
 Writes everything to solids.json (or out.json).
-Things that are passable on purpose go in solids_ok.json: {"col": "#rrggbb", "bucket"?, "near"?: [x, z, r], "why"}.
+Things that are passable on purpose go in solids_ok.json: {"col"?: "#rrggbb", "bucket"?, "rail"?: kind of grind line within 0.4 m, "near"?: [x, z, r], "why"}.
 Workflow: run, look at each spot (ride.py with its "ride", or the debug page), fix it or add it to solids_ok.json
 with a reason, run again until the list is empty."""
 import sys, json, asyncio, collections, pathlib
@@ -66,12 +66,13 @@ const blockedAt = (x, y, z) => { for (const b of W.near(x - R, z - R, x + R, z +
 const edges = W.boxes.filter(b => b.tag === 'edge');
 const MX0 = Math.max(...edges.filter(b => b.x1 < 0).map(b => b.x1)), MX1 = Math.min(...edges.filter(b => b.x0 > 0).map(b => b.x0)), MZ0 = Math.max(...edges.filter(b => b.x0 < 0 && b.x1 > 0).map(b => b.z1));
 const OK = ALLOW.map(a => Object.assign({}, a, { col: a.col && a.col.toLowerCase() }));
-const allowed = (x, z, name, col) => OK.find(a => (!a.col || a.col === col) && (!a.bucket || a.bucket === name) && (!a.near || Math.hypot(x - a.near[0], z - a.near[1]) < a.near[2]));
+const allowed = (x, z, name, col, rail) => OK.find(a => (!a.col || a.col === col) && (!a.bucket || a.bucket === name) && (!a.rail || a.rail === rail) && (!a.near || Math.hypot(x - a.near[0], z - a.near[1]) < a.near[2]));
 for (const [x, y, z, nx, nz, name, col] of S) {
   if (x < MX0 || x > MX1 || z < MZ0) continue;     // outside the playable map (beyond the invisible walls on the hills)
   const ox = x + nx * (R + 0.08), oz = z + nz * (R + 0.08);
-  const f = W.groundAt(ox, oz, y - 0.3, 0.1).y;                // the floor in front of the face
+  const gh = W.groundAt(ox, oz, y - 0.3, 0.1), f = gh.y;                // the floor in front of the face
   if (!(f > -1e8)) continue;
+  const hb = gh.hit; if (hb && hb.x1 !== undefined && (hb.x1 - hb.x0 < 1.5 && hb.z1 - hb.z0 < 1.5 || hb.tag === 'auto' && f - terrainAt(ox, oz) > 2.5)) continue;      // (the top of a post, a trunk, a crown: not a floor)
   const hgt = y - f;
   if (hgt < 0.5 || hgt > (ALL ? 6 : 1.6)) continue;
   st.body++;
@@ -84,7 +85,8 @@ for (const [x, y, z, nx, nz, name, col] of S) {
     p.step(1 / 120, { tank: true, fwd: 1, turn: 0 });
     if (p.mode === 'grind') break;
     const d = (p.pos.x - x) * nx + (p.pos.z - z) * nz; minD = Math.min(minD, d);
-    if (d < -0.5 && p.mode === 'ground' && Math.abs(p.pos.y - f) < 0.3) through = true;      // (behind it, at the level you came in on: not fallen off an edge)
+    const t = Math.abs((p.pos.x - x) * nz - (p.pos.z - z) * nx);      // (how far along the face: sliding along a wall isn't going through it)
+    if (d < -0.5 && t < 0.8 && p.mode === 'ground' && Math.abs(p.pos.y - f) < 0.3) through = true;      // (behind it, at the level you came in on: not fallen off an edge)
   }
   if (!through) continue;
   const r = railNear(x, y, z);
@@ -93,7 +95,7 @@ for (const [x, y, z, nx, nz, name, col] of S) {
     const g1 = W.groundAt(x + nx * 1.1, z + nz * 1.1, y + 0.3, 0.2).y, g2 = W.groundAt(x - nx * 1.1, z - nz * 1.1, y + 0.3, 0.2).y;
     if (Math.abs(g1 - g2) < 1.0) { grind.push(rec); continue; }
   }
-  const ok = allowed(x, z, name, col); if (ok) { st.allowed = (st.allowed || 0) + 1; continue; }
+  const ok = allowed(x, z, name, col, r && r.kind); if (ok) { st.allowed = (st.allowed || 0) + 1; continue; }
   leaks.push(rec);
   if (leaks.length % 500 === 0) await new Promise(r => setTimeout(r, 0));
 }
