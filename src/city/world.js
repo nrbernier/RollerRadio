@@ -326,21 +326,28 @@ function buildCity() {
 // its own box (a big one only round its rim); a piece a box already stops is left out.
 function autoSolids(W, B, S) {
   const L = B.solids; B.solids = null; if (!L) return;
-  const grid = makeGrid(16), q = [], rq = [], rgrid = makeGrid(16);
-  for (const b of W.boxes) if (!b.dyn) grid.add(b, b.x0, b.z0, b.x1, b.z1);
+  const t0 = performance.now();
+  const rq = [], rgrid = makeGrid(16);
+  const fgrid = makeGrid(16), fq = [];      // (floors: only the boxes that were there before — the tops of the parts given colliders here don't count, and the grid stays small)
+  const sgrid = makeGrid(16), sq = [], SPECIAL = new Set(['bounce', 'canopy', 'pad', 'lift', 'hazard']);
+  for (const b of W.boxes) if (!b.dyn) { if (b.tag !== 'canopy') fgrid.add(b, b.x0, b.z0, b.x1, b.z1); if (SPECIAL.has(b.tag)) sgrid.add(b, b.x0, b.z0, b.x1, b.z1); }
   for (const rp of W.ramps) rgrid.add(rp, rp.x0, rp.z0, rp.x1, rp.z1);
+  // (the canal test is a path distance: only near the canal — cells of 8 m within reach of it — is it worth asking)
+  const canalCells = new Set(), CC = 8, Cpath = PLAN.canal.path, Chalf = PLAN.canal.half;
+  for (let i = Math.floor(TER.x0 / CC); i <= Math.ceil((TER.x0 + TER.nx * TER.cell) / CC); i++) for (let j = Math.floor(TER.z0 / CC); j <= Math.ceil((TER.z0 + TER.nz * TER.cell) / CC); j++)
+    if (pathDist(Cpath, (i + 0.5) * CC, (j + 0.5) * CC, 60).d < Chalf + CC) canalCells.add(i * 100000 + j);
+  const canalAt = (x, z) => canalCells.has(Math.floor(x / CC) * 100000 + Math.floor(z / CC)) && inCanal(x, z);
   const floorAt = (x, z, yTop, sTop = yTop) => {      // (sTop: slabs only up to there — a part's own riding surface isn't under it)
-    let y = inCanal(x, z) ? PLAN.canal.bedY : inHole(x, z) ? -1e9 : terrainAt(x, z); if (y > yTop) y = -1e9;
+    let y = canalAt(x, z) ? PLAN.canal.bedY : inHole(x, z) ? -1e9 : terrainAt(x, z); if (y > yTop) y = -1e9;
     const s = S.query(x, z, sTop); if (s && s.y > y) y = s.y;
-    for (const b of grid.query(x, z, x, z, q)) if (x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && b.y1 <= yTop && b.y1 > y && b.tag !== 'canopy' && b.tag !== 'auto') y = b.y1;      // (not the tops of the parts given colliders here: a crown on a crown isn't a floor)
+    for (const b of fgrid.query(x, z, x, z, fq)) if (x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && b.y1 <= yTop && b.y1 > y) y = b.y1;
     for (const rp of rgrid.query(x, z, x, z, rq)) if (x >= rp.x0 && x <= rp.x1 && z >= rp.z0 && z <= rp.z1) { const h = rampH(rp, x, z); if (h <= yTop && h > y) y = h; }
     return y;
   };
   // already stopped by a box (nearly all its footprint, the part of its height you'd meet): leave it
-  const SPECIAL = new Set(['bounce', 'canopy', 'pad', 'lift', 'hazard']);
   const covered = (x0, y0, z0, x1, y1, z1, lo) => {
     const A0 = (x1 - x0) * (z1 - z0), m0 = Math.max(y0, lo), m1 = y1 - 0.2;
-    for (const b of grid.query(x0, z0, x1, z1, q)) {
+    for (const b of fgrid.query(x0, z0, x1, z1, fq)) {      // (the boxes that were there: overlaps among the new ones only cost a few boxes more)
       const ix = Math.min(x1, b.x1) - Math.max(x0, b.x0), iz = Math.min(z1, b.z1) - Math.max(z0, b.z0);
       if (ix <= 0 || iz <= 0) continue;
       if (ix * iz >= 0.97 * A0 && b.y0 <= m0 + 0.05 && b.y1 >= m1) return true;
@@ -361,9 +368,11 @@ function autoSolids(W, B, S) {
     if (y1 < f + 0.25 || y1 <= f + 0.45 && hx < 0.06 && hz < 0.06) return why(cx, cz, 'low ' + y1.toFixed(1) + ' f ' + f.toFixed(1));
     let near = f <= y1 - 0.25 ? f : -1e9, flo = f;
     const rx = (round ? hx / 0.8 : hx) + 0.9, rz = (round ? hz / 0.8 : hz) + 0.9;
-    for (const [sx, sz] of RING) { const g = floorAt(cx + sx * rx, cz + sz * rz, y1 - 0.25); if (g > -1e8) { near = Math.max(near, g); flo = Math.min(flo, g); } }
+    // (the floors round it only for a part that may hang overhead: one starting near its own floor is in reach)
+    if (y0 > f + 1.0) for (let k = 0; k < RING.length; k++) { const [sx, sz] = RING[k]; const g = floorAt(cx + sx * rx, cz + sz * rz, y1 - 0.25); if (g > -1e8) { near = Math.max(near, g); flo = Math.min(flo, g); } if (k >= 3 && near >= y0 - 1.6 && flo > y0 - 1) break; }      // (enough once it's plainly within reach and the ground round it isn't lower)
     if (near < y0 - 1.6) return why(cx, cz, 'overhead y0 ' + y0.toFixed(1) + ' near ' + near.toFixed(1));
-    if (!force) {      // a floor, a step, a stair block, a terrace drawn round a riding surface (slab, ramp) that runs through or
+    const s0 = force ? null : S.query(cx, cz, y1 + 0.5), r0 = force ? null : rgrid.query(cx - hx, cz - hz, cx + hx, cz + hz, rq);
+    if (!force && ((s0 && s0.y > y0) || r0.length || S.query(cx - hx, cz - hz, y1 + 0.5) || S.query(cx + hx, cz + hz, y1 + 0.5))) {      // a floor, a step, a stair block, a terrace drawn round a riding surface (slab, ramp) that runs through or
       // over its top: the surface is the floor; the part stays a wall below it (from a lower floor beside it), its top
       // tucked just under the surface's lowest point over it
       let cap = Infinity, hit = false;
@@ -379,12 +388,12 @@ function autoSolids(W, B, S) {
     const b0 = Math.max(y0, f - 0.5);
     // under a surface with a job of its own (a bouncy awning, a launch pad, a canopy): stop just below it
     const yTop = y1;
-    for (const b of grid.query(cx - hx, cz - hz, cx + hx, cz + hz, q)) if (SPECIAL.has(b.tag) && b.x1 > cx - hx && b.x0 < cx + hx && b.z1 > cz - hz && b.z0 < cz + hz && b.y1 > b0 && b.y0 < y1) y1 = Math.min(y1, b.y0 - 0.05);
+    for (const b of sgrid.query(cx - hx, cz - hz, cx + hx, cz + hz, sq)) if (SPECIAL.has(b.tag) && b.x1 > cx - hx && b.x0 < cx + hx && b.z1 > cz - hz && b.z0 < cz + hz && b.y1 > b0 && b.y0 < y1) y1 = Math.min(y1, b.y0 - 0.05);
     if (y1 < yTop && (y1 < b0 + 0.1 || y1 < f + 0.25)) return why(cx, cz, 'under a special surface');
     if (covered(cx - hx, b0, cz - hz, cx + hx, y1, cz + hz, f + 0.4)) return why(cx, cz, 'covered');
     why(cx, cz, 'box ' + [cx - hx, b0, cz - hz, cx + hx, y1, cz + hz].map(v => v.toFixed(2)).join(','));
     const b = { x0: cx - hx, y0: b0, z0: cz - hz, x1: cx + hx, y1, z1: cz + hz, tag: 'auto', nocam: true };
-    W.boxes.push(b); grid.add(b, b.x0, b.z0, b.x1, b.z1); n++;
+    W.boxes.push(b); n++;
   };
   for (let i = 0; i < L.length; i += 2) {
     const info = L[i], e = L[i + 1], mn = info.min, mx = info.max;
@@ -462,7 +471,7 @@ function autoSolids(W, B, S) {
   };
   const m1 = mergeAlong(auto, 'x0', 'x1', ['y0', 'y1', 'z0', 'z1']), m2 = mergeAlong(m1, 'z0', 'z1', ['y0', 'y1', 'x0', 'x1']);
   W.boxes.length = 0; for (const b of rest) W.boxes.push(b); for (const b of m2) W.boxes.push(b);
-  console.log('solids: ' + (L.length / 2) + ' parts, ' + n + ' colliders, ' + m2.length + ' after merging');
+  console.log('solids: ' + (L.length / 2) + ' parts, ' + n + ' colliders, ' + m2.length + ' after merging, ' + Math.round(performance.now() - t0) + ' ms');
 }
 
 // ---------- canal ----------
