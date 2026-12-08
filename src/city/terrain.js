@@ -186,7 +186,10 @@ function outerHills(mat) {
     const x = X0 + i * step, z = Z0 + j * step;
     const inside = x > TER.x0 + 1 && x < TER.x1 - 1 && z > TER.z0 + 1 && z < TER.z1 - 1;      // (south of the map too: the lake bed carries on there)
     let y = hillY(x, z);
-    if (inside) y -= 30;                                   // tucked under the real terrain
+    if (inside) {      // tucked under the real terrain — just under it in the row next to the edge (sunk 30 m there, the cells across the edge dipped into the lake: a strip of water along the shore)
+      const de = Math.min(x - TER.x0, TER.x1 - x, z - TER.z0, TER.z1 - z);
+      y = de < step * 1.01 ? Math.min(y, cityHeight(x, z) - 0.6) : y - 30;
+    }
     pos.push(x, y, z);
     const wood = hillWood(x, z), field = !wood && Math.sin(x * 0.02) * Math.sin(z * 0.017) > 0.55;
     col.set(wood ? '#3f6a3a' : field ? '#b8b06a' : '#6f9a4e');
