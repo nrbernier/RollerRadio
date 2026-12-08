@@ -893,7 +893,14 @@ function buildObservatory(H) {
   const { K, W, B, F, S } = H, r = U.rng(303);
   const ox = 90, oz = -1300, oy = terrainAt(ox, oz);
   // the building
-  H.patch([ox - 26, oz - 26, ox + 26, oz + 26], '#c4b9a2', 'walk');
+  H.patch([ox - 17, oz - 17, ox + 17, oz + 17], '#c4b9a2', 'walk');
+  // telescopes on the forecourt: a tube on a tripod, pointing south over the city (grind the tubes)
+  for (const [px, pz, a] of [[ox - 12, oz + 11, 0.5], [ox + 12, oz + 12, -0.4], [ox + 13, oz - 2, -1.0]]) {
+    const py = terrainAt(px, pz);
+    for (let k = 0; k < 3; k++) { const b = k / 3 * Math.PI * 2; K.rod(V3(px + Math.cos(b) * 0.7, py, pz + Math.sin(b) * 0.7), V3(px, py + 1.3, pz), 0.05, '#3a3550', 0.02); }
+    const dir = V3(Math.sin(a) * 0.8, 0.6, Math.cos(a) * 0.8).normalize();
+    K.rod(V3(px, py + 1.3, pz).addScaledVector(dir, -0.9), V3(px, py + 1.3, pz).addScaledVector(dir, 1.6), 0.18, '#e9e4f5', 0.04);
+  }
   K.cyl(ox, oy - 2, oz, 9, 9, '#efe8dc', { outline: 0.12, seg: 20 });
   W.boxes.push({ x0: ox - 8.5, y0: oy - 2, z0: oz - 8.5, x1: ox + 8.5, y1: oy + 7, z1: oz + 8.5, tag: 'obs' });
   K.sphere(ox, oy + 7, oz, 9.2, '#c9d2dc', { outline: 0.14, seg: 20, sy: 0.85 });
@@ -923,7 +930,8 @@ function buildObservatory(H) {
     const y = terrainAt(x, z);
     B.add(new THREE.ConeGeometry(0.22, 0.5, 4), new THREE.Matrix4().makeTranslation(x, y + 0.2, z), pick(r, ['#f2d24a', '#e86fa0', '#ffffff', '#9a7fe0', '#ff8a4a']), 'flat', { outlineT: 0, edges: false });
   }
-  for (let i = 0; i < 40; i++) { const a = r() * Math.PI * 2, d = 120 + r() * 220, x = ox + Math.cos(a) * d, z = oz + Math.sin(a) * d * 0.7; if (H.clearOf(x - 2, z - 2, x + 2, z + 2, 2) && rectDist([tx - 40, tz - 30, tx + 40, tz + 20], x, z) > 4) H.pine(x, z, { s: 1.1 + r() * 0.6 }); }
+  for (let i = 0; i < 40; i++) { const a = r() * Math.PI * 2, d = 45 + r() * 100, x = ox + Math.cos(a) * d, z = oz + Math.sin(a) * d * 0.7;      // (the compact summit: pines round the dome, not far off down the old slopes)
+    if (H.clearOf(x - 2, z - 2, x + 2, z + 2, 2) && rectDist([tx - 40, tz - 30, tx + 40, tz + 20], x, z) > 4) H.pine(x, z, { s: 1.1 + r() * 0.6 }); }
   const paths = [[[tx, tz + 6], [tx - 40, tz + 60], [tx + 30, tz + 130], [tx - 10, tz + 200], [40, -900]], [[ox, oz + 24], [ox + 60, oz + 80], [tx + 30, tz - 10]], [[216, -1044], [180, -1090], [tx + 31, tz - 6]], [[ox - 20, oz], [-120, -1250], [-260, -1200], [-380, -1300]]];
   for (const p of paths) H.path(p, 3.6, '#d8cba8');
   H.walkers(paths, 6, 'park');

@@ -522,9 +522,10 @@ function fillSouthStrip(H) {
 
 function fillObservatory(H) {
   const { K, W, B } = H, r = U.rng(1505);
-  const R = PLAN.byKey.obs.rect;
+  // (the compact summit: what's kept of the district is about x −5…208, z −1363…−1154 in this frame)
+  const R = [-5, -1363, 208, -1154];
   // radio dishes on the meadow: tilted bowls on pedestals, a rail round each rim
-  for (const [dx, dz, ds, remote] of [[-150, -1340, 9, 'market'], [-70, -1395, 7, 'docks'], [300, -1330, 8, 'canals']]) {
+  for (const [dx, dz, ds, remote] of [[22, -1332, 7, 'market'], [186, -1340, 6, 'docks'], [12, -1228, 6, 'canals']]) {
     const y = terrainAt(dx, dz);
     (W.dishes = W.dishes || []).push({ x: dx, z: dz, r: ds, remote });
     K.cyl(dx, y - 0.3, dz, 1.2, 5.3, '#d9d4c8', { outline: 0.05, seg: 10 });
@@ -541,20 +542,20 @@ function fillObservatory(H) {
     H.sound(dx, y, dz, ds + 6, 'dish');
   }
   // standing stones in a ring (jump from top to top)
-  const cx = 250, cz = -1180, ry = terrainAt(cx, cz);
+  const cx = 176, cz = -1232, ry = terrainAt(cx, cz);
   if (H.clearOf(cx - 18, cz - 18, cx + 18, cz + 18, 0)) {
     for (let i = 0; i < 11; i++) { const a = i / 11 * Math.PI * 2, x = cx + Math.cos(a) * 14, z = cz + Math.sin(a) * 14, h = 1.4 + (i % 3) * 0.5, yy = terrainAt(x, z); K.box(x - 1, yy - 0.5, z - 0.7, x + 1, yy + h, z + 0.7, pick(r, ['#9a9488', '#8a8478', '#a8a296']), 'paving', { outlineT: 0.06 }); }
     H.reserve([cx - 18, cz - 18, cx + 18, cz + 18]);
     H.group(cx, cz, 3, 'obs');
   }
   // dry stone walls along the slope (long ledges)
-  for (const W2 of [[[-230, -1080], [-120, -1120], [0, -1100], [60, -1140]], [[150, -1060], [260, -1100], [400, -1090]], [[-220, -1250], [-120, -1270]]]) H.ledge(W2, { h: 0.7, w: 0.8, color: '#a8a296', kind: 'paving' });
+  for (const W2 of [[[2, -1262], [40, -1286], [56, -1330], [48, -1358]], [[132, -1262], [160, -1290], [204, -1296]], [[150, -1350], [200, -1356]]]) H.ledge(W2, { h: 0.7, w: 0.8, color: '#a8a296', kind: 'paving' });
   // wildflowers, picnics, a few people looking at the view
   for (let i = 0; i < 40; i++) { const x = R[0] + 20 + r() * (R[2] - R[0] - 40), z = R[1] + 20 + r() * (R[3] - R[1] - 40); if (H.clearOf(x - 3, z - 3, x + 3, z + 3, 1)) { H.flowerBed(x, z, 2.5 + r() * 2, r); H.reserve([x - 3, z - 3, x + 3, z + 3]); } }
   for (let i = 0; i < 16; i++) { const x = R[0] + 20 + r() * (R[2] - R[0] - 40), z = R[1] + 60 + r() * (R[3] - R[1] - 80); if (H.clearOf(x - 2, z - 2, x + 2, z + 2, 1)) { H.picnic(x, z, 'obs', r); H.reserve([x - 2, z - 2, x + 2, z + 2]); } }
   // sheep, grazing
-  for (let i = 0; i < 26; i++) { const x = -60 + r() * 420, z = -1430 + r() * 160; if (!H.clearOf(x - 1, z - 1, x + 1, z + 1, 0)) continue; const y = terrainAt(x, z); const a = r() * 6, fx = Math.sin(a), fz = Math.cos(a); H.put(H.SH.ICO, x, y + 0.72, z, 0.6, 0.48, 0.8, '#f2efe6', 'flat', 0.04, a); H.put(H.SH.BOX, x + fx * 0.75, y + 0.78, z + fz * 0.75, 0.3, 0.32, 0.38, '#2a2a32', 'plain', 0.02, a); for (const [lx, lz] of [[-0.25, 0.4], [0.25, 0.4], [-0.25, -0.4], [0.25, -0.4]]) H.put(H.SH.BOX, x + fz * lx + fx * lz, y + 0.2, z - fx * lx + fz * lz, 0.1, 0.45, 0.1, '#2a2a32', 'plain', 0, a); }
-  H.walkers([[[-200, -1060], [0, -1150], [96, -1180], [250, -1250], [400, -1300]]], 14, 'obs');
+  for (let i = 0; i < 26; i++) { const x = 120 + r() * 85, z = -1360 + r() * 60; if (!H.clearOf(x - 1, z - 1, x + 1, z + 1, 0)) continue; const y = terrainAt(x, z); const a = r() * 6, fx = Math.sin(a), fz = Math.cos(a); H.put(H.SH.ICO, x, y + 0.72, z, 0.6, 0.48, 0.8, '#f2efe6', 'flat', 0.04, a); H.put(H.SH.BOX, x + fx * 0.75, y + 0.78, z + fz * 0.75, 0.3, 0.32, 0.38, '#2a2a32', 'plain', 0.02, a); for (const [lx, lz] of [[-0.25, 0.4], [0.25, 0.4], [-0.25, -0.4], [0.25, -0.4]]) H.put(H.SH.BOX, x + fz * lx + fx * lz, y + 0.2, z - fx * lx + fz * lz, 0.1, 0.45, 0.1, '#2a2a32', 'plain', 0, a); }
+  H.walkers([[[10, -1170], [50, -1200], [96, -1250], [150, -1270], [200, -1300]]], 8, 'obs');
 }
 
 function fillPark(H) {

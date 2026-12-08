@@ -201,17 +201,28 @@ function outerHills(mat) {
   return new THREE.Mesh(g, mat);
 }
 
+// the outer hills' mesh height at (x, z): its 48 m grid, the same triangles as outerHills (a tree set at hillY
+// floats over or sinks into the coarse mesh)
+function outerY(x, z) {
+  const step = 48, X0 = TER.x0 - step * 40, Z0 = TER.z0 - step * 44;
+  const fi = (x - X0) / step, fj = (z - Z0) / step, i = Math.floor(fi), j = Math.floor(fj), fx = fi - i, fz = fj - j;
+  const h = (a, b) => hillY(X0 + a * step, Z0 + b * step);
+  const ya = h(i, j), yb = h(i + 1, j), yc = h(i, j + 1), yd = h(i + 1, j + 1);
+  return fx + fz <= 1 ? ya + (yb - ya) * fx + (yc - ya) * fz : yd + (yc - yd) * (1 - fx) + (yb - yd) * (1 - fz);
+}
 // clumps of trees on the wooded patches of the hills (far batch only: they're never close)
 function hillTrees(F) {
   const r = U.rng(77), m = new THREE.Matrix4(), q = new THREE.Quaternion(), v = V3(), sc = V3();
-  const ICO = prepShape(new THREE.IcosahedronGeometry(1, 0));
+  const ICO = prepShape(new THREE.IcosahedronGeometry(1, 0)), TRUNKF = prepShape(new THREE.CylinderGeometry(0.7, 1, 1, 5));
   let n = 0;
   for (let i = 0; i < 15000 && n < 3800; i++) {
     const x = TER.x0 - 1700 + r() * (TER.x1 - TER.x0 + 3400), z = TER.z0 - 1900 + r() * 5200;
     if (x > TER.x0 - 30 && x < TER.x1 + 30 && z > TER.z0 - 30) continue;
     if (!hillWood(x, z) && r() > 0.08) continue;
-    const y = hillY(x, z), s = 7 + r() * 7; if (y < 3) continue;
-    m.compose(v.set(x, y + s * 0.7, z), q.identity(), sc.set(s, s * 1.1, s));
+    const y = outerY(x, z), s = 7 + r() * 7; if (y < 3) continue;
+    m.compose(v.set(x, y + s * 0.95, z), q.identity(), sc.set(s, s * 0.95, s));
     F.addShape(ICO, m, r() < 0.5 ? '#3a6436' : '#2f5a34'); n++;
+    m.compose(v.set(x, y + s * 0.25, z), q.identity(), sc.set(s * 0.13, s * 0.6, s * 0.13));      // a trunk under it (a crown with none floats)
+    F.addShape(TRUNKF, m, '#4a3a2c');
   }
 }
