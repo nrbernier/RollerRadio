@@ -406,6 +406,26 @@ function autoSolids(W, B, S) {
           piece(cx + U[0] * f, cy + U[1] * f, cz + U[2] * f, Math.abs(U[0] / n), Math.abs(U[1] / n), Math.abs(U[2] / n), (Math.abs(T1[0]) + Math.abs(T2[0])) * sh(info.round), 0, (Math.abs(T1[2]) + Math.abs(T2[2])) * sh(info.round), Math.abs(T1[1]) + Math.abs(T2[1]), false); }
         continue;
       }
+      if (!info.round && !info.diamond) {
+        // a leaning slab or block (a ramp's paving, a stringer, a sloped deck): columns of ~1 m along its footprint, each
+        // from where a vertical line enters it to where it leaves (pieces under a riding surface get tucked under it, pieces
+        // overhead are dropped, as for everything else); only its rim when it is big
+        const hx = Math.abs(A[0][0]) + Math.abs(A[1][0]) + Math.abs(A[2][0]), hz = Math.abs(A[0][2]) + Math.abs(A[1][2]) + Math.abs(A[2][2]);
+        if (hx * hz * 4 > 400) { why(cx, cz, 'leaning, too big'); continue; }
+        why(cx, cz, 'leaning cols ' + [hx, hz, cy, Math.hypot(...A[0]), Math.hypot(...A[1]), Math.hypot(...A[2])].map(v => v.toFixed(2)).join(','));
+        const nxC = Math.max(1, Math.ceil(2 * hx)), nzC = Math.max(1, Math.ceil(2 * hz)), sxC = hx / nxC, szC = hz / nzC;
+        const span = (x, z) => { let lo = -Infinity, hi = Infinity; for (let k = 0; k < 3; k++) { const a = A[k], L2 = a[0] * a[0] + a[1] * a[1] + a[2] * a[2]; if (L2 < 1e-10) return null; const u0 = (a[0] * (x - cx) + a[2] * (z - cz) - a[1] * cy) / L2, u1 = a[1] / L2;
+          if (Math.abs(u1) < 1e-9) { if (Math.abs(u0 + u1 * 0) > 1) return null; continue; } const t0 = (-1 - u0) / u1, t1 = (1 - u0) / u1; lo = Math.max(lo, Math.min(t0, t1)); hi = Math.min(hi, Math.max(t0, t1)); } return hi > lo ? [lo, hi] : null; };
+        for (let a = 0; a < nxC; a++) for (let c = 0; c < nzC; c++) {
+          if (nxC > 2 && nzC > 2 && a > 0 && a < nxC - 1 && c > 0 && c < nzC - 1) continue;
+          const px = cx - hx + (2 * a + 1) * sxC, pz = cz - hz + (2 * c + 1) * szC;
+          let ylo = Infinity, yhi = -Infinity;
+          for (const [ox, oz] of [[0, 0], [-0.7, -0.7], [0.7, -0.7], [-0.7, 0.7], [0.7, 0.7]]) { const sp = span(px + ox * sxC, pz + oz * szC); if (sp) { ylo = Math.min(ylo, sp[0]); yhi = Math.max(yhi, sp[1]); } }
+          if (yhi - ylo < 0.05) continue;
+          piece(px, (ylo + yhi) / 2, pz, sxC * 0.9, 0, 0, 0, 0, szC * 0.9, (yhi - ylo) / 2, false, info.force);
+        }
+        continue;
+      }
       if (!info.round || Math.max(l0, l1, l2) > 3 * Math.min(l0, l1, l2)) { why(cx, cz, 'leaning'); continue; }
       const ex = 0.75 * (Math.abs(A[0][0]) + Math.abs(A[1][0]) + Math.abs(A[2][0])), ey = 0.95 * (Math.abs(A[0][1]) + Math.abs(A[1][1]) + Math.abs(A[2][1])), ez = 0.75 * (Math.abs(A[0][2]) + Math.abs(A[1][2]) + Math.abs(A[2][2]));
       piece(cx, cy, cz, ex, 0, 0, 0, 0, ez, ey, false); continue;
