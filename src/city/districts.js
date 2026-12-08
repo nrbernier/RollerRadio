@@ -501,6 +501,25 @@ function meadows(H, r) {
       for (let i = 0; i < P.length - 1; i++) { const [ax, az] = P[i], [bx, bz] = P[i + 1], mx = (ax + bx) / 2, mz = (az + bz) / 2; if (free(mx - 1.5, mz + 2, mx + 1.5, mz + 4)) { H.bench(mx, mz + 3, true, { color: '#5a4a3a' }); mine.push([mx - 1.5, mz + 2, mx + 1.5, mz + 4]); } }
       for (const [cx, cz] of [[-540, 430], [-500, 420], [-455, 480], [-430, 420], [-395, 485], [-380, 428], [-520, 495], [-470, 425], [-420, 470], [-545, 465]]) clump(cx, cz, 12, 11, ['#4f8f4a', '#5a9a4a', '#6fa85a', '#3f7a3a'], 1.1);
     } }
+  // allotments on two of the big lawns by downtown (west, under the metro; south-west, towards the canal quarter):
+  // plots with beds of vegetables, a low fence, a shed now and then, someone bent over the beans
+  for (const [ax0, az0, ax1, az1] of [[-232, 122, -142, 192], [-300, 36, -236, 112]]) {
+    for (let x = ax0; x + 18 < ax1; x += 21) for (let z = az0; z + 13 < az1; z += 16) {
+      if (!H.clearOf(x - 1, z - 1, x + 19, z + 14, 0.5) || !free(x, z, x + 18, z + 13)) continue;
+      const y0 = terrainAt(x + 9, z + 6.5);
+      if (Math.abs(terrainAt(x, z) - terrainAt(x + 18, z + 13)) > 2.5) continue;      // (not on a steep bit)
+      for (let k = 0; k < 4; k++) H.put(H.SH.BOX, x + 2.5 + k * 4.3, terrainAt(x + 2.5 + k * 4.3, z + 6.5) + 0.1, z + 6.5, 2.8, 0.22, 10, pick(r, ['#6a4a32', '#5a8a3a', '#6a4a32', '#7a9a4a']), 'plain', 0);
+      for (let k = 0; k < 8; k++) { const bx = x + 2.5 + (k % 4) * 4.3, bz = z + 3.5 + Math.floor(k / 4) * 6; H.put(H.SH.ICO, bx, terrainAt(bx, bz) + 0.35, bz, 0.8, 0.4, 1.8, pick(r, ['#4f8a4a', '#6fa85a', '#8aa04a', '#c4523a']), 'flat', 0); }
+      // a low picket fence round the plot, a gap for the gate
+      for (const [fx0, fz0, fx1, fz1] of [[x, z, x + 18, z], [x, z + 13, x + 8, z + 13], [x + 10, z + 13, x + 18, z + 13], [x, z, x, z + 13], [x + 18, z, x + 18, z + 13]]) {
+        const L = Math.hypot(fx1 - fx0, fz1 - fz0), mx = (fx0 + fx1) / 2, mz = (fz0 + fz1) / 2, along = fz0 === fz1;
+        H.put(H.SH.BOX, mx, terrainAt(mx, mz) + 0.45, mz, along ? L : 0.08, 0.9, along ? 0.08 : L, '#e8e2d4', 'plain', 0.015);
+      }
+      if (r() < 0.45) H.put(H.SH.BOX, x + 15.5, y0 + 1.1, z + 10.5, 2.4, 2.2, 2.2, pick(r, ['#8a6a4a', '#5a7a8a', '#a05a4a', '#6a8a5a']), 'wood', 0.04);
+      if (r() < 0.5) H.standers([[x + 3 + r() * 10, z + 3 + r() * 7, r() * 6]], 'park');
+      H.reserve([x - 1, z - 1, x + 19, z + 14]); mine.push([x, z, x + 18, z + 13]);
+    }
+  }
   // the orchard: rows of small blossoming trees on the lawn between the old town's roads
   for (let x = 96; x <= 172; x += 9) for (let z = -300; z <= -236; z += 8) {
     const tx = x + (r() - 0.5) * 1.5, tz = z + (r() - 0.5) * 1.5;
