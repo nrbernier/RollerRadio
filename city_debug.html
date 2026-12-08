@@ -7690,6 +7690,7 @@ function buildObservatory(H) {
   const gy = terrainAt(tx, tz + 22);
   S.add(tx, ty, tz + 5.5, tx, gy + 0.05, tz + 22, 6);
   B.add(new THREE.BoxGeometry(12, 0.6, Math.hypot(16.5, ty - gy)), new THREE.Matrix4().makeRotationX(Math.atan2(ty - gy, 16.5)).setPosition(tx, (ty + gy) / 2 - 0.35, tz + 13.75), '#cbbd9f', 'paving', { outlineT: 0.06, edges: false });
+  for (let k = 0; k < 8; k++) { const zc = tz + 5.5 + (k + 0.5) * 16.5 / 8, yr = U.lerp(ty, gy, (k + 1) / 8), g0 = terrainAt(tx, zc) - 0.5; if (yr - g0 > 0.6) B.solidBox(tx, (yr + g0) / 2, zc, 12, yr - g0, 16.5 / 8, 0, true); }      // (the ramp's body: its sides are walls)
   for (const bx of [-18, -6, 6, 18]) H.bench(tx + bx, tz + 2, true, { y: ty + 0.02, view: true });
   for (const bx of [-24, 24]) { K.cyl(tx + bx, ty, tz + 3, 0.12, 1.1, '#3a3550', { outline: 0.02, seg: 6 }); B.add(new THREE.CylinderGeometry(0.18, 0.28, 1.2, 8), new THREE.Matrix4().makeRotationX(-0.9).setPosition(tx + bx, ty + 1.35, tz + 3.3), '#c9a24a', 'plain', { outlineT: 0.03, edges: false }); H.sound(tx + bx, ty + 1, tz + 3, 2, 'telescope'); }
   { const dx = XF.g ? XF.dx : 0, dz = XF.g ? XF.dz : 0;       // (W.spawn already exists, so it is not moved with the group)
