@@ -188,7 +188,7 @@ function outerHills(mat) {
     let y = hillY(x, z);
     if (inside) {      // tucked under the real terrain — just under it in the row next to the edge (sunk 30 m there, the cells across the edge dipped into the lake: a strip of water along the shore)
       const de = Math.min(x - TER.x0, TER.x1 - x, z - TER.z0, TER.z1 - z);
-      y = de < step * 1.01 ? Math.min(y, cityHeight(x, z) - 0.6) : y - 30;
+      y = de < step * 1.01 && z > shoreZ(x) - 120 ? Math.min(y, cityHeight(x, z) - 0.6) : y - 30;      // (only by the lake: elsewhere the hills rise outside and a shallow tuck pokes through)
     }
     pos.push(x, y, z);
     const wood = hillWood(x, z), field = !wood && Math.sin(x * 0.02) * Math.sin(z * 0.017) > 0.55;
