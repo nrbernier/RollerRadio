@@ -444,7 +444,25 @@ function autoSolids(W, B, S) {
       piece(cx + P[0] * fa + Q[0] * fc, cy + P[1] * fa + Q[1] * fc, cz + P[2] * fa + Q[2] * fc, P[0] / np, P[1] / np, P[2] / np, Q[0] / nq, Q[1] / nq, Q[2] / nq, hy, info.round, info.force);
     }
   }
-  console.log('solids: ' + (L.length / 2) + ' parts, ' + n + ' colliders');
+  // merge neighbours that line up exactly (slices of one long part, columns of one slab): fewer boxes to test
+  const auto = [], rest = [];
+  for (const b of W.boxes) (b.tag === 'auto' ? auto : rest).push(b);
+  const r2 = (v) => Math.round(v * 50) / 50;
+  const mergeAlong = (list, a0, a1, k) => {      // merge along axis (a0, a1), keyed by the other four bounds
+    const groups = new Map();
+    for (const b of list) { const key = k.map(f => r2(b[f])).join(','); (groups.get(key) || groups.set(key, []).get(key)).push(b); }
+    const out = [];
+    for (const g of groups.values()) {
+      g.sort((p, q) => p[a0] - q[a0]);
+      let cur = null;
+      for (const b of g) { if (cur && b[a0] <= cur[a1] + 0.02) { if (b[a1] > cur[a1]) cur[a1] = b[a1]; } else { if (cur) out.push(cur); cur = Object.assign({}, b); } }
+      if (cur) out.push(cur);
+    }
+    return out;
+  };
+  const m1 = mergeAlong(auto, 'x0', 'x1', ['y0', 'y1', 'z0', 'z1']), m2 = mergeAlong(m1, 'z0', 'z1', ['y0', 'y1', 'x0', 'x1']);
+  W.boxes.length = 0; for (const b of rest) W.boxes.push(b); for (const b of m2) W.boxes.push(b);
+  console.log('solids: ' + (L.length / 2) + ' parts, ' + n + ' colliders, ' + m2.length + ' after merging');
 }
 
 // ---------- canal ----------
