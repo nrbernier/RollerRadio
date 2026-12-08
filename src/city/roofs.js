@@ -257,7 +257,7 @@ function catslide(H, c, r, col, rc) {
     const [ox, oz] = frPt(fr, 0, dep), lip = terrainAt(ox, oz) + 1.0, sl = (c.top - lip) / dep;
     if (sl > 0.98 || sl < 0.3 || !H.clearOf(b[0] + 0.08, b[1] + 0.08, b[2] - 0.08, b[3] - 0.08, 0)) continue;
     const ax = fr.nx !== 0, out = f === 'e' || f === 's', h0 = out ? c.top : lip, h1 = out ? lip : c.top, g = groundSpan(b[0], b[1], b[2], b[3])[0];
-    B.add(wedgeGeo(b[0] + 0.15, b[1] + 0.15, b[2] - 0.15, b[3] - 0.15, ax ? 'x' : 'z', h0 - 0.3, h1 - 0.3, g - 1, false), new THREE.Matrix4(), col, 'plain', { outlineT: 0.08 });
+    B.add(wedgeGeo(b[0] + 0.15, b[1] + 0.15, b[2] - 0.15, b[3] - 0.15, ax ? 'x' : 'z', h0 - 0.3, h1 - 0.3, g - 1, false), new THREE.Matrix4(), col, 'oldhouse', { outlineT: 0.08 });      // (plastered and windowed like the house: plain, it read as a blank wedge)
     const rb = [b[0] - (ax ? 0 : 0.4), b[1] - (ax ? 0.4 : 0), b[2] + (ax ? 0 : 0.4), b[3] + (ax ? 0.4 : 0)];
     K.ramp(rb[0], rb[1], rb[2], rb[3], ax ? 'x' : 'z', h0, h1, rc, true, 0, 'roof');
     H.F.add(wedgeGeo(rb[0], rb[1], rb[2], rb[3], ax ? 'x' : 'z', h0, h1, 0, true).toNonIndexed(), new THREE.Matrix4(), rc);     // (like every roof, it is drawn by the far copy)
