@@ -28,5 +28,14 @@
       700
     ],
     "why": "beach parasols: the canopy's rim dips to head height (you duck under it)"
+  },
+  {
+    "col": "#8a4a3a",
+    "near": [
+      -138.5,
+      163.5,
+      6
+    ],
+    "why": "rebar poking up from the building site's top floor: blocks a real approach (checked), the probe slides off its edge"
   }
 ]

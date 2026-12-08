@@ -61,7 +61,7 @@ const R = 0.42, hooks = p.hooks, quiet = new Proxy({}, { get: () => undefined })
 p.hooks = quiet;
 const st = { samples: S.length, body: 0, faceOnSolid: 0, probed: 0 };
 const leaks = [], grind = [];
-const railNear = (x, y, z) => { for (const sg of (W.railGrid ? W.railGrid.query(x - 0.6, z - 0.6, x + 0.6, z + 0.6, []) : [])) { const ax = sg.a.x, az = sg.a.z, dx = sg.b.x - ax, dz = sg.b.z - az, L2 = dx * dx + dz * dz || 1; const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)); if (Math.hypot(x - ax - dx * t, z - az - dz * t) < 0.4 && Math.abs(y - (sg.a.y + (sg.b.y - sg.a.y) * t)) < 1.2) return sg.r; } return null; };
+const railNear = (x, y, z) => { for (const sg of (W.railGrid ? W.railGrid.query(x - 0.6, z - 0.6, x + 0.6, z + 0.6, []) : [])) { const ax = sg.a.x, az = sg.a.z, dx = sg.b.x - ax, dz = sg.b.z - az, L2 = dx * dx + dz * dz || 1; const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)); if (Math.hypot(x - ax - dx * t, z - az - dz * t) < 0.4 && Math.abs(y - (sg.a.y + (sg.b.y - sg.a.y) * t)) < (sg.r.kind === "cable" ? 2.0 : 1.2)) return sg.r; } return null; };      // (washing hangs up to 1.5 m under its line, which sags)
 const blockedAt = (x, y, z) => { for (const b of W.near(x - R, z - R, x + R, z + R, [])) { if (b.y1 <= y + 0.45 || b.y0 >= y + 1.7) continue; const cx = Math.max(b.x0, Math.min(x, b.x1)), cz = Math.max(b.z0, Math.min(z, b.z1)); if (Math.hypot(x - cx, z - cz) < R - 0.02) return true; } return false; };
 const edges = W.boxes.filter(b => b.tag === 'edge');
 const MX0 = Math.max(...edges.filter(b => b.x1 < 0).map(b => b.x1)), MX1 = Math.min(...edges.filter(b => b.x0 > 0).map(b => b.x0)), MZ0 = Math.max(...edges.filter(b => b.x0 < 0 && b.x1 > 0).map(b => b.z1));
@@ -72,7 +72,7 @@ for (const [x, y, z, nx, nz, name, col] of S) {
   const ox = x + nx * (R + 0.3), oz = z + nz * (R + 0.3);      // (a run-up: started right against a thin rod at full speed it tunnelled, which a real approach does not)
   const gh = W.groundAt(ox, oz, y - 0.3, 0.1), f = gh.y;                // the floor in front of the face
   if (!(f > -1e8)) continue;
-  const hb = gh.hit; if (hb && hb.x1 !== undefined && (hb.x1 - hb.x0 < 1.5 && hb.z1 - hb.z0 < 1.5 || (hb.tag === 'auto' || hb.tag === 'tree') && f - terrainAt(ox, oz) > 2.5)) continue;      // (the top of a post, a trunk, a crown: not a floor)
+  const hb = gh.hit; if (hb && hb.x1 !== undefined && (hb.x1 - hb.x0 < 1.5 && hb.z1 - hb.z0 < 1.5 || Math.min(hb.x1 - hb.x0, hb.z1 - hb.z0) < 0.5 || (hb.tag === 'auto' || hb.tag === 'tree') && f - terrainAt(ox, oz) > 2.5)) continue;      // (the top of a post, a trunk, a crown, a thin wall: not a floor)
   const hgt = y - f;
   if (hgt < 0.5 || hgt > (ALL ? 6 : 1.6)) continue;
   st.body++;
@@ -91,7 +91,7 @@ for (const [x, y, z, nx, nz, name, col] of S) {
   if (!through) continue;
   const r = railNear(x, y, z);
   const rec = [+x.toFixed(1), +y.toFixed(1), +z.toFixed(1), +nx.toFixed(2), +nz.toFixed(2), name, col, +f.toFixed(1), r ? (r.kind + (r.hidden ? '/hidden' : '') + (r.voice ? '/' + r.voice : '')) : ''];
-  if (r && r.kind === 'rail') {      // a railing: passable only if the ground is flat on both sides (by design)
+  if (r && (r.kind === 'rail' || r.kind === 'pipe')) {      // a railing or a grind pipe: passable only if the ground is flat on both sides (by design)
     const g1 = W.groundAt(x + nx * 1.1, z + nz * 1.1, y + 0.3, 0.2).y, g2 = W.groundAt(x - nx * 1.1, z - nz * 1.1, y + 0.3, 0.2).y;
     if (Math.abs(g1 - g2) < 1.0) { grind.push(rec); continue; }
   }

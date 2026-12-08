@@ -6488,7 +6488,7 @@ function autoSolids(W, B, S) {
     const yr = hy + Math.abs(py) + Math.abs(qy), y0 = cy - yr; let y1 = cy + yr;
     // the floor under it (something sunk in the ground: the ground round it), and the floors just round it: if none is
     // within 1.5 m under its bottom, it hangs overhead and you pass under it
-    let f = floorAt(cx, cz, y0 + 0.3, y0 + 0.05); if (!(f > -1e8)) f = floorAt(cx, cz, (y0 + y1) / 2);
+    let f = floorAt(cx, cz, y0 + 0.3, y0 + 0.05); if (!(f > -1e8)) f = floorAt(cx, cz, (y0 + y1) / 2); if (!(f > -1e8)) f = floorAt(cx, cz, y1);      // (a quay wall from the harbour bed: the ground meets it near its top)
     if (!(f > -1e8)) return why(cx, cz, 'no floor');
     if (y1 < f + 0.25 || y1 <= f + 0.45 && hx < 0.06 && hz < 0.06) return why(cx, cz, 'low ' + y1.toFixed(1) + ' f ' + f.toFixed(1));
     let near = f <= y1 - 0.25 ? f : -1e9, flo = f;
@@ -6535,8 +6535,8 @@ function autoSolids(W, B, S) {
     if (kv < 0) {      // leaning: a ramp, a roof, a strut — unless it's a blob (a crown, a bush, a boulder): its box, a little smaller
       const l0 = Math.hypot(...A[0]), l1 = Math.hypot(...A[1]), l2 = Math.hypot(...A[2]);
       const ls = [l0, l1, l2], k = ls.indexOf(Math.max(l0, l1, l2)), T1 = A[(k + 1) % 3], T2 = A[(k + 2) % 3];
-      if (ls[k] > 4 * Math.max(ls[(k + 1) % 3], ls[(k + 2) % 3]) && Math.max(ls[(k + 1) % 3], ls[(k + 2) % 3]) < 0.3 && Math.min(ls[(k + 1) % 3], ls[(k + 2) % 3]) >= 0.03) {
-        // a leaning rod or strut (a leg, a spoke, a brace): a string of small boxes along it
+      if (ls[k] > 4 * Math.max(ls[(k + 1) % 3], ls[(k + 2) % 3]) && Math.max(ls[(k + 1) % 3], ls[(k + 2) % 3]) < (info.round ? 1.0 : 0.3) && Math.min(ls[(k + 1) % 3], ls[(k + 2) % 3]) >= 0.03) {
+        // a leaning rod or strut (a leg, a spoke, a brace, the big wheel's A-frame): a string of small boxes along it
         const U = A[k], n = Math.ceil(2 * ls[k] / 0.4), sh = round => round ? 0.8 : 1;
         for (let j = 0; j < n; j++) { const f = (2 * j + 1) / n - 1;
           piece(cx + U[0] * f, cy + U[1] * f, cz + U[2] * f, Math.abs(U[0] / n), Math.abs(U[1] / n), Math.abs(U[2] / n), (Math.abs(T1[0]) + Math.abs(T2[0])) * sh(info.round), 0, (Math.abs(T1[2]) + Math.abs(T2[2])) * sh(info.round), Math.abs(T1[1]) + Math.abs(T2[1]), false); }
@@ -7450,6 +7450,10 @@ function bizBuilding(H, x0, z0, x1, z1, tall, r, o = {}) {
     K.cyl(cx, y - 0.2, cz, rad, tall, col, { kind: r() < 0.6 ? 'tower' : 'grid', seg: 24, outline: 0.16 });
     // a round tower's footprint, as three boxes (a plus and a square) so walls and camera both respect it
     for (const [a, b] of [[0.86, 0.86], [0.98, 0.42], [0.42, 0.98]]) W.boxes.push({ x0: cx - rad * a, y0: y - 1, z0: cz - rad * b, x1: cx + rad * a, y1: y + tall, z1: cz + rad * b, tag: 'tower' });
+    // and its wall as a ring of short pieces (the three boxes left notches 1–2 m deep where they meet: you skated into the glass)
+    { const n = Math.ceil(2 * Math.PI * rad / 1.2), rr = rad * Math.cos(Math.PI / 24) - 0.25;
+      for (let k = 0; k < n; k++) { const a = (k + 0.5) / n * Math.PI * 2, px = cx + Math.cos(a) * rr, pz = cz + Math.sin(a) * rr, hl = Math.PI * rad / n + 0.05, ex = Math.abs(Math.sin(a)) * hl + Math.abs(Math.cos(a)) * 0.25, ez = Math.abs(Math.cos(a)) * hl + Math.abs(Math.sin(a)) * 0.25;
+        W.boxes.push({ x0: px - ex, y0: y - 1, z0: pz - ez, x1: px + ex, y1: y + tall, z1: pz + ez, tag: 'tower' }); } }
     F.add(new THREE.CylinderGeometry(rad, rad, tall, 12), new THREE.Matrix4().makeTranslation(cx, y + tall / 2, cz), col);
     K.cyl(cx, y + tall - 0.6, cz, rad + 0.3, 0.6, trim, { seg: 24, outline: 0 });
     top = y + tall;
