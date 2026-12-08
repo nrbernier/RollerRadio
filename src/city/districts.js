@@ -250,6 +250,8 @@ function districtKit(K, S, F) {
     else if (inst === 'oud') { put(new THREE.SphereGeometry(0.3, 8, 6), -0.12, 1.02, 0.36, '#b97a3e', [0, 0, 0]); put(BOX(0.08, 0.06, 0.7), 0.34, 1.2, 0.36, '#6a4324', [0, Math.PI / 2, -0.35]); put(CYL(0.1, 0.02), -0.12, 1.02, 0.6, '#3a2a22', [Math.PI / 2, 0, 0]); }
     else if (inst === 'accordion') { put(BOX(0.22, 0.5, 0.3), -0.3, 1.08, 0.4, '#d83a3a'); put(BOX(0.34, 0.46, 0.26), 0, 1.08, 0.4, '#f3ead8'); put(BOX(0.22, 0.5, 0.3), 0.3, 1.08, 0.4, '#d83a3a'); for (const k of [-0.1, 0, 0.1]) put(BOX(0.02, 0.48, 0.28), k, 1.08, 0.4, '#2a2838'); }
     else if (inst === 'pan') { put(CYL(0.42, 0.22, 0.46), 0, 1.0, 0.7, '#c9d2da', [0.25, 0, 0]); put(CYL(0.36, 0.02), 0, 1.1, 0.72, '#8e98a4', [0.25, 0, 0]); for (const sx of [-0.3, 0.3]) put(CYL(0.025, 0.95), sx, 0.47, 0.7, '#2a2838'); }
+    // (one collider for the player and the instrument: a steel pan's bowl on its thin legs let you through)
+    if (B.solidBox) B.solidBox(x + fx * 0.45, y + 0.75, z + fz * 0.45, 1.1, 1.5, 1.1, yaw, true);
     // the open case with coins, and a tall pennant
     const cx = x + fx * 2.0, cz = z + fz * 2.0;
     B.box(cx - 0.45, y0, cz - 0.25, cx + 0.45, y0 + 0.22, cz + 0.25, '#3a2a22', 'plain', { outlineT: 0.02, edges: false });

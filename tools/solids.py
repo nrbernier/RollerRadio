@@ -69,10 +69,10 @@ const OK = ALLOW.map(a => Object.assign({}, a, { col: a.col && a.col.toLowerCase
 const allowed = (x, z, name, col, rail) => OK.find(a => (!a.col || a.col === col) && (!a.bucket || a.bucket === name) && (!a.rail || a.rail === rail) && (!a.near || Math.hypot(x - a.near[0], z - a.near[1]) < a.near[2]));
 for (const [x, y, z, nx, nz, name, col] of S) {
   if (x < MX0 || x > MX1 || z < MZ0) continue;     // outside the playable map (beyond the invisible walls on the hills)
-  const ox = x + nx * (R + 0.08), oz = z + nz * (R + 0.08);
+  const ox = x + nx * (R + 0.3), oz = z + nz * (R + 0.3);      // (a run-up: started right against a thin rod at full speed it tunnelled, which a real approach does not)
   const gh = W.groundAt(ox, oz, y - 0.3, 0.1), f = gh.y;                // the floor in front of the face
   if (!(f > -1e8)) continue;
-  const hb = gh.hit; if (hb && hb.x1 !== undefined && (hb.x1 - hb.x0 < 1.5 && hb.z1 - hb.z0 < 1.5 || hb.tag === 'auto' && f - terrainAt(ox, oz) > 2.5)) continue;      // (the top of a post, a trunk, a crown: not a floor)
+  const hb = gh.hit; if (hb && hb.x1 !== undefined && (hb.x1 - hb.x0 < 1.5 && hb.z1 - hb.z0 < 1.5 || (hb.tag === 'auto' || hb.tag === 'tree') && f - terrainAt(ox, oz) > 2.5)) continue;      // (the top of a post, a trunk, a crown: not a floor)
   const hgt = y - f;
   if (hgt < 0.5 || hgt > (ALL ? 6 : 1.6)) continue;
   st.body++;

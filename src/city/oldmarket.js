@@ -837,7 +837,8 @@ function buildInn(H, x0, z0, x1, z1, r, name, band, roofs) {
     B.box(cx - gw - 0.3, hi + 4.6, c0 - 0.12, cx + gw + 0.3, hi + 5.1, c1 + 0.12, band, 'plain', { outlineT: 0.03, edges: false });
   }
   wing(x0, z0 + t, x0 + t, z1 - t); wing(x1 - t, z0 + t, x1, z1 - t);
-  for (const f of ['n', 's', 'w', 'e']) { const fr = faceFrame(f, x0, z0, x1, z1), b = frBox(fr, -fr.L / 2, fr.L / 2, 0, 0.07); B.box(b[0], lo - 1, b[1], b[2], hi + 1.1, b[3], band, 'plain', { outlineT: 0, edges: false }); if (f === 'n' || f === 's') wallSign(H, name, fr, 0, hi + 6.2, 8, 1.2, band, '#fff6e0'); }
+  // a band of colour round the foot of the walls (not across the gateways: it stood there as a sill you went through)
+  for (const f of ['n', 's', 'w', 'e']) { const fr = faceFrame(f, x0, z0, x1, z1), gate = f === 'n' || f === 's'; for (const [u0, u1] of gate ? [[-fr.L / 2, -gw - 0.3], [gw + 0.3, fr.L / 2]] : [[-fr.L / 2, fr.L / 2]]) { const b = frBox(fr, u0, u1, 0, 0.07); B.box(b[0], lo - 1, b[1], b[2], hi + 1.1, b[3], band, 'plain', { outlineT: 0, edges: false }); } if (f === 'n' || f === 's') wallSign(H, name, fr, 0, hi + 6.2, 8, 1.2, band, '#fff6e0'); }
   // the yard
   const Y = [x0 + t, z0 + t, x1 - t, z1 - t], gd = 2.2, I = [Y[0] + gd, Y[1] + gd, Y[2] - gd, Y[3] - gd];
   H.patch(Y, '#e0cfa8', 'tiles', 0.07);

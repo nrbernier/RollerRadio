@@ -6500,14 +6500,16 @@ function autoSolids(W, B, S) {
     if (!force && ((s0 && s0.y > y0) || r0.length || S.query(cx - hx, cz - hz, y1 + 0.5) || S.query(cx + hx, cz + hz, y1 + 0.5))) {      // a floor, a step, a stair block, a terrace drawn round a riding surface (slab, ramp) that runs through or
       // over its top: the surface is the floor; the part stays a wall below it (from a lower floor beside it), its top
       // tucked just under the surface's lowest point over it
-      let cap = Infinity, hit = false;
+      // (it counts as under the surface when the surface over it is, on average, within 0.35 m of its top: a crow-stepped
+      // gable standing on a roof's slope reaches over it at its high corner only, and stays a wall)
+      let cap = Infinity, sum = 0, cnt = 0;
       for (const [sx, sz] of [[0, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]]) {
         const x = cx + sx * hx, z = cz + sz * hz, s = S.query(x, z, y1 + 0.5);
         let sy = s && s.y > y0 ? s.y : -Infinity;
         for (const rp of rgrid.query(x, z, x, z, rq)) if (x >= rp.x0 && x <= rp.x1 && z >= rp.z0 && z <= rp.z1) { const h = rampH(rp, x, z); if (h > y0 && h < y1 + 0.5 && h > sy) sy = h; }
-        if (sy > y1 - 0.35) { hit = true; cap = Math.min(cap, sy); } else if (sy > -Infinity) cap = Math.min(cap, sy);
+        if (sy > -Infinity) { cap = Math.min(cap, sy); sum += sy; cnt++; }
       }
-      if (hit) { y1 = Math.min(y1, cap - 0.08); if (y1 < f + 0.45) return why(cx, cz, 'on slab'); }
+      if (cnt && sum / cnt > y1 - 0.35) { y1 = Math.min(y1, cap - 0.08); if (y1 < f + 0.45) return why(cx, cz, 'on slab'); }
     }
     f = flo;
     const b0 = Math.max(y0, f - 0.5);
@@ -7049,6 +7051,8 @@ function districtKit(K, S, F) {
     else if (inst === 'oud') { put(new THREE.SphereGeometry(0.3, 8, 6), -0.12, 1.02, 0.36, '#b97a3e', [0, 0, 0]); put(BOX(0.08, 0.06, 0.7), 0.34, 1.2, 0.36, '#6a4324', [0, Math.PI / 2, -0.35]); put(CYL(0.1, 0.02), -0.12, 1.02, 0.6, '#3a2a22', [Math.PI / 2, 0, 0]); }
     else if (inst === 'accordion') { put(BOX(0.22, 0.5, 0.3), -0.3, 1.08, 0.4, '#d83a3a'); put(BOX(0.34, 0.46, 0.26), 0, 1.08, 0.4, '#f3ead8'); put(BOX(0.22, 0.5, 0.3), 0.3, 1.08, 0.4, '#d83a3a'); for (const k of [-0.1, 0, 0.1]) put(BOX(0.02, 0.48, 0.28), k, 1.08, 0.4, '#2a2838'); }
     else if (inst === 'pan') { put(CYL(0.42, 0.22, 0.46), 0, 1.0, 0.7, '#c9d2da', [0.25, 0, 0]); put(CYL(0.36, 0.02), 0, 1.1, 0.72, '#8e98a4', [0.25, 0, 0]); for (const sx of [-0.3, 0.3]) put(CYL(0.025, 0.95), sx, 0.47, 0.7, '#2a2838'); }
+    // (one collider for the player and the instrument: a steel pan's bowl on its thin legs let you through)
+    if (B.solidBox) B.solidBox(x + fx * 0.45, y + 0.75, z + fz * 0.45, 1.1, 1.5, 1.1, yaw, true);
     // the open case with coins, and a tall pennant
     const cx = x + fx * 2.0, cz = z + fz * 2.0;
     B.box(cx - 0.45, y0, cz - 0.25, cx + 0.45, y0 + 0.22, cz + 0.25, '#3a2a22', 'plain', { outlineT: 0.02, edges: false });
@@ -9715,7 +9719,8 @@ function buildInn(H, x0, z0, x1, z1, r, name, band, roofs) {
     B.box(cx - gw - 0.3, hi + 4.6, c0 - 0.12, cx + gw + 0.3, hi + 5.1, c1 + 0.12, band, 'plain', { outlineT: 0.03, edges: false });
   }
   wing(x0, z0 + t, x0 + t, z1 - t); wing(x1 - t, z0 + t, x1, z1 - t);
-  for (const f of ['n', 's', 'w', 'e']) { const fr = faceFrame(f, x0, z0, x1, z1), b = frBox(fr, -fr.L / 2, fr.L / 2, 0, 0.07); B.box(b[0], lo - 1, b[1], b[2], hi + 1.1, b[3], band, 'plain', { outlineT: 0, edges: false }); if (f === 'n' || f === 's') wallSign(H, name, fr, 0, hi + 6.2, 8, 1.2, band, '#fff6e0'); }
+  // a band of colour round the foot of the walls (not across the gateways: it stood there as a sill you went through)
+  for (const f of ['n', 's', 'w', 'e']) { const fr = faceFrame(f, x0, z0, x1, z1), gate = f === 'n' || f === 's'; for (const [u0, u1] of gate ? [[-fr.L / 2, -gw - 0.3], [gw + 0.3, fr.L / 2]] : [[-fr.L / 2, fr.L / 2]]) { const b = frBox(fr, u0, u1, 0, 0.07); B.box(b[0], lo - 1, b[1], b[2], hi + 1.1, b[3], band, 'plain', { outlineT: 0, edges: false }); } if (f === 'n' || f === 's') wallSign(H, name, fr, 0, hi + 6.2, 8, 1.2, band, '#fff6e0'); }
   // the yard
   const Y = [x0 + t, z0 + t, x1 - t, z1 - t], gd = 2.2, I = [Y[0] + gd, Y[1] + gd, Y[2] - gd, Y[3] - gd];
   H.patch(Y, '#e0cfa8', 'tiles', 0.07);

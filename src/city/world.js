@@ -375,14 +375,16 @@ function autoSolids(W, B, S) {
     if (!force && ((s0 && s0.y > y0) || r0.length || S.query(cx - hx, cz - hz, y1 + 0.5) || S.query(cx + hx, cz + hz, y1 + 0.5))) {      // a floor, a step, a stair block, a terrace drawn round a riding surface (slab, ramp) that runs through or
       // over its top: the surface is the floor; the part stays a wall below it (from a lower floor beside it), its top
       // tucked just under the surface's lowest point over it
-      let cap = Infinity, hit = false;
+      // (it counts as under the surface when the surface over it is, on average, within 0.35 m of its top: a crow-stepped
+      // gable standing on a roof's slope reaches over it at its high corner only, and stays a wall)
+      let cap = Infinity, sum = 0, cnt = 0;
       for (const [sx, sz] of [[0, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]]) {
         const x = cx + sx * hx, z = cz + sz * hz, s = S.query(x, z, y1 + 0.5);
         let sy = s && s.y > y0 ? s.y : -Infinity;
         for (const rp of rgrid.query(x, z, x, z, rq)) if (x >= rp.x0 && x <= rp.x1 && z >= rp.z0 && z <= rp.z1) { const h = rampH(rp, x, z); if (h > y0 && h < y1 + 0.5 && h > sy) sy = h; }
-        if (sy > y1 - 0.35) { hit = true; cap = Math.min(cap, sy); } else if (sy > -Infinity) cap = Math.min(cap, sy);
+        if (sy > -Infinity) { cap = Math.min(cap, sy); sum += sy; cnt++; }
       }
-      if (hit) { y1 = Math.min(y1, cap - 0.08); if (y1 < f + 0.45) return why(cx, cz, 'on slab'); }
+      if (cnt && sum / cnt > y1 - 0.35) { y1 = Math.min(y1, cap - 0.08); if (y1 < f + 0.45) return why(cx, cz, 'on slab'); }
     }
     f = flo;
     const b0 = Math.max(y0, f - 0.5);
