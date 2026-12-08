@@ -16,7 +16,7 @@ const BUCKET_ALIAS = { flat: 'plain', metal: 'plain' };     // same look, one dr
 const SOLID_GEO = { BoxGeometry: 0, CylinderGeometry: 1, ConeGeometry: 1, SphereGeometry: 1, IcosahedronGeometry: 1, CapsuleGeometry: 1, TorusGeometry: 1 };
 const UNIT_SOLID = { min: [-0.5, -0.5, -0.5], max: [0.5, 0.5, 0.5], round: false };
 const UNIT_SOLID_FORCE = { min: [-0.5, -0.5, -0.5], max: [0.5, 0.5, 0.5], round: false, force: true };
-const NOSOLID_KIND = new Set(['water', 'pool', 'paint', 'outline', 'glow', 'lamp']);
+const NOSOLID_KIND = new Set(['water', 'pool', 'paint', 'outline', 'glow']);
 function solidInfo(geo, round) {
   const u = geo.userData || (geo.userData = {});
   if (u.solid !== undefined) return u.solid;
@@ -24,7 +24,9 @@ function solidInfo(geo, round) {
   if (t === undefined && round === undefined) return (u.solid = null);
   if (!geo.boundingBox) geo.computeBoundingBox();
   const b = geo.boundingBox;
-  return (u.solid = { min: [b.min.x, b.min.y, b.min.z], max: [b.max.x, b.max.y, b.max.z], round: round ?? t > 0 });
+  // (a four-sided cone or prism: its corners lie on its axes, so its footprint is a diamond in its box)
+  const diamond = t > 0 && geo.parameters && geo.parameters.radialSegments === 4 && !geo.parameters.thetaStart;
+  return (u.solid = { min: [b.min.x, b.min.y, b.min.z], max: [b.max.x, b.max.y, b.max.z], round: diamond ? false : round ?? t > 0, diamond });
 }
 class CellBatch extends StaticBatch {
   constructor() { super(); this.cellLines = {}; this.solids = []; this.noSolid = 0; this.split = { house: ['roof', 'house'], oldhouse: ['roof', 'oldhouse'], shed: ['roof', 'brick'], tower: ['roof', 'tower'], grid: ['roof', 'grid'], deco: ['roof', 'deco'] }; }

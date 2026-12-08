@@ -262,6 +262,8 @@ function catslide(H, c, r, col, rc) {
     K.ramp(rb[0], rb[1], rb[2], rb[3], ax ? 'x' : 'z', h0, h1, rc, true, 0, 'roof');
     H.F.add(wedgeGeo(rb[0], rb[1], rb[2], rb[3], ax ? 'x' : 'z', h0, h1, 0, true).toNonIndexed(), new THREE.Matrix4(), rc);     // (like every roof, it is drawn by the far copy)
     const lb = frBox(fr, -fr.L / 2 + 0.15, fr.L / 2 - 0.15, dep - 2.2, dep - 0.15); W.boxes.push({ x0: lb[0], y0: g - 1, z0: lb[1], x1: lb[2], y1: lip - 0.2, z1: lb[3], tag: 'ledge' });
+    // the lean-to's body under the slide: stepped boxes just under its slope (its sides are walls, the plank rides on top)
+    for (let d = 0; d < dep - 2.2; d += 1) { const d1 = Math.min(dep - 2.2, d + 1), sb = frBox(fr, -fr.L / 2 + 0.15, fr.L / 2 - 0.15, d, d1); W.boxes.push({ x0: sb[0], y0: g - 1, z0: sb[1], x1: sb[2], y1: c.top - (c.top - lip) * d1 / dep - 0.4, z1: sb[3], tag: 'ledge' }); }
     H.reserve(b); c.way = 'catslide'; c.wayAt = [ox, oz]; return true;
   }
   return false;

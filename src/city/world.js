@@ -398,11 +398,20 @@ function autoSolids(W, B, S) {
     }
     if (kv < 0) {      // leaning: a ramp, a roof, a strut — unless it's a blob (a crown, a bush, a boulder): its box, a little smaller
       const l0 = Math.hypot(...A[0]), l1 = Math.hypot(...A[1]), l2 = Math.hypot(...A[2]);
+      const ls = [l0, l1, l2], k = ls.indexOf(Math.max(l0, l1, l2)), T1 = A[(k + 1) % 3], T2 = A[(k + 2) % 3];
+      if (ls[k] > 4 * Math.max(ls[(k + 1) % 3], ls[(k + 2) % 3]) && Math.max(ls[(k + 1) % 3], ls[(k + 2) % 3]) < 0.3 && Math.min(ls[(k + 1) % 3], ls[(k + 2) % 3]) >= 0.03) {
+        // a leaning rod or strut (a leg, a spoke, a brace): a string of small boxes along it
+        const U = A[k], n = Math.ceil(2 * ls[k] / 0.4), sh = round => round ? 0.8 : 1;
+        for (let j = 0; j < n; j++) { const f = (2 * j + 1) / n - 1;
+          piece(cx + U[0] * f, cy + U[1] * f, cz + U[2] * f, Math.abs(U[0] / n), Math.abs(U[1] / n), Math.abs(U[2] / n), (Math.abs(T1[0]) + Math.abs(T2[0])) * sh(info.round), 0, (Math.abs(T1[2]) + Math.abs(T2[2])) * sh(info.round), Math.abs(T1[1]) + Math.abs(T2[1]), false); }
+        continue;
+      }
       if (!info.round || Math.max(l0, l1, l2) > 3 * Math.min(l0, l1, l2)) { why(cx, cz, 'leaning'); continue; }
       const ex = 0.75 * (Math.abs(A[0][0]) + Math.abs(A[1][0]) + Math.abs(A[2][0])), ey = 0.95 * (Math.abs(A[0][1]) + Math.abs(A[1][1]) + Math.abs(A[2][1])), ez = 0.75 * (Math.abs(A[0][2]) + Math.abs(A[1][2]) + Math.abs(A[2][2]));
       piece(cx, cy, cz, ex, 0, 0, 0, 0, ez, ey, false); continue;
     }
-    const V = A[kv], P = A[(kv + 1) % 3], Q = A[(kv + 2) % 3], hy = Math.abs(V[1]);
+    const V = A[kv]; let P = A[(kv + 1) % 3], Q = A[(kv + 2) % 3]; const hy = Math.abs(V[1]);
+    if (info.diamond && kv === 1) { const p2 = P.map((v, k) => (v + Q[k]) / 2), q2 = P.map((v, k) => (v - Q[k]) / 2); P = p2; Q = q2; }      // (its corners on the axes)
     const lp = Math.hypot(P[0], P[2]), lq = Math.hypot(Q[0], Q[2]);
     if (Math.max(lp, lq) < (info.round ? 0.035 : 0.03) || hy < 0.02) { why(cx, cz, 'thin'); continue; }       // wires, threads, decals
     const hx = Math.abs(P[0]) + Math.abs(Q[0]), hz = Math.abs(P[2]) + Math.abs(Q[2]);

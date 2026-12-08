@@ -17,17 +17,16 @@
   true })` stops you even where there's no drop beside it) all stop you. Metro platforms stop you from the track.
   ~98 000 colliders were added (11 600 before); the city takes ~1 s longer to build; a player step costs ~50 µs in the
   vineyard (6 before), ~20 elsewhere. Rides (station stairs and ramps, old wall stairs) unchanged.
-- [ ] **Leaks still found by `tools/solids.py`** (8 Dec, evening: 1 500 points in 340 spots; morning 3 200; 7 Dec
-  15 000; before 97 000). Fixed this evening: chimneys and dormers were set on the wrong axis of every pitched
-  roof (half sunk, half floating: now on the slope, `H.roof`), bikes and bike racks get one collider each
-  (`kitPut(..., { body: true })`), the marina's boats (hull collider), the viaduct where it comes down near the
-  ground (you no longer skate under it at head height), the steps of the elevated stations' stairs (their own
-  slab no longer counts as the floor under them), rebar on the building site, solar panels on downtown roofs.
-  Allowed on purpose: laundry/bunting on lines, the beach parasols' rims. Left: forest trees whose crowns hang
-  over the metro viaduct's deck (should be thinned there, not made solid: trains run through them), the east
-  suburb's garden walls (`#d9e0c8` etc. near (445, 53, -384): no collider at all), the spire on a downtown roof
-  ((-23, 49, -135): a 4-sided cone's footprint is a diamond), the lamp at (-358, 22, 686), the lido pool's edge
-  (`#f4ecd8`), the church quarter's gables.
+- [ ] **Leaks still found by `tools/solids.py`** (8 Dec, late: 740 points in 300 spots, none bigger than ~7 m²;
+  earlier that day 1 500 / 3 200; 7 Dec 15 000; before 97 000). Fixed late on 8 Dec: no forest tree's crown hangs
+  over the metro's deck any more (`H.tree` skips those: you and the trains ran through them), the lean-to slides
+  (`catslide`) have a body under the plank, four-sided spires and prisms use their diamond footprint, small low
+  street models (bikes, scooters, bins, hydrants, post boxes) get one collider each by default (`kitPut`), lamps
+  are solid (the lighthouse lantern), leaning rods and struts get a string of small boxes (ferris wheel legs).
+  What's left is a long tail of one-off details: a scooter at (-421, 5, 546), a blue tarp at (392, 5, 213),
+  the sunken street's walls (-156, -5, 74), an old-town roof garden or two, the observatory's paving edge
+  (-62, 63, -553). `solids.py` also lists ~440 "invisible walls": nearly all the sawtooth edges of turned parts'
+  boxes (up to ~0.3 m beyond the drawn face).
 
 ## Feedback 25 Nov 2026 (playing `main`) — done 30 Nov
 - [x] **The Twist is the tallest tower.** Its sky deck is now 96 m over the plaza (was 80; the gallery ramp has one more

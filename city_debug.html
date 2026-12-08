@@ -3625,7 +3625,7 @@ const BUCKET_ALIAS = { flat: 'plain', metal: 'plain' };     // same look, one dr
 const SOLID_GEO = { BoxGeometry: 0, CylinderGeometry: 1, ConeGeometry: 1, SphereGeometry: 1, IcosahedronGeometry: 1, CapsuleGeometry: 1, TorusGeometry: 1 };
 const UNIT_SOLID = { min: [-0.5, -0.5, -0.5], max: [0.5, 0.5, 0.5], round: false };
 const UNIT_SOLID_FORCE = { min: [-0.5, -0.5, -0.5], max: [0.5, 0.5, 0.5], round: false, force: true };
-const NOSOLID_KIND = new Set(['water', 'pool', 'paint', 'outline', 'glow', 'lamp']);
+const NOSOLID_KIND = new Set(['water', 'pool', 'paint', 'outline', 'glow']);
 function solidInfo(geo, round) {
   const u = geo.userData || (geo.userData = {});
   if (u.solid !== undefined) return u.solid;
@@ -3633,7 +3633,9 @@ function solidInfo(geo, round) {
   if (t === undefined && round === undefined) return (u.solid = null);
   if (!geo.boundingBox) geo.computeBoundingBox();
   const b = geo.boundingBox;
-  return (u.solid = { min: [b.min.x, b.min.y, b.min.z], max: [b.max.x, b.max.y, b.max.z], round: round ?? t > 0 });
+  // (a four-sided cone or prism: its corners lie on its axes, so its footprint is a diamond in its box)
+  const diamond = t > 0 && geo.parameters && geo.parameters.radialSegments === 4 && !geo.parameters.thetaStart;
+  return (u.solid = { min: [b.min.x, b.min.y, b.min.z], max: [b.max.x, b.max.y, b.max.z], round: diamond ? false : round ?? t > 0, diamond });
 }
 class CellBatch extends StaticBatch {
   constructor() { super(); this.cellLines = {}; this.solids = []; this.noSolid = 0; this.split = { house: ['roof', 'house'], oldhouse: ['roof', 'oldhouse'], shed: ['roof', 'brick'], tower: ['roof', 'tower'], grid: ['roof', 'grid'], deco: ['roof', 'deco'] }; }
@@ -6502,11 +6504,20 @@ function autoSolids(W, B, S) {
     }
     if (kv < 0) {      // leaning: a ramp, a roof, a strut — unless it's a blob (a crown, a bush, a boulder): its box, a little smaller
       const l0 = Math.hypot(...A[0]), l1 = Math.hypot(...A[1]), l2 = Math.hypot(...A[2]);
+      const ls = [l0, l1, l2], k = ls.indexOf(Math.max(l0, l1, l2)), T1 = A[(k + 1) % 3], T2 = A[(k + 2) % 3];
+      if (ls[k] > 4 * Math.max(ls[(k + 1) % 3], ls[(k + 2) % 3]) && Math.max(ls[(k + 1) % 3], ls[(k + 2) % 3]) < 0.3 && Math.min(ls[(k + 1) % 3], ls[(k + 2) % 3]) >= 0.03) {
+        // a leaning rod or strut (a leg, a spoke, a brace): a string of small boxes along it
+        const U = A[k], n = Math.ceil(2 * ls[k] / 0.4), sh = round => round ? 0.8 : 1;
+        for (let j = 0; j < n; j++) { const f = (2 * j + 1) / n - 1;
+          piece(cx + U[0] * f, cy + U[1] * f, cz + U[2] * f, Math.abs(U[0] / n), Math.abs(U[1] / n), Math.abs(U[2] / n), (Math.abs(T1[0]) + Math.abs(T2[0])) * sh(info.round), 0, (Math.abs(T1[2]) + Math.abs(T2[2])) * sh(info.round), Math.abs(T1[1]) + Math.abs(T2[1]), false); }
+        continue;
+      }
       if (!info.round || Math.max(l0, l1, l2) > 3 * Math.min(l0, l1, l2)) { why(cx, cz, 'leaning'); continue; }
       const ex = 0.75 * (Math.abs(A[0][0]) + Math.abs(A[1][0]) + Math.abs(A[2][0])), ey = 0.95 * (Math.abs(A[0][1]) + Math.abs(A[1][1]) + Math.abs(A[2][1])), ez = 0.75 * (Math.abs(A[0][2]) + Math.abs(A[1][2]) + Math.abs(A[2][2]));
       piece(cx, cy, cz, ex, 0, 0, 0, 0, ez, ey, false); continue;
     }
-    const V = A[kv], P = A[(kv + 1) % 3], Q = A[(kv + 2) % 3], hy = Math.abs(V[1]);
+    const V = A[kv]; let P = A[(kv + 1) % 3], Q = A[(kv + 2) % 3]; const hy = Math.abs(V[1]);
+    if (info.diamond && kv === 1) { const p2 = P.map((v, k) => (v + Q[k]) / 2), q2 = P.map((v, k) => (v - Q[k]) / 2); P = p2; Q = q2; }      // (its corners on the axes)
     const lp = Math.hypot(P[0], P[2]), lq = Math.hypot(Q[0], Q[2]);
     if (Math.max(lp, lq) < (info.round ? 0.035 : 0.03) || hy < 0.02) { why(cx, cz, 'thin'); continue; }       // wires, threads, decals
     const hx = Math.abs(P[0]) + Math.abs(Q[0]), hz = Math.abs(P[2]) + Math.abs(Q[2]);
@@ -6830,6 +6841,9 @@ function districtKit(K, S, F) {
     { const rx = x + (XF.g ? XF.dx : 0), rz = z + (XF.g ? XF.dz : 0), W0 = OLDWALL, e = Math.hypot((rx - W0.c[0]) / W0.rx, (rz - W0.c[1]) / W0.rz);
       if (Math.abs(e - 1) < 7 / W0.rz) return; }
     const s = o.s ?? 1, h = (o.h ?? 4) * s, r = (o.r ?? 2.6) * s, y = o.y ?? terrainAt(x, z), col = o.color || '#3f8a4a', rot = (x * 13.1 + z * 7.7) % 6.28;
+    // (no tree whose crown would reach over the metro's deck: the trains, and you on the track, would run through it)
+    if (M) { const rx = x + (XF.g ? XF.dx : 0), rz = z + (XF.g ? XF.dz : 0), reach = r * 1.3 + 5;
+      for (let i = 0; i < M.N; i += 2) { const p = M.pts[i]; if (Math.abs(p.x - rx) < reach && Math.abs(p.z - rz) < reach && Math.hypot(p.x - rx, p.z - rz) < reach && !p.covered && p.y + 4.5 > y + h - 0.5 && p.y - 1.6 < y + h + r * 1.5) return; } }
     _tm.compose(_tv.set(x, y - 0.3 + (h + 0.6) / 2, z), _tq.identity(), _ts.set(0.4 * s, h + 0.6, 0.4 * s));
     B.addShape(TRUNK, _tm, o.trunk || '#6b4a35', 'plain', 0.05 * s);
     _tq.setFromEuler(_te.set(rot, rot * 2, 0));
@@ -6862,10 +6876,13 @@ function districtKit(K, S, F) {
       B.addShape(sh, _km, col, light ? 'lamp' : 'plain', light || Math.min(...p.size) < 0.05 ? 0 : (o.outline ?? 0.025));
     }
     // { body: true }: one collider round the whole model (bikes, racks: thin tubes that each would slip through)
-    if (o.body && B.solidBox) {
-      let bb = _kbb.get(parts);
-      if (!bb) { bb = new THREE.Box3(); for (const p of parts) { const g = Models.geo(p); if (!g.boundingBox) g.computeBoundingBox(); bb.union(g.boundingBox.clone().applyMatrix4(Models.mat(p))); } _kbb.set(parts, bb); }
-      const s1 = Array.isArray(sc) ? sc : [sc, sc, sc], c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3());
+    let bb = _kbb.get(parts);
+    if (!bb) { bb = new THREE.Box3(); for (const p of parts) { const g = Models.geo(p); if (!g.boundingBox) g.computeBoundingBox(); bb.union(g.boundingBox.clone().applyMatrix4(Models.mat(p))); } _kbb.set(parts, bb); }
+    const s0 = Array.isArray(sc) ? sc : [sc, sc, sc];
+    // (small low models — bikes, scooters, bins, hydrants, post boxes — get one by default: they're mostly thin parts)
+    const body = o.body ?? ((bb.max.y - bb.min.y) * s0[1] < 1.7 && (bb.max.x - bb.min.x) * s0[0] < 2.6 && (bb.max.z - bb.min.z) * s0[2] < 2.6);
+    if (body && B.solidBox) {
+      const s1 = s0, c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3());
       const [wx, wz] = [Math.cos(yaw) * c.x * s1[0] + Math.sin(yaw) * c.z * s1[2], -Math.sin(yaw) * c.x * s1[0] + Math.cos(yaw) * c.z * s1[2]];
       B.solidBox(x + wx, y + c.y * s1[1], z + wz, sz.x * s1[0], sz.y * s1[1], sz.z * s1[2], yaw, true);
     }
@@ -8697,6 +8714,8 @@ function catslide(H, c, r, col, rc) {
     K.ramp(rb[0], rb[1], rb[2], rb[3], ax ? 'x' : 'z', h0, h1, rc, true, 0, 'roof');
     H.F.add(wedgeGeo(rb[0], rb[1], rb[2], rb[3], ax ? 'x' : 'z', h0, h1, 0, true).toNonIndexed(), new THREE.Matrix4(), rc);     // (like every roof, it is drawn by the far copy)
     const lb = frBox(fr, -fr.L / 2 + 0.15, fr.L / 2 - 0.15, dep - 2.2, dep - 0.15); W.boxes.push({ x0: lb[0], y0: g - 1, z0: lb[1], x1: lb[2], y1: lip - 0.2, z1: lb[3], tag: 'ledge' });
+    // the lean-to's body under the slide: stepped boxes just under its slope (its sides are walls, the plank rides on top)
+    for (let d = 0; d < dep - 2.2; d += 1) { const d1 = Math.min(dep - 2.2, d + 1), sb = frBox(fr, -fr.L / 2 + 0.15, fr.L / 2 - 0.15, d, d1); W.boxes.push({ x0: sb[0], y0: g - 1, z0: sb[1], x1: sb[2], y1: c.top - (c.top - lip) * d1 / dep - 0.4, z1: sb[3], tag: 'ledge' }); }
     H.reserve(b); c.way = 'catslide'; c.wayAt = [ox, oz]; return true;
   }
   return false;

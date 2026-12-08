@@ -108,6 +108,9 @@ function districtKit(K, S, F) {
     { const rx = x + (XF.g ? XF.dx : 0), rz = z + (XF.g ? XF.dz : 0), W0 = OLDWALL, e = Math.hypot((rx - W0.c[0]) / W0.rx, (rz - W0.c[1]) / W0.rz);
       if (Math.abs(e - 1) < 7 / W0.rz) return; }
     const s = o.s ?? 1, h = (o.h ?? 4) * s, r = (o.r ?? 2.6) * s, y = o.y ?? terrainAt(x, z), col = o.color || '#3f8a4a', rot = (x * 13.1 + z * 7.7) % 6.28;
+    // (no tree whose crown would reach over the metro's deck: the trains, and you on the track, would run through it)
+    if (M) { const rx = x + (XF.g ? XF.dx : 0), rz = z + (XF.g ? XF.dz : 0), reach = r * 1.3 + 5;
+      for (let i = 0; i < M.N; i += 2) { const p = M.pts[i]; if (Math.abs(p.x - rx) < reach && Math.abs(p.z - rz) < reach && Math.hypot(p.x - rx, p.z - rz) < reach && !p.covered && p.y + 4.5 > y + h - 0.5 && p.y - 1.6 < y + h + r * 1.5) return; } }
     _tm.compose(_tv.set(x, y - 0.3 + (h + 0.6) / 2, z), _tq.identity(), _ts.set(0.4 * s, h + 0.6, 0.4 * s));
     B.addShape(TRUNK, _tm, o.trunk || '#6b4a35', 'plain', 0.05 * s);
     _tq.setFromEuler(_te.set(rot, rot * 2, 0));
@@ -140,10 +143,13 @@ function districtKit(K, S, F) {
       B.addShape(sh, _km, col, light ? 'lamp' : 'plain', light || Math.min(...p.size) < 0.05 ? 0 : (o.outline ?? 0.025));
     }
     // { body: true }: one collider round the whole model (bikes, racks: thin tubes that each would slip through)
-    if (o.body && B.solidBox) {
-      let bb = _kbb.get(parts);
-      if (!bb) { bb = new THREE.Box3(); for (const p of parts) { const g = Models.geo(p); if (!g.boundingBox) g.computeBoundingBox(); bb.union(g.boundingBox.clone().applyMatrix4(Models.mat(p))); } _kbb.set(parts, bb); }
-      const s1 = Array.isArray(sc) ? sc : [sc, sc, sc], c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3());
+    let bb = _kbb.get(parts);
+    if (!bb) { bb = new THREE.Box3(); for (const p of parts) { const g = Models.geo(p); if (!g.boundingBox) g.computeBoundingBox(); bb.union(g.boundingBox.clone().applyMatrix4(Models.mat(p))); } _kbb.set(parts, bb); }
+    const s0 = Array.isArray(sc) ? sc : [sc, sc, sc];
+    // (small low models — bikes, scooters, bins, hydrants, post boxes — get one by default: they're mostly thin parts)
+    const body = o.body ?? ((bb.max.y - bb.min.y) * s0[1] < 1.7 && (bb.max.x - bb.min.x) * s0[0] < 2.6 && (bb.max.z - bb.min.z) * s0[2] < 2.6);
+    if (body && B.solidBox) {
+      const s1 = s0, c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3());
       const [wx, wz] = [Math.cos(yaw) * c.x * s1[0] + Math.sin(yaw) * c.z * s1[2], -Math.sin(yaw) * c.x * s1[0] + Math.cos(yaw) * c.z * s1[2]];
       B.solidBox(x + wx, y + c.y * s1[1], z + wz, sz.x * s1[0], sz.y * s1[1], sz.z * s1[2], yaw, true);
     }
