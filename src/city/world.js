@@ -329,9 +329,9 @@ function autoSolids(W, B, S) {
   const grid = makeGrid(16), q = [], rq = [], rgrid = makeGrid(16);
   for (const b of W.boxes) if (!b.dyn) grid.add(b, b.x0, b.z0, b.x1, b.z1);
   for (const rp of W.ramps) rgrid.add(rp, rp.x0, rp.z0, rp.x1, rp.z1);
-  const floorAt = (x, z, yTop) => {
+  const floorAt = (x, z, yTop, sTop = yTop) => {      // (sTop: slabs only up to there — a part's own riding surface isn't under it)
     let y = inCanal(x, z) ? PLAN.canal.bedY : inHole(x, z) ? -1e9 : terrainAt(x, z); if (y > yTop) y = -1e9;
-    const s = S.query(x, z, yTop); if (s && s.y > y) y = s.y;
+    const s = S.query(x, z, sTop); if (s && s.y > y) y = s.y;
     for (const b of grid.query(x, z, x, z, q)) if (x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && b.y1 <= yTop && b.y1 > y && b.tag !== 'canopy' && b.tag !== 'auto') y = b.y1;      // (not the tops of the parts given colliders here: a crown on a crown isn't a floor)
     for (const rp of rgrid.query(x, z, x, z, rq)) if (x >= rp.x0 && x <= rp.x1 && z >= rp.z0 && z <= rp.z1) { const h = rampH(rp, x, z); if (h <= yTop && h > y) y = h; }
     return y;
@@ -356,7 +356,7 @@ function autoSolids(W, B, S) {
     const yr = hy + Math.abs(py) + Math.abs(qy), y0 = cy - yr; let y1 = cy + yr;
     // the floor under it (something sunk in the ground: the ground round it), and the floors just round it: if none is
     // within 1.5 m under its bottom, it hangs overhead and you pass under it
-    let f = floorAt(cx, cz, y0 + 0.3); if (!(f > -1e8)) f = floorAt(cx, cz, (y0 + y1) / 2);
+    let f = floorAt(cx, cz, y0 + 0.3, y0 + 0.05); if (!(f > -1e8)) f = floorAt(cx, cz, (y0 + y1) / 2);
     if (!(f > -1e8)) return why(cx, cz, 'no floor');
     if (y1 < f + 0.25 || y1 <= f + 0.45 && hx < 0.06 && hz < 0.06) return why(cx, cz, 'low ' + y1.toFixed(1) + ' f ' + f.toFixed(1));
     let near = f <= y1 - 0.25 ? f : -1e9, flo = f;
@@ -378,8 +378,9 @@ function autoSolids(W, B, S) {
     f = flo;
     const b0 = Math.max(y0, f - 0.5);
     // under a surface with a job of its own (a bouncy awning, a launch pad, a canopy): stop just below it
+    const yTop = y1;
     for (const b of grid.query(cx - hx, cz - hz, cx + hx, cz + hz, q)) if (SPECIAL.has(b.tag) && b.x1 > cx - hx && b.x0 < cx + hx && b.z1 > cz - hz && b.z0 < cz + hz && b.y1 > b0 && b.y0 < y1) y1 = Math.min(y1, b.y0 - 0.05);
-    if (y1 < b0 + 0.1 || y1 < f + 0.25) return why(cx, cz, 'under a special surface');
+    if (y1 < yTop && (y1 < b0 + 0.1 || y1 < f + 0.25)) return why(cx, cz, 'under a special surface');
     if (covered(cx - hx, b0, cz - hz, cx + hx, y1, cz + hz, f + 0.4)) return why(cx, cz, 'covered');
     why(cx, cz, 'box ' + [cx - hx, b0, cz - hz, cx + hx, y1, cz + hz].map(v => v.toFixed(2)).join(','));
     const b = { x0: cx - hx, y0: b0, z0: cz - hz, x1: cx + hx, y1, z1: cz + hz, tag: 'auto', nocam: true };
@@ -403,7 +404,7 @@ function autoSolids(W, B, S) {
     }
     const V = A[kv], P = A[(kv + 1) % 3], Q = A[(kv + 2) % 3], hy = Math.abs(V[1]);
     const lp = Math.hypot(P[0], P[2]), lq = Math.hypot(Q[0], Q[2]);
-    if (Math.max(lp, lq) < 0.04 || hy < 0.02) { why(cx, cz, 'thin'); continue; }       // wires, threads, decals
+    if (Math.max(lp, lq) < (info.round ? 0.035 : 0.03) || hy < 0.02) { why(cx, cz, 'thin'); continue; }       // wires, threads, decals
     const hx = Math.abs(P[0]) + Math.abs(Q[0]), hz = Math.abs(P[2]) + Math.abs(Q[2]);
     const turned = hx * hz > lp * lq * 1.15 + 0.05, sloped = Math.abs(P[1]) + Math.abs(Q[1]) > 0.1;
     if (!turned && !sloped && lp < 2 && lq < 2) { piece(cx, cy, cz, P[0], P[1], P[2], Q[0], Q[1], Q[2], hy, info.round, info.force); continue; }

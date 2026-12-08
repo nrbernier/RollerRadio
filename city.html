@@ -3631,6 +3631,7 @@ const BUCKET_ALIAS = { flat: 'plain', metal: 'plain' };     // same look, one dr
 // matrix, and the world gives it a collider once everything is built (autoSolids in world.js). Not for these kinds,
 // nor for parts added with { solid: false } / collide: false, nor while B.noSolid is set (reeds, ropes on the water).
 const SOLID_GEO = { BoxGeometry: 0, CylinderGeometry: 1, ConeGeometry: 1, SphereGeometry: 1, IcosahedronGeometry: 1, CapsuleGeometry: 1, TorusGeometry: 1 };
+const UNIT_SOLID = { min: [-0.5, -0.5, -0.5], max: [0.5, 0.5, 0.5], round: false };
 const UNIT_SOLID_FORCE = { min: [-0.5, -0.5, -0.5], max: [0.5, 0.5, 0.5], round: false, force: true };
 const NOSOLID_KIND = new Set(['water', 'pool', 'paint', 'outline', 'glow', 'lamp']);
 function solidInfo(geo, round) {
@@ -3731,8 +3732,8 @@ class CellBatch extends StaticBatch {
   }
   // a collider for something drawn another way (custom geometry): a box w × h × d centred at (cx, cy, cz), turned by yaw
   // (solid even where a riding surface runs over its top, as a platform's slab does)
-  solidBox(cx, cy, cz, w, h, d, yaw = 0) {
-    this.solid(UNIT_SOLID_FORCE, new THREE.Matrix4().compose(V3(cx, cy, cz), new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), yaw), V3(w, h, d)), 'plain');
+  solidBox(cx, cy, cz, w, h, d, yaw = 0, soft = false) {      // (soft: an ordinary part, may sit under a riding surface)
+    this.solid(soft ? UNIT_SOLID : UNIT_SOLID_FORCE, new THREE.Matrix4().compose(V3(cx, cy, cz), new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), yaw), V3(w, h, d)), 'plain');
   }
   // fast path for shapes used thousands of times (trees): no cloning, no edges
   addShape(sh, m, color, kind, outlineT = 0, o) {
@@ -5521,6 +5522,11 @@ function buildMetro(K, M, S, F) {
     q(L(a, hw, -0.6), L(b, hw, -0.6), L(b, hw - 1.3, -1.5), L(a, hw - 1.3, -1.5));
     q(L(a, -hw + 1.3, -1.5), L(b, -hw + 1.3, -1.5), L(b, -hw, -0.6), L(a, -hw, -0.6));
   }
+  // where the deck comes down near the ground, its sides and underside are a wall (you can't skate under it there)
+  for (let i = 0; i < N; i++) {
+    const a = M.pts[i], b = M.pts[(i + 1) % N], mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, my = (a.y + b.y) / 2, g = terrainAt(mx, mz);
+    if (my - g < 3.4 && my - g > 0.4) B.solidBox(mx, (my + g - 0.5) / 2, mz, hw * 2, my - g + 0.5, Math.hypot(b.x - a.x, b.z - a.z) + 0.05, Math.atan2(b.x - a.x, b.z - a.z), true);
+  }
   // split the deck triangles: top/sides go to concrete, ballast strips darker
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
   B.add(g, null, deckCol, 'plain', { outlineT: 0, edges: false });
@@ -6435,9 +6441,9 @@ function autoSolids(W, B, S) {
   const grid = makeGrid(16), q = [], rq = [], rgrid = makeGrid(16);
   for (const b of W.boxes) if (!b.dyn) grid.add(b, b.x0, b.z0, b.x1, b.z1);
   for (const rp of W.ramps) rgrid.add(rp, rp.x0, rp.z0, rp.x1, rp.z1);
-  const floorAt = (x, z, yTop) => {
+  const floorAt = (x, z, yTop, sTop = yTop) => {      // (sTop: slabs only up to there — a part's own riding surface isn't under it)
     let y = inCanal(x, z) ? PLAN.canal.bedY : inHole(x, z) ? -1e9 : terrainAt(x, z); if (y > yTop) y = -1e9;
-    const s = S.query(x, z, yTop); if (s && s.y > y) y = s.y;
+    const s = S.query(x, z, sTop); if (s && s.y > y) y = s.y;
     for (const b of grid.query(x, z, x, z, q)) if (x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && b.y1 <= yTop && b.y1 > y && b.tag !== 'canopy' && b.tag !== 'auto') y = b.y1;      // (not the tops of the parts given colliders here: a crown on a crown isn't a floor)
     for (const rp of rgrid.query(x, z, x, z, rq)) if (x >= rp.x0 && x <= rp.x1 && z >= rp.z0 && z <= rp.z1) { const h = rampH(rp, x, z); if (h <= yTop && h > y) y = h; }
     return y;
@@ -6462,7 +6468,7 @@ function autoSolids(W, B, S) {
     const yr = hy + Math.abs(py) + Math.abs(qy), y0 = cy - yr; let y1 = cy + yr;
     // the floor under it (something sunk in the ground: the ground round it), and the floors just round it: if none is
     // within 1.5 m under its bottom, it hangs overhead and you pass under it
-    let f = floorAt(cx, cz, y0 + 0.3); if (!(f > -1e8)) f = floorAt(cx, cz, (y0 + y1) / 2);
+    let f = floorAt(cx, cz, y0 + 0.3, y0 + 0.05); if (!(f > -1e8)) f = floorAt(cx, cz, (y0 + y1) / 2);
     if (!(f > -1e8)) return why(cx, cz, 'no floor');
     if (y1 < f + 0.25 || y1 <= f + 0.45 && hx < 0.06 && hz < 0.06) return why(cx, cz, 'low ' + y1.toFixed(1) + ' f ' + f.toFixed(1));
     let near = f <= y1 - 0.25 ? f : -1e9, flo = f;
@@ -6484,8 +6490,9 @@ function autoSolids(W, B, S) {
     f = flo;
     const b0 = Math.max(y0, f - 0.5);
     // under a surface with a job of its own (a bouncy awning, a launch pad, a canopy): stop just below it
+    const yTop = y1;
     for (const b of grid.query(cx - hx, cz - hz, cx + hx, cz + hz, q)) if (SPECIAL.has(b.tag) && b.x1 > cx - hx && b.x0 < cx + hx && b.z1 > cz - hz && b.z0 < cz + hz && b.y1 > b0 && b.y0 < y1) y1 = Math.min(y1, b.y0 - 0.05);
-    if (y1 < b0 + 0.1 || y1 < f + 0.25) return why(cx, cz, 'under a special surface');
+    if (y1 < yTop && (y1 < b0 + 0.1 || y1 < f + 0.25)) return why(cx, cz, 'under a special surface');
     if (covered(cx - hx, b0, cz - hz, cx + hx, y1, cz + hz, f + 0.4)) return why(cx, cz, 'covered');
     why(cx, cz, 'box ' + [cx - hx, b0, cz - hz, cx + hx, y1, cz + hz].map(v => v.toFixed(2)).join(','));
     const b = { x0: cx - hx, y0: b0, z0: cz - hz, x1: cx + hx, y1, z1: cz + hz, tag: 'auto', nocam: true };
@@ -6509,7 +6516,7 @@ function autoSolids(W, B, S) {
     }
     const V = A[kv], P = A[(kv + 1) % 3], Q = A[(kv + 2) % 3], hy = Math.abs(V[1]);
     const lp = Math.hypot(P[0], P[2]), lq = Math.hypot(Q[0], Q[2]);
-    if (Math.max(lp, lq) < 0.04 || hy < 0.02) { why(cx, cz, 'thin'); continue; }       // wires, threads, decals
+    if (Math.max(lp, lq) < (info.round ? 0.035 : 0.03) || hy < 0.02) { why(cx, cz, 'thin'); continue; }       // wires, threads, decals
     const hx = Math.abs(P[0]) + Math.abs(Q[0]), hz = Math.abs(P[2]) + Math.abs(Q[2]);
     const turned = hx * hz > lp * lq * 1.15 + 0.05, sloped = Math.abs(P[1]) + Math.abs(Q[1]) > 0.1;
     if (!turned && !sloped && lp < 2 && lq < 2) { piece(cx, cy, cz, P[0], P[1], P[2], Q[0], Q[1], Q[2], hy, info.round, info.force); continue; }
@@ -6778,11 +6785,12 @@ function districtKit(K, S, F) {
     else { const m = (z0 + z1) / 2; K.ramp(x0 - 0.4, z0 - 0.4, x1 + 0.4, m, 'z', y, y + rise, col, false, y - 0.3, 'roof'); K.ramp(x0 - 0.4, m, x1 + 0.4, z1 + 0.4, 'z', y + rise, y, col, false, y - 0.3, 'roof'); }
     const g = prismGeo(x1 - x0 + 0.8, rise, z1 - z0 + 0.8, !ax);      // (prismGeo's flag is the ridge's direction: along z when the slopes run along x)
     F.add(g, new THREE.Matrix4().makeTranslation((x0 + x1) / 2, y, (z0 + z1) / 2), col);
-    // a chimney or two, sometimes a dormer
+    // a chimney or two, sometimes a dormer (placed by the ridge's direction: `ra` = the ridge runs along x)
+    const ra = !ax;
     const rr = U.rng(((x0 * 31 + z0 * 17) | 0) ^ 0x5f3), n = rr() < 0.7 ? 1 + (rr() < 0.3 ? 1 : 0) : 0;
     for (let k = 0; k < n && H.put; k++) {
       const t = 0.2 + rr() * 0.6, off = (rr() - 0.5) * 0.5;
-      const cx = ax ? U.lerp(x0, x1, t) : (x0 + x1) / 2 + off * (x1 - x0), cz = ax ? (z0 + z1) / 2 + off * (z1 - z0) : U.lerp(z0, z1, t);
+      const cx = ra ? U.lerp(x0, x1, t) : (x0 + x1) / 2 + off * (x1 - x0), cz = ra ? (z0 + z1) / 2 + off * (z1 - z0) : U.lerp(z0, z1, t);
       const yy = y + rise * (1 - Math.abs(off) * 2) - 0.4, ch = 1.6 + rr() * 0.8, cc = rr() < 0.6 ? '#8a4a3a' : '#9a9080';
       H.put(H.SH.BOX, cx, yy + ch / 2, cz, 0.8, ch, 0.8, cc, 'plain', 0.04);
       H.put(H.SH.BOX, cx, yy + ch + 0.08, cz, 1.0, 0.16, 1.0, '#3a3530', 'plain', 0.02);
@@ -6790,11 +6798,11 @@ function districtKit(K, S, F) {
     if (H.put && rr() < 0.35) {
       // a dormer window on one slope
       const t = 0.3 + rr() * 0.4, sd = rr() < 0.5 ? -1 : 1, w = 1.6;
-      const dx = ax ? U.lerp(x0, x1, t) : (sd < 0 ? x0 + (x1 - x0) * 0.28 : x1 - (x1 - x0) * 0.28), dz = ax ? (sd < 0 ? z0 + (z1 - z0) * 0.28 : z1 - (z1 - z0) * 0.28) : U.lerp(z0, z1, t);
+      const dx = ra ? U.lerp(x0, x1, t) : (sd < 0 ? x0 + (x1 - x0) * 0.28 : x1 - (x1 - x0) * 0.28), dz = ra ? (sd < 0 ? z0 + (z1 - z0) * 0.28 : z1 - (z1 - z0) * 0.28) : U.lerp(z0, z1, t);
       const dy = y + rise * 0.44;
-      H.put(H.SH.BOX, dx, dy + 0.55, dz, ax ? w : 1.4, 1.1, ax ? 1.4 : w, '#f2ede2', 'plain', 0.04);
-      H.put(H.SH.BOX, dx + (ax ? 0 : sd * 0.71), dy + 0.55, dz + (ax ? sd * 0.71 : 0), ax ? 0.8 : 0.04, 0.7, ax ? 0.04 : 0.8, '#3e4a58', 'plain', 0);
-      H.put(H.SH.BOX, dx, dy + 1.2, dz, ax ? w + 0.3 : 1.7, 0.2, ax ? 1.7 : w + 0.3, col, 'plain', 0.03);
+      H.put(H.SH.BOX, dx, dy + 0.55, dz, ra ? w : 1.4, 1.1, ra ? 1.4 : w, '#f2ede2', 'plain', 0.04);
+      H.put(H.SH.BOX, dx + (ra ? 0 : sd * 0.71), dy + 0.55, dz + (ra ? sd * 0.71 : 0), ra ? 0.8 : 0.04, 0.7, ra ? 0.04 : 0.8, '#3e4a58', 'plain', 0);
+      H.put(H.SH.BOX, dx, dy + 1.2, dz, ra ? w + 0.3 : 1.7, 0.2, ra ? 1.7 : w + 0.3, col, 'plain', 0.03);
     }
   };
   // balconies on a house front (their railings are short grinds), a shop at street level
@@ -6852,6 +6860,7 @@ function districtKit(K, S, F) {
   // a piece of the model sheet (models/kit-street.js) into the cell batch: origin on the ground, front to +z, turned by yaw.
   // sc scales it ([x, y, z] or one number). Parts tagged 'light' glow at night (the 'lamp' kind).
   const _kp = new Map(), _km = new THREE.Matrix4(), _kb = new THREE.Matrix4(), _kv = V3(), _kq = new THREE.Quaternion(), _ks = V3(), _ky = V3(0, 1, 0);
+  const _kbb = new Map();
   H.kitPut = (parts, pal, x, y, z, yaw = 0, sc = 1, o = {}) => {
     _kb.compose(_kv.set(x, y, z), _kq.setFromAxisAngle(_ky, yaw), Array.isArray(sc) ? _ks.fromArray(sc) : _ks.set(sc, sc, sc));
     for (const p of parts) {
@@ -6859,6 +6868,14 @@ function districtKit(K, S, F) {
       const light = p.tag === 'light', col = light ? (o.glow || pal[p.col] || p.col) : p.col[0] === '#' ? p.col : (pal[p.col] || '#ff00ff');
       _km.multiplyMatrices(_kb, Models.mat(p));
       B.addShape(sh, _km, col, light ? 'lamp' : 'plain', light || Math.min(...p.size) < 0.05 ? 0 : (o.outline ?? 0.025));
+    }
+    // { body: true }: one collider round the whole model (bikes, racks: thin tubes that each would slip through)
+    if (o.body && B.solidBox) {
+      let bb = _kbb.get(parts);
+      if (!bb) { bb = new THREE.Box3(); for (const p of parts) { const g = Models.geo(p); if (!g.boundingBox) g.computeBoundingBox(); bb.union(g.boundingBox.clone().applyMatrix4(Models.mat(p))); } _kbb.set(parts, bb); }
+      const s1 = Array.isArray(sc) ? sc : [sc, sc, sc], c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3());
+      const [wx, wz] = [Math.cos(yaw) * c.x * s1[0] + Math.sin(yaw) * c.z * s1[2], -Math.sin(yaw) * c.x * s1[0] + Math.cos(yaw) * c.z * s1[2]];
+      B.solidBox(x + wx, y + c.y * s1[1], z + wz, sz.x * s1[0], sz.y * s1[1], sz.z * s1[2], yaw, true);
     }
   };
   // a turned rectangle (local lx, lz from x, z; w along the piece's x, d along its z) as axis collision boxes,
@@ -8163,6 +8180,7 @@ function buildLakeshore(H) {
       if (Math.max(terrainAt(bx, z - 4.5), terrainAt(bx, z), terrainAt(bx, z + 4.5)) > -0.4) continue;      // (not on the beach: the shore moved)
       // a real hull: pointed bow, a little cabin, a mast of 7.5 m (10 m masts in rows read as a grey comb), a boom with the sail furled on it
       B.add(boatHull(3, 9, 0.9), new THREE.Matrix4().makeTranslation(bx, 0.65, z), hull, 'plain', { outlineT: 0.04, edges: false });
+      B.solidBox(bx, 0.6, z, 2.7, 1.6, 8.4, 0, true);      // (the hull's a custom shape: its collider)
       B.box(bx - 1.32, 0.6, z - 1.5, bx + 1.32, 0.7, z + 4.3, '#c9b48e', 'wood', { outlineT: 0, edges: false });      // the deck
       B.box(bx - 0.9, 0.65, z - 0.4, bx + 0.9, 1.35, z + 1.9, '#f6f1e7', 'plain', { outlineT: 0.03, edges: false });      // the cabin
       B.box(bx - 0.92, 0.95, z - 0.2, bx + 0.92, 1.15, z + 1.7, '#2a3a4a', 'plain', { outlineT: 0, edges: false });      // its windows
@@ -9785,10 +9803,10 @@ function fillKit(H) {
     const y = terrainAt(x, z), yaw = alongX ? 0 : Math.PI / 2, k = Math.max(1, Math.round(n / 3));
     for (let j = 0; j < k; j++) {
       const [px, pz] = H.local(x, z, yaw, (j - (k - 1) / 2) * 2.2, 0);
-      H.kitPut(HOOPS, KIT.STREET_PAL, px, y, pz, yaw);
+      H.kitPut(HOOPS, KIT.STREET_PAL, px, y, pz, yaw, 1, { body: true });
       for (const hx of [-0.7, 0, 0.7]) if (r() < 0.75) {
         const [bx, bz] = H.local(px, pz, yaw, hx, 0);
-        H.kitPut(BIKE, Object.assign({}, KIT.STREET_PAL, { red: pick(r, ['#c4523a', '#2f5f8a', '#1f1f28', '#e8c84a', '#3e8f86', '#f2efe6']) }), bx, y, bz, yaw);
+        H.kitPut(BIKE, Object.assign({}, KIT.STREET_PAL, { red: pick(r, ['#c4523a', '#2f5f8a', '#1f1f28', '#e8c84a', '#3e8f86', '#f2efe6']) }), bx, y, bz, yaw, 1, { body: true });
       }
     }
   };
@@ -11594,6 +11612,11 @@ function xfInstall(H) {
     };
   };
   wrapAdd(B); wrapAdd(F);
+  if (B.solidBox) { const sb = B.solidBox.bind(B); B.solidBox = (cx, cy, cz, ...rest) => {
+      if (!XF.g) return sb(cx, cy, cz, ...rest);
+      if (!xfKeepPoint(cx + XF.dx, cz + XF.dz)) return;
+      return sb(cx + XF.dx, cy, cz + XF.dz, ...rest);
+    }; }
   { const add = S.add.bind(S); S.add = (ax, ay, az, bx, by, bz, half) => {
       if (!XF.g) return add(ax, ay, az, bx, by, bz, half);
       if (!xfKeepPoint((ax + bx) / 2 + XF.dx, (az + bz) / 2 + XF.dz)) return;

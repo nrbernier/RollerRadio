@@ -286,6 +286,7 @@ function buildLakeshore(H) {
       if (Math.max(terrainAt(bx, z - 4.5), terrainAt(bx, z), terrainAt(bx, z + 4.5)) > -0.4) continue;      // (not on the beach: the shore moved)
       // a real hull: pointed bow, a little cabin, a mast of 7.5 m (10 m masts in rows read as a grey comb), a boom with the sail furled on it
       B.add(boatHull(3, 9, 0.9), new THREE.Matrix4().makeTranslation(bx, 0.65, z), hull, 'plain', { outlineT: 0.04, edges: false });
+      B.solidBox(bx, 0.6, z, 2.7, 1.6, 8.4, 0, true);      // (the hull's a custom shape: its collider)
       B.box(bx - 1.32, 0.6, z - 1.5, bx + 1.32, 0.7, z + 4.3, '#c9b48e', 'wood', { outlineT: 0, edges: false });      // the deck
       B.box(bx - 0.9, 0.65, z - 0.4, bx + 0.9, 1.35, z + 1.9, '#f6f1e7', 'plain', { outlineT: 0.03, edges: false });      // the cabin
       B.box(bx - 0.92, 0.95, z - 0.2, bx + 0.92, 1.15, z + 1.7, '#2a3a4a', 'plain', { outlineT: 0, edges: false });      // its windows

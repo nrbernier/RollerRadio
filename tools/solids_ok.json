@@ -19,5 +19,14 @@
   {
     "rail": "cable",
     "why": "laundry and bunting hung from washing lines and cables between houses (cloth: you brush through it)"
+  },
+  {
+    "col": "#d9d4c8",
+    "near": [
+      0,
+      545,
+      400
+    ],
+    "why": "beach parasols: the canopy's rim dips to head height (you duck under it)"
   }
 ]

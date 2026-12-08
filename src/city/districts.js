@@ -55,11 +55,12 @@ function districtKit(K, S, F) {
     else { const m = (z0 + z1) / 2; K.ramp(x0 - 0.4, z0 - 0.4, x1 + 0.4, m, 'z', y, y + rise, col, false, y - 0.3, 'roof'); K.ramp(x0 - 0.4, m, x1 + 0.4, z1 + 0.4, 'z', y + rise, y, col, false, y - 0.3, 'roof'); }
     const g = prismGeo(x1 - x0 + 0.8, rise, z1 - z0 + 0.8, !ax);      // (prismGeo's flag is the ridge's direction: along z when the slopes run along x)
     F.add(g, new THREE.Matrix4().makeTranslation((x0 + x1) / 2, y, (z0 + z1) / 2), col);
-    // a chimney or two, sometimes a dormer
+    // a chimney or two, sometimes a dormer (placed by the ridge's direction: `ra` = the ridge runs along x)
+    const ra = !ax;
     const rr = U.rng(((x0 * 31 + z0 * 17) | 0) ^ 0x5f3), n = rr() < 0.7 ? 1 + (rr() < 0.3 ? 1 : 0) : 0;
     for (let k = 0; k < n && H.put; k++) {
       const t = 0.2 + rr() * 0.6, off = (rr() - 0.5) * 0.5;
-      const cx = ax ? U.lerp(x0, x1, t) : (x0 + x1) / 2 + off * (x1 - x0), cz = ax ? (z0 + z1) / 2 + off * (z1 - z0) : U.lerp(z0, z1, t);
+      const cx = ra ? U.lerp(x0, x1, t) : (x0 + x1) / 2 + off * (x1 - x0), cz = ra ? (z0 + z1) / 2 + off * (z1 - z0) : U.lerp(z0, z1, t);
       const yy = y + rise * (1 - Math.abs(off) * 2) - 0.4, ch = 1.6 + rr() * 0.8, cc = rr() < 0.6 ? '#8a4a3a' : '#9a9080';
       H.put(H.SH.BOX, cx, yy + ch / 2, cz, 0.8, ch, 0.8, cc, 'plain', 0.04);
       H.put(H.SH.BOX, cx, yy + ch + 0.08, cz, 1.0, 0.16, 1.0, '#3a3530', 'plain', 0.02);
@@ -67,11 +68,11 @@ function districtKit(K, S, F) {
     if (H.put && rr() < 0.35) {
       // a dormer window on one slope
       const t = 0.3 + rr() * 0.4, sd = rr() < 0.5 ? -1 : 1, w = 1.6;
-      const dx = ax ? U.lerp(x0, x1, t) : (sd < 0 ? x0 + (x1 - x0) * 0.28 : x1 - (x1 - x0) * 0.28), dz = ax ? (sd < 0 ? z0 + (z1 - z0) * 0.28 : z1 - (z1 - z0) * 0.28) : U.lerp(z0, z1, t);
+      const dx = ra ? U.lerp(x0, x1, t) : (sd < 0 ? x0 + (x1 - x0) * 0.28 : x1 - (x1 - x0) * 0.28), dz = ra ? (sd < 0 ? z0 + (z1 - z0) * 0.28 : z1 - (z1 - z0) * 0.28) : U.lerp(z0, z1, t);
       const dy = y + rise * 0.44;
-      H.put(H.SH.BOX, dx, dy + 0.55, dz, ax ? w : 1.4, 1.1, ax ? 1.4 : w, '#f2ede2', 'plain', 0.04);
-      H.put(H.SH.BOX, dx + (ax ? 0 : sd * 0.71), dy + 0.55, dz + (ax ? sd * 0.71 : 0), ax ? 0.8 : 0.04, 0.7, ax ? 0.04 : 0.8, '#3e4a58', 'plain', 0);
-      H.put(H.SH.BOX, dx, dy + 1.2, dz, ax ? w + 0.3 : 1.7, 0.2, ax ? 1.7 : w + 0.3, col, 'plain', 0.03);
+      H.put(H.SH.BOX, dx, dy + 0.55, dz, ra ? w : 1.4, 1.1, ra ? 1.4 : w, '#f2ede2', 'plain', 0.04);
+      H.put(H.SH.BOX, dx + (ra ? 0 : sd * 0.71), dy + 0.55, dz + (ra ? sd * 0.71 : 0), ra ? 0.8 : 0.04, 0.7, ra ? 0.04 : 0.8, '#3e4a58', 'plain', 0);
+      H.put(H.SH.BOX, dx, dy + 1.2, dz, ra ? w + 0.3 : 1.7, 0.2, ra ? 1.7 : w + 0.3, col, 'plain', 0.03);
     }
   };
   // balconies on a house front (their railings are short grinds), a shop at street level
@@ -129,6 +130,7 @@ function districtKit(K, S, F) {
   // a piece of the model sheet (models/kit-street.js) into the cell batch: origin on the ground, front to +z, turned by yaw.
   // sc scales it ([x, y, z] or one number). Parts tagged 'light' glow at night (the 'lamp' kind).
   const _kp = new Map(), _km = new THREE.Matrix4(), _kb = new THREE.Matrix4(), _kv = V3(), _kq = new THREE.Quaternion(), _ks = V3(), _ky = V3(0, 1, 0);
+  const _kbb = new Map();
   H.kitPut = (parts, pal, x, y, z, yaw = 0, sc = 1, o = {}) => {
     _kb.compose(_kv.set(x, y, z), _kq.setFromAxisAngle(_ky, yaw), Array.isArray(sc) ? _ks.fromArray(sc) : _ks.set(sc, sc, sc));
     for (const p of parts) {
@@ -136,6 +138,14 @@ function districtKit(K, S, F) {
       const light = p.tag === 'light', col = light ? (o.glow || pal[p.col] || p.col) : p.col[0] === '#' ? p.col : (pal[p.col] || '#ff00ff');
       _km.multiplyMatrices(_kb, Models.mat(p));
       B.addShape(sh, _km, col, light ? 'lamp' : 'plain', light || Math.min(...p.size) < 0.05 ? 0 : (o.outline ?? 0.025));
+    }
+    // { body: true }: one collider round the whole model (bikes, racks: thin tubes that each would slip through)
+    if (o.body && B.solidBox) {
+      let bb = _kbb.get(parts);
+      if (!bb) { bb = new THREE.Box3(); for (const p of parts) { const g = Models.geo(p); if (!g.boundingBox) g.computeBoundingBox(); bb.union(g.boundingBox.clone().applyMatrix4(Models.mat(p))); } _kbb.set(parts, bb); }
+      const s1 = Array.isArray(sc) ? sc : [sc, sc, sc], c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3());
+      const [wx, wz] = [Math.cos(yaw) * c.x * s1[0] + Math.sin(yaw) * c.z * s1[2], -Math.sin(yaw) * c.x * s1[0] + Math.cos(yaw) * c.z * s1[2]];
+      B.solidBox(x + wx, y + c.y * s1[1], z + wz, sz.x * s1[0], sz.y * s1[1], sz.z * s1[2], yaw, true);
     }
   };
   // a turned rectangle (local lx, lz from x, z; w along the piece's x, d along its z) as axis collision boxes,

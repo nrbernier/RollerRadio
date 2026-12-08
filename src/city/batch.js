@@ -14,6 +14,7 @@ const BUCKET_ALIAS = { flat: 'plain', metal: 'plain' };     // same look, one dr
 // matrix, and the world gives it a collider once everything is built (autoSolids in world.js). Not for these kinds,
 // nor for parts added with { solid: false } / collide: false, nor while B.noSolid is set (reeds, ropes on the water).
 const SOLID_GEO = { BoxGeometry: 0, CylinderGeometry: 1, ConeGeometry: 1, SphereGeometry: 1, IcosahedronGeometry: 1, CapsuleGeometry: 1, TorusGeometry: 1 };
+const UNIT_SOLID = { min: [-0.5, -0.5, -0.5], max: [0.5, 0.5, 0.5], round: false };
 const UNIT_SOLID_FORCE = { min: [-0.5, -0.5, -0.5], max: [0.5, 0.5, 0.5], round: false, force: true };
 const NOSOLID_KIND = new Set(['water', 'pool', 'paint', 'outline', 'glow', 'lamp']);
 function solidInfo(geo, round) {
@@ -114,8 +115,8 @@ class CellBatch extends StaticBatch {
   }
   // a collider for something drawn another way (custom geometry): a box w × h × d centred at (cx, cy, cz), turned by yaw
   // (solid even where a riding surface runs over its top, as a platform's slab does)
-  solidBox(cx, cy, cz, w, h, d, yaw = 0) {
-    this.solid(UNIT_SOLID_FORCE, new THREE.Matrix4().compose(V3(cx, cy, cz), new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), yaw), V3(w, h, d)), 'plain');
+  solidBox(cx, cy, cz, w, h, d, yaw = 0, soft = false) {      // (soft: an ordinary part, may sit under a riding surface)
+    this.solid(soft ? UNIT_SOLID : UNIT_SOLID_FORCE, new THREE.Matrix4().compose(V3(cx, cy, cz), new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), yaw), V3(w, h, d)), 'plain');
   }
   // fast path for shapes used thousands of times (trees): no cloning, no edges
   addShape(sh, m, color, kind, outlineT = 0, o) {

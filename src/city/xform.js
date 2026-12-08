@@ -187,6 +187,11 @@ function xfInstall(H) {
     };
   };
   wrapAdd(B); wrapAdd(F);
+  if (B.solidBox) { const sb = B.solidBox.bind(B); B.solidBox = (cx, cy, cz, ...rest) => {
+      if (!XF.g) return sb(cx, cy, cz, ...rest);
+      if (!xfKeepPoint(cx + XF.dx, cz + XF.dz)) return;
+      return sb(cx + XF.dx, cy, cz + XF.dz, ...rest);
+    }; }
   { const add = S.add.bind(S); S.add = (ax, ay, az, bx, by, bz, half) => {
       if (!XF.g) return add(ax, ay, az, bx, by, bz, half);
       if (!xfKeepPoint((ax + bx) / 2 + XF.dx, (az + bz) / 2 + XF.dz)) return;

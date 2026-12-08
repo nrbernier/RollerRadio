@@ -90,10 +90,10 @@ function fillKit(H) {
     const y = terrainAt(x, z), yaw = alongX ? 0 : Math.PI / 2, k = Math.max(1, Math.round(n / 3));
     for (let j = 0; j < k; j++) {
       const [px, pz] = H.local(x, z, yaw, (j - (k - 1) / 2) * 2.2, 0);
-      H.kitPut(HOOPS, KIT.STREET_PAL, px, y, pz, yaw);
+      H.kitPut(HOOPS, KIT.STREET_PAL, px, y, pz, yaw, 1, { body: true });
       for (const hx of [-0.7, 0, 0.7]) if (r() < 0.75) {
         const [bx, bz] = H.local(px, pz, yaw, hx, 0);
-        H.kitPut(BIKE, Object.assign({}, KIT.STREET_PAL, { red: pick(r, ['#c4523a', '#2f5f8a', '#1f1f28', '#e8c84a', '#3e8f86', '#f2efe6']) }), bx, y, bz, yaw);
+        H.kitPut(BIKE, Object.assign({}, KIT.STREET_PAL, { red: pick(r, ['#c4523a', '#2f5f8a', '#1f1f28', '#e8c84a', '#3e8f86', '#f2efe6']) }), bx, y, bz, yaw, 1, { body: true });
       }
     }
   };

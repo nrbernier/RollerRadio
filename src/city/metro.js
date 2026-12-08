@@ -198,6 +198,11 @@ function buildMetro(K, M, S, F) {
     q(L(a, hw, -0.6), L(b, hw, -0.6), L(b, hw - 1.3, -1.5), L(a, hw - 1.3, -1.5));
     q(L(a, -hw + 1.3, -1.5), L(b, -hw + 1.3, -1.5), L(b, -hw, -0.6), L(a, -hw, -0.6));
   }
+  // where the deck comes down near the ground, its sides and underside are a wall (you can't skate under it there)
+  for (let i = 0; i < N; i++) {
+    const a = M.pts[i], b = M.pts[(i + 1) % N], mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, my = (a.y + b.y) / 2, g = terrainAt(mx, mz);
+    if (my - g < 3.4 && my - g > 0.4) B.solidBox(mx, (my + g - 0.5) / 2, mz, hw * 2, my - g + 0.5, Math.hypot(b.x - a.x, b.z - a.z) + 0.05, Math.atan2(b.x - a.x, b.z - a.z), true);
+  }
   // split the deck triangles: top/sides go to concrete, ballast strips darker
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
   B.add(g, null, deckCol, 'plain', { outlineT: 0, edges: false });
