@@ -289,6 +289,9 @@ function roofLinks(H, list, r, o = {}) {
     const pa = dir ? [m, A.z1] : [A.x1, m], pb = dir ? [m, C.z0] : [C.x0, m];
     const ya = roofY(A, pa[0], pa[1]), yb = roofY(C, pb[0], pb[1]);
     if (Math.abs(ya - yb) > 5.5) continue;
+    // (nothing standing in the gap up to the line: a hall, a tower, another house it would run through)
+    { const x0 = Math.min(pa[0], pb[0]) - 0.3, x1 = Math.max(pa[0], pb[0]) + 0.3, z0 = Math.min(pa[1], pb[1]) - 0.3, z1 = Math.max(pa[1], pb[1]) + 0.3, yl = Math.min(ya, yb);
+      if (W.boxes.some(b => !b.dyn && b.x1 > x0 + 0.4 && b.x0 < x1 - 0.4 && b.z1 > z0 && b.z0 < z1 && b.y1 > yl - 0.2 && b.y0 < yl + 1.5)) continue; }
     if (A.flat && C.flat && bg < 7 && Math.abs(ya - yb) < 1.6) {
       // a plank bridge with rope rails
       const hw = 0.75;
