@@ -22,6 +22,10 @@
   against the boxes that were there (small grids of their own), the canal test only near the canal, slab caps only
   where a slab or ramp is near, the ring of floors only for parts that may hang overhead; boxes that line up are
   merged (8 % fewer). The whole city builds in ~7.8 s there (6.0 s before the solids).
+- [x] Vineyard rows: the leaves in a few bushy lengths of their own height and width (one long box read as a wall).
+- [x] Old town suburb: gravel paths from the houses outside the wall to their lanes, or to their garden's opening.
+- [x] The observatory terrace (where you start): a compass rose in the paving, flower planters and trees along its
+  back, globe lamps.
 - Tried and dropped: a football pitch. The city is on a hillside: no lawn is flat enough (4–6 m of fall over a
   pitch); the only flat spot that came up was the pond.
 - Notes: `ride.py` results vary from run to run on the old wall stairs (a ride that passes one run bonks the next);
@@ -62,7 +66,8 @@ Found and fixed: every pitched roof in the city was drawn inside out and turned 
 - [x] Old Town station: at the top end of each stairway there is a small kerb where the street slopes across it (it stopped you dead: fixed, see above).
 - [x] Lakeshore lawn between the road and the canal quarter is still mostly bare west of the ferris wheel (the canal quarter's new tree clumps only reach its north edge): paths and trees there.
 - [x] Downtown: the block north of the tower plaza and the sky-rail block are still empty paving (pocket parks).
-- [ ] Not yet reviewed in round 2: park/forest, observatory hill and vineyards, the suburbs outside the old wall.
+- [x] Reviewed in round 2 (9 Dec): park/forest, observatory hill and vineyards, the suburbs outside the old wall (see the
+  autonomous pass above). Still plain: the suburb's garden houses stand at random on open grass, away from any lane.
 - [x] Wide empty lawn south of the old town between the roads (about x 100–160, z −250) (an orchard).
 - [x] Lift checked in play: you come out on the deck behind your skater, looking down the stripe at the RAMP sign (the camera used to face you at both ends).
 
