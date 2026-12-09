@@ -80,6 +80,11 @@ function buildOldTown(H) {
       if (outside ? cs.some(([x, z]) => oldWallIn(x, z, -6)) : !cs.every(([x, z]) => oldWallIn(x, z, 2.2))) continue;      // (never across the wall)
       if (outside && OLDWALL.gates.some(a => Math.hypot(cx - (OLDWALL.c[0] + Math.cos(a) * OLDWALL.rx), cz - (OLDWALL.c[1] + Math.sin(a) * OLDWALL.rz)) < 26)) continue;
       const lx = ax + ux * s, lz = az + uz * s;
+      // outside the wall a gravel path from the front door out to the lane (the houses stood on the grass, no way in)
+      if (outside) {
+        if (alongX) { const ez = lz + (cx - lx) * uz / ux, fz = cz < ez ? z1 : z0, tz = ez - Math.sign(ez - cz) * 1.6; if (Math.abs(tz - fz) > 0.5) H.patch([cx - 0.75, Math.min(fz, tz), cx + 0.75, Math.max(fz, tz)], '#c8bda4', 'gravel', 0.05); }
+        else { const ex = lx + (cz - lz) * ux / uz, fx = cx < ex ? x1 : x0, tx = ex - Math.sign(ex - cx) * 1.6; if (Math.abs(tx - fx) > 0.5) H.patch([Math.min(fx, tx), cz - 0.75, Math.max(fx, tx), cz + 0.75], '#c8bda4', 'gravel', 0.05); }
+      }
       oldHouse(H, x0, z0, x1, z1, r, Object.assign({ front: alongX ? (cz < lz ? 's' : 'n') : (cx < lx ? 'e' : 'w') }, outside ? { h: 4.2 + r() * 2.4, type: pick(r, ['gable', 'timber', 'gable']) } : { type: pick(r, oldQ(cx, cz).types.filter(t => t !== 'terrace' && t !== 'tower').concat(['gable'])) }));     // (no flat roofs in the old town)
     }
     // lamps
@@ -105,7 +110,13 @@ function buildOldTown(H) {
     const x = U.lerp(R[0] + 6, R[2] - 6, r()), z = U.lerp(R[1] + 6, R[3] - 6, r()), w = 5.5 + r() * 2.5, d = 6 + r() * 2.5;
     if (oldWallIn(x, z, -18) || !H.clearOf(x - w / 2 - 5, z - d / 2 - 5, x + w / 2 + 5, z + d / 2 + 5, 1)) continue;
     oldHouse(H, x - w / 2, z - d / 2, x + w / 2, z + d / 2, r, { type: pick(r, ['gable', 'steep', 'gable', 'timber']), h: 3.6 + r() * 2.2 });
-    const gx = x + (r() < 0.5 ? -1 : 1) * (w / 2 + 3.5), gz = z + (r() - 0.5) * d;
+    // a gravel path from the house out through the garden's opening, on the side towards the town (houses stood on
+    // the grass with no way to them)
+    const ox = OLDWALL.c[0] - x, oz = OLDWALL.c[1] - z, pe = Math.abs(ox) > Math.abs(oz) ? [Math.sign(ox), 0] : [0, Math.sign(oz)];
+    const pr = pe[0] ? [pe[0] > 0 ? x + w / 2 : x - w / 2 - 6.4, z - 0.8, pe[0] > 0 ? x + w / 2 + 6.4 : x - w / 2, z + 0.8] : [x - 0.8, pe[1] > 0 ? z + d / 2 : z - d / 2 - 6.4, x + 0.8, pe[1] > 0 ? z + d / 2 + 6.4 : z - d / 2];
+    H.patch(pr, '#c8bda4', 'gravel', 0.05);
+    let gx = x + (r() < 0.5 ? -1 : 1) * (w / 2 + 3.5), gz = z + (r() - 0.5) * d;
+    if (pe[0] && Math.sign(gx - x) === pe[0] && Math.abs(gz - z) < 2.6) gx = 2 * x - gx;      // (not on the path)
     if (r() < 0.5) H.blob(gx, gz, 2.6, 1.8, '#6a5a3a', 'gravel', 0.06, i);
     else H.tree(gx, gz, { s: 0.6, h: 2.4, color: pick(r, ['#6f9a4a', '#8aa04a', '#5f8f45']), far: false });
     if (r() < 0.35) { const sx = x + (r() - 0.5) * w, sz = z + (r() < 0.5 ? -1 : 1) * (d / 2 + 3); const y = terrainAt(sx, sz); K.box(sx - 1.2, y - 0.3, sz - 1, sx + 1.2, y + 2.1, sz + 1, '#8a6a4a', 'wood', { outlineT: 0.05 }); }
