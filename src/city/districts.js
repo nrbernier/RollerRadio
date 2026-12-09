@@ -648,7 +648,7 @@ function bizBuilding(H, x0, z0, x1, z1, tall, r, o = {}) {
     const rad = Math.min(iw, id) / 2 - 1;
     K.cyl(cx, y - 0.2, cz, rad, tall, col, { kind: r() < 0.6 ? 'tower' : 'grid', seg: 24, outline: 0.16 });
     // a round tower's footprint, as three boxes (a plus and a square) so walls and camera both respect it
-    for (const [a, b] of [[0.86, 0.86], [0.98, 0.42], [0.42, 0.98]]) W.boxes.push({ x0: cx - rad * a, y0: y - 1, z0: cz - rad * b, x1: cx + rad * a, y1: y + tall, z1: cz + rad * b, tag: 'tower' });
+    for (const [a, b] of [[0.7, 0.7], [0.95, 0.3], [0.3, 0.95]]) W.boxes.push({ x0: cx - rad * a, y0: y - 1, z0: cz - rad * b, x1: cx + rad * a, y1: y + tall, z1: cz + rad * b, tag: 'tower' });
     // and its wall as a ring of short pieces (the three boxes left notches 1–2 m deep where they meet: you skated into the glass)
     { const n = Math.ceil(2 * Math.PI * rad / 1.2), rr = rad * Math.cos(Math.PI / 24) - 0.25;
       for (let k = 0; k < n; k++) { const a = (k + 0.5) / n * Math.PI * 2, px = cx + Math.cos(a) * rr, pz = cz + Math.sin(a) * rr, hl = Math.PI * rad / n + 0.05, ex = Math.abs(Math.sin(a)) * hl + Math.abs(Math.cos(a)) * 0.25, ez = Math.abs(Math.cos(a)) * hl + Math.abs(Math.sin(a)) * 0.25;

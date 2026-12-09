@@ -2332,7 +2332,7 @@ function makeKit(meta) {
   };
   K.ramp = (x0, z0, x1, z1, axis, h0, h1, color, plank = false, base = 0, kind = 'plain') => {
     const g = wedgeGeo(x0, z0, x1, z1, axis, h0, h1, base, plank);
-    B.add(g, new THREE.Matrix4(), color, kind, { outlineT: 0.08 });
+    B.add(g, new THREE.Matrix4(), color, kind, { outlineT: 0.08, solid: false });      // (the ramp is its own collider: as a box its wedge stood up to its high end, a flat lid over every pitched roof)
     W.ramps.push({ x0, z0, x1, z1, axis, h0, h1, base: plank ? null : base });
   };
   K.cyl = (x, y0, z, r, h, color, o = {}) => {
