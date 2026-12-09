@@ -50,7 +50,7 @@ function fillKit(H) {
   H.planter = (x, z, w, d, o = {}) => {
     { const rx = x + (XF.g ? XF.dx : 0), rz = z + (XF.g ? XF.dz : 0), m = Math.max(w, d) / 2 + 0.3;      // (never on a road: squares laid out before the ring road crossed a corner of one)
       if (Object.values(PLAN_REAL.roads).some(rd => pathDist(rd.path, rx, rz, 40).d < rd.width / 2 + m)) return; }
-    const x0 = x - w / 2, x1 = x + w / 2, z0 = z - d / 2, z1 = z + d / 2, [lo, hi] = groundSpan(x0, z0, x1, z1);
+    const x0 = x - w / 2, x1 = x + w / 2, z0 = z - d / 2, z1 = z + d / 2, [lo, hi] = o.y != null ? [o.y, o.y] : groundSpan(x0, z0, x1, z1);      // (o.y: on a deck)
     const top = hi + (o.h ?? 0.55);
     K.box(x0, lo - 0.3, z0, x1, top, z1, o.color || '#b9b0a0', 'paving', { outlineT: 0.05 });
     B.box(x0 + 0.18, top, z0 + 0.18, x1 - 0.18, top + 0.06, z1 - 0.18, '#5a4a3a', 'plain', { outlineT: 0, edges: false });

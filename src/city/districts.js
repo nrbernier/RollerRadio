@@ -949,6 +949,16 @@ function buildObservatory(H) {
   B.add(new THREE.BoxGeometry(12, 0.6, Math.hypot(16.5, ty - gy)), new THREE.Matrix4().makeRotationX(Math.atan2(ty - gy, 16.5)).setPosition(tx, (ty + gy) / 2 - 0.35, tz + 13.75), '#cbbd9f', 'paving', { outlineT: 0.06, edges: false });
   for (let k = 0; k < 8; k++) { const zc = tz + 5.5 + (k + 0.5) * 16.5 / 8, yr = U.lerp(ty, gy, (k + 1) / 8), g0 = terrainAt(tx, zc) - 0.5; if (yr - g0 > 0.6) B.solidBox(tx, (yr + g0) / 2, zc, 12, yr - g0, 16.5 / 8, 0, true); }      // (the ramp's body: its sides are walls)
   for (const bx of [-18, -6, 6, 18]) H.bench(tx + bx, tz + 2, true, { y: ty + 0.02, view: true });
+  // the terrace was a bare 60 m sheet of paving (and it's where you start): a compass rose set in the stone at its
+  // heart (its red arm to the north), long planters along its back with a tree at each end, globe lamps at its corners
+  { const rose = '#a8977a', ink = '#8a7a60', cz = tz - 6;
+    K.cyl(tx, ty - 0.02, cz, 4.4, 0.05, rose, { seg: 32, outline: 0.03, kind: 'paint' });
+    K.cyl(tx, ty - 0.01, cz, 3.7, 0.05, '#d6c8aa', { seg: 32, outline: 0.02, kind: 'paint' });
+    for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, L = k % 2 ? 2.4 : 3.6, wd = k % 2 ? 0.35 : 0.55;
+      B.add(new THREE.BoxGeometry(wd, 0.05, L), new THREE.Matrix4().makeRotationY(a).setPosition(tx - Math.sin(a) * L / 2, ty + 0.055, cz - Math.cos(a) * L / 2), k ? ink : '#8a3a2a', 'paint', { outlineT: 0, edges: false }); }
+    for (const sx of [-1, 1]) { H.planter(tx + sx * 17, tz - 15.6, 14, 2.2, { y: ty, h: 0.55, flowers: true });
+      H.planter(tx + sx * 26.5, tz - 15.6, 2.6, 2.6, { y: ty, h: 0.55, tree: '#4f7f45' });
+      H.lamp(tx + sx * 9, tz - 15.6, { style: 'globe', h: 3.6, color: '#2a2a32', y: ty }); } }
   // a little square where the main street ends, between the terrace's ramp and the old town road (they met on bare grass)
   H.patch([tx + 7, tz + 2, tx + 34, tz + 24], '#cbbd9f', 'walk', 0.07);
   H.planter(tx + 28, tz + 19, 3, 3, { h: 0.5, tree: '#5f8f4a' });
