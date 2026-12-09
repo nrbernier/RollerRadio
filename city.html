@@ -9028,6 +9028,19 @@ function buildOldTown(H) {
       const open = Math.abs(tx) > Math.abs(tz) ? (tx > 0 ? 'e' : 'w') : (tz > 0 ? 's' : 'n'), g = 1.8, mx = (a0 + a1) / 2, mz = (b0 + b1) / 2;
       const sides = { n: [[a0, b0], [a1, b0]], e: [[a1, b0], [a1, b1]], s: [[a1, b1], [a0, b1]], w: [[a0, b1], [a0, b0]] };
       H.patch(pr, '#c8bda4', 'gravel', 0.05);
+      // and on from the opening to the nearest lane, when one is near and nothing stands in the way
+      { const gxp = pe[0] ? x + pe[0] * (w / 2 + 4.7) : x, gzp = pe[0] ? z : z + pe[1] * (d / 2 + 4.7);
+        let bd = 1e9, bq = null;
+        for (const L of lanes.concat(links)) for (let j = 0; j < L.length - 1; j++) { const [ax, az] = L[j], dx = L[j + 1][0] - ax, dz = L[j + 1][1] - az, u = U.clamp(((gxp - ax) * dx + (gzp - az) * dz) / (dx * dx + dz * dz || 1), 0, 1), qx = ax + dx * u, qz = az + dz * u, dd = Math.hypot(gxp - qx, gzp - qz); if (dd < bd) { bd = dd; bq = [qx, qz]; } }
+        const len = bd - 2.8;
+        if (bq && len > 1 && len < 32) {
+          const ux = (bq[0] - gxp) / bd, uz = (bq[1] - gzp) / bd, ex = gxp + ux * len, ez = gzp + uz * len, pts = [];
+          for (let t = 1.2; t < len; t += 1.4) pts.push([gxp + ux * t, gzp + uz * t]);
+          if (pts.every(([px, pz]) => H.clearOf(px - 0.6, pz - 0.6, px + 0.6, pz + 0.6, 0) && !oldWallIn(px, pz, -8))) {
+            H.path([[gxp - ux * 0.3, gzp - uz * 0.3], [ex, ez]], 1.5, '#c8bda4', 'walk');
+            for (const [px, pz] of pts) H.reserve([px - 0.8, pz - 0.8, px + 0.8, pz + 0.8]);
+          }
+        } }
       const hedge = { h: 0.75 + rh() * 0.25, w: 0.7, color: '#4f7f42', kind: 'flat', shrub: pick(rh, ['#5a8f4a', '#4f8545', '#66984e']) };
       for (const k of ['n', 'e', 's', 'w']) {
         const [[p0, q0], [p1, q1]] = sides[k];
