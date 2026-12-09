@@ -26,6 +26,10 @@
 - [x] Old town suburb: gravel paths from the houses outside the wall to their lanes, or to their garden's opening.
 - [x] The observatory terrace (where you start): a compass rose in the paving, flower planters and trees along its
   back, globe lamps.
+- [x] Ramps are their own colliders: as an auto box their wedge stood up to its high end, an invisible flat lid at
+  ridge height over every pitched roof drawn with ramps (the market hall's: ~460 points of invisible wall).
+- [x] Suburb gardens: where a lane is within ~30 m and nothing stands between, the path goes on to it (few do: the
+  suburb's lanes are sparse; more lanes there would help).
 - Tried and dropped: a football pitch. The city is on a hillside: no lawn is flat enough (4–6 m of fall over a
   pitch); the only flat spot that came up was the pond.
 - Notes: `ride.py` results vary from run to run on the old wall stairs (a ride that passes one run bonks the next);
