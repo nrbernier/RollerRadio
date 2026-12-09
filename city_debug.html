@@ -10784,7 +10784,10 @@ function vineyards(H, r) {
           // a row: a post at each end, the leafy hedge between them (taller than wide), dark trunks under it
           for (const e of [-0.5, 0.5]) H.put(H.SH.BOX, xm + s.ux * len * e, y + 0.75, zm + s.uz * len * e, 0.12, 1.5, 0.12, '#6a5040', 'wood', 0, yaw);
           H.put(H.SH.BOX, xm, y + 0.3, zm, len * 0.96, 0.6, 0.1, '#5a4434', 'wood', 0, yaw);
-          { const hh = 0.85 + r() * 0.2; H.put(H.SH.BOX, xm, y + 0.55 + hh / 2, zm, len * 0.97, hh, 0.5, s.leaf, 'flat', 0.03, yaw); }
+          // (in a few bushy lengths of their own height and width: one long box read as a green wall)
+          { const m = Math.max(2, Math.round(len / 2)), sl = len * 0.97 / m;
+            for (let q = 0; q < m; q++) { const hh = 0.8 + r() * 0.3, ww = 0.44 + r() * 0.14, o = -len * 0.485 + sl * (q + 0.5), sh = (r() - 0.5) * 0.08;
+              H.put(H.SH.BOX, xm + s.ux * o + vx * sh, y + 0.55 + hh / 2, zm + s.uz * o + vz * sh, sl + 0.12, hh, ww, s.leaf, 'flat', 0.03, yaw); } }
           // grape bunches hanging under the leaves, both sides (purple or pale green by parcel)
           for (let g = -len / 2 + 0.8 + r() * 0.6, side = 1; g < len / 2 - 0.4; g += 1.1 + r() * 0.6, side = -side) {
             const gx = xm + s.ux * g + vx * 0.3 * side, gz = zm + s.uz * g + vz * 0.3 * side;
