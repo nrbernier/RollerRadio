@@ -28,6 +28,13 @@ function solidInfo(geo, round) {
   const diamond = t > 0 && geo.parameters && geo.parameters.radialSegments === 4 && !geo.parameters.thetaStart;
   return (u.solid = { min: [b.min.x, b.min.y, b.min.z], max: [b.max.x, b.max.y, b.max.z], round: diamond ? false : round ?? t > 0, diamond });
 }
+// The painted look draws house fronts in the shader (KIND 8 in paint.js). A wall's texture coordinates say where you are on
+// it: u counts windows from its left end (a whole number of them, so none is cut at a corner), v storeys from the ground.
+// On top of u ride the house's number (one style per house), whether this is one of its long sides, and what kind of house:
+// 0 canal, 1 old town, 2 market, 3 and 4 the gables of the first two.
+const FAC = { house: 0, oldhouse: 1 };
+if (Paint.on) BUCKET_ALIAS.oldhouse = 'house';
+const facadeSeed = (x, z) => Math.floor(Math.abs(Math.sin(x * 12.9 + z * 78.2) * 43758.5) % 1 * 32);
 class CellBatch extends StaticBatch {
   constructor() { super(); this.ink = !Paint.on;       // (the painted look draws its lines from depth: no shells, no edges)
     this.cellLines = {}; this.solids = []; this.noSolid = 0; this.split = { house: ['roof', 'house'], oldhouse: ['roof', 'oldhouse'], shed: ['roof', 'brick'], tower: ['roof', 'tower'], grid: ['roof', 'grid'], deco: ['roof', 'deco'] }; }
@@ -45,6 +52,7 @@ class CellBatch extends StaticBatch {
     // a kit ramp is a box pulled into a wedge: it must not take the fast box path (that drew a unit cube at the origin).
     // Roofs are shown by their far copy; every other ramp is drawn here
     if (geo.userData && geo.userData.wedge) { if (kind !== 'roof') super.add(geo.toNonIndexed(), matrix, color, kind, Object.assign({}, o, { edges: false }, this.ink ? null : { outlineT: 0 })); return; }
+    if (o.gable && Paint.on) { this.gable(geo, matrix, color, kind, o.gable); return; }
     this.solid(solidInfo(geo), matrix, kind, o);
     if (geo.type === 'BoxGeometry') this.addBox(geo.parameters, matrix, color, kind, o);
     else super.add(geo, matrix, color, kind, Object.assign({}, o, { edges: false }, this.ink ? null : { outlineT: 0 }));
@@ -67,8 +75,17 @@ class CellBatch extends StaticBatch {
       for (let k = 0; k < 6; k++) L.push(a[i + k]);
     }
   }
+  // the triangle of wall at the end of a roof: one small window in its middle. g: { alongX, out, w }
+  gable(geo, matrix, color, kind, g) {
+    const p = geo.attributes.position.array, e = matrix.elements, c = _bc1.set(color), b = this.bucket('house', e[12], e[14]), sg = g.out;
+    const u0 = (FAC[kind] + 3) * 2048 + facadeSeed(e[12], e[14]) * 64 + 8.5, bw = kind === 'oldhouse' ? 2.9 : 2.5;
+    for (let i = 0; i < p.length; i += 3) {
+      b.pos.push(p[i] + e[12], p[i + 1] + e[13], p[i + 2] + e[14]); b.nor.push(g.alongX ? 0 : sg, 0, g.alongX ? sg : 0); b.col.push(c.r, c.g, c.b);
+      b.uv.push(u0 + (g.alongX ? -p[i] : p[i + 2]) * sg / bw, 1.52 + (p[i + 1] - g.rise * 0.36) / 3);
+    }
+  }
   // boxes are most of the city: fill them straight from a unit box (same result as StaticBatch.add)
-  addBox(par, matrix, color, kind, { outlineT = 0.12, uvScale = 8, roofColor = null } = {}) {
+  addBox(par, matrix, color, kind, { outlineT = 0.12, uvScale = 8, roofColor = null, ground, style } = {}) {
     if (!this.ink) outlineT = 0;
     const U1 = _unitBox || (_unitBox = prepShape(new THREE.BoxGeometry(1, 1, 1)));
     _bm.makeScale(par.width, par.height, par.depth); if (matrix) _bm.premultiply(matrix);
@@ -85,6 +102,8 @@ class CellBatch extends StaticBatch {
       let nx = nm[0] * a + nm[3] * b + nm[6] * c, ny = nm[1] * a + nm[4] * b + nm[7] * c, nz = nm[2] * a + nm[5] * b + nm[8] * c; const l = Math.hypot(nx, ny, nz) || 1;
       tn[i] = nx / l; tn[i + 1] = ny / l; tn[i + 2] = nz / l;
     }
+    const fac = Paint.on && FAC[kind] !== undefined, bw = kind === 'oldhouse' ? 2.9 : 2.5, gy = ground ?? y0, fh = fac ? (y1 - gy) / Math.max(1, Math.round((y1 - gy) / 3.05)) : 1;
+    const f0 = fac ? (style ?? FAC[kind]) * 2048 + facadeSeed((x0 + x1) / 2, (z0 + z1) / 2) * 64 : 0, LX = x1 - x0, LZ = z1 - z0;
     for (let i = 0; i < 108; i += 9) {
       const ny = tn[i + 1], nx = tn[i], nz = tn[i + 2];
       let bn = kind;
@@ -101,7 +120,8 @@ class CellBatch extends StaticBatch {
         if (ay >= ax && ay >= az) { u = tp[j]; v = tp[j + 2]; }
         else if (ax >= az) { u = tp[j + 2] * Math.sign(nx || 1); v = tp[j + 1]; }
         else { u = -tp[j] * Math.sign(nz || 1); v = tp[j + 1]; }
-        b.uv.push(u / uvScale, v / uvScale);
+        if (fac && ay < 0.5) { const L = ax >= az ? LZ : LX, m = Math.max(1, Math.min(31, Math.round((L - 0.3) / bw))), s = ax >= az ? (nx > 0 ? tp[j + 2] - z0 : z1 - tp[j + 2]) : (nz > 0 ? x1 - tp[j] : tp[j] - x0); b.uv.push(f0 + (L > (ax >= az ? LX : LZ) + 1 ? 32 : 0) + s / L * m, (tp[j + 1] - gy) / fh); }
+        else b.uv.push(u / uvScale, v / uvScale);
       }
     }
     if (outlineT > 0) {

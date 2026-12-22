@@ -43,18 +43,22 @@ function districtKit(K, S, F) {
     // (the line is in real coordinates, the house in its district's frame)
     if (M) for (let i = 0; i < M.N; i += 2) { const p = M.pts[i], px = p.x - XF.dx, pz = p.z - XF.dz; if (p.bored && px > x0 - 7 && px < x1 + 7 && pz > z0 - 7 && pz < z1 + 7) base = Math.max(base, p.y + STN.ceil + 0.3); }
     base = Math.min(base, top - 3);
-    K.box(x0, base, z0, x1, top, z1, col, o.kind || 'building', { roofColor: o.roof || col, outlineT: o.outline ?? 0.16 });
+    K.box(x0, base, z0, x1, top, z1, col, o.kind || 'building', { roofColor: o.roof || col, outlineT: o.outline ?? 0.16, ground: hi, style: o.style });
     if (o.trim !== false) B.box(x0 - 0.2, top - 0.7, z0 - 0.2, x1 + 0.2, top - 0.05, z1 + 0.2, o.trim || '#3a3550', 'plain', { outlineT: 0, edges: false });
     F.box(x0, base, z0, x1, top, z1, o.far || col);
     return { base, top, lo, hi };
   };
   // pitched roof: two kit ramps (so you can skate up one side and off the other)
-  H.roof = (x0, z0, x1, z1, y, rise, col, alongX = null) => {
+  H.roof = (x0, z0, x1, z1, y, rise, col, alongX = null, wall = null, kind = 'house') => {
     const ax = alongX ?? (x1 - x0 < z1 - z0);       // ridge runs along the long side; slopes across the short one
     if (ax) { const m = (x0 + x1) / 2; K.ramp(x0 - 0.4, z0 - 0.4, m, z1 + 0.4, 'x', y, y + rise, col, false, y - 0.3, 'roof'); K.ramp(m, z0 - 0.4, x1 + 0.4, z1 + 0.4, 'x', y + rise, y, col, false, y - 0.3, 'roof'); }
     else { const m = (z0 + z1) / 2; K.ramp(x0 - 0.4, z0 - 0.4, x1 + 0.4, m, 'z', y, y + rise, col, false, y - 0.3, 'roof'); K.ramp(x0 - 0.4, m, x1 + 0.4, z1 + 0.4, 'z', y + rise, y, col, false, y - 0.3, 'roof'); }
     const g = prismGeo(x1 - x0 + 0.8, rise, z1 - z0 + 0.8, !ax);      // (prismGeo's flag is the ridge's direction: along z when the slopes run along x)
     F.add(g, new THREE.Matrix4().makeTranslation((x0 + x1) / 2, y, (z0 + z1) / 2), col);
+    // the painted look: the ends are wall, not roof, with the tiles' edge showing all round
+    if (wall && Paint.on) { const hw = (ax ? x1 - x0 : z1 - z0) / 2 + 0.4 - 0.32, hh = rise * hw / (hw + 0.32), L = (ax ? z1 - z0 : x1 - x0) / 2 + 0.58;
+      for (const s of [-1, 1]) { const g = new THREE.BufferGeometry(), t = ax ? [[s * hw, 0, 0], [0, hh, 0], [-s * hw, 0, 0]] : [[0, 0, -s * hw], [0, hh, 0], [0, 0, s * hw]]; g.setAttribute('position', new THREE.Float32BufferAttribute(t.flat(), 3));
+        B.add(g, new THREE.Matrix4().makeTranslation((x0 + x1) / 2 + (ax ? 0 : s * L), y, (z0 + z1) / 2 + (ax ? s * L : 0)), wall, kind, { gable: { alongX: ax, out: s, rise }, solid: false, edges: false }); } }
     // a chimney or two, sometimes a dormer (placed by the ridge's direction: `ra` = the ridge runs along x)
     const ra = !ax;
     const rr = U.rng(((x0 * 31 + z0 * 17) | 0) ^ 0x5f3), n = rr() < 0.7 ? 1 + (rr() < 0.3 ? 1 : 0) : 0;

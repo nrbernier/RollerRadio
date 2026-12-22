@@ -16,7 +16,10 @@ In `src/city/paint.js`, on by default; the pause menu's Graphics button (or `cit
   clock slows down there), then the moon fades in.
 - [x] The water put you back in the water: the lake's bed counted as safe ground. Now only dry places do (`safeSpot` in
   game.js), and if you go straight back in, you come out further inland, facing away from the water.
-- [ ] 4. Real facades: frames, sills, shutters and lit rooms, canal houses first, then the old town.
+- [x] 4. House fronts (canal, old town, market), all drawn in the shader (`KIND==8` in paint.js, wall coordinates from `FAC` in
+  batch.js): whole windows and storeys on every wall, frames set back in the opening, sills, shutters, flower boxes, doors,
+  curtains, rooms that light up one by one at dusk. Gable ends are wall, with an attic window (`H.roof`'s `wall`).
+- [ ] Not done yet: downtown's towers and the shops at street level still have their old painted windows.
 - Frame cost to watch on phones: by the water the mirror draws the city a second time. The quality steps ease it off first.
 
 ## Autonomous pass (8–9 Dec 2026)

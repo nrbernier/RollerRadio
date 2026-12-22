@@ -75,9 +75,9 @@ function buildCanals(H) {
     // (the rows step down away from the water — tall on the quay, lower behind, small at the back lane — and now and
     // then a house a storey taller or lower: from above the quarter was one flat carpet of equal roofs)
     const hb = rowNo === 0 ? 12 + r() * 8 : rowNo === 1 ? 9 + r() * 6 : 6.5 + r() * 4, odd = (Math.abs(Math.sin(cx * 3.1 + cz * 1.7)) * 10) % 1;
-    const bb = H.bldg(x0, z0, x1, z1, hb + (odd < 0.12 ? 3.2 : odd > 0.9 ? -2.8 : 0), pick(r, cols), { trim: '#f2ede2', outline: 0.12, kind: 'house' });
+    let col; const bb = H.bldg(x0, z0, x1, z1, hb + (odd < 0.12 ? 3.2 : odd > 0.9 ? -2.8 : 0), col = pick(r, cols), { trim: '#f2ede2', outline: 0.12, kind: 'house' });
     if (alongX) H.frontage(x0, x1, front > 0 ? z0 : z1, front, bb.hi, bb.top, r, { shop: 0.25, balcony: 0.45 });
-    H.roof(x0, z0, x1, z1, bb.top, 3.5 + r() * 2, pick(r, ['#5a4a42', '#6a5a52', '#4a4a52', '#7a4a3a']).replace('#5a4a42', odd > 0.5 ? '#8a4a3a' : '#5a4a42'), alongX);
+    H.roof(x0, z0, x1, z1, bb.top, 3.5 + r() * 2, pick(r, ['#5a4a42', '#6a5a52', '#4a4a52', '#7a4a3a']).replace('#5a4a42', odd > 0.5 ? '#8a4a3a' : '#5a4a42'), alongX, col);
     H.reserve([x0, z0, x1, z1]);
     return true;
   };

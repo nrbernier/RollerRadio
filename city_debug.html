@@ -3648,7 +3648,7 @@ const Paint = (() => {
     uRef: V(null), uRes: V(new THREE.Vector2(1, 1)), uRefY: V(-999), uTop: V(new THREE.Color()), uHor: V(new THREE.Color())
   };
   // what each material is, for the patterns below
-  const KIND = { ground: 1, hills: 1, walk: 2, paving: 2, cobble: 3, road: 4, brick: 5, far: 6, leafcore: 7, farleaf: 7, water: 20 };
+  const KIND = { ground: 1, hills: 1, walk: 2, paving: 2, cobble: 3, road: 4, brick: 5, far: 6, house: 8, oldhouse: 8, leafcore: 7, farleaf: 7, water: 20 };
 
   const LIGHT = `
 uniform vec3 uSunD, uSunC, uShadeC, uTop, uHor; uniform float uSunK, uNight, uLampK, uT, uShPx, uCellR, uRefY; uniform vec2 uRes;
@@ -3710,6 +3710,52 @@ vec3 leafy(vec3 a, vec3 n, vec3 w, float j){
     a *= mix(1.,mix(.86,1.12,r),.3+.7*far); a = mix(a, a*vec3(1.07,.96,.86), step(.7,h1(c+4.))*far);
     float j = max(ln(min(f.x,1.-f.x)*1.35,.03), ln(min(f.y,1.-f.y)*.62,.03)); a = mix(a, a*vec3(.52,.47,.56), j*far*.8);
     if (w.y < 4. && uRefY > -900.) { float wl = uRefY+.45+.5*vn(vec2(u*.7,1.))+.35*vn(vec2(u*2.7,5.)); a = mix(a, a*vec3(.52,.64,.48), smoothstep(wl+.05,wl-.05,w.y)); } }
+#elif KIND==8                                                     // house fronts: everything is worked out in metres on the wall (see FAC in batch.js)
+  totalEmissiveRadiance = vec3(0.);
+  if (abs(n.y)<.3) {
+    float st = floor(vUv.x/2048.), sd = floor(mod(vUv.x,2048.)/64.), lb = floor(mod(vUv.x,64.)), side = step(32.,lb); bool gab = st > 2.5, old = st == 1. || st == 4., mk = st == 2.; lb = mod(lb,32.);
+    vec2 z = vec2(old ? 2.9 : 2.5, 3.), c = floor(vUv), id = vec2(mod(c.x,2048.), c.y+sd*7.); float r = h1(id), r2 = h1(id+17.), s1 = h1(vec2(sd,3.)), s2 = h1(vec2(sd,11.)), aa = max(fwidth(vUv.x)*z.x, fwidth(vUv.y)*z.y)+1e-4, nr = 1.-smoothstep(.03,.12,aa);
+    vec3 T = vec3(-n.z,0.,n.x), V = normalize(w-uCam); vec2 pv = vec2(dot(V,T),V.y)/max(.14,-dot(V,n)), so = vec2(dot(T,uSunD),uSunD.y)/max(.18,dot(n,uSunD)); float sunny = smoothstep(.0,.12,dot(n,uSunD))*uSunK;
+    vec2 hs = old ? vec2(.40,.58) : mk ? vec2(.34,.60) : vec2(mix(.42,.54,s1),.80), q = vec2((vUv.x-c.x-.5)*z.x, (vUv.y-c.y)*z.y-(old ? 1.55 : 1.62)); float lvl = vUv.y*z.y;
+    bool door = st == 0. && side < .5 && c.y == 0. && lb == floor(s2*2.99), win = c.y >= 0. && (gab ? lb == 8. && c.y == 1. : mk ? c.y > 0. && r > .4 : old ? r > .14 : side < .5 || r > .38);
+    if (gab) { hs = old ? vec2(.3,.36) : vec2(.36,.5); } if (door) { hs = vec2(.54,1.28); q.y = lvl-1.28; }
+    vec3 trim = mix(a, vec3(.96,.92,.83), old ? .55 : mk ? .25 : .82), wd = s1 < .7 || door ? vec3(.93,.91,.85) : vec3(.27,.30,.29);
+    // the wall itself: brick on the canal, patched plaster elsewhere; a darker foot
+    if (!old && !mk) { vec2 bz = vec2(.46,.15), b = vec2(dot(w,T),w.y)/bz; float row = floor(b.y); b.x += .5*mod(row,2.); vec2 bc = floor(b), f = b-bc; float k = fine(b); a *= mix(1.,mix(.90,1.09,h1(bc)),k); a = mix(a, a*vec3(.80,.77,.80), max(ln(min(f.x,1.-f.x)*bz.x,.010),ln(min(f.y,1.-f.y)*bz.y,.010))*k*.7); }
+    else { a *= 1.+.05*smoothstep(.5,.56,vn(vec2(dot(w,T),w.y)*.55+sd)); a = mix(a, a*vec3(.93,.88,.82), smoothstep(.70,.74,vn(vec2(dot(w,T)*1.3,w.y*.9)+sd*3.))*.6*nr); }
+    if (!gab) { a = mix(a, a*vec3(.72,.70,.74), step(lvl,.38)); if (st == 0.) a = mix(a, trim, clamp(.5-(abs(lvl-3.02)-.09)/aa,0.,1.)*.8); }
+    if (win || door) {
+      #define BX(p,h) clamp(.5-max(abs((p).x)-(h).x,abs((p).y)-(h).y)/aa,0.,1.)
+      bool arch = mk || (gab && !old) || (st == 0. && s2 > .72); vec2 qo = q; float cut = arch ? 1. : 0.;
+      #define OP(p) (BX(p,hs)*mix(1.,clamp(.5-(length(vec2((p).x,max((p).y-(hs.y-hs.x*.55),0.)*1.8))-hs.x)/aa,0.,1.),cut))
+      float sw = hs.x*.98; bool sh = !door && !gab && (old ? r2 < .86 : mk ? s1 < .5 : s1 > .45); vec2 sp = vec2(hs.x+sw*.5+.05, 0.), sq = vec2(abs(q.x)-sp.x, q.y), sz = vec2(sw*.5, hs.y+.02);
+      float fr = BX(q, hs+(mk ? .06 : .13)), sill = door ? BX(q+vec2(0.,1.24), vec2(.85,.09)) : BX(q+vec2(0.,hs.y+.10), vec2(hs.x+.20,.065));
+      // what stands out of the wall throws its shadow on it
+      vec2 q1 = q+so*.13, q2 = q+so*.06; float cs = BX(q1+vec2(0.,hs.y+.10), vec2(hs.x+.20,.065)); if (door) cs = BX(q1-vec2(0.,hs.y+.16), vec2(.78,.07)); if (sh) cs = max(cs, BX(vec2(abs(q2.x)-sp.x,q2.y), sz));
+      a *= mix(vec3(1.), vec3(.60,.58,.74), cs*sunny*nr); a = mix(a, trim*mix(1.,.93,step(.5,cs)*sunny), fr);
+      if (door) { a = mix(a, trim*1.05, BX(q-vec2(0.,hs.y+.16), vec2(.78,.07))); }
+      if (sh) { vec3 sc = s2 < .25 ? vec3(.20,.42,.34) : s2 < .5 ? vec3(.17,.33,.44) : s2 < .7 ? vec3(.50,.20,.17) : s2 < .85 ? vec3(.62,.52,.33) : vec3(.36,.42,.40); if (mk) sc = vec3(.18,.48,.56);
+        float sl = fract(q.y/.115), m = BX(sq,sz), in2 = BX(sq,sz-.06); sc *= mix(1., mix(.80,1.12,smoothstep(.25,.6,sl)), in2*nr)*mix(1.,.9,step(abs(sq.y),.04)*in2*nr); a = mix(a, sc, m); a = mix(a, sc*.35, ln(max(abs(sq.x)-sz.x,abs(sq.y)-sz.y),.014)*nr); }
+      a = mix(a, trim*mix(1.08,.80,step(q.y+(door ? 1.24 : hs.y+.10),-.02)), sill); 
+      float op = OP(q); a = mix(a, a*.30, ln(max(abs(q.x)-hs.x,abs(q.y)-hs.y),.012)*nr*(1.-cut));
+      if (op > .0) {
+        // set back in the wall: you see the side of the opening, then the frame, then the glass
+        vec2 qd = q+pv*.17*nr, g = qd; float in1 = OP(qd), sg = 1.-OP(qd+so*.17); vec3 rev = trim*(pv.y*qd.y > 0. && abs(qd.y) > hs.y ? .62 : .80); vec3 o = rev, e = vec3(0.);
+        float bar = max(1.-BX(g,hs-.075), max(1.-clamp((abs(g.x)-.028)/aa+.5,0.,1.), old || mk || gab ? 1.-clamp((abs(g.y-.05)-.022)/aa+.5,0.,1.) : 1.-clamp((abs(g.y-hs.y*.32)-.032)/aa+.5,0.,1.)));
+        if (door) { vec3 dc = s1 < .3 ? vec3(.16,.34,.30) : s1 < .6 ? vec3(.45,.17,.15) : s1 < .8 ? vec3(.17,.26,.42) : vec3(.36,.25,.17); bar = 0.; float fan = step(hs.y-.46,g.y); vec2 pq = vec2(abs(g.x)-.25, abs(g.y+.42)-.40); float pn = BX(pq,vec2(.17,.31)); vec3 dw = mix(dc, dc*.80, pn*nr); dw = mix(dw, vec3(.86,.68,.32), step(length(g-vec2(.42,-.40)),.045)*nr); if (fan < .5) { o = mix(rev, dw*mix(1.,.66,sg*sunny), in1); win = false; } else bar = max(1.-BX(g-vec2(0.,hs.y-.23),vec2(hs.x-.07,.17)), 1.-clamp((abs(g.x)-.024)/aa+.5,0.,1.)); }
+        if (!door || g.y > hs.y-.46) {
+          vec2 gi = q+pv*.42*nr; float on = smoothstep(0.,.08,uNight*.62-r2-.04), dr = hs.x*mix(.25,.75,r), cu = step(dr,abs(gi.x))*step(.25,h1(id+5.)); vec3 rf = reflect(V,n);
+          vec3 sky = mix(uHor,uTop,smoothstep(.02,.65,rf.y))*mix(.35,1.,smoothstep(-.06,.05,rf.y)), dk = mix(vec3(.13,.16,.22),vec3(.60,.58,.55),cu*.75)*(uSunC*.55+uShadeC*.35);
+          float f = .30+.55*pow(1.-clamp(-dot(V,n),0.,1.),3.), gl = step(abs(fract((g.x*.9+g.y*.55+r*3.)*.55)-.5),.13); vec3 G = mix(dk, sky, clamp(f+gl*.20,0.,.9)); G *= mix(1.,.70,sg*sunny);
+          if (on > .0) { vec2 qr = q+pv*1.7*nr; vec3 lc = r < .55 ? vec3(1.,.74,.38) : r < .8 ? vec3(1.,.84,.56) : vec3(.95,.62,.34); float up = smoothstep(-1.5,1.4,qr.y); vec3 L = lc*mix(.50,1.25,up)*(1.-.35*step(1.25,abs(qr.x)))*(1.-.45*step(qr.y,-.75+.5*step(.3,fract(qr.x*.6+r2)))*nr); L = mix(L, lc*vec3(1.,.93,.88)*.95, cu*.8); G = mix(G, L, on); }
+          e = G*in1*(1.-bar); o = mix(rev, wd*mix(1.,.72,sg*sunny)*bar, in1);
+        }
+        a = mix(a, o, op); totalEmissiveRadiance = e*op/1.3; ik = .06*op*nr;
+      }
+      // a box of flowers on some sills
+      if (!door && !gab && c.y > 0. && h1(id+41.) < (old ? .34 : .24)) { vec2 b = q+vec2(0.,hs.y-.02); float bx = BX(b+vec2(0.,.04),vec2(hs.x+.06,.10)); a = mix(a, vec3(.42,.27,.18), bx); float lf = step(abs(b.x),hs.x+.10)*step(abs(b.y-.10),.10+.07*vn(vec2(b.x*9.+r*50.,1.))); vec2 fl = b*vec2(9.,9.); vec3 fc = r < .4 ? vec3(.88,.28,.33) : r < .7 ? vec3(.95,.78,.30) : vec3(.93,.60,.72);
+        vec3 gc = mix(vec3(.27,.46,.22), fc, step(.52,h1(floor(fl)+r*90.))*step(length(fract(fl)-.5),.42)); a = mix(a, gc, lf); totalEmissiveRadiance *= 1.-max(lf,bx); }
+    } }
 #elif KIND==6                                                     // the far copy: tiles on pitched roofs, lit windows at night
   if (n.y > .3 && n.y < .95 && a.g < a.r*1.12) {
     vec3 d = normalize(vec3(n.x,0.,n.z)); float u = dot(w, vec3(-d.z,0.,d.x)), v = dot(w,d)/max(.2,n.y);
@@ -3731,6 +3777,7 @@ uniform vec3 diffuse, emissive; uniform float opacity;
 #include <normal_pars_fragment>
 void main() {
   vec4 diffuseColor = vec4(diffuse, opacity); vec3 totalEmissiveRadiance = emissive;
+  float ik = 0.;                                                   // (added to the face number: ink round an opening)
 #if KIND==0
   #include <map_fragment>
 #endif
@@ -3751,7 +3798,7 @@ void main() {
 #elif KIND==1
   gl_FragColor = vec4(col, .475);                                  // (lawn and grass share one number: no ink between them, nor along the terrain's own triangles)
 #else
-  gl_FragColor = vec4(col, key(n, float(KIND)*.3));
+  gl_FragColor = vec4(col, key(n, float(KIND)*.3)+ik);
 #endif
 #else
   gl_FragColor = vec4(col, diffuseColor.a);
@@ -3864,7 +3911,8 @@ void main(){ vec3 cur=texture2D(tN,vUv).rgb, m1=vec3(0.), m2=vec3(0.); float z=1
   }
   // which material gets which pattern; the water; who casts a shadow
   let W = null; const waters = [];
-  function materials(M) { for (const k in KIND) if (M[k]) M[k].userData.paint = KIND[k]; }
+  function materials(M) { if (M.house) M.house.map.repeat.set(1, 1);      // (its map only carries the wall's coordinates)
+    for (const k in KIND) if (M[k]) M[k].userData.paint = KIND[k]; }
   function water(m) { m.userData.paint = KIND.water; m.map = null; m.transparent = false; m.depthWrite = true; m.opacity = 1; return m; }
   function world(world) {
     W = world; Leaves.build(W.group); const t0 = performance.now(); Leaves.grass(W); console.log(`grass: ${Math.round(performance.now() - t0)} ms`); const cells = new Set(), M = W.mats, still = new Set([M.ground, M.far, M.farleaf]), no = new Set([M.hills]);
@@ -4120,6 +4168,13 @@ function solidInfo(geo, round) {
   const diamond = t > 0 && geo.parameters && geo.parameters.radialSegments === 4 && !geo.parameters.thetaStart;
   return (u.solid = { min: [b.min.x, b.min.y, b.min.z], max: [b.max.x, b.max.y, b.max.z], round: diamond ? false : round ?? t > 0, diamond });
 }
+// The painted look draws house fronts in the shader (KIND 8 in paint.js). A wall's texture coordinates say where you are on
+// it: u counts windows from its left end (a whole number of them, so none is cut at a corner), v storeys from the ground.
+// On top of u ride the house's number (one style per house), whether this is one of its long sides, and what kind of house:
+// 0 canal, 1 old town, 2 market, 3 and 4 the gables of the first two.
+const FAC = { house: 0, oldhouse: 1 };
+if (Paint.on) BUCKET_ALIAS.oldhouse = 'house';
+const facadeSeed = (x, z) => Math.floor(Math.abs(Math.sin(x * 12.9 + z * 78.2) * 43758.5) % 1 * 32);
 class CellBatch extends StaticBatch {
   constructor() { super(); this.ink = !Paint.on;       // (the painted look draws its lines from depth: no shells, no edges)
     this.cellLines = {}; this.solids = []; this.noSolid = 0; this.split = { house: ['roof', 'house'], oldhouse: ['roof', 'oldhouse'], shed: ['roof', 'brick'], tower: ['roof', 'tower'], grid: ['roof', 'grid'], deco: ['roof', 'deco'] }; }
@@ -4137,6 +4192,7 @@ class CellBatch extends StaticBatch {
     // a kit ramp is a box pulled into a wedge: it must not take the fast box path (that drew a unit cube at the origin).
     // Roofs are shown by their far copy; every other ramp is drawn here
     if (geo.userData && geo.userData.wedge) { if (kind !== 'roof') super.add(geo.toNonIndexed(), matrix, color, kind, Object.assign({}, o, { edges: false }, this.ink ? null : { outlineT: 0 })); return; }
+    if (o.gable && Paint.on) { this.gable(geo, matrix, color, kind, o.gable); return; }
     this.solid(solidInfo(geo), matrix, kind, o);
     if (geo.type === 'BoxGeometry') this.addBox(geo.parameters, matrix, color, kind, o);
     else super.add(geo, matrix, color, kind, Object.assign({}, o, { edges: false }, this.ink ? null : { outlineT: 0 }));
@@ -4159,8 +4215,17 @@ class CellBatch extends StaticBatch {
       for (let k = 0; k < 6; k++) L.push(a[i + k]);
     }
   }
+  // the triangle of wall at the end of a roof: one small window in its middle. g: { alongX, out, w }
+  gable(geo, matrix, color, kind, g) {
+    const p = geo.attributes.position.array, e = matrix.elements, c = _bc1.set(color), b = this.bucket('house', e[12], e[14]), sg = g.out;
+    const u0 = (FAC[kind] + 3) * 2048 + facadeSeed(e[12], e[14]) * 64 + 8.5, bw = kind === 'oldhouse' ? 2.9 : 2.5;
+    for (let i = 0; i < p.length; i += 3) {
+      b.pos.push(p[i] + e[12], p[i + 1] + e[13], p[i + 2] + e[14]); b.nor.push(g.alongX ? 0 : sg, 0, g.alongX ? sg : 0); b.col.push(c.r, c.g, c.b);
+      b.uv.push(u0 + (g.alongX ? -p[i] : p[i + 2]) * sg / bw, 1.52 + (p[i + 1] - g.rise * 0.36) / 3);
+    }
+  }
   // boxes are most of the city: fill them straight from a unit box (same result as StaticBatch.add)
-  addBox(par, matrix, color, kind, { outlineT = 0.12, uvScale = 8, roofColor = null } = {}) {
+  addBox(par, matrix, color, kind, { outlineT = 0.12, uvScale = 8, roofColor = null, ground, style } = {}) {
     if (!this.ink) outlineT = 0;
     const U1 = _unitBox || (_unitBox = prepShape(new THREE.BoxGeometry(1, 1, 1)));
     _bm.makeScale(par.width, par.height, par.depth); if (matrix) _bm.premultiply(matrix);
@@ -4177,6 +4242,8 @@ class CellBatch extends StaticBatch {
       let nx = nm[0] * a + nm[3] * b + nm[6] * c, ny = nm[1] * a + nm[4] * b + nm[7] * c, nz = nm[2] * a + nm[5] * b + nm[8] * c; const l = Math.hypot(nx, ny, nz) || 1;
       tn[i] = nx / l; tn[i + 1] = ny / l; tn[i + 2] = nz / l;
     }
+    const fac = Paint.on && FAC[kind] !== undefined, bw = kind === 'oldhouse' ? 2.9 : 2.5, gy = ground ?? y0, fh = fac ? (y1 - gy) / Math.max(1, Math.round((y1 - gy) / 3.05)) : 1;
+    const f0 = fac ? (style ?? FAC[kind]) * 2048 + facadeSeed((x0 + x1) / 2, (z0 + z1) / 2) * 64 : 0, LX = x1 - x0, LZ = z1 - z0;
     for (let i = 0; i < 108; i += 9) {
       const ny = tn[i + 1], nx = tn[i], nz = tn[i + 2];
       let bn = kind;
@@ -4193,7 +4260,8 @@ class CellBatch extends StaticBatch {
         if (ay >= ax && ay >= az) { u = tp[j]; v = tp[j + 2]; }
         else if (ax >= az) { u = tp[j + 2] * Math.sign(nx || 1); v = tp[j + 1]; }
         else { u = -tp[j] * Math.sign(nz || 1); v = tp[j + 1]; }
-        b.uv.push(u / uvScale, v / uvScale);
+        if (fac && ay < 0.5) { const L = ax >= az ? LZ : LX, m = Math.max(1, Math.min(31, Math.round((L - 0.3) / bw))), s = ax >= az ? (nx > 0 ? tp[j + 2] - z0 : z1 - tp[j + 2]) : (nz > 0 ? x1 - tp[j] : tp[j] - x0); b.uv.push(f0 + (L > (ax >= az ? LX : LZ) + 1 ? 32 : 0) + s / L * m, (tp[j + 1] - gy) / fh); }
+        else b.uv.push(u / uvScale, v / uvScale);
       }
     }
     if (outlineT > 0) {
@@ -7321,18 +7389,22 @@ function districtKit(K, S, F) {
     // (the line is in real coordinates, the house in its district's frame)
     if (M) for (let i = 0; i < M.N; i += 2) { const p = M.pts[i], px = p.x - XF.dx, pz = p.z - XF.dz; if (p.bored && px > x0 - 7 && px < x1 + 7 && pz > z0 - 7 && pz < z1 + 7) base = Math.max(base, p.y + STN.ceil + 0.3); }
     base = Math.min(base, top - 3);
-    K.box(x0, base, z0, x1, top, z1, col, o.kind || 'building', { roofColor: o.roof || col, outlineT: o.outline ?? 0.16 });
+    K.box(x0, base, z0, x1, top, z1, col, o.kind || 'building', { roofColor: o.roof || col, outlineT: o.outline ?? 0.16, ground: hi, style: o.style });
     if (o.trim !== false) B.box(x0 - 0.2, top - 0.7, z0 - 0.2, x1 + 0.2, top - 0.05, z1 + 0.2, o.trim || '#3a3550', 'plain', { outlineT: 0, edges: false });
     F.box(x0, base, z0, x1, top, z1, o.far || col);
     return { base, top, lo, hi };
   };
   // pitched roof: two kit ramps (so you can skate up one side and off the other)
-  H.roof = (x0, z0, x1, z1, y, rise, col, alongX = null) => {
+  H.roof = (x0, z0, x1, z1, y, rise, col, alongX = null, wall = null, kind = 'house') => {
     const ax = alongX ?? (x1 - x0 < z1 - z0);       // ridge runs along the long side; slopes across the short one
     if (ax) { const m = (x0 + x1) / 2; K.ramp(x0 - 0.4, z0 - 0.4, m, z1 + 0.4, 'x', y, y + rise, col, false, y - 0.3, 'roof'); K.ramp(m, z0 - 0.4, x1 + 0.4, z1 + 0.4, 'x', y + rise, y, col, false, y - 0.3, 'roof'); }
     else { const m = (z0 + z1) / 2; K.ramp(x0 - 0.4, z0 - 0.4, x1 + 0.4, m, 'z', y, y + rise, col, false, y - 0.3, 'roof'); K.ramp(x0 - 0.4, m, x1 + 0.4, z1 + 0.4, 'z', y + rise, y, col, false, y - 0.3, 'roof'); }
     const g = prismGeo(x1 - x0 + 0.8, rise, z1 - z0 + 0.8, !ax);      // (prismGeo's flag is the ridge's direction: along z when the slopes run along x)
     F.add(g, new THREE.Matrix4().makeTranslation((x0 + x1) / 2, y, (z0 + z1) / 2), col);
+    // the painted look: the ends are wall, not roof, with the tiles' edge showing all round
+    if (wall && Paint.on) { const hw = (ax ? x1 - x0 : z1 - z0) / 2 + 0.4 - 0.32, hh = rise * hw / (hw + 0.32), L = (ax ? z1 - z0 : x1 - x0) / 2 + 0.58;
+      for (const s of [-1, 1]) { const g = new THREE.BufferGeometry(), t = ax ? [[s * hw, 0, 0], [0, hh, 0], [-s * hw, 0, 0]] : [[0, 0, -s * hw], [0, hh, 0], [0, 0, s * hw]]; g.setAttribute('position', new THREE.Float32BufferAttribute(t.flat(), 3));
+        B.add(g, new THREE.Matrix4().makeTranslation((x0 + x1) / 2 + (ax ? 0 : s * L), y, (z0 + z1) / 2 + (ax ? s * L : 0)), wall, kind, { gable: { alongX: ax, out: s, rise }, solid: false, edges: false }); } }
     // a chimney or two, sometimes a dormer (placed by the ridge's direction: `ra` = the ridge runs along x)
     const ra = !ax;
     const rr = U.rng(((x0 * 31 + z0 * 17) | 0) ^ 0x5f3), n = rr() < 0.7 ? 1 + (rr() < 0.3 ? 1 : 0) : 0;
@@ -8577,9 +8649,9 @@ function buildCanals(H) {
     // (the rows step down away from the water — tall on the quay, lower behind, small at the back lane — and now and
     // then a house a storey taller or lower: from above the quarter was one flat carpet of equal roofs)
     const hb = rowNo === 0 ? 12 + r() * 8 : rowNo === 1 ? 9 + r() * 6 : 6.5 + r() * 4, odd = (Math.abs(Math.sin(cx * 3.1 + cz * 1.7)) * 10) % 1;
-    const bb = H.bldg(x0, z0, x1, z1, hb + (odd < 0.12 ? 3.2 : odd > 0.9 ? -2.8 : 0), pick(r, cols), { trim: '#f2ede2', outline: 0.12, kind: 'house' });
+    let col; const bb = H.bldg(x0, z0, x1, z1, hb + (odd < 0.12 ? 3.2 : odd > 0.9 ? -2.8 : 0), col = pick(r, cols), { trim: '#f2ede2', outline: 0.12, kind: 'house' });
     if (alongX) H.frontage(x0, x1, front > 0 ? z0 : z1, front, bb.hi, bb.top, r, { shop: 0.25, balcony: 0.45 });
-    H.roof(x0, z0, x1, z1, bb.top, 3.5 + r() * 2, pick(r, ['#5a4a42', '#6a5a52', '#4a4a52', '#7a4a3a']).replace('#5a4a42', odd > 0.5 ? '#8a4a3a' : '#5a4a42'), alongX);
+    H.roof(x0, z0, x1, z1, bb.top, 3.5 + r() * 2, pick(r, ['#5a4a42', '#6a5a52', '#4a4a52', '#7a4a3a']).replace('#5a4a42', odd > 0.5 ? '#8a4a3a' : '#5a4a42'), alongX, col);
     H.reserve([x0, z0, x1, z1]);
     return true;
   };
@@ -9164,7 +9236,7 @@ function oldHouse(H, x0, z0, x1, z1, r, o = {}) {
   if (flat) roofTerrace(H, c, r, { wall: type === 'tower' ? col : '#efe6d4', tower: type === 'tower', flag: Q.roofs[0] });
   else {
     c.rise = o.rise ?? (type === 'steep' ? 4.4 : 2.4) + r() * 1.5; c.slopeX = o.slopeX ?? (w < d);
-    H.roof(x0, z0, x1, z1, bb.top, c.rise, rc, c.slopeX);
+    H.roof(x0, z0, x1, z1, bb.top, c.rise, rc, c.slopeX, col, 'oldhouse');
     roofRidge(H, c, type === 'stepped' ? col : null);
     if (type === 'timber') timbers(H, c);
   }
@@ -9311,7 +9383,7 @@ function catslide(H, c, r, col, rc) {
     const [ox, oz] = frPt(fr, 0, dep), lip = terrainAt(ox, oz) + 1.0, sl = (c.top - lip) / dep;
     if (sl > 0.98 || sl < 0.3 || !H.clearOf(b[0] + 0.08, b[1] + 0.08, b[2] - 0.08, b[3] - 0.08, 0)) continue;
     const ax = fr.nx !== 0, out = f === 'e' || f === 's', h0 = out ? c.top : lip, h1 = out ? lip : c.top, g = groundSpan(b[0], b[1], b[2], b[3])[0];
-    B.add(wedgeGeo(b[0] + 0.15, b[1] + 0.15, b[2] - 0.15, b[3] - 0.15, ax ? 'x' : 'z', h0 - 0.3, h1 - 0.3, g - 1, false), new THREE.Matrix4(), col, 'oldhouse', { outlineT: 0.08 });      // (plastered and windowed like the house: plain, it read as a blank wedge)
+    B.add(wedgeGeo(b[0] + 0.15, b[1] + 0.15, b[2] - 0.15, b[3] - 0.15, ax ? 'x' : 'z', h0 - 0.3, h1 - 0.3, g - 1, false), new THREE.Matrix4(), col, Paint.on ? 'plain' : 'oldhouse', { outlineT: 0.08 });      // (plastered and windowed like the house: plain, it read as a blank wedge)
     const rb = [b[0] - (ax ? 0 : 0.4), b[1] - (ax ? 0.4 : 0), b[2] + (ax ? 0 : 0.4), b[3] + (ax ? 0.4 : 0)];
     K.ramp(rb[0], rb[1], rb[2], rb[3], ax ? 'x' : 'z', h0, h1, rc, true, 0, 'roof');
     H.F.add(wedgeGeo(rb[0], rb[1], rb[2], rb[3], ax ? 'x' : 'z', h0, h1, 0, true).toNonIndexed(), new THREE.Matrix4(), rc);     // (like every roof, it is drawn by the far copy)
@@ -9793,7 +9865,7 @@ function courtBlock(H, cx, cz, r, o = {}) {
     if (f !== gate) { oldHouse(H, a0, c0, a1, c1, r, Object.assign({ slopeX: sx }, opt)).noWay = true; continue; }
     // the gateway wing: two halves and the room over the arch
     oldHouse(H, a0, c0, cx - gw, c1, r, Object.assign({ slopeX: false }, opt)).noWay = true; oldHouse(H, cx + gw, c0, a1, c1, r, Object.assign({ slopeX: false }, opt)).noWay = true;
-    K.box(cx - gw, hi + 4.3, c0 + 0.25, cx + gw, top, c1 - 0.25, col, 'house', { outlineT: 0.1 });
+    K.box(cx - gw, hi + 4.3, c0 + 0.25, cx + gw, top, c1 - 0.25, col, 'oldhouse', { outlineT: 0.1 });
     H.roof(cx - gw - 0.4, c0, cx + gw + 0.4, c1, top, rise, rc, false);
     B.box(cx - gw - 0.3, lo - 1, c0 - 0.15, cx - gw, hi + 4.3, c1 + 0.15, '#b9b0a0', 'paving', { outlineT: 0.04, edges: false }); B.box(cx + gw, lo - 1, c0 - 0.15, cx + gw + 0.3, hi + 4.3, c1 + 0.15, '#b9b0a0', 'paving', { outlineT: 0.04, edges: false });
     const gz = f === 'n' ? z0 : z1, dz = f === 'n' ? -1 : 1;
@@ -10198,7 +10270,7 @@ function buildMarket(H) {
 // a flat-roofed market house. o: { list, front, covered (its front opens onto a covered lane), top, bare }
 function flatHouse(H, x0, z0, x1, z1, h, col, r, o = {}) {
   const { K, W, B } = H, put = H.put;
-  const bb = H.bldg(x0, z0, x1, z1, h, col, { trim: false, outline: 0.12, kind: 'house', top: o.top, roof: '#e0d4b8' });
+  const bb = H.bldg(x0, z0, x1, z1, h, col, { trim: false, outline: 0.12, kind: 'house', style: 2, top: o.top, roof: '#e0d4b8' });
   const c = { x0, z0, x1, z1, top: bb.top, lo: bb.lo, hi: bb.hi, rise: 0, flat: true, type: 'flat', noWay: o.bare };
   roofTerrace(H, c, r, { wall: '#f6f1e7', mkt: true, bare: o.bare, ph: o.ph, dome: !o.bare && r() < 0.14 ? pick(r, ['#f6f1e7', '#2f6f9d', '#3e8f86', '#e8c890']) : null });
   if (o.front) {
@@ -10232,7 +10304,7 @@ function buildInn(H, x0, z0, x1, z1, r, name, band, roofs) {
   const wing = (a0, c0, a1, c1) => flatHouse(H, a0, c0, a1, c1, 0, wall, r, { list: roofs, top, bare: true, ph: 0.3 });
   for (const [c0, c1] of [[z0, z0 + t], [z1 - t, z1]]) {
     wing(x0, c0, cx - gw, c1); wing(cx + gw, c0, x1, c1);
-    K.box(cx - gw, hi + 4.6, c0, cx + gw, top, c1, wall, 'house', { outlineT: 0.1 });
+    K.box(cx - gw, hi + 4.6, c0, cx + gw, top, c1, wall, 'house', { style: 2, outlineT: 0.1 });
     for (const s of [-1, 1]) for (const [e0, e1] of [[c0 - 0.12, c0 + 0.5], [c1 - 0.5, c1 + 0.12]]) B.box(cx + s * gw - 0.3, lo - 1, e0, cx + s * gw + 0.3, hi + 4.6, e1, band, 'plain', { outlineT: 0.03, edges: false });
     B.box(cx - gw - 0.3, hi + 4.6, c0 - 0.12, cx + gw + 0.3, hi + 5.1, c1 + 0.12, band, 'plain', { outlineT: 0.03, edges: false });
   }
@@ -10697,8 +10769,8 @@ function fillCanalQuarter(H) {
       const z0 = dir > 0 ? zf : zf - d, z1 = dir > 0 ? zf + d : zf;
       if (back > 2.5) H.flowerBed(x + w / 2, zFront + dir * back * 0.45, Math.min(2, w / 3), r);
       if (H.clearOf(x, z0, x + w, z1, 0.4)) {
-        const bb = H.bldg(x, z0, x + w, z1, 8 + r() * 9, pick(r, cols), { trim: '#f2ede2', outline: 0.12, kind: 'house' });
-        H.roof(x, z0, x + w, z1, bb.top, 3 + r() * 2.2, pick(r, roofs), true);
+        let col; const bb = H.bldg(x, z0, x + w, z1, 8 + r() * 9, col = pick(r, cols), { trim: '#f2ede2', outline: 0.12, kind: 'house' });
+        H.roof(x, z0, x + w, z1, bb.top, 3 + r() * 2.2, pick(r, roofs), true, col);
         H.frontage(x, x + w, dir > 0 ? z0 : z1, dir, bb.hi, bb.top, r, { shop: 0.35, balcony: 0.35 });
         H.reserve([x, z0, x + w, z1]);
       }

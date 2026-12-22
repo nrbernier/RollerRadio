@@ -416,7 +416,7 @@ function courtBlock(H, cx, cz, r, o = {}) {
     if (f !== gate) { oldHouse(H, a0, c0, a1, c1, r, Object.assign({ slopeX: sx }, opt)).noWay = true; continue; }
     // the gateway wing: two halves and the room over the arch
     oldHouse(H, a0, c0, cx - gw, c1, r, Object.assign({ slopeX: false }, opt)).noWay = true; oldHouse(H, cx + gw, c0, a1, c1, r, Object.assign({ slopeX: false }, opt)).noWay = true;
-    K.box(cx - gw, hi + 4.3, c0 + 0.25, cx + gw, top, c1 - 0.25, col, 'house', { outlineT: 0.1 });
+    K.box(cx - gw, hi + 4.3, c0 + 0.25, cx + gw, top, c1 - 0.25, col, 'oldhouse', { outlineT: 0.1 });
     H.roof(cx - gw - 0.4, c0, cx + gw + 0.4, c1, top, rise, rc, false);
     B.box(cx - gw - 0.3, lo - 1, c0 - 0.15, cx - gw, hi + 4.3, c1 + 0.15, '#b9b0a0', 'paving', { outlineT: 0.04, edges: false }); B.box(cx + gw, lo - 1, c0 - 0.15, cx + gw + 0.3, hi + 4.3, c1 + 0.15, '#b9b0a0', 'paving', { outlineT: 0.04, edges: false });
     const gz = f === 'n' ? z0 : z1, dz = f === 'n' ? -1 : 1;
@@ -821,7 +821,7 @@ function buildMarket(H) {
 // a flat-roofed market house. o: { list, front, covered (its front opens onto a covered lane), top, bare }
 function flatHouse(H, x0, z0, x1, z1, h, col, r, o = {}) {
   const { K, W, B } = H, put = H.put;
-  const bb = H.bldg(x0, z0, x1, z1, h, col, { trim: false, outline: 0.12, kind: 'house', top: o.top, roof: '#e0d4b8' });
+  const bb = H.bldg(x0, z0, x1, z1, h, col, { trim: false, outline: 0.12, kind: 'house', style: 2, top: o.top, roof: '#e0d4b8' });
   const c = { x0, z0, x1, z1, top: bb.top, lo: bb.lo, hi: bb.hi, rise: 0, flat: true, type: 'flat', noWay: o.bare };
   roofTerrace(H, c, r, { wall: '#f6f1e7', mkt: true, bare: o.bare, ph: o.ph, dome: !o.bare && r() < 0.14 ? pick(r, ['#f6f1e7', '#2f6f9d', '#3e8f86', '#e8c890']) : null });
   if (o.front) {
@@ -855,7 +855,7 @@ function buildInn(H, x0, z0, x1, z1, r, name, band, roofs) {
   const wing = (a0, c0, a1, c1) => flatHouse(H, a0, c0, a1, c1, 0, wall, r, { list: roofs, top, bare: true, ph: 0.3 });
   for (const [c0, c1] of [[z0, z0 + t], [z1 - t, z1]]) {
     wing(x0, c0, cx - gw, c1); wing(cx + gw, c0, x1, c1);
-    K.box(cx - gw, hi + 4.6, c0, cx + gw, top, c1, wall, 'house', { outlineT: 0.1 });
+    K.box(cx - gw, hi + 4.6, c0, cx + gw, top, c1, wall, 'house', { style: 2, outlineT: 0.1 });
     for (const s of [-1, 1]) for (const [e0, e1] of [[c0 - 0.12, c0 + 0.5], [c1 - 0.5, c1 + 0.12]]) B.box(cx + s * gw - 0.3, lo - 1, e0, cx + s * gw + 0.3, hi + 4.6, e1, band, 'plain', { outlineT: 0.03, edges: false });
     B.box(cx - gw - 0.3, hi + 4.6, c0 - 0.12, cx + gw + 0.3, hi + 5.1, c1 + 0.12, band, 'plain', { outlineT: 0.03, edges: false });
   }

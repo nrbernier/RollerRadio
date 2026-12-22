@@ -20,7 +20,7 @@ const Paint = (() => {
     uRef: V(null), uRes: V(new THREE.Vector2(1, 1)), uRefY: V(-999), uTop: V(new THREE.Color()), uHor: V(new THREE.Color())
   };
   // what each material is, for the patterns below
-  const KIND = { ground: 1, hills: 1, walk: 2, paving: 2, cobble: 3, road: 4, brick: 5, far: 6, leafcore: 7, farleaf: 7, water: 20 };
+  const KIND = { ground: 1, hills: 1, walk: 2, paving: 2, cobble: 3, road: 4, brick: 5, far: 6, house: 8, oldhouse: 8, leafcore: 7, farleaf: 7, water: 20 };
 
   const LIGHT = `
 uniform vec3 uSunD, uSunC, uShadeC, uTop, uHor; uniform float uSunK, uNight, uLampK, uT, uShPx, uCellR, uRefY; uniform vec2 uRes;
@@ -82,6 +82,52 @@ vec3 leafy(vec3 a, vec3 n, vec3 w, float j){
     a *= mix(1.,mix(.86,1.12,r),.3+.7*far); a = mix(a, a*vec3(1.07,.96,.86), step(.7,h1(c+4.))*far);
     float j = max(ln(min(f.x,1.-f.x)*1.35,.03), ln(min(f.y,1.-f.y)*.62,.03)); a = mix(a, a*vec3(.52,.47,.56), j*far*.8);
     if (w.y < 4. && uRefY > -900.) { float wl = uRefY+.45+.5*vn(vec2(u*.7,1.))+.35*vn(vec2(u*2.7,5.)); a = mix(a, a*vec3(.52,.64,.48), smoothstep(wl+.05,wl-.05,w.y)); } }
+#elif KIND==8                                                     // house fronts: everything is worked out in metres on the wall (see FAC in batch.js)
+  totalEmissiveRadiance = vec3(0.);
+  if (abs(n.y)<.3) {
+    float st = floor(vUv.x/2048.), sd = floor(mod(vUv.x,2048.)/64.), lb = floor(mod(vUv.x,64.)), side = step(32.,lb); bool gab = st > 2.5, old = st == 1. || st == 4., mk = st == 2.; lb = mod(lb,32.);
+    vec2 z = vec2(old ? 2.9 : 2.5, 3.), c = floor(vUv), id = vec2(mod(c.x,2048.), c.y+sd*7.); float r = h1(id), r2 = h1(id+17.), s1 = h1(vec2(sd,3.)), s2 = h1(vec2(sd,11.)), aa = max(fwidth(vUv.x)*z.x, fwidth(vUv.y)*z.y)+1e-4, nr = 1.-smoothstep(.03,.12,aa);
+    vec3 T = vec3(-n.z,0.,n.x), V = normalize(w-uCam); vec2 pv = vec2(dot(V,T),V.y)/max(.14,-dot(V,n)), so = vec2(dot(T,uSunD),uSunD.y)/max(.18,dot(n,uSunD)); float sunny = smoothstep(.0,.12,dot(n,uSunD))*uSunK;
+    vec2 hs = old ? vec2(.40,.58) : mk ? vec2(.34,.60) : vec2(mix(.42,.54,s1),.80), q = vec2((vUv.x-c.x-.5)*z.x, (vUv.y-c.y)*z.y-(old ? 1.55 : 1.62)); float lvl = vUv.y*z.y;
+    bool door = st == 0. && side < .5 && c.y == 0. && lb == floor(s2*2.99), win = c.y >= 0. && (gab ? lb == 8. && c.y == 1. : mk ? c.y > 0. && r > .4 : old ? r > .14 : side < .5 || r > .38);
+    if (gab) { hs = old ? vec2(.3,.36) : vec2(.36,.5); } if (door) { hs = vec2(.54,1.28); q.y = lvl-1.28; }
+    vec3 trim = mix(a, vec3(.96,.92,.83), old ? .55 : mk ? .25 : .82), wd = s1 < .7 || door ? vec3(.93,.91,.85) : vec3(.27,.30,.29);
+    // the wall itself: brick on the canal, patched plaster elsewhere; a darker foot
+    if (!old && !mk) { vec2 bz = vec2(.46,.15), b = vec2(dot(w,T),w.y)/bz; float row = floor(b.y); b.x += .5*mod(row,2.); vec2 bc = floor(b), f = b-bc; float k = fine(b); a *= mix(1.,mix(.90,1.09,h1(bc)),k); a = mix(a, a*vec3(.80,.77,.80), max(ln(min(f.x,1.-f.x)*bz.x,.010),ln(min(f.y,1.-f.y)*bz.y,.010))*k*.7); }
+    else { a *= 1.+.05*smoothstep(.5,.56,vn(vec2(dot(w,T),w.y)*.55+sd)); a = mix(a, a*vec3(.93,.88,.82), smoothstep(.70,.74,vn(vec2(dot(w,T)*1.3,w.y*.9)+sd*3.))*.6*nr); }
+    if (!gab) { a = mix(a, a*vec3(.72,.70,.74), step(lvl,.38)); if (st == 0.) a = mix(a, trim, clamp(.5-(abs(lvl-3.02)-.09)/aa,0.,1.)*.8); }
+    if (win || door) {
+      #define BX(p,h) clamp(.5-max(abs((p).x)-(h).x,abs((p).y)-(h).y)/aa,0.,1.)
+      bool arch = mk || (gab && !old) || (st == 0. && s2 > .72); vec2 qo = q; float cut = arch ? 1. : 0.;
+      #define OP(p) (BX(p,hs)*mix(1.,clamp(.5-(length(vec2((p).x,max((p).y-(hs.y-hs.x*.55),0.)*1.8))-hs.x)/aa,0.,1.),cut))
+      float sw = hs.x*.98; bool sh = !door && !gab && (old ? r2 < .86 : mk ? s1 < .5 : s1 > .45); vec2 sp = vec2(hs.x+sw*.5+.05, 0.), sq = vec2(abs(q.x)-sp.x, q.y), sz = vec2(sw*.5, hs.y+.02);
+      float fr = BX(q, hs+(mk ? .06 : .13)), sill = door ? BX(q+vec2(0.,1.24), vec2(.85,.09)) : BX(q+vec2(0.,hs.y+.10), vec2(hs.x+.20,.065));
+      // what stands out of the wall throws its shadow on it
+      vec2 q1 = q+so*.13, q2 = q+so*.06; float cs = BX(q1+vec2(0.,hs.y+.10), vec2(hs.x+.20,.065)); if (door) cs = BX(q1-vec2(0.,hs.y+.16), vec2(.78,.07)); if (sh) cs = max(cs, BX(vec2(abs(q2.x)-sp.x,q2.y), sz));
+      a *= mix(vec3(1.), vec3(.60,.58,.74), cs*sunny*nr); a = mix(a, trim*mix(1.,.93,step(.5,cs)*sunny), fr);
+      if (door) { a = mix(a, trim*1.05, BX(q-vec2(0.,hs.y+.16), vec2(.78,.07))); }
+      if (sh) { vec3 sc = s2 < .25 ? vec3(.20,.42,.34) : s2 < .5 ? vec3(.17,.33,.44) : s2 < .7 ? vec3(.50,.20,.17) : s2 < .85 ? vec3(.62,.52,.33) : vec3(.36,.42,.40); if (mk) sc = vec3(.18,.48,.56);
+        float sl = fract(q.y/.115), m = BX(sq,sz), in2 = BX(sq,sz-.06); sc *= mix(1., mix(.80,1.12,smoothstep(.25,.6,sl)), in2*nr)*mix(1.,.9,step(abs(sq.y),.04)*in2*nr); a = mix(a, sc, m); a = mix(a, sc*.35, ln(max(abs(sq.x)-sz.x,abs(sq.y)-sz.y),.014)*nr); }
+      a = mix(a, trim*mix(1.08,.80,step(q.y+(door ? 1.24 : hs.y+.10),-.02)), sill); 
+      float op = OP(q); a = mix(a, a*.30, ln(max(abs(q.x)-hs.x,abs(q.y)-hs.y),.012)*nr*(1.-cut));
+      if (op > .0) {
+        // set back in the wall: you see the side of the opening, then the frame, then the glass
+        vec2 qd = q+pv*.17*nr, g = qd; float in1 = OP(qd), sg = 1.-OP(qd+so*.17); vec3 rev = trim*(pv.y*qd.y > 0. && abs(qd.y) > hs.y ? .62 : .80); vec3 o = rev, e = vec3(0.);
+        float bar = max(1.-BX(g,hs-.075), max(1.-clamp((abs(g.x)-.028)/aa+.5,0.,1.), old || mk || gab ? 1.-clamp((abs(g.y-.05)-.022)/aa+.5,0.,1.) : 1.-clamp((abs(g.y-hs.y*.32)-.032)/aa+.5,0.,1.)));
+        if (door) { vec3 dc = s1 < .3 ? vec3(.16,.34,.30) : s1 < .6 ? vec3(.45,.17,.15) : s1 < .8 ? vec3(.17,.26,.42) : vec3(.36,.25,.17); bar = 0.; float fan = step(hs.y-.46,g.y); vec2 pq = vec2(abs(g.x)-.25, abs(g.y+.42)-.40); float pn = BX(pq,vec2(.17,.31)); vec3 dw = mix(dc, dc*.80, pn*nr); dw = mix(dw, vec3(.86,.68,.32), step(length(g-vec2(.42,-.40)),.045)*nr); if (fan < .5) { o = mix(rev, dw*mix(1.,.66,sg*sunny), in1); win = false; } else bar = max(1.-BX(g-vec2(0.,hs.y-.23),vec2(hs.x-.07,.17)), 1.-clamp((abs(g.x)-.024)/aa+.5,0.,1.)); }
+        if (!door || g.y > hs.y-.46) {
+          vec2 gi = q+pv*.42*nr; float on = smoothstep(0.,.08,uNight*.62-r2-.04), dr = hs.x*mix(.25,.75,r), cu = step(dr,abs(gi.x))*step(.25,h1(id+5.)); vec3 rf = reflect(V,n);
+          vec3 sky = mix(uHor,uTop,smoothstep(.02,.65,rf.y))*mix(.35,1.,smoothstep(-.06,.05,rf.y)), dk = mix(vec3(.13,.16,.22),vec3(.60,.58,.55),cu*.75)*(uSunC*.55+uShadeC*.35);
+          float f = .30+.55*pow(1.-clamp(-dot(V,n),0.,1.),3.), gl = step(abs(fract((g.x*.9+g.y*.55+r*3.)*.55)-.5),.13); vec3 G = mix(dk, sky, clamp(f+gl*.20,0.,.9)); G *= mix(1.,.70,sg*sunny);
+          if (on > .0) { vec2 qr = q+pv*1.7*nr; vec3 lc = r < .55 ? vec3(1.,.74,.38) : r < .8 ? vec3(1.,.84,.56) : vec3(.95,.62,.34); float up = smoothstep(-1.5,1.4,qr.y); vec3 L = lc*mix(.50,1.25,up)*(1.-.35*step(1.25,abs(qr.x)))*(1.-.45*step(qr.y,-.75+.5*step(.3,fract(qr.x*.6+r2)))*nr); L = mix(L, lc*vec3(1.,.93,.88)*.95, cu*.8); G = mix(G, L, on); }
+          e = G*in1*(1.-bar); o = mix(rev, wd*mix(1.,.72,sg*sunny)*bar, in1);
+        }
+        a = mix(a, o, op); totalEmissiveRadiance = e*op/1.3; ik = .06*op*nr;
+      }
+      // a box of flowers on some sills
+      if (!door && !gab && c.y > 0. && h1(id+41.) < (old ? .34 : .24)) { vec2 b = q+vec2(0.,hs.y-.02); float bx = BX(b+vec2(0.,.04),vec2(hs.x+.06,.10)); a = mix(a, vec3(.42,.27,.18), bx); float lf = step(abs(b.x),hs.x+.10)*step(abs(b.y-.10),.10+.07*vn(vec2(b.x*9.+r*50.,1.))); vec2 fl = b*vec2(9.,9.); vec3 fc = r < .4 ? vec3(.88,.28,.33) : r < .7 ? vec3(.95,.78,.30) : vec3(.93,.60,.72);
+        vec3 gc = mix(vec3(.27,.46,.22), fc, step(.52,h1(floor(fl)+r*90.))*step(length(fract(fl)-.5),.42)); a = mix(a, gc, lf); totalEmissiveRadiance *= 1.-max(lf,bx); }
+    } }
 #elif KIND==6                                                     // the far copy: tiles on pitched roofs, lit windows at night
   if (n.y > .3 && n.y < .95 && a.g < a.r*1.12) {
     vec3 d = normalize(vec3(n.x,0.,n.z)); float u = dot(w, vec3(-d.z,0.,d.x)), v = dot(w,d)/max(.2,n.y);
@@ -103,6 +149,7 @@ uniform vec3 diffuse, emissive; uniform float opacity;
 #include <normal_pars_fragment>
 void main() {
   vec4 diffuseColor = vec4(diffuse, opacity); vec3 totalEmissiveRadiance = emissive;
+  float ik = 0.;                                                   // (added to the face number: ink round an opening)
 #if KIND==0
   #include <map_fragment>
 #endif
@@ -123,7 +170,7 @@ void main() {
 #elif KIND==1
   gl_FragColor = vec4(col, .475);                                  // (lawn and grass share one number: no ink between them, nor along the terrain's own triangles)
 #else
-  gl_FragColor = vec4(col, key(n, float(KIND)*.3));
+  gl_FragColor = vec4(col, key(n, float(KIND)*.3)+ik);
 #endif
 #else
   gl_FragColor = vec4(col, diffuseColor.a);
@@ -236,7 +283,8 @@ void main(){ vec3 cur=texture2D(tN,vUv).rgb, m1=vec3(0.), m2=vec3(0.); float z=1
   }
   // which material gets which pattern; the water; who casts a shadow
   let W = null; const waters = [];
-  function materials(M) { for (const k in KIND) if (M[k]) M[k].userData.paint = KIND[k]; }
+  function materials(M) { if (M.house) M.house.map.repeat.set(1, 1);      // (its map only carries the wall's coordinates)
+    for (const k in KIND) if (M[k]) M[k].userData.paint = KIND[k]; }
   function water(m) { m.userData.paint = KIND.water; m.map = null; m.transparent = false; m.depthWrite = true; m.opacity = 1; return m; }
   function world(world) {
     W = world; Leaves.build(W.group); const t0 = performance.now(); Leaves.grass(W); console.log(`grass: ${Math.round(performance.now() - t0)} ms`); const cells = new Set(), M = W.mats, still = new Set([M.ground, M.far, M.farleaf]), no = new Set([M.hills]);
