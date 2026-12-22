@@ -3770,14 +3770,31 @@ vec3 leafy(vec3 a, vec3 n, vec3 w, float j){
     } }
 #elif KIND==9                                                     // downtown: offices (0), glass towers (1), concrete grids (2), art deco (3), shops (4)
   if (abs(n.y)<.5) {
-    float st = floor(vUv.x/2048.), sd = floor(mod(vUv.x,2048.)/64.), lb = floor(mod(vUv.x,64.)); vec2 z = st == 1. ? vec2(1.5,3.6) : st == 3. ? vec2(2.2,3.6) : st == 4. ? vec2(2.6,1.) : vec2(3.,3.4);
+    float st = floor(vUv.x/2048.), sd = floor(mod(vUv.x,2048.)/64.), lb = floor(mod(vUv.x,64.)); vec2 z = st == 1. ? vec2(1.5,3.6) : st == 3. ? vec2(2.2,3.6) : st == 4. || st == 5. ? vec2(2.6,1.) : st == 6. ? vec2(1.2,1.) : vec2(3.,3.4);
     vec2 c = floor(vUv), id = vec2(mod(c.x,2048.), c.y+sd*7.); float r = h1(id), r2 = h1(id+17.), aa = max(fwidth(vUv.x)*z.x, fwidth(vUv.y)*z.y)+1e-4, nr = 1.-smoothstep(.04,.16,aa);
     vec3 T = vec3(-n.z,0.,n.x), V = normalize(w-uCam); float vz = max(.12,-dot(V,n)); vec2 pv = vec2(dot(V,T),V.y)/vz, so = vec2(dot(T,uSunD),uSunD.y)/max(.18,dot(n,uSunD)); float sunny = smoothstep(.0,.12,dot(n,uSunD))*uSunK;
     // what the glass mirrors: the sky, and a skyline under it
     vec3 rf = reflect(V,n); rf.y += (r-.5)*.05*nr; float az = atan(rf.x,rf.z)*7., sil = .02+.20*h1(vec2(floor(az),2.))*step(.3,h1(vec2(floor(az),5.))); vec3 sky = mix(uHor,uTop,smoothstep(.0,.6,rf.y))*(1.+.10*(r-.5)); sky = mix(sky, mix(uShadeC*vec3(.50,.62,.74),uHor,.25), 1.-smoothstep(sil-.004,sil+.004,rf.y)); float fr3 = pow(1.-vz,3.);
     #define BX(p,h) clamp(.5-max(abs((p).x)-(h).x,abs((p).y)-(h).y)/aa,0.,1.)
     totalEmissiveRadiance = vec3(0.);
-    if (st == 4.) {
+    if (st == 5.) {      // a lobby: a tall bright hall, a desk, plants, globes hanging from the ceiling
+      float Y = vUv.y-1., X = vUv.x*2.6, k = 1.-smoothstep(.05,.2,aa), tb = 3.5, ty = pv.y > 0. ? (6.2-Y)/max(pv.y,1e-3) : -Y/min(pv.y,-1e-3), t = min(tb,max(ty,0.)); vec3 p = vec3(X+pv.x*t, Y+pv.y*t, t), o;
+      if (t == tb) { o = mix(vec3(.62,.47,.33), vec3(.70,.54,.39), step(.5,fract(p.x/1.1)))*mix(1.,.8,step(abs(fract(p.x/1.1)-.5),.03)*k); o = mix(o, vec3(.90,.86,.77), step(3.6,p.y)); o = mix(o, vec3(.80,.66,.34), step(abs(p.y-3.6),.05)); }
+      else if (pv.y > 0.) o = vec3(.90,.87,.80); else { vec2 f = floor(vec2(p.x,p.z)/.8); o = mix(vec3(.86,.83,.77), vec3(.62,.63,.66), mod(f.x+f.y,2.)); }
+      { vec2 d = vec2(X,Y)+pv*2.4; float cell = fract(d.x/7.8)*7.8; o = mix(o, vec3(.30,.24,.22), step(abs(cell-3.9),1.5)*step(d.y,1.05)); o = mix(o, vec3(.93,.90,.84), step(abs(cell-3.9),1.6)*step(abs(d.y-1.08),.05)); }                 // the desk
+      { vec2 d = vec2(X,Y)+pv*1.; float cell = (fract(d.x/3.9+.2)-.5)*3.9; o = mix(o, vec3(.75,.42,.28), step(abs(cell),.22)*step(d.y,.45)); o = mix(o, mix(vec3(.20,.42,.24),vec3(.30,.55,.30),step(0.,cell)), step(length(vec2(cell,(d.y-.95)*.75)),.42)*step(.4,d.y)); }     // plants
+      { vec2 d = vec2(X,Y)+pv*1.8; float cell = (fract(d.x/2.6)-.5)*2.6; o = mix(o, vec3(1.7,1.45,1.05), step(length(vec2(cell,d.y-4.4)),.27)); o = mix(o, vec3(.25), step(abs(cell),.02)*step(4.65,d.y)); }                  // globes
+      o *= mix(uSunC*.45+uShadeC*.32+vec3(.10,.07,.03), vec3(1.1,.97,.78), smoothstep(.15,.6,uNight));
+      float gl = step(abs(fract((X*.6+Y*.42)*.22)-.5),.09); o = mix(o, sky, clamp(.14+.62*fr3+gl*.14*(1.-uNight),0.,.88));
+      float bx = min(fract(vUv.x),1.-fract(vUv.x))*2.6, bar = max(1.-clamp((bx-.05)/aa+.5,0.,1.), max(1.-clamp((abs(Y-3.)-.05)/aa+.5,0.,1.), 1.-clamp((Y-.18)/aa+.5,0.,1.)));
+      a = vec3(.88,.84,.76)*bar; totalEmissiveRadiance = o*(1.-bar)/1.3; ik = .05*(1.-bar)*k;
+    } else if (st == 6.) {      // a pair of doors: glazed leaves in dark wood, brass handles, a warm hall behind
+      vec2 q = vec2((fract(vUv.x)-.5)*1.2, vUv.y); float k = 1.-smoothstep(.03,.12,aa), up = BX(q-vec2(0.,1.62),vec2(.40,.78)), lo = BX(q-vec2(0.,.45),vec2(.40,.24)), m = mod(lb,2.) < .5 ? 1. : -1.;
+      vec3 wd = vec3(.30,.19,.14)*mix(1.,.86,step(.5,fract(q.x*7.))*k); a = mix(wd, wd*1.35, lo*k); a = mix(a, wd*.5, ln(abs(q.x)-.6,.014)*k); a = mix(a, vec3(.88,.70,.33), step(abs(q.x-m*.49),.030)*step(abs(q.y-1.2),.30));
+      vec2 d = q+pv*1.8; vec3 o = mix(vec3(.55,.36,.24), vec3(.85,.70,.50), smoothstep(0.,2.6,d.y)); o = mix(o, vec3(.45,.15,.13), step(d.y,.25)); o *= mix(uSunC*.22+uShadeC*.22, vec3(1.15,.98,.72), smoothstep(.15,.6,uNight));
+      o = mix(o, sky, clamp(.12+.6*fr3+.14*step(abs(fract((q.x*1.1+q.y*.6)*.8)-.5),.12)*(1.-uNight),0.,.85)); float bar = step(abs(abs(q.x)-.0),.014)*step(1.7,q.y);
+      a *= 1.-up*(1.-bar); totalEmissiveRadiance = o*up*(1.-bar)/1.3; ik = .05*up*k;
+    } else if (st == 4.) {
       // a shop: three bays wide, a real room behind the glass (where the line of sight meets its walls), goods in the window
       float Y = vUv.y, X = (mod(lb,3.)+fract(vUv.x))*2.6, s = h1(vec2(floor(lb/3.)+3.,sd)), s2 = h1(vec2(floor(lb/3.)+9.,sd+4.)), k = 1.-smoothstep(.04,.18,aa); bool mid = mod(lb,3.) == 1.;
       vec3 sc = s < .2 ? vec3(.62,.24,.20) : s < .4 ? vec3(.17,.38,.36) : s < .6 ? vec3(.20,.29,.46) : s < .8 ? vec3(.74,.53,.24) : vec3(.42,.27,.40); if (max(a.r,max(a.g,a.b)) > .40) sc = a*.70; float ty9 = fract(s*7.3); vec3 wc = mix(vec3(.93,.86,.74), sc, .22);
@@ -4233,9 +4250,9 @@ function solidInfo(geo, round) {
 // On top of u ride the house's number (one style per house), whether this is one of its long sides, and what kind of house:
 // 0 canal, 1 old town, 2 market, 3 and 4 the gables of the first two.
 // Downtown's (KIND 9): 0 offices, 1 glass, 2 concrete grid, 3 art deco, 4 shop windows (their v is metres, not storeys).
-const FAC = { house: 0, oldhouse: 1, building: 0, tower: 1, grid: 2, deco: 3, shop: 4 }, BAY = { house: 2.5, oldhouse: 2.9, building: 3, tower: 1.5, grid: 3, deco: 2.2, shop: 2.6 }, STOREY = { building: 3.4, tower: 3.6, grid: 3.4, deco: 3.6 };
+const FAC = { house: 0, oldhouse: 1, building: 0, tower: 1, grid: 2, deco: 3, shop: 4, lobby: 5, door: 6 }, BAY = { house: 2.5, oldhouse: 2.9, building: 3, tower: 1.5, grid: 3, deco: 2.2, shop: 2.6, lobby: 2.6, door: 1.2 }, METRIC = new Set(['shop', 'lobby', 'door']), STOREY = { building: 3.4, tower: 3.6, grid: 3.4, deco: 3.6 };
 const facBucket = (kind) => kind === 'house' || kind === 'oldhouse' ? 'house' : 'office';
-if (Paint.on) BUCKET_ALIAS.oldhouse = 'house'; else BUCKET_ALIAS.shop = 'plain';
+if (Paint.on) BUCKET_ALIAS.oldhouse = 'house'; else Object.assign(BUCKET_ALIAS, { shop: 'plain', door: 'plain', lobby: 'glass' });
 // (rounded: the near wall and its far copy work it out separately and must agree)
 const facadeSeed = (x, z, X = Math.round(x * 4) / 4, Z = Math.round(z * 4) / 4) => Math.floor(Math.abs(Math.sin(X * 12.9 + Z * 78.2) * 43758.5) % 1 * 32);
 class CellBatch extends StaticBatch {
@@ -4316,7 +4333,7 @@ class CellBatch extends StaticBatch {
       let nx = nm[0] * a + nm[3] * b + nm[6] * c, ny = nm[1] * a + nm[4] * b + nm[7] * c, nz = nm[2] * a + nm[5] * b + nm[8] * c; const l = Math.hypot(nx, ny, nz) || 1;
       tn[i] = nx / l; tn[i + 1] = ny / l; tn[i + 2] = nz / l;
     }
-    const fac = Paint.on && FAC[kind] !== undefined, bw = BAY[kind], gy = ground ?? y0, fh = fac && kind !== 'shop' ? (y1 - gy) / Math.max(1, Math.round((y1 - gy) / (STOREY[kind] || 3.05))) : 1, fb = fac ? facBucket(kind) : null;
+    const fac = Paint.on && FAC[kind] !== undefined, bw = BAY[kind], gy = ground ?? y0, fh = fac && !METRIC.has(kind) ? (y1 - gy) / Math.max(1, Math.round((y1 - gy) / (STOREY[kind] || 3.05))) : 1, fb = fac ? facBucket(kind) : null;
     const f0 = fac ? (style ?? FAC[kind]) * 2048 + facadeSeed((x0 + x1) / 2, (z0 + z1) / 2) * 64 : 0, LX = par.width, LZ = par.depth;
     for (let i = 0; i < 108; i += 9) {
       const ny = tn[i + 1], nx = tn[i], nz = tn[i + 2];
@@ -4324,7 +4341,7 @@ class CellBatch extends StaticBatch {
       if (kind === 'building') bn = Math.abs(ny) > 0.5 ? 'roof' : 'wall';
       else if (this.split[kind]) bn = Math.abs(ny) > 0.5 ? this.split[kind][0] : this.split[kind][1];
       else if (kind === 'roofonly') bn = 'roof';
-      if (fac) bn = Math.abs(ny) > 0.5 ? (kind === 'shop' ? 'plain' : 'roof') : fb;
+      if (fac) bn = Math.abs(ny) > 0.5 ? (METRIC.has(kind) ? 'plain' : 'roof') : fb;
       const b = this.bucket(bn, (tp[i] + tp[i + 3] + tp[i + 6]) / 3, (tp[i + 2] + tp[i + 5] + tp[i + 8]) / 3);
       const shade = ny < -0.5 ? 0.55 : 1, cc = bn === 'roof' && roofColor ? rcol : col;
       const ax = Math.abs(nx), ay = Math.abs(ny), az = Math.abs(nz);
@@ -8523,7 +8540,7 @@ function bizPodium(H, x0, z0, x1, z1, h, col, style, sr, faces, land) {
   const cap = (a0, c0, a1, c1, y) => B.box(a0 - 0.2, y - 0.7, c0 - 0.2, a1 + 0.2, y - 0.05, c1 + 0.2, trimC, 'plain', { outlineT: 0, edges: false });
   const post = (x, z, y1, w = 0.45, c = pale) => { const g = terrainAt(x, z); K.box(x - w, g - 1, z - w, x + w, y1, z + w, c, 'paving', { outlineT: 0.05 }); };
   const w = x1 - x0, d = z1 - z0;
-  let box = [x0, z0, x1, z1], farY = base;
+  let box = [x0, z0, x1, z1], farY = base, plinth = null;
   if (style === 'arcade' && w > 20 && d > 20 && h > 6.4) {
     // the upper floors come out over the pavement on a row of piers; shop windows stand back in the shade
     const g = 3.6, fl = hi + 4.6; farY = fl; F.box(x0 + g, base, z0 + g, x1 - g, fl, z1 - g, glass);
@@ -8562,7 +8579,8 @@ function bizPodium(H, x0, z0, x1, z1, h, col, style, sr, faces, land) {
     }
     box = [x0 + 2 * s, z0 + 2 * s, x1 - 2 * s, z1 - 2 * s];
     body(box[0], box[1], box[2], box[3], hi + 0.8, top);
-    band(box[0], box[1], box[2], box[3], hi + 1.0, hi + 4.2);
+    if (!COLUMNED.has(land)) band(box[0], box[1], box[2], box[3], hi + 1.0, hi + 4.2);      // (no shops behind a museum's columns)
+    plinth = hi + 0.84;
   } else if (style === 'corner' && faces.length >= 2 && w > 20 && d > 20) {
     // the street corner is cut away at ground level: a little covered place under the upper floors
     const n = 7.5, fl = hi + 4.8; farY = fl; const ex = faces.includes('e'), sz = faces.includes('s');
@@ -8593,17 +8611,17 @@ function bizPodium(H, x0, z0, x1, z1, h, col, style, sr, faces, land) {
     if (style === 'lobby' && faces.length) {
       // a tall glass lobby pushed out onto the pavement, a canopy over its door
       const fr = faceFrame(['s', 'e', 'w', 'n'].find(q => faces.includes(q)), x0, z0, x1, z1), lw = Math.min(11, fr.L - 6) / 2, [gl, gh] = frGround(fr), lh = Math.min(h - 0.6, 6.5);
-      const lb = frBox(fr, -lw, lw, 0, 3.6); K.box(lb[0], gl - 1, lb[1], lb[2], gh + lh, lb[3], '#9fc4d8', 'glass', { outlineT: 0.06 });
+      const lb = frBox(fr, -lw, lw, 0, 3.6); K.box(lb[0], gl - 1, lb[1], lb[2], gh + lh, lb[3], '#9fc4d8', 'lobby', { outlineT: 0.06, ground: gl - 1 });
       const fb = frBox(fr, -lw - 0.15, lw + 0.15, -0.1, 3.75); B.box(fb[0], gh + lh, fb[1], fb[2], gh + lh + 0.3, fb[3], pale, 'plain', { outlineT: 0.04, edges: false });
       for (const u of [-lw, 0, lw]) { const mb = frBox(fr, u - 0.12, u + 0.12, 3.55, 3.7); B.box(mb[0], gl, mb[1], mb[2], gh + lh, mb[3], pale, 'plain', { outlineT: 0, edges: false }); }
       const cb = frBox(fr, -2.6, 2.6, 3.6, 6.2); K.box(cb[0], gh + 3.0, cb[1], cb[2], gh + 3.25, cb[3], trimC, 'plain', { outlineT: 0.04, nocam: true });
       for (const u of [-2.3, 2.3]) { const [px, pz] = frPt(fr, u, 5.9); K.cyl(px, terrainAt(px, pz) - 0.2, pz, 0.08, gh + 3.2 - terrainAt(px, pz), '#c9a24a', { outline: 0.02, seg: 6 }); }
-      const db = frBox(fr, -1.3, 1.3, 3.58, 3.66); B.box(db[0], gh + 0.05, db[1], db[2], gh + 2.6, db[3], '#1f2a36', 'plain', { outlineT: 0, edges: false });
+      const db = frBox(fr, -1.3, 1.3, 3.58, 3.66); B.box(db[0], gh + 0.05, db[1], db[2], gh + 2.6, db[3], '#1f2a36', 'door', { outlineT: 0, edges: false });
     }
   }
   cap(x0, z0, x1, z1, top);
   F.box(box[0], farY, box[1], box[2], top, box[3], col, null, { fac: 'building', ground: farY < hi ? hi : farY });
-  return { base, top, lo, hi, box };
+  return { base, top, lo, hi, box, plinth };
 }
 
 // a rooftop board on two posts: the name of the place, readable from streets away
@@ -8617,6 +8635,7 @@ function roofBoard(H, text, fr, y, bg, fg, w = 13, h = 2.8) {
 // a sign flat on a facade (read from the street)
 function wallSign(H, text, fr, u, y, w, h, bg, fg, o = 0.14) { const [x, z] = frPt(fr, u, o); H.sign(text, x, y, z, frYaw(fr), w, h, bg, fg, { oneSide: true }); }
 
+const COLUMNED = new Set(['theatre', 'opera', 'museum', 'bank', 'baths']);
 // the landmark fronts
 function bizLandmark(H, kind, pod, faces, sr) {
   const { K, W, B } = H, put = H.put, [x0, z0, x1, z1] = pod.box;
@@ -8625,7 +8644,7 @@ function bizLandmark(H, kind, pod, faces, sr) {
   const fb = (u0, u1, o0, o1, y0, y1, c, kind2 = 'plain', o = {}) => { const b = frBox(fr, u0, u1, o0, o1); if (o.solid) K.box(b[0], y0, b[1], b[2], y1, b[3], c, kind2, { outlineT: o.ol ?? 0.05, nocam: true }); else B.box(b[0], y0, b[1], b[2], y1, b[3], c, kind2, { outlineT: o.ol ?? 0.03, edges: false }); };
   const col = (u, o, r, y1, c) => { const [px, pz] = frPt(fr, u, o), g = terrainAt(px, pz); K.cyl(px, g - 1, pz, r, y1 - g + 1, c, { outline: 0.05, seg: 12 }); W.boxes.push({ x0: px - r * 0.8, y0: g - 1, z0: pz - r * 0.8, x1: px + r * 0.8, y1, z1: pz + r * 0.8, tag: 'pillar' }); };
   const steps = (o1, n = 2) => { for (let k = 0; k < n; k++) fb(-hw - 1 + k * 0.8, hw + 1 - k * 0.8, 0, o1 - k * 1.1, gl - 1, gh + 0.3 * (k + 1), '#d8cfbf', 'paving', { solid: true }); };
-  const doors = (y0 = gh + 0.1) => { for (const u of [-1.6, 1.6]) fb(u - 1.2, u + 1.2, 0.02, 0.1, y0, y0 + 2.7, '#1f2a36'); };
+  const doors = (y0 = gh + 0.1) => { for (const u of [-1.6, 1.6]) fb(u - 1.2, u + 1.2, 0.02, 0.1, y0, y0 + 2.7, '#1f2a36', 'door'); };
   const bulbs = (u0, u1, o, y, c = '#fff1c4') => { for (let u = u0; u <= u1; u += 0.9) fb(u - 0.12, u + 0.12, o - 0.12, o + 0.12, y - 0.14, y, c, 'lamp', { ol: 0 }); };
   const lit = (u, o, y) => { const [px, pz] = frPt(fr, u, o); W.lamps.push([px, y, pz]); H.pool(px, pz, 7, '#ffc870'); };
   if (kind === 'cinema') {
@@ -8640,16 +8659,27 @@ function bizLandmark(H, kind, pod, faces, sr) {
     { const b = frBox(fr, -1, 1, 1.6, 3.0); K.box(b[0], gl - 0.5, b[1], b[2], gh + 2.3, b[3], '#f2e2c0', 'plain', { outlineT: 0.05 }); }
     roofBoard(H, 'CINEMA', fr, pod.top, red, '#fff1c4');
   } else if (kind === 'theatre' || kind === 'opera' || kind === 'museum' || kind === 'bank' || kind === 'baths') {
-    const stone = kind === 'bank' ? '#cfc8b8' : kind === 'baths' ? '#d8e4e2' : '#efe6d4', ch = Math.min(8, pod.top - gh - 1.2), n = kind === 'bank' ? 4 : 6;
-    steps(5.2, 2);
-    for (let k = 0; k < n; k++) { const u = U.lerp(-hw + 1, hw - 1, k / (n - 1)); if (kind === 'bank') { const b = frBox(fr, u - 0.6, u + 0.6, 2.4, 3.6); K.box(b[0], gl - 1, b[1], b[2], gh + ch, b[3], stone, 'paving', { outlineT: 0.06 }); } else col(u, 3.2, 0.55, gh + ch, stone); }
-    fb(-hw - 0.2, hw + 0.2, 0, 4.2, gh + ch, gh + ch + 1.1, stone, 'paving', { solid: true });
-    if (kind !== 'bank') { const [px, pz] = frPt(fr, 0, 2.1); B.add(prismGeo(ax ? 2 * hw + 0.8 : 4.4, 2.6, ax ? 4.4 : 2 * hw + 0.8, !ax), new THREE.Matrix4().makeTranslation(px, gh + ch + 1.1, pz), kind === 'museum' ? '#c9b89a' : kind === 'baths' ? '#5fa8b8' : '#b85a3a', 'plain', { outlineT: 0.06, edges: false }); }
-    doors(gh + 0.65); lit(0, 2, gh + ch - 0.3);
+    const stone = kind === 'bank' ? '#cfc8b8' : kind === 'baths' ? '#d8e4e2' : '#efe6d4', n = kind === 'bank' ? 4 : 6, py = pod.plinth;
+    // up on its plinth: columns and door stand on it, and a broad flight climbs to it from the pavement, however far below
+    // that is, handrails each side and down the middle (they grind). Else two steps, as before
+    const ch = py ? Math.min(6.6, pod.top - py - 1.2) + py - gh : Math.min(8, pod.top - gh - 1.2), co = py ? 1.75 : 3.2, eo = py ? 2.7 : 4.2;
+    if (!py) steps(5.2, 2);
+    else {
+      let o1 = 3; for (let k = 0; k < 4; k++) { const [a] = frGround(fr, o1); o1 = Math.min(8.4, 1.3 + Math.max(1.6, (py - a) * 1.9)); }
+      const [g0] = frGround(fr, o1), ns = Math.max(3, Math.ceil((py - g0) / 0.24)), sw = hw + 0.6;
+      for (let k = 0; k < ns; k++) fb(-sw, sw, 1.3, U.lerp(o1, 1.3, k / ns), g0 - 1, U.lerp(g0, py, (k + 1) / ns), k % 2 ? '#d8cfbf' : '#cfc6b4', 'paving', { ol: 0.02 });
+      const A = frPt(fr, 0, o1 + 0.1), Z = frPt(fr, 0, 1.3); H.S.add(A[0], g0 + 0.03, A[1], Z[0], py + 0.02, Z[1], sw);
+      for (const u of [-sw + 0.3, 0, sw - 0.3]) { const a = frPt(fr, u, o1 + 0.5), b = frPt(fr, u, 1.5), c = frPt(fr, u, 0.7); K.rail([[a[0], g0 + 0.95, a[1]], [b[0], py + 0.95, b[1]], [c[0], py + 0.95, c[1]]], { color: '#c9a24a', postColor: '#7a7468', postMax: 1.3, round: 0, radius: 0.05 }); }
+      const rr = frBox(fr, -sw - 0.5, sw + 0.5, 0, o1 + 1); H.reserve(rr);
+    }
+    for (let k = 0; k < n; k++) { const u = U.lerp(-hw + 1, hw - 1, k / (n - 1)); if (kind === 'bank') { const b = frBox(fr, u - 0.6, u + 0.6, co - 0.6, co + 0.6); K.box(b[0], gl - 1, b[1], b[2], gh + ch, b[3], stone, 'paving', { outlineT: 0.06 }); } else col(u, co, 0.55, gh + ch, stone); }
+    fb(-hw - 0.2, hw + 0.2, 0, eo, gh + ch, gh + ch + 1.1, stone, 'paving', { solid: true });
+    if (kind !== 'bank') { const [px, pz] = frPt(fr, 0, eo / 2), pd = eo + 0.2; B.add(prismGeo(ax ? 2 * hw + 0.8 : pd, 2.6, ax ? pd : 2 * hw + 0.8, !ax), new THREE.Matrix4().makeTranslation(px, gh + ch + 1.1, pz), kind === 'museum' ? '#c9b89a' : kind === 'baths' ? '#5fa8b8' : '#b85a3a', 'plain', { outlineT: 0.06, edges: false }); }
+    doors(py ? py + 0.02 : gh + 0.65); lit(0, 2, gh + ch - 0.3);
     const [bg, fg, name] = { theatre: ['#7a1f2a', '#f2c14e', 'THEATRE'], opera: ['#1f2a44', '#f2c14e', 'OPERA'], museum: ['#2a2838', '#f6f1e7', 'MUSEUM'], bank: ['#2f3a34', '#e8c87a', 'BANK'], baths: ['#2f8f9d', '#f6f1e7', 'BATHS'] }[kind];
     if (kind === 'theatre' || kind === 'opera') for (let k = 0; k < n - 1; k++) { const u = U.lerp(-hw + 1, hw - 1, (k + 0.5) / (n - 1)); if (Math.abs(u) > 3) fb(u - 0.5, u + 0.5, 0.05, 0.12, gh + 3.2, gh + ch - 0.4, bg); }
-    if (kind === 'museum') { const [px, pz] = frPt(fr, hw - 1, 7.5), g = terrainAt(px, pz); K.box(px - 1.1, g - 0.5, pz - 1.1, px + 1.1, g + 0.7, pz + 1.1, '#cfc6b4', 'paving', { outlineT: 0.05 }); put(H.SH.BOX, px, g + 2.1, pz, 1.7, 1.7, 1.7, '#e4572e', 'plain', 0.06, 0.6, 0.62, 0.78); for (const u of [-hw + 0.5, hw - 0.5]) fb(u - 0.45, u + 0.45, 4.25, 4.33, gh + ch - 4.2, gh + ch - 0.2, u < 0 ? '#2f8f9d' : '#e4572e'); }
-    if (kind === 'baths') { const [px, pz] = frPt(fr, -hw + 1, 7.5); H.planter(px, pz, 2.6, 2.6, { h: 0.6, tree: '#6fb25e' }); }
+    if (kind === 'museum') { const [px, pz] = frPt(fr, py ? hw + 2.4 : hw - 1, py ? 4.4 : 7.5), g = terrainAt(px, pz); K.box(px - 1.1, g - 0.5, pz - 1.1, px + 1.1, g + 0.7, pz + 1.1, '#cfc6b4', 'paving', { outlineT: 0.05 }); put(H.SH.BOX, px, g + 2.1, pz, 1.7, 1.7, 1.7, '#e4572e', 'plain', 0.06, 0.6, 0.62, 0.78); for (const u of [-hw + 0.5, hw - 0.5]) fb(u - 0.45, u + 0.45, 4.25, 4.33, gh + ch - 4.2, gh + ch - 0.2, u < 0 ? '#2f8f9d' : '#e4572e'); }
+    if (kind === 'baths') { const [px, pz] = frPt(fr, py ? -hw - 2.4 : -hw + 1, py ? 4.4 : 7.5); H.planter(px, pz, 2.6, 2.6, { h: 0.6, tree: '#6fb25e' }); }
     roofBoard(H, name, fr, pod.top, bg, fg);
   } else if (kind === 'hotel') {
     const navy = '#1f3a5f';
@@ -11943,7 +11973,7 @@ function buildTower(H) {
   // the lift: a lit doorway in the foot of the tower, and another in the pavilion on the deck
   const door = (dx, dz, dy, label, f = 1, lab = null) => {      // lab: where its label hangs, if not over the door      // f: the side it faces (+1 south, -1 north)
     const Z = (o) => dz + f * o;
-    B.box(dx - 1.5, dy, Z(-0.06), dx + 1.5, dy + 2.9, Z(0.1), '#1f2a36', 'plain', { outlineT: 0, edges: false });
+    B.box(dx - 1.5, dy, Z(-0.06), dx + 1.5, dy + 2.9, Z(0.1), '#1f2a36', 'door', { outlineT: 0, edges: false });
     for (const [a, b] of [[-1.4, -0.05], [0.05, 1.4]]) B.box(dx + a, dy + 0.1, Z(0.1), dx + b, dy + 2.7, Z(0.16), '#c9d2da', 'plain', { outlineT: 0, edges: false });
     B.box(dx - 1.75, dy, Z(0.05), dx - 1.5, dy + 3.1, Z(0.3), red, 'plain', { outlineT: 0.03, edges: false }); B.box(dx + 1.5, dy, Z(0.05), dx + 1.75, dy + 3.1, Z(0.3), red, 'plain', { outlineT: 0.03, edges: false });
     B.box(dx - 1.75, dy + 2.9, Z(0.05), dx + 1.75, dy + 3.2, Z(0.3), red, 'plain', { outlineT: 0.03, edges: false });

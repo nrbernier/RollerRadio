@@ -33,9 +33,9 @@ function solidInfo(geo, round) {
 // On top of u ride the house's number (one style per house), whether this is one of its long sides, and what kind of house:
 // 0 canal, 1 old town, 2 market, 3 and 4 the gables of the first two.
 // Downtown's (KIND 9): 0 offices, 1 glass, 2 concrete grid, 3 art deco, 4 shop windows (their v is metres, not storeys).
-const FAC = { house: 0, oldhouse: 1, building: 0, tower: 1, grid: 2, deco: 3, shop: 4 }, BAY = { house: 2.5, oldhouse: 2.9, building: 3, tower: 1.5, grid: 3, deco: 2.2, shop: 2.6 }, STOREY = { building: 3.4, tower: 3.6, grid: 3.4, deco: 3.6 };
+const FAC = { house: 0, oldhouse: 1, building: 0, tower: 1, grid: 2, deco: 3, shop: 4, lobby: 5, door: 6 }, BAY = { house: 2.5, oldhouse: 2.9, building: 3, tower: 1.5, grid: 3, deco: 2.2, shop: 2.6, lobby: 2.6, door: 1.2 }, METRIC = new Set(['shop', 'lobby', 'door']), STOREY = { building: 3.4, tower: 3.6, grid: 3.4, deco: 3.6 };
 const facBucket = (kind) => kind === 'house' || kind === 'oldhouse' ? 'house' : 'office';
-if (Paint.on) BUCKET_ALIAS.oldhouse = 'house'; else BUCKET_ALIAS.shop = 'plain';
+if (Paint.on) BUCKET_ALIAS.oldhouse = 'house'; else Object.assign(BUCKET_ALIAS, { shop: 'plain', door: 'plain', lobby: 'glass' });
 // (rounded: the near wall and its far copy work it out separately and must agree)
 const facadeSeed = (x, z, X = Math.round(x * 4) / 4, Z = Math.round(z * 4) / 4) => Math.floor(Math.abs(Math.sin(X * 12.9 + Z * 78.2) * 43758.5) % 1 * 32);
 class CellBatch extends StaticBatch {
@@ -116,7 +116,7 @@ class CellBatch extends StaticBatch {
       let nx = nm[0] * a + nm[3] * b + nm[6] * c, ny = nm[1] * a + nm[4] * b + nm[7] * c, nz = nm[2] * a + nm[5] * b + nm[8] * c; const l = Math.hypot(nx, ny, nz) || 1;
       tn[i] = nx / l; tn[i + 1] = ny / l; tn[i + 2] = nz / l;
     }
-    const fac = Paint.on && FAC[kind] !== undefined, bw = BAY[kind], gy = ground ?? y0, fh = fac && kind !== 'shop' ? (y1 - gy) / Math.max(1, Math.round((y1 - gy) / (STOREY[kind] || 3.05))) : 1, fb = fac ? facBucket(kind) : null;
+    const fac = Paint.on && FAC[kind] !== undefined, bw = BAY[kind], gy = ground ?? y0, fh = fac && !METRIC.has(kind) ? (y1 - gy) / Math.max(1, Math.round((y1 - gy) / (STOREY[kind] || 3.05))) : 1, fb = fac ? facBucket(kind) : null;
     const f0 = fac ? (style ?? FAC[kind]) * 2048 + facadeSeed((x0 + x1) / 2, (z0 + z1) / 2) * 64 : 0, LX = par.width, LZ = par.depth;
     for (let i = 0; i < 108; i += 9) {
       const ny = tn[i + 1], nx = tn[i], nz = tn[i + 2];
@@ -124,7 +124,7 @@ class CellBatch extends StaticBatch {
       if (kind === 'building') bn = Math.abs(ny) > 0.5 ? 'roof' : 'wall';
       else if (this.split[kind]) bn = Math.abs(ny) > 0.5 ? this.split[kind][0] : this.split[kind][1];
       else if (kind === 'roofonly') bn = 'roof';
-      if (fac) bn = Math.abs(ny) > 0.5 ? (kind === 'shop' ? 'plain' : 'roof') : fb;
+      if (fac) bn = Math.abs(ny) > 0.5 ? (METRIC.has(kind) ? 'plain' : 'roof') : fb;
       const b = this.bucket(bn, (tp[i] + tp[i + 3] + tp[i + 6]) / 3, (tp[i + 2] + tp[i + 5] + tp[i + 8]) / 3);
       const shade = ny < -0.5 ? 0.55 : 1, cc = bn === 'roof' && roofColor ? rcol : col;
       const ax = Math.abs(nx), ay = Math.abs(ny), az = Math.abs(nz);

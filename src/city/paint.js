@@ -134,14 +134,31 @@ vec3 leafy(vec3 a, vec3 n, vec3 w, float j){
     } }
 #elif KIND==9                                                     // downtown: offices (0), glass towers (1), concrete grids (2), art deco (3), shops (4)
   if (abs(n.y)<.5) {
-    float st = floor(vUv.x/2048.), sd = floor(mod(vUv.x,2048.)/64.), lb = floor(mod(vUv.x,64.)); vec2 z = st == 1. ? vec2(1.5,3.6) : st == 3. ? vec2(2.2,3.6) : st == 4. ? vec2(2.6,1.) : vec2(3.,3.4);
+    float st = floor(vUv.x/2048.), sd = floor(mod(vUv.x,2048.)/64.), lb = floor(mod(vUv.x,64.)); vec2 z = st == 1. ? vec2(1.5,3.6) : st == 3. ? vec2(2.2,3.6) : st == 4. || st == 5. ? vec2(2.6,1.) : st == 6. ? vec2(1.2,1.) : vec2(3.,3.4);
     vec2 c = floor(vUv), id = vec2(mod(c.x,2048.), c.y+sd*7.); float r = h1(id), r2 = h1(id+17.), aa = max(fwidth(vUv.x)*z.x, fwidth(vUv.y)*z.y)+1e-4, nr = 1.-smoothstep(.04,.16,aa);
     vec3 T = vec3(-n.z,0.,n.x), V = normalize(w-uCam); float vz = max(.12,-dot(V,n)); vec2 pv = vec2(dot(V,T),V.y)/vz, so = vec2(dot(T,uSunD),uSunD.y)/max(.18,dot(n,uSunD)); float sunny = smoothstep(.0,.12,dot(n,uSunD))*uSunK;
     // what the glass mirrors: the sky, and a skyline under it
     vec3 rf = reflect(V,n); rf.y += (r-.5)*.05*nr; float az = atan(rf.x,rf.z)*7., sil = .02+.20*h1(vec2(floor(az),2.))*step(.3,h1(vec2(floor(az),5.))); vec3 sky = mix(uHor,uTop,smoothstep(.0,.6,rf.y))*(1.+.10*(r-.5)); sky = mix(sky, mix(uShadeC*vec3(.50,.62,.74),uHor,.25), 1.-smoothstep(sil-.004,sil+.004,rf.y)); float fr3 = pow(1.-vz,3.);
     #define BX(p,h) clamp(.5-max(abs((p).x)-(h).x,abs((p).y)-(h).y)/aa,0.,1.)
     totalEmissiveRadiance = vec3(0.);
-    if (st == 4.) {
+    if (st == 5.) {      // a lobby: a tall bright hall, a desk, plants, globes hanging from the ceiling
+      float Y = vUv.y-1., X = vUv.x*2.6, k = 1.-smoothstep(.05,.2,aa), tb = 3.5, ty = pv.y > 0. ? (6.2-Y)/max(pv.y,1e-3) : -Y/min(pv.y,-1e-3), t = min(tb,max(ty,0.)); vec3 p = vec3(X+pv.x*t, Y+pv.y*t, t), o;
+      if (t == tb) { o = mix(vec3(.62,.47,.33), vec3(.70,.54,.39), step(.5,fract(p.x/1.1)))*mix(1.,.8,step(abs(fract(p.x/1.1)-.5),.03)*k); o = mix(o, vec3(.90,.86,.77), step(3.6,p.y)); o = mix(o, vec3(.80,.66,.34), step(abs(p.y-3.6),.05)); }
+      else if (pv.y > 0.) o = vec3(.90,.87,.80); else { vec2 f = floor(vec2(p.x,p.z)/.8); o = mix(vec3(.86,.83,.77), vec3(.62,.63,.66), mod(f.x+f.y,2.)); }
+      { vec2 d = vec2(X,Y)+pv*2.4; float cell = fract(d.x/7.8)*7.8; o = mix(o, vec3(.30,.24,.22), step(abs(cell-3.9),1.5)*step(d.y,1.05)); o = mix(o, vec3(.93,.90,.84), step(abs(cell-3.9),1.6)*step(abs(d.y-1.08),.05)); }                 // the desk
+      { vec2 d = vec2(X,Y)+pv*1.; float cell = (fract(d.x/3.9+.2)-.5)*3.9; o = mix(o, vec3(.75,.42,.28), step(abs(cell),.22)*step(d.y,.45)); o = mix(o, mix(vec3(.20,.42,.24),vec3(.30,.55,.30),step(0.,cell)), step(length(vec2(cell,(d.y-.95)*.75)),.42)*step(.4,d.y)); }     // plants
+      { vec2 d = vec2(X,Y)+pv*1.8; float cell = (fract(d.x/2.6)-.5)*2.6; o = mix(o, vec3(1.7,1.45,1.05), step(length(vec2(cell,d.y-4.4)),.27)); o = mix(o, vec3(.25), step(abs(cell),.02)*step(4.65,d.y)); }                  // globes
+      o *= mix(uSunC*.45+uShadeC*.32+vec3(.10,.07,.03), vec3(1.1,.97,.78), smoothstep(.15,.6,uNight));
+      float gl = step(abs(fract((X*.6+Y*.42)*.22)-.5),.09); o = mix(o, sky, clamp(.14+.62*fr3+gl*.14*(1.-uNight),0.,.88));
+      float bx = min(fract(vUv.x),1.-fract(vUv.x))*2.6, bar = max(1.-clamp((bx-.05)/aa+.5,0.,1.), max(1.-clamp((abs(Y-3.)-.05)/aa+.5,0.,1.), 1.-clamp((Y-.18)/aa+.5,0.,1.)));
+      a = vec3(.88,.84,.76)*bar; totalEmissiveRadiance = o*(1.-bar)/1.3; ik = .05*(1.-bar)*k;
+    } else if (st == 6.) {      // a pair of doors: glazed leaves in dark wood, brass handles, a warm hall behind
+      vec2 q = vec2((fract(vUv.x)-.5)*1.2, vUv.y); float k = 1.-smoothstep(.03,.12,aa), up = BX(q-vec2(0.,1.62),vec2(.40,.78)), lo = BX(q-vec2(0.,.45),vec2(.40,.24)), m = mod(lb,2.) < .5 ? 1. : -1.;
+      vec3 wd = vec3(.30,.19,.14)*mix(1.,.86,step(.5,fract(q.x*7.))*k); a = mix(wd, wd*1.35, lo*k); a = mix(a, wd*.5, ln(abs(q.x)-.6,.014)*k); a = mix(a, vec3(.88,.70,.33), step(abs(q.x-m*.49),.030)*step(abs(q.y-1.2),.30));
+      vec2 d = q+pv*1.8; vec3 o = mix(vec3(.55,.36,.24), vec3(.85,.70,.50), smoothstep(0.,2.6,d.y)); o = mix(o, vec3(.45,.15,.13), step(d.y,.25)); o *= mix(uSunC*.22+uShadeC*.22, vec3(1.15,.98,.72), smoothstep(.15,.6,uNight));
+      o = mix(o, sky, clamp(.12+.6*fr3+.14*step(abs(fract((q.x*1.1+q.y*.6)*.8)-.5),.12)*(1.-uNight),0.,.85)); float bar = step(abs(abs(q.x)-.0),.014)*step(1.7,q.y);
+      a *= 1.-up*(1.-bar); totalEmissiveRadiance = o*up*(1.-bar)/1.3; ik = .05*up*k;
+    } else if (st == 4.) {
       // a shop: three bays wide, a real room behind the glass (where the line of sight meets its walls), goods in the window
       float Y = vUv.y, X = (mod(lb,3.)+fract(vUv.x))*2.6, s = h1(vec2(floor(lb/3.)+3.,sd)), s2 = h1(vec2(floor(lb/3.)+9.,sd+4.)), k = 1.-smoothstep(.04,.18,aa); bool mid = mod(lb,3.) == 1.;
       vec3 sc = s < .2 ? vec3(.62,.24,.20) : s < .4 ? vec3(.17,.38,.36) : s < .6 ? vec3(.20,.29,.46) : s < .8 ? vec3(.74,.53,.24) : vec3(.42,.27,.40); if (max(a.r,max(a.g,a.b)) > .40) sc = a*.70; float ty9 = fract(s*7.3); vec3 wc = mix(vec3(.93,.86,.74), sc, .22);

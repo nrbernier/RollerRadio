@@ -25,7 +25,8 @@ In `src/city/paint.js`, on by default; the pause menu's Graphics button (or `cit
 - [x] 6. The far copies (what stands past 230-360 m, in batch.js `facade`): the same windows, house by house, as the near walls, so the
   skyline lights up at night; the town wall's stone; trees with a trunk and all their crowns (their shape no longer
   changes as you come near, which is what read as odd). `Game.viewR = 360` makes debugView show what the game shows.
-- [ ] Not done yet: glass lobbies, the landmark fronts' doors.
+- [x] Landmark doors, glass lobbies (`KIND==9`, kinds 5 and 6). Museum and bank: a flight of steps with handrails up to the plinth (their
+  doors were half buried, their steps stopped 3 m short), no shop windows behind the columns.
 - Frame cost to watch on phones: by the water the mirror draws the city a second time. The quality steps ease it off first.
 
 ## Feedback 22 Dec 2026

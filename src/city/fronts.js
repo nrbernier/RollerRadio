@@ -57,7 +57,7 @@ function bizPodium(H, x0, z0, x1, z1, h, col, style, sr, faces, land) {
   const cap = (a0, c0, a1, c1, y) => B.box(a0 - 0.2, y - 0.7, c0 - 0.2, a1 + 0.2, y - 0.05, c1 + 0.2, trimC, 'plain', { outlineT: 0, edges: false });
   const post = (x, z, y1, w = 0.45, c = pale) => { const g = terrainAt(x, z); K.box(x - w, g - 1, z - w, x + w, y1, z + w, c, 'paving', { outlineT: 0.05 }); };
   const w = x1 - x0, d = z1 - z0;
-  let box = [x0, z0, x1, z1], farY = base;
+  let box = [x0, z0, x1, z1], farY = base, plinth = null;
   if (style === 'arcade' && w > 20 && d > 20 && h > 6.4) {
     // the upper floors come out over the pavement on a row of piers; shop windows stand back in the shade
     const g = 3.6, fl = hi + 4.6; farY = fl; F.box(x0 + g, base, z0 + g, x1 - g, fl, z1 - g, glass);
@@ -96,7 +96,8 @@ function bizPodium(H, x0, z0, x1, z1, h, col, style, sr, faces, land) {
     }
     box = [x0 + 2 * s, z0 + 2 * s, x1 - 2 * s, z1 - 2 * s];
     body(box[0], box[1], box[2], box[3], hi + 0.8, top);
-    band(box[0], box[1], box[2], box[3], hi + 1.0, hi + 4.2);
+    if (!COLUMNED.has(land)) band(box[0], box[1], box[2], box[3], hi + 1.0, hi + 4.2);      // (no shops behind a museum's columns)
+    plinth = hi + 0.84;
   } else if (style === 'corner' && faces.length >= 2 && w > 20 && d > 20) {
     // the street corner is cut away at ground level: a little covered place under the upper floors
     const n = 7.5, fl = hi + 4.8; farY = fl; const ex = faces.includes('e'), sz = faces.includes('s');
@@ -127,17 +128,17 @@ function bizPodium(H, x0, z0, x1, z1, h, col, style, sr, faces, land) {
     if (style === 'lobby' && faces.length) {
       // a tall glass lobby pushed out onto the pavement, a canopy over its door
       const fr = faceFrame(['s', 'e', 'w', 'n'].find(q => faces.includes(q)), x0, z0, x1, z1), lw = Math.min(11, fr.L - 6) / 2, [gl, gh] = frGround(fr), lh = Math.min(h - 0.6, 6.5);
-      const lb = frBox(fr, -lw, lw, 0, 3.6); K.box(lb[0], gl - 1, lb[1], lb[2], gh + lh, lb[3], '#9fc4d8', 'glass', { outlineT: 0.06 });
+      const lb = frBox(fr, -lw, lw, 0, 3.6); K.box(lb[0], gl - 1, lb[1], lb[2], gh + lh, lb[3], '#9fc4d8', 'lobby', { outlineT: 0.06, ground: gl - 1 });
       const fb = frBox(fr, -lw - 0.15, lw + 0.15, -0.1, 3.75); B.box(fb[0], gh + lh, fb[1], fb[2], gh + lh + 0.3, fb[3], pale, 'plain', { outlineT: 0.04, edges: false });
       for (const u of [-lw, 0, lw]) { const mb = frBox(fr, u - 0.12, u + 0.12, 3.55, 3.7); B.box(mb[0], gl, mb[1], mb[2], gh + lh, mb[3], pale, 'plain', { outlineT: 0, edges: false }); }
       const cb = frBox(fr, -2.6, 2.6, 3.6, 6.2); K.box(cb[0], gh + 3.0, cb[1], cb[2], gh + 3.25, cb[3], trimC, 'plain', { outlineT: 0.04, nocam: true });
       for (const u of [-2.3, 2.3]) { const [px, pz] = frPt(fr, u, 5.9); K.cyl(px, terrainAt(px, pz) - 0.2, pz, 0.08, gh + 3.2 - terrainAt(px, pz), '#c9a24a', { outline: 0.02, seg: 6 }); }
-      const db = frBox(fr, -1.3, 1.3, 3.58, 3.66); B.box(db[0], gh + 0.05, db[1], db[2], gh + 2.6, db[3], '#1f2a36', 'plain', { outlineT: 0, edges: false });
+      const db = frBox(fr, -1.3, 1.3, 3.58, 3.66); B.box(db[0], gh + 0.05, db[1], db[2], gh + 2.6, db[3], '#1f2a36', 'door', { outlineT: 0, edges: false });
     }
   }
   cap(x0, z0, x1, z1, top);
   F.box(box[0], farY, box[1], box[2], top, box[3], col, null, { fac: 'building', ground: farY < hi ? hi : farY });
-  return { base, top, lo, hi, box };
+  return { base, top, lo, hi, box, plinth };
 }
 
 // a rooftop board on two posts: the name of the place, readable from streets away
@@ -151,6 +152,7 @@ function roofBoard(H, text, fr, y, bg, fg, w = 13, h = 2.8) {
 // a sign flat on a facade (read from the street)
 function wallSign(H, text, fr, u, y, w, h, bg, fg, o = 0.14) { const [x, z] = frPt(fr, u, o); H.sign(text, x, y, z, frYaw(fr), w, h, bg, fg, { oneSide: true }); }
 
+const COLUMNED = new Set(['theatre', 'opera', 'museum', 'bank', 'baths']);
 // the landmark fronts
 function bizLandmark(H, kind, pod, faces, sr) {
   const { K, W, B } = H, put = H.put, [x0, z0, x1, z1] = pod.box;
@@ -159,7 +161,7 @@ function bizLandmark(H, kind, pod, faces, sr) {
   const fb = (u0, u1, o0, o1, y0, y1, c, kind2 = 'plain', o = {}) => { const b = frBox(fr, u0, u1, o0, o1); if (o.solid) K.box(b[0], y0, b[1], b[2], y1, b[3], c, kind2, { outlineT: o.ol ?? 0.05, nocam: true }); else B.box(b[0], y0, b[1], b[2], y1, b[3], c, kind2, { outlineT: o.ol ?? 0.03, edges: false }); };
   const col = (u, o, r, y1, c) => { const [px, pz] = frPt(fr, u, o), g = terrainAt(px, pz); K.cyl(px, g - 1, pz, r, y1 - g + 1, c, { outline: 0.05, seg: 12 }); W.boxes.push({ x0: px - r * 0.8, y0: g - 1, z0: pz - r * 0.8, x1: px + r * 0.8, y1, z1: pz + r * 0.8, tag: 'pillar' }); };
   const steps = (o1, n = 2) => { for (let k = 0; k < n; k++) fb(-hw - 1 + k * 0.8, hw + 1 - k * 0.8, 0, o1 - k * 1.1, gl - 1, gh + 0.3 * (k + 1), '#d8cfbf', 'paving', { solid: true }); };
-  const doors = (y0 = gh + 0.1) => { for (const u of [-1.6, 1.6]) fb(u - 1.2, u + 1.2, 0.02, 0.1, y0, y0 + 2.7, '#1f2a36'); };
+  const doors = (y0 = gh + 0.1) => { for (const u of [-1.6, 1.6]) fb(u - 1.2, u + 1.2, 0.02, 0.1, y0, y0 + 2.7, '#1f2a36', 'door'); };
   const bulbs = (u0, u1, o, y, c = '#fff1c4') => { for (let u = u0; u <= u1; u += 0.9) fb(u - 0.12, u + 0.12, o - 0.12, o + 0.12, y - 0.14, y, c, 'lamp', { ol: 0 }); };
   const lit = (u, o, y) => { const [px, pz] = frPt(fr, u, o); W.lamps.push([px, y, pz]); H.pool(px, pz, 7, '#ffc870'); };
   if (kind === 'cinema') {
@@ -174,16 +176,27 @@ function bizLandmark(H, kind, pod, faces, sr) {
     { const b = frBox(fr, -1, 1, 1.6, 3.0); K.box(b[0], gl - 0.5, b[1], b[2], gh + 2.3, b[3], '#f2e2c0', 'plain', { outlineT: 0.05 }); }
     roofBoard(H, 'CINEMA', fr, pod.top, red, '#fff1c4');
   } else if (kind === 'theatre' || kind === 'opera' || kind === 'museum' || kind === 'bank' || kind === 'baths') {
-    const stone = kind === 'bank' ? '#cfc8b8' : kind === 'baths' ? '#d8e4e2' : '#efe6d4', ch = Math.min(8, pod.top - gh - 1.2), n = kind === 'bank' ? 4 : 6;
-    steps(5.2, 2);
-    for (let k = 0; k < n; k++) { const u = U.lerp(-hw + 1, hw - 1, k / (n - 1)); if (kind === 'bank') { const b = frBox(fr, u - 0.6, u + 0.6, 2.4, 3.6); K.box(b[0], gl - 1, b[1], b[2], gh + ch, b[3], stone, 'paving', { outlineT: 0.06 }); } else col(u, 3.2, 0.55, gh + ch, stone); }
-    fb(-hw - 0.2, hw + 0.2, 0, 4.2, gh + ch, gh + ch + 1.1, stone, 'paving', { solid: true });
-    if (kind !== 'bank') { const [px, pz] = frPt(fr, 0, 2.1); B.add(prismGeo(ax ? 2 * hw + 0.8 : 4.4, 2.6, ax ? 4.4 : 2 * hw + 0.8, !ax), new THREE.Matrix4().makeTranslation(px, gh + ch + 1.1, pz), kind === 'museum' ? '#c9b89a' : kind === 'baths' ? '#5fa8b8' : '#b85a3a', 'plain', { outlineT: 0.06, edges: false }); }
-    doors(gh + 0.65); lit(0, 2, gh + ch - 0.3);
+    const stone = kind === 'bank' ? '#cfc8b8' : kind === 'baths' ? '#d8e4e2' : '#efe6d4', n = kind === 'bank' ? 4 : 6, py = pod.plinth;
+    // up on its plinth: columns and door stand on it, and a broad flight climbs to it from the pavement, however far below
+    // that is, handrails each side and down the middle (they grind). Else two steps, as before
+    const ch = py ? Math.min(6.6, pod.top - py - 1.2) + py - gh : Math.min(8, pod.top - gh - 1.2), co = py ? 1.75 : 3.2, eo = py ? 2.7 : 4.2;
+    if (!py) steps(5.2, 2);
+    else {
+      let o1 = 3; for (let k = 0; k < 4; k++) { const [a] = frGround(fr, o1); o1 = Math.min(8.4, 1.3 + Math.max(1.6, (py - a) * 1.9)); }
+      const [g0] = frGround(fr, o1), ns = Math.max(3, Math.ceil((py - g0) / 0.24)), sw = hw + 0.6;
+      for (let k = 0; k < ns; k++) fb(-sw, sw, 1.3, U.lerp(o1, 1.3, k / ns), g0 - 1, U.lerp(g0, py, (k + 1) / ns), k % 2 ? '#d8cfbf' : '#cfc6b4', 'paving', { ol: 0.02 });
+      const A = frPt(fr, 0, o1 + 0.1), Z = frPt(fr, 0, 1.3); H.S.add(A[0], g0 + 0.03, A[1], Z[0], py + 0.02, Z[1], sw);
+      for (const u of [-sw + 0.3, 0, sw - 0.3]) { const a = frPt(fr, u, o1 + 0.5), b = frPt(fr, u, 1.5), c = frPt(fr, u, 0.7); K.rail([[a[0], g0 + 0.95, a[1]], [b[0], py + 0.95, b[1]], [c[0], py + 0.95, c[1]]], { color: '#c9a24a', postColor: '#7a7468', postMax: 1.3, round: 0, radius: 0.05 }); }
+      const rr = frBox(fr, -sw - 0.5, sw + 0.5, 0, o1 + 1); H.reserve(rr);
+    }
+    for (let k = 0; k < n; k++) { const u = U.lerp(-hw + 1, hw - 1, k / (n - 1)); if (kind === 'bank') { const b = frBox(fr, u - 0.6, u + 0.6, co - 0.6, co + 0.6); K.box(b[0], gl - 1, b[1], b[2], gh + ch, b[3], stone, 'paving', { outlineT: 0.06 }); } else col(u, co, 0.55, gh + ch, stone); }
+    fb(-hw - 0.2, hw + 0.2, 0, eo, gh + ch, gh + ch + 1.1, stone, 'paving', { solid: true });
+    if (kind !== 'bank') { const [px, pz] = frPt(fr, 0, eo / 2), pd = eo + 0.2; B.add(prismGeo(ax ? 2 * hw + 0.8 : pd, 2.6, ax ? pd : 2 * hw + 0.8, !ax), new THREE.Matrix4().makeTranslation(px, gh + ch + 1.1, pz), kind === 'museum' ? '#c9b89a' : kind === 'baths' ? '#5fa8b8' : '#b85a3a', 'plain', { outlineT: 0.06, edges: false }); }
+    doors(py ? py + 0.02 : gh + 0.65); lit(0, 2, gh + ch - 0.3);
     const [bg, fg, name] = { theatre: ['#7a1f2a', '#f2c14e', 'THEATRE'], opera: ['#1f2a44', '#f2c14e', 'OPERA'], museum: ['#2a2838', '#f6f1e7', 'MUSEUM'], bank: ['#2f3a34', '#e8c87a', 'BANK'], baths: ['#2f8f9d', '#f6f1e7', 'BATHS'] }[kind];
     if (kind === 'theatre' || kind === 'opera') for (let k = 0; k < n - 1; k++) { const u = U.lerp(-hw + 1, hw - 1, (k + 0.5) / (n - 1)); if (Math.abs(u) > 3) fb(u - 0.5, u + 0.5, 0.05, 0.12, gh + 3.2, gh + ch - 0.4, bg); }
-    if (kind === 'museum') { const [px, pz] = frPt(fr, hw - 1, 7.5), g = terrainAt(px, pz); K.box(px - 1.1, g - 0.5, pz - 1.1, px + 1.1, g + 0.7, pz + 1.1, '#cfc6b4', 'paving', { outlineT: 0.05 }); put(H.SH.BOX, px, g + 2.1, pz, 1.7, 1.7, 1.7, '#e4572e', 'plain', 0.06, 0.6, 0.62, 0.78); for (const u of [-hw + 0.5, hw - 0.5]) fb(u - 0.45, u + 0.45, 4.25, 4.33, gh + ch - 4.2, gh + ch - 0.2, u < 0 ? '#2f8f9d' : '#e4572e'); }
-    if (kind === 'baths') { const [px, pz] = frPt(fr, -hw + 1, 7.5); H.planter(px, pz, 2.6, 2.6, { h: 0.6, tree: '#6fb25e' }); }
+    if (kind === 'museum') { const [px, pz] = frPt(fr, py ? hw + 2.4 : hw - 1, py ? 4.4 : 7.5), g = terrainAt(px, pz); K.box(px - 1.1, g - 0.5, pz - 1.1, px + 1.1, g + 0.7, pz + 1.1, '#cfc6b4', 'paving', { outlineT: 0.05 }); put(H.SH.BOX, px, g + 2.1, pz, 1.7, 1.7, 1.7, '#e4572e', 'plain', 0.06, 0.6, 0.62, 0.78); for (const u of [-hw + 0.5, hw - 0.5]) fb(u - 0.45, u + 0.45, 4.25, 4.33, gh + ch - 4.2, gh + ch - 0.2, u < 0 ? '#2f8f9d' : '#e4572e'); }
+    if (kind === 'baths') { const [px, pz] = frPt(fr, py ? -hw - 2.4 : -hw + 1, py ? 4.4 : 7.5); H.planter(px, pz, 2.6, 2.6, { h: 0.6, tree: '#6fb25e' }); }
     roofBoard(H, name, fr, pod.top, bg, fg);
   } else if (kind === 'hotel') {
     const navy = '#1f3a5f';

@@ -291,7 +291,7 @@ function buildTower(H) {
   // the lift: a lit doorway in the foot of the tower, and another in the pavilion on the deck
   const door = (dx, dz, dy, label, f = 1, lab = null) => {      // lab: where its label hangs, if not over the door      // f: the side it faces (+1 south, -1 north)
     const Z = (o) => dz + f * o;
-    B.box(dx - 1.5, dy, Z(-0.06), dx + 1.5, dy + 2.9, Z(0.1), '#1f2a36', 'plain', { outlineT: 0, edges: false });
+    B.box(dx - 1.5, dy, Z(-0.06), dx + 1.5, dy + 2.9, Z(0.1), '#1f2a36', 'door', { outlineT: 0, edges: false });
     for (const [a, b] of [[-1.4, -0.05], [0.05, 1.4]]) B.box(dx + a, dy + 0.1, Z(0.1), dx + b, dy + 2.7, Z(0.16), '#c9d2da', 'plain', { outlineT: 0, edges: false });
     B.box(dx - 1.75, dy, Z(0.05), dx - 1.5, dy + 3.1, Z(0.3), red, 'plain', { outlineT: 0.03, edges: false }); B.box(dx + 1.5, dy, Z(0.05), dx + 1.75, dy + 3.1, Z(0.3), red, 'plain', { outlineT: 0.03, edges: false });
     B.box(dx - 1.75, dy + 2.9, Z(0.05), dx + 1.75, dy + 3.2, Z(0.3), red, 'plain', { outlineT: 0.03, edges: false });
