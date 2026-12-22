@@ -36,7 +36,8 @@ function solidInfo(geo, round) {
 const FAC = { house: 0, oldhouse: 1, building: 0, tower: 1, grid: 2, deco: 3, shop: 4 }, BAY = { house: 2.5, oldhouse: 2.9, building: 3, tower: 1.5, grid: 3, deco: 2.2, shop: 2.6 }, STOREY = { building: 3.4, tower: 3.6, grid: 3.4, deco: 3.6 };
 const facBucket = (kind) => kind === 'house' || kind === 'oldhouse' ? 'house' : 'office';
 if (Paint.on) BUCKET_ALIAS.oldhouse = 'house'; else BUCKET_ALIAS.shop = 'plain';
-const facadeSeed = (x, z) => Math.floor(Math.abs(Math.sin(x * 12.9 + z * 78.2) * 43758.5) % 1 * 32);
+// (rounded: the near wall and its far copy work it out separately and must agree)
+const facadeSeed = (x, z, X = Math.round(x * 4) / 4, Z = Math.round(z * 4) / 4) => Math.floor(Math.abs(Math.sin(X * 12.9 + Z * 78.2) * 43758.5) % 1 * 32);
 class CellBatch extends StaticBatch {
   constructor() { super(); this.ink = !Paint.on;       // (the painted look draws its lines from depth: no shells, no edges)
     this.cellLines = {}; this.solids = []; this.noSolid = 0; this.split = { house: ['roof', 'house'], oldhouse: ['roof', 'oldhouse'], shed: ['roof', 'brick'], tower: ['roof', 'tower'], grid: ['roof', 'grid'], deco: ['roof', 'deco'] }; }
@@ -239,15 +240,34 @@ function prepShape(geo, round) { const g = geo.index ? geo.toNonIndexed() : geo;
 const FAR_TILE = 280;      // (small enough that the camera and the sun's shadow map skip most of them)
 class FarBatch {
   constructor() { this.tiles = {}; }
-  tile(x, z, leaf) { const k = Math.floor(x / FAR_TILE) + ',' + Math.floor(z / FAR_TILE) + (leaf ? ',leaf' : ''); return this.tiles[k] || (this.tiles[k] = { pos: [], nor: [], col: [], leaf }); }
-  add(geo, matrix, color) {
+  tile(x, z, leaf, fac) { const k = Math.floor(x / FAR_TILE) + ',' + Math.floor(z / FAR_TILE) + (leaf ? ',leaf' : fac ? ',' + fac : ''); return this.tiles[k] || (this.tiles[k] = { pos: [], nor: [], col: [], uv: fac ? [] : null, leaf, fac }); }
+  // the painted look: a building's far copy has the near one's windows (same count, same house number), so nothing changes
+  // when the detail round you begins or ends, and the skyline lights up at night
+  facade(geo, matrix, color, { fac, ground, style, y0, y1 }) {
+    const g = geo.toNonIndexed(), L = g.attributes.position.array.slice(), LN = g.attributes.normal.array.slice(), UV = g.attributes.uv.array, par = geo.parameters, e = matrix.elements, cyl = geo.type === 'CylinderGeometry';
+    g.applyMatrix4(matrix); const p = g.attributes.position.array, n = g.attributes.normal.array, c = new THREE.Color(color), ins = par.ins || 0, W = (par.width || 0) + 2 * ins, D = (par.depth || 0) + 2 * ins;
+    y0 = y0 ?? e[13] - par.height / 2; y1 = y1 ?? e[13] + par.height / 2;
+    const gy = ground ?? y0, fl = Math.max(1, Math.round((y1 - gy) / (STOREY[fac] || 3.05))), fh = (y1 - gy) / fl, bw = BAY[fac], hs = facBucket(fac) === 'house', f0 = (style ?? FAC[fac]) * 2048 + facadeSeed(e[12], e[14]) * 64, F = this.tile(e[12], e[14], false, facBucket(fac)), T = this.tile(e[12], e[14]);
+    const round = cyl ? Math.min(63, Math.round(2 * Math.PI * par.radiusTop / bw)) : 0;
+    for (let i = 0; i < p.length; i += 9) {
+      const side = Math.abs(LN[i + 1]) < 0.5, Q = side ? F : T, lx = Math.abs(LN[i]) > 0.5, len = lx ? D : W, m = cyl ? round : Math.max(1, Math.min(hs ? 31 : 63, Math.round((len - (hs ? 0.3 : 0)) / bw))), sg = LN[i + 1] < -0.5 ? 0.6 : 1;
+      for (let k = 0; k < 3; k++) {
+        const j = i + k * 3, uj = (i / 3 + k) * 2;
+        Q.pos.push(p[j], p[j + 1], p[j + 2]); Q.nor.push(n[j], n[j + 1], n[j + 2]); Q.col.push(c.r * sg, c.g * sg, c.b * sg);
+        if (side) { const s = cyl ? 1 - UV[uj] : lx ? L[j + 2] / D * Math.sign(LN[i]) + 0.5 : 0.5 - L[j] / W * Math.sign(LN[i + 2]); Q.uv.push(f0 + (hs && len > (lx ? W : D) + 1 ? 32 : 0) + s * m, (p[j + 1] - gy) / fh); }
+      }
+    }
+  }
+  add(geo, matrix, color, o) {
+    if (o && Paint.on && FAC[o.fac] !== undefined && (geo.type === 'BoxGeometry' || geo.type === 'CylinderGeometry')) { this.facade(geo, matrix, color, o); return; }
     const g = geo.index ? geo.toNonIndexed() : geo.clone();
     if (matrix) g.applyMatrix4(matrix);
     g.computeVertexNormals();
     const p = g.attributes.position.array, n = g.attributes.normal.array, c = new THREE.Color(color);
     g.computeBoundingBox(); const ctr = g.boundingBox.getCenter(V3());
-    const T = this.tile(ctr.x, ctr.z);
-    for (let i = 0; i < p.length; i += 3) { T.pos.push(p[i], p[i + 1], p[i + 2]); T.nor.push(n[i], n[i + 1], n[i + 2]); const sh = n[i + 1] < -0.5 ? 0.6 : 1; T.col.push(c.r * sh, c.g * sh, c.b * sh); }
+    const T = this.tile(ctr.x, ctr.z, false, o && Paint.on && o.mat);
+    for (let i = 0; i < p.length; i += 3) { T.pos.push(p[i], p[i + 1], p[i + 2]); T.nor.push(n[i], n[i + 1], n[i + 2]); const sh = n[i + 1] < -0.5 ? 0.6 : 1; T.col.push(c.r * sh, c.g * sh, c.b * sh);
+      if (T.uv) { const ax = Math.abs(n[i]), ay = Math.abs(n[i + 1]), az = Math.abs(n[i + 2]), u = ay >= ax && ay >= az ? p[i] : ax >= az ? p[i + 2] * Math.sign(n[i] || 1) : -p[i] * Math.sign(n[i + 2] || 1), v = ay >= ax && ay >= az ? p[i + 2] : p[i + 1]; T.uv.push(u / 8, v / 8); } }      // (as in StaticBatch.add)
   }
   addShape(sh, m, color) {
     // (far crowns: round shading and tiles of their own, in the leaves' colours)
@@ -261,9 +281,11 @@ class FarBatch {
       T.nor.push(nx / l, ny / l, nz / l); const sh2 = !leaf && ny / l < -0.5 ? 0.6 : 1; T.col.push(c.r * sh2, c.g * sh2, c.b * sh2);
     }
   }
-  box(x0, y0, z0, x1, y1, z1, color, inset = 0.35) {
+  box(x0, y0, z0, x1, y1, z1, color, inset = 0.35, o = null) {
+    if (o) { o = Object.assign({ y0, y1 }, o); if (inset === null) inset = 0.35; }
     const geo = new THREE.BoxGeometry(Math.max(0.1, x1 - x0 - 2 * inset), Math.max(0.1, y1 - y0 - inset), Math.max(0.1, z1 - z0 - 2 * inset));
-    this.add(geo, new THREE.Matrix4().makeTranslation((x0 + x1) / 2, (y0 + y1 - inset) / 2, (z0 + z1) / 2), color);
+    if (o) geo.parameters.ins = inset;
+    this.add(geo, new THREE.Matrix4().makeTranslation((x0 + x1) / 2, (y0 + y1 - inset) / 2, (z0 + z1) / 2), color, o);
   }
   build(mat) {
     const group = new THREE.Group();
@@ -273,7 +295,8 @@ class FarBatch {
       g.setAttribute('position', new THREE.Float32BufferAttribute(T.pos, 3));
       g.setAttribute('normal', new THREE.Float32BufferAttribute(T.nor, 3));
       g.setAttribute('color', new THREE.Float32BufferAttribute(T.col, 3));
-      group.add(new THREE.Mesh(g, T.leaf ? G.cityMats.farleaf : mat)); freeOnUpload(g);
+      if (T.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(T.uv, 2));
+      group.add(new THREE.Mesh(g, T.leaf ? G.cityMats.farleaf : T.fac ? G.cityMats[T.fac] : mat)); freeOnUpload(g);
     }
     this.tiles = {};
     return group;

@@ -188,7 +188,7 @@ function xfInstall(H) {
       const M = T.makeTranslation(XF.dx, 0, XF.dz).clone(); if (m) M.multiply(m);
       if (!geo.boundingBox) geo.computeBoundingBox();
       const bb = geo.boundingBox;
-      if (Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) > 36 && !(Paint.on && obj.solid && (geo.type === 'BoxGeometry' || geo.type === 'CylinderGeometry') && FAC[rest[1]] !== undefined && inside(bb, M))) {        // big pieces (ground patches, streets): trimmed triangle by triangle
+      if (Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) > 36 && !(Paint.on && (geo.type === 'BoxGeometry' || geo.type === 'CylinderGeometry') && FAC[obj.solid ? rest[1] : rest[1] && rest[1].fac] !== undefined && inside(bb, M))) {        // big pieces (ground patches, streets): trimmed triangle by triangle
         if (obj.solid) { _b.copy(bb).getCenter(_c).applyMatrix4(M); if (xfKeepPoint(_c.x, _c.z)) obj.solid(solidInfo(geo), M, rest[1], rest[2]); }      // (still solid: the clipped copy is plain triangles)
         const g = xfClip(geo, M); if (g) add(g, new THREE.Matrix4(), ...rest); return;
       }

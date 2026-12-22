@@ -45,7 +45,7 @@ function districtKit(K, S, F) {
     base = Math.min(base, top - 3);
     K.box(x0, base, z0, x1, top, z1, col, o.kind || 'building', { roofColor: o.roof || col, outlineT: o.outline ?? 0.16, ground: hi, style: o.style });
     if (o.trim !== false) B.box(x0 - 0.2, top - 0.7, z0 - 0.2, x1 + 0.2, top - 0.05, z1 + 0.2, o.trim || '#3a3550', 'plain', { outlineT: 0, edges: false });
-    F.box(x0, base, z0, x1, top, z1, o.far || col);
+    F.box(x0, base, z0, x1, top, z1, o.far || col, null, { fac: o.kind || 'building', ground: hi, style: o.style });
     return { base, top, lo, hi };
   };
   // pitched roof: two kit ramps (so you can skate up one side and off the other)
@@ -54,7 +54,10 @@ function districtKit(K, S, F) {
     if (ax) { const m = (x0 + x1) / 2; K.ramp(x0 - 0.4, z0 - 0.4, m, z1 + 0.4, 'x', y, y + rise, col, false, y - 0.3, 'roof'); K.ramp(m, z0 - 0.4, x1 + 0.4, z1 + 0.4, 'x', y + rise, y, col, false, y - 0.3, 'roof'); }
     else { const m = (z0 + z1) / 2; K.ramp(x0 - 0.4, z0 - 0.4, x1 + 0.4, m, 'z', y, y + rise, col, false, y - 0.3, 'roof'); K.ramp(x0 - 0.4, m, x1 + 0.4, z1 + 0.4, 'z', y + rise, y, col, false, y - 0.3, 'roof'); }
     const g = prismGeo(x1 - x0 + 0.8, rise, z1 - z0 + 0.8, !ax);      // (prismGeo's flag is the ridge's direction: along z when the slopes run along x)
-    F.add(g, new THREE.Matrix4().makeTranslation((x0 + x1) / 2, y, (z0 + z1) / 2), col);
+    if (wall && Paint.on) {      // (far off too, its ends are wall: two slopes, and two triangles in the wall's colour)
+      const P = g.attributes.position.array, part = (a, b, c2) => { const h2 = new THREE.BufferGeometry(); h2.setAttribute('position', new THREE.Float32BufferAttribute(P.slice(a, b), 3)); F.add(h2, new THREE.Matrix4().makeTranslation((x0 + x1) / 2, y, (z0 + z1) / 2), c2); };
+      part(0, 18, wall); part(18, P.length, col);
+    } else F.add(g, new THREE.Matrix4().makeTranslation((x0 + x1) / 2, y, (z0 + z1) / 2), col);
     // the painted look: the ends are wall, not roof, with the tiles' edge showing all round
     if (wall && Paint.on) { const hw = (ax ? x1 - x0 : z1 - z0) / 2 + 0.4 - 0.32, hh = rise * hw / (hw + 0.32), L = (ax ? z1 - z0 : x1 - x0) / 2 + 0.58;
       for (const s of [-1, 1]) { const g = new THREE.BufferGeometry(), t = ax ? [[s * hw, 0, 0], [0, hh, 0], [-s * hw, 0, 0]] : [[0, 0, -s * hw], [0, hh, 0], [0, 0, s * hw]]; g.setAttribute('position', new THREE.Float32BufferAttribute(t.flat(), 3));
@@ -105,7 +108,7 @@ function districtKit(K, S, F) {
   // trees: faceted canopies (flat-shaded), trunk collider; big ones have no camera box (you're under them)
   // shared unit shapes, scaled into place (allocating fresh geometry for thousands of trees is slow)
   const ICO = (() => { const g = flatGeo(new THREE.IcosahedronGeometry(1, 0)); g.computeVertexNormals(); return prepShape(g, true); })();
-  const TRUNK = prepShape(new THREE.CylinderGeometry(0.7, 1, 1, 6)), ICOF = prepShape(new THREE.IcosahedronGeometry(1, 0));
+  const TRUNK = prepShape(new THREE.CylinderGeometry(0.7, 1, 1, 6)), TRUNKF = prepShape(new THREE.CylinderGeometry(0.7, 1, 1, 4, 1, true)), ICOF = prepShape(new THREE.IcosahedronGeometry(1, 0));
   const _tq = new THREE.Quaternion(), _te = new THREE.Euler(), _tm = new THREE.Matrix4(), _tv = V3(), _ts = V3();
   H.tree = (x, z, o = {}) => {
     // (no tree in the old town's wall: its crown would poke through)
@@ -125,7 +128,13 @@ function districtKit(K, S, F) {
     W.boxes.push({ x0: x - 0.4 * s, y0: y - 1, z0: z - 0.4 * s, x1: x + 0.4 * s, y1: y + h, z1: z + 0.4 * s, tag: 'tree' });
     (W.treeList || (W.treeList = [])).push([x, y, z, h]);
     if (!o.tall) W.camBoxes.push({ x0: x - r, y0: y + h, z0: z - r, x1: x + r, y1: y + h + r * 1.4, z1: z + r });
-    if (o.far !== false) { _tm.compose(_tv.set(x, y + h + r * 0.55, z), _tq.identity(), Paint.on && Leaves.leafy ? _ts.set(r * 0.78, r * 0.62, r * 0.78) : _ts.set(r * 0.9, r * 0.72, r * 0.9)); F.addShape(ICOF, _tm, o.farColor || col);
+    // (the painted look: the far tree is the near one a hair smaller, trunk and all three crowns, so it doesn't change shape
+    // as you come up to it. It was one smaller crown floating without a trunk)
+    if (o.far !== false && Paint.on && !Leaves.leafy) {
+      const fb = (bx, by, bz, br, c) => { _tm.compose(_tv.set(bx, by, bz), _tq, _ts.set(br * 0.965, br * 0.965 * (o.squash ?? 0.85), br * 0.965)); F.addShape(ICO, _tm, c); }, c2 = o.color2 || col;
+      fb(x, y + h + r * 0.55, z, r, col); if (!o.single) { fb(x + r * 0.55, y + h + r * 0.15, z + r * 0.25, r * 0.66, c2); fb(x - r * 0.45, y + h + r * 0.25, z - r * 0.35, r * 0.62, c2); }
+      _tm.compose(_tv.set(x, y - 0.3 + (h + 0.6) / 2, z), _tq.identity(), _ts.set(0.36 * s, h + 0.6, 0.36 * s)); F.addShape(TRUNKF, _tm, o.trunk || '#6b4a35');
+    } else if (o.far !== false) { _tm.compose(_tv.set(x, y + h + r * 0.55, z), _tq.identity(), Paint.on && Leaves.leafy ? _ts.set(r * 0.78, r * 0.62, r * 0.78) : _ts.set(r * 0.9, r * 0.72, r * 0.9)); F.addShape(ICOF, _tm, o.farColor || col);
       if (Paint.on && Leaves.leafy && !o.single) for (const [dx, dy, dz, k] of [[0.55, 0.15, 0.25, 0.66], [-0.45, 0.25, -0.35, 0.62]]) { _tm.compose(_tv.set(x + r * dx, y + h + r * dy, z + r * dz), _tq, _ts.set(r * k * 0.78, r * k * 0.62, r * k * 0.78)); F.addShape(ICOF, _tm, o.color2 || o.farColor || col); } }      // (its side crowns too: the tree keeps its shape far off)
   };
   H.pine = (x, z, o = {}) => {
@@ -650,14 +659,14 @@ function bizBuilding(H, x0, z0, x1, z1, tall, r, o = {}) {
   if (big && t < 0.22 && iw > 14 && id > 14) {
     // a round tower (glass bands), a thin crown ring and a drum on top
     const rad = Math.min(iw, id) / 2 - 1;
-    K.cyl(cx, y - 0.2, cz, rad, tall, col, { kind: r() < 0.6 ? 'tower' : 'grid', seg: 24, outline: 0.16 });
+    const rk = r() < 0.6 ? 'tower' : 'grid'; K.cyl(cx, y - 0.2, cz, rad, tall, col, { kind: rk, seg: 24, outline: 0.16 });
     // a round tower's footprint, as three boxes (a plus and a square) so walls and camera both respect it
     for (const [a, b] of [[0.7, 0.7], [0.95, 0.3], [0.3, 0.95]]) W.boxes.push({ x0: cx - rad * a, y0: y - 1, z0: cz - rad * b, x1: cx + rad * a, y1: y + tall, z1: cz + rad * b, tag: 'tower' });
     // and its wall as a ring of short pieces (the three boxes left notches 1–2 m deep where they meet: you skated into the glass)
     { const n = Math.ceil(2 * Math.PI * rad / 1.2), rr = rad * Math.cos(Math.PI / 24) - 0.25;
       for (let k = 0; k < n; k++) { const a = (k + 0.5) / n * Math.PI * 2, px = cx + Math.cos(a) * rr, pz = cz + Math.sin(a) * rr, hl = Math.PI * rad / n + 0.05, ex = Math.abs(Math.sin(a)) * hl + Math.abs(Math.cos(a)) * 0.25, ez = Math.abs(Math.cos(a)) * hl + Math.abs(Math.sin(a)) * 0.25;
         W.boxes.push({ x0: px - ex, y0: y - 1, z0: pz - ez, x1: px + ex, y1: y + tall, z1: pz + ez, tag: 'tower' }); } }
-    F.add(new THREE.CylinderGeometry(rad, rad, tall, 12), new THREE.Matrix4().makeTranslation(cx, y + tall / 2, cz), col);
+    F.add(new THREE.CylinderGeometry(rad, rad, tall, 12), new THREE.Matrix4().makeTranslation(cx, y + tall / 2, cz), col, { fac: rk });
     K.cyl(cx, y + tall - 0.6, cz, rad + 0.3, 0.6, trim, { seg: 24, outline: 0 });
     top = y + tall;
     if (r() < 0.6 && orn(top, 15)) { K.cyl(cx, top, cz, rad * 0.55, 4, '#e9e4f5', { seg: 18, outline: 0.06 }); K.cyl(cx, top + 4, cz, 0.3, 10, '#d9d4ea', { seg: 6, outline: 0.03 }); K.sphere(cx, top + 14.2, cz, 0.5, '#ff5a5a', { kind: 'lamp', outline: 0.04, seg: 8 }); }
@@ -671,7 +680,7 @@ function bizBuilding(H, x0, z0, x1, z1, tall, r, o = {}) {
     for (const [q, hh] of [[A, tall], [Bq, h2]]) {
       K.box(q[0], y - 0.2, q[1], q[2], y + hh, q[3], col, kind, { roofColor: '#c9c2b4', outlineT: 0.16 });
       B.box(q[0] - 0.2, y + hh - 0.7, q[1] - 0.2, q[2] + 0.2, y + hh - 0.1, q[3] + 0.2, trim, 'plain', { outlineT: 0, edges: false });
-      F.box(q[0], y - 0.2, q[1], q[2], y + hh, q[3], col);
+      F.box(q[0], y - 0.2, q[1], q[2], y + hh, q[3], col, null, { fac: kind });
       crownRoof(q[0], q[1], q[2], q[3], y + hh);
     }
     const by = y + Math.min(tall, h2) * 0.62;
@@ -686,7 +695,7 @@ function bizBuilding(H, x0, z0, x1, z1, tall, r, o = {}) {
       const th = k === 4 ? h : h * (k === 0 ? 0.5 : 0.35);
       K.box(bx0, yy - 0.2, bz0, bx1, yy + th, bz1, c2, 'deco', { roofColor: '#c9b89a', outlineT: 0.14 });
       B.box(bx0 - 0.25, yy + th - 0.9, bz0 - 0.25, bx1 + 0.25, yy + th - 0.1, bz1 + 0.25, '#b8905a', 'plain', { outlineT: 0, edges: false });
-      F.box(bx0, yy - 0.2, bz0, bx1, yy + th, bz1, c2);
+      F.box(bx0, yy - 0.2, bz0, bx1, yy + th, bz1, c2, null, { fac: 'deco' });
       yy += th; h -= th; const sh = 1.6 + r() * 1.4; bx0 += sh; bz0 += sh; bx1 -= sh; bz1 -= sh;
     }
     const sx = (bx0 + bx1) / 2, sz = (bz0 + bz1) / 2, ch = 10 + r() * 8;
@@ -708,7 +717,7 @@ function bizBuilding(H, x0, z0, x1, z1, tall, r, o = {}) {
       const th = tiers === 0 ? h : h * (0.45 + r() * 0.25);
       K.box(bx0, y - 0.2, bz0, bx1, y + th, bz1, col, kind, { roofColor: '#c9c2b4', outlineT: 0.16 });
       B.box(bx0 - 0.2, y + th - 0.7, bz0 - 0.2, bx1 + 0.2, y + th - 0.1, bz1 + 0.2, trim, 'plain', { outlineT: 0, edges: false });
-      F.box(bx0, y - 0.2, bz0, bx1, y + th, bz1, col);
+      F.box(bx0, y - 0.2, bz0, bx1, y + th, bz1, col, null, { fac: kind });
       if (finned) fins(bx0, bz0, bx1, bz1, y, y + th - 0.7, fc);
       y += th; h -= th; const sh = 2 + r() * 3; bx0 += sh; bz0 += sh; bx1 -= sh; bz1 -= sh;
       if (bx1 - bx0 < 6 || bz1 - bz0 < 6) break;

@@ -334,7 +334,7 @@ function buildWalledTown(H, r) {
     ob(A.x, A.z, Bp.x, Bp.z, 3.2, y0, yt, stone, 'stone', 0);          // (no outline: each piece's would draw a dark seam up the face)
     ob(A.x, A.z, Bp.x, Bp.z, 3.6, yt - 0.05, yt + 0.25, cap, 'stone', 0.04);
     S.add(A.x, yt + 0.25, A.z, Bp.x, yt + 0.25, Bp.z, 1.5);
-    F.add(new THREE.BoxGeometry(2.8, yt - y0 - 0.3, Math.hypot(Bp.x - A.x, Bp.z - A.z) + 0.25), new THREE.Matrix4().makeRotationY(Math.atan2(Bp.x - A.x, Bp.z - A.z)).setPosition((A.x + Bp.x) / 2, (y0 + yt) / 2, (A.z + Bp.z) / 2), stone);
+    F.add(new THREE.BoxGeometry(2.8, yt - y0 - 0.3, Math.hypot(Bp.x - A.x, Bp.z - A.z) + 0.25), new THREE.Matrix4().makeRotationY(Math.atan2(Bp.x - A.x, Bp.z - A.z)).setPosition((A.x + Bp.x) / 2, (y0 + yt) / 2, (A.z + Bp.z) / 2), stone, { mat: 'stone' });
     // the sides are solid (in short pieces, so the boxes hug the curve)
     for (let t = 0; t < 1; t += 0.5) { const x = U.lerp(A.x, Bp.x, t + 0.25), z = U.lerp(A.z, Bp.z, t + 0.25); W.boxes.push({ x0: x - 1.6, y0, z0: z - 1.6, x1: x + 1.6, y1: yt, z1: z + 1.6, tag: 'wall' }); }
     // battlements on the outer edge, the walk's rail on the inner one
@@ -350,7 +350,7 @@ function buildWalledTown(H, r) {
     K.cyl(x, g - 1.5, z, 4.6, h + 1.5, stone, { outline: 0.1, seg: 14, kind: 'stone' });
     K.cyl(x, g + h, z, 5.0, 0.6, cap, { outline: 0.05, seg: 14 });
     B.add(new THREE.ConeGeometry(5.4, 5, 12), new THREE.Matrix4().makeTranslation(x, g + h + 3.1, z), '#8a4a3a', 'roof', { outlineT: 0.08 });
-    F.add(new THREE.CylinderGeometry(4.6, 4.6, h, 10), new THREE.Matrix4().makeTranslation(x, g + h / 2, z), stone); F.add(new THREE.ConeGeometry(5.2, 5, 10), new THREE.Matrix4().makeTranslation(x, g + h + 3, z), '#8a4a3a');
+    F.add(new THREE.CylinderGeometry(4.6, 4.6, h, 10), new THREE.Matrix4().makeTranslation(x, g + h / 2, z), stone, { mat: 'stone' }); F.add(new THREE.ConeGeometry(5.2, 5, 10), new THREE.Matrix4().makeTranslation(x, g + h + 3, z), '#8a4a3a');
     W.boxes.push({ x0: x - 3.8, y0: g - 1.5, z0: z - 3.8, x1: x + 3.8, y1: g + h, z1: z + 3.8, tag: 'tower' });
     H.reserve([x - 6, z - 6, x + 6, z + 6]);
   }
@@ -388,8 +388,8 @@ function buildWalledTown(H, r) {
     }
     for (let k = -2; k <= 2; k++) obox(k * pw / 2.6, 0, 0.14, 0.14, crown - 0.9, crown + 0.6, '#2a2622', 'plain', 0);
     // far model: the two towers and the span, the passage left open
-    for (const sd of [-1, 1]) F.add(new THREE.BoxGeometry(sl - 0.4, th + 1.2, dep * 2 - 0.4), new THREE.Matrix4().makeRotationY(rot).setPosition(x + ux * sd * sm, g + th / 2 - 0.75, z + uz * sd * sm), stone);
-    F.add(new THREE.BoxGeometry(pw * 2 - 0.4, top - crown - 0.3, dep * 2 - 0.4), new THREE.Matrix4().makeRotationY(rot).setPosition(x, (crown + top) / 2, z), stone);
+    for (const sd of [-1, 1]) F.add(new THREE.BoxGeometry(sl - 0.4, th + 1.2, dep * 2 - 0.4), new THREE.Matrix4().makeRotationY(rot).setPosition(x + ux * sd * sm, g + th / 2 - 0.75, z + uz * sd * sm), stone, { mat: 'stone' });
+    F.add(new THREE.BoxGeometry(pw * 2 - 0.4, top - crown - 0.3, dep * 2 - 0.4), new THREE.Matrix4().makeRotationY(rot).setPosition(x, (crown + top) / 2, z), stone, { mat: 'stone' });
     H.lamp(x + ux * (pw + 0.6) + nx * (dep + 0.9), z + uz * (pw + 0.6) + nz * (dep + 0.9), { style: 'globe', h: 3.4, color: '#2a2a32' });
   }
   // stairs up the inside of the wall: stone steps, a rail on the open side (a grind down)

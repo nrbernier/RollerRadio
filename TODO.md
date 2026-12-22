@@ -22,7 +22,10 @@ In `src/city/paint.js`, on by default; the pause menu's Graphics button (or `cit
 - [x] 5. Downtown (`KIND==9`): offices, glass towers, concrete grids and art deco each have their own windows, mirrored sky and
   skyline, blinds, floors lit at night. Shop windows are real rooms seen through the glass (shelves, goods, lamps), one shop
   every three bays, stepping up the street with the pavement (`band` in fronts.js; you still bump into the one long band).
-- [ ] Not done yet: glass lobbies, the landmark fronts' doors, and the far copies of buildings (plain boxes past 360 m).
+- [x] 6. The far copies (what stands past 230-360 m, in batch.js `facade`): the same windows, house by house, as the near walls, so the
+  skyline lights up at night; the town wall's stone; trees with a trunk and all their crowns (their shape no longer
+  changes as you come near, which is what read as odd). `Game.viewR = 360` makes debugView show what the game shows.
+- [ ] Not done yet: glass lobbies, the landmark fronts' doors.
 - Frame cost to watch on phones: by the water the mirror draws the city a second time. The quality steps ease it off first.
 
 ## Feedback 22 Dec 2026

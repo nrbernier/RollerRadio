@@ -3748,7 +3748,7 @@ vec3 leafy(vec3 a, vec3 n, vec3 w, float j){
         float bar = max(1.-BX(g,hs-.075), max(1.-clamp((abs(g.x)-.028)/aa+.5,0.,1.), old || mk || gab ? 1.-clamp((abs(g.y-.05)-.022)/aa+.5,0.,1.) : 1.-clamp((abs(g.y-hs.y*.32)-.032)/aa+.5,0.,1.)));
         if (door) { vec3 dc = s1 < .3 ? vec3(.16,.34,.30) : s1 < .6 ? vec3(.45,.17,.15) : s1 < .8 ? vec3(.17,.26,.42) : vec3(.36,.25,.17); bar = 0.; float fan = step(hs.y-.46,g.y); vec2 pq = vec2(abs(g.x)-.25, abs(g.y+.42)-.40); float pn = BX(pq,vec2(.17,.31)); vec3 dw = mix(dc, dc*.80, pn*nr); dw = mix(dw, vec3(.86,.68,.32), step(length(g-vec2(.42,-.40)),.045)*nr); if (fan < .5) { o = mix(rev, dw*mix(1.,.66,sg*sunny), in1); win = false; } else bar = max(1.-BX(g-vec2(0.,hs.y-.23),vec2(hs.x-.07,.17)), 1.-clamp((abs(g.x)-.024)/aa+.5,0.,1.)); }
         if (!door || g.y > hs.y-.46) {
-          vec2 gi = q+pv*.42*nr; float on = smoothstep(0.,.08,uNight*.62-r2-.04), dr = hs.x*mix(.25,.75,r), cu = step(dr,abs(gi.x))*step(.25,h1(id+5.)); vec3 rf = reflect(V,n);
+          vec2 gi = q+pv*.42*nr; float on = mix(smoothstep(0.,.08,uNight*.62-r2-.04), uNight*.55, .7*smoothstep(.5,1.5,aa)), dr = hs.x*mix(.25,.75,r), cu = step(dr,abs(gi.x))*step(.25,h1(id+5.)); vec3 rf = reflect(V,n);
           vec3 sky = mix(uHor,uTop,smoothstep(.02,.65,rf.y))*mix(.35,1.,smoothstep(-.06,.05,rf.y)), dk = mix(vec3(.13,.16,.22),vec3(.60,.58,.55),cu*.75)*(uSunC*.55+uShadeC*.35);
           float f = .30+.55*pow(1.-clamp(-dot(V,n),0.,1.),3.), gl = step(abs(fract((g.x*.9+g.y*.55+r*3.)*.55)-.5),.13); vec3 G = mix(dk, sky, clamp(f+gl*.20,0.,.9)); G *= mix(1.,.70,sg*sunny);
           if (on > .0) { vec2 qr = q+pv*1.7*nr; vec3 lc = r < .55 ? vec3(1.,.74,.38) : r < .8 ? vec3(1.,.84,.56) : vec3(.95,.62,.34); float up = smoothstep(-1.5,1.4,qr.y); vec3 L = lc*mix(.50,1.25,up)*(1.-.35*step(1.25,abs(qr.x)))*(1.-.45*step(qr.y,-.75+.5*step(.3,fract(qr.x*.6+r2)))*nr); L = mix(L, lc*vec3(1.,.93,.88)*.95, cu*.8); G = mix(G, L, on); }
@@ -3798,7 +3798,7 @@ vec3 leafy(vec3 a, vec3 n, vec3 w, float j){
         vec2 qd = q+pv*dep*nr; float in1 = BX(qd,hs), sg = 1.-BX(qd+so*dep,hs), bar = 1.-BX(qd,hs-(st == 1. ? .02 : .06)); if (st == 0.) bar = max(bar, 1.-clamp((abs(qd.x)-.03)/aa+.5,0.,1.)); if (st == 2.) bar = max(bar, 1.-clamp((abs(qd.x-.35)-.03)/aa+.5,0.,1.)); if (st == 3.) bar = max(bar, 1.-clamp((abs(qd.y-.25)-.03)/aa+.5,0.,1.));
         vec3 rev = base*(abs(qd.y) > hs.y ? (pv.y > 0. ? .62 : 1.02) : .78), o = mix(rev, vec3(.27,.31,.36), in1*bar);
         // a blind let down over some; at night whole floors are lit, or a desk here and there
-        float bl = st == 1. ? step(.86,r2)*.5 : step(.62,r2)*(r*.8+.2), bd = step(hs.y-2.*hs.y*bl, qd.y)*step(.01,bl), fl = h1(vec2(sd+2.,c.y)), on = smoothstep(0.,.08,uNight*mix(.42,.85,step(.72,fl))-r-.03);
+        float bl = st == 1. ? step(.86,r2)*.5 : step(.62,r2)*(r*.8+.2), bd = step(hs.y-2.*hs.y*bl, qd.y)*step(.01,bl), fl = h1(vec2(sd+2.,c.y)), on = mix(smoothstep(0.,.08,uNight*mix(.42,.85,step(.72,fl))-r-.03), uNight*.45, .7*smoothstep(.6,1.8,aa));
         vec3 tint = mix(vec3(1.), base*1.25, st == 1. ? .55 : .15), dk = (uSunC*.5+uShadeC*.4)*vec3(.13,.17,.23), G = mix(dk, sky*tint, clamp((st == 1. ? .62 : .42)+.42*fr3,0.,.95)); G = mix(G, (uSunC*.5+uShadeC*.42)*vec3(.80,.78,.72), bd*.72);
         G += sky*.16*step(abs(fract((qd.x*.8+qd.y*.5+r*2.)*.42)-.5),.10)*(1.-uNight); G *= mix(1.,.74,sg*sunny);
         if (on > 0.) { vec2 qr = q+pv*2.6*nr; vec3 lc = fl < .5 ? vec3(1.,.82,.52) : fl < .8 ? vec3(1.,.90,.70) : vec3(.80,.92,1.); vec3 L = lc*mix(.55,1.10,smoothstep(-1.6,1.6,qr.y)); vec2 cl = vec2(fract(qr.x/1.6+r)-.5, qr.y-1.35); L = mix(L, lc*1.5, step(abs(cl.x),.32)*step(abs(cl.y),.07)*nr); L *= 1.-.5*step(qr.y,-.95+.45*step(.45,h1(vec2(floor(qr.x/.8),id.x))))*nr; L = mix(L, lc*.85, bd*.8); G = mix(G, L, on); }
@@ -3839,6 +3839,9 @@ void main() {
 #if KIND==7                                                     // the core of a crown: dark between the leaves near you, the whole crown far off
   vec3 col = leafy(a*vec3(1.04,1.03,.91)*mix(.76,.97,smoothstep(70.,300.,distance(w,uCam))), normalize(n+vec3(0.,.22,0.)), w, .5);
 #else
+#if KIND==8 || KIND==9
+  totalEmissiveRadiance *= 1.+1.1*uNight*smoothstep(120.,700.,distance(w,uCam));       // (lit windows carry through the haze: the skyline at night)
+#endif
   vec3 col = light(a, n, w) + totalEmissiveRadiance*1.3;
 #endif
 #ifdef OPAQUE
@@ -3901,7 +3904,7 @@ void main(){ vec4 c=texture2D(tC,vUv); float q=iz(vUv), z=1./q; vec2 o=uPx*uW*mi
  float edge=smoothstep(.05,.13,max(abs(ql+qr-2.*q),abs(qt+qb-2.*q))/q), ek=max(max(abs(l.a-c.a),abs(r.a-c.a)),max(abs(t.a-c.a),abs(b.a-c.a))); edge=max(edge,smoothstep(.035,.09,ek)*.85);
  float leaf=step(.95,min(c.a,min(min(l.a,r.a),min(t.a,b.a)))); vec4 aa=abs(vec4(l.a,r.a,t.a,b.a)-.475); float lawn=step(max(max(aa.x,aa.y),max(aa.z,max(aa.w,abs(c.a-.475)))),.004); edge*=mix(1.,.14,leaf)*(1.-lawn);       // (leaves keep their outline, not every overlap; grass on grass has none)
  float zn=1./max(q,max(max(ql,qr),max(qt,qb))); edge*=1.-smoothstep(14.,160.,zn)*.93; if(zn>1500.) edge=0.; vec3 col=c.rgb;
- if(uAO>.5&&z<120.){ float ao=0.,ro=ign(gl_FragCoord.xy+5.588*uFr)*6.283,R=1.1*q; for(int i=0;i<6;i++){ float an=ro+float(i)*2.4; vec2 u=vec2(cos(an),sin(an))*R*sqrt((float(i)+.6)/6.)*vec2(uPx.x/uPx.y,1.); float s=z*(.5*z*(iz(vUv+u)+iz(vUv-u))-1.); ao+=smoothstep(.03,.35,s)*(1.-smoothstep(.5,1.2,s)); } ao=ao/6.*(1.-smoothstep(60.,120.,z)); col*=mix(vec3(1.),vec3(.52,.46,.62),clamp(ao*1.3,0.,.62)*(1.-step(.95,c.a))); }
+ if(uAO>.5&&z<120.){ float ao=0.,ro=ign(gl_FragCoord.xy+5.588*uFr)*6.283,R=1.1*q; for(int i=0;i<6;i++){ float an=ro+float(i)*2.4; vec2 u=vec2(cos(an),sin(an))*R*sqrt((float(i)+.6)/6.)*vec2(uPx.x/uPx.y,1.); float s=z*(.5*z*(iz(vUv+u)+iz(vUv-u))-1.); ao+=smoothstep(.03,.35,s)*(1.-smoothstep(.5,1.2,s)); } ao=ao/6.*(1.-smoothstep(60.,120.,z)); col*=mix(vec3(1.),vec3(.52,.46,.62),clamp(ao*1.3,0.,.62)*(1.-step(.95,c.a))*(1.-uNight*smoothstep(.55,.95,max(c.r,max(c.g,c.b))))); }
  col=mix(col, col*.22+vec3(.045,.03,.075), edge); col+=texture2D(tB,vUv).rgb*(.5+.5*uNight);
  float L=dot(col,vec3(.3,.59,.11)); col=mix(vec3(L),col,1.08); col=col/(1.+max(0.,L-.85)*.55); vec2 v=vUv-.5; col*=1.-dot(v,v)*.2; gl_FragColor=vec4(col,1.); }`;
   // each frame is drawn a fraction of a pixel off and blended with the last ones, moved to where the camera now sees them;
@@ -3964,7 +3967,7 @@ void main(){ vec3 cur=texture2D(tN,vUv).rgb, m1=vec3(0.), m2=vec3(0.); float z=1
     for (const k in KIND) if (M[k]) M[k].userData.paint = KIND[k]; }
   function water(m) { m.userData.paint = KIND.water; m.map = null; m.transparent = false; m.depthWrite = true; m.opacity = 1; return m; }
   function world(world) {
-    W = world; Leaves.build(W.group); const t0 = performance.now(); Leaves.grass(W); console.log(`grass: ${Math.round(performance.now() - t0)} ms`); const cells = new Set(), M = W.mats, still = new Set([M.ground, M.far, M.farleaf]), no = new Set([M.hills]);
+    W = world; Leaves.build(W.group); const t0 = performance.now(); Leaves.grass(W); console.log(`grass: ${Math.round(performance.now() - t0)} ms`); const cells = new Set(), M = W.mats, still = new Set([M.ground, M.far, M.farleaf, M.house, M.office, M.stone]), no = new Set([M.hills]);
     for (const g of W.cells.values()) g.traverse(o => cells.add(o));
     G.scene.traverse(o => { if (!o.isMesh) return; const m = Array.isArray(o.material) ? o.material[0] : o.material;
       if (m.blending === THREE.AdditiveBlending) m.fog = false;      // (light adds itself only: the haze added on top made the lighthouse beam a solid slab)
@@ -4225,7 +4228,8 @@ function solidInfo(geo, round) {
 const FAC = { house: 0, oldhouse: 1, building: 0, tower: 1, grid: 2, deco: 3, shop: 4 }, BAY = { house: 2.5, oldhouse: 2.9, building: 3, tower: 1.5, grid: 3, deco: 2.2, shop: 2.6 }, STOREY = { building: 3.4, tower: 3.6, grid: 3.4, deco: 3.6 };
 const facBucket = (kind) => kind === 'house' || kind === 'oldhouse' ? 'house' : 'office';
 if (Paint.on) BUCKET_ALIAS.oldhouse = 'house'; else BUCKET_ALIAS.shop = 'plain';
-const facadeSeed = (x, z) => Math.floor(Math.abs(Math.sin(x * 12.9 + z * 78.2) * 43758.5) % 1 * 32);
+// (rounded: the near wall and its far copy work it out separately and must agree)
+const facadeSeed = (x, z, X = Math.round(x * 4) / 4, Z = Math.round(z * 4) / 4) => Math.floor(Math.abs(Math.sin(X * 12.9 + Z * 78.2) * 43758.5) % 1 * 32);
 class CellBatch extends StaticBatch {
   constructor() { super(); this.ink = !Paint.on;       // (the painted look draws its lines from depth: no shells, no edges)
     this.cellLines = {}; this.solids = []; this.noSolid = 0; this.split = { house: ['roof', 'house'], oldhouse: ['roof', 'oldhouse'], shed: ['roof', 'brick'], tower: ['roof', 'tower'], grid: ['roof', 'grid'], deco: ['roof', 'deco'] }; }
@@ -4428,15 +4432,34 @@ function prepShape(geo, round) { const g = geo.index ? geo.toNonIndexed() : geo;
 const FAR_TILE = 280;      // (small enough that the camera and the sun's shadow map skip most of them)
 class FarBatch {
   constructor() { this.tiles = {}; }
-  tile(x, z, leaf) { const k = Math.floor(x / FAR_TILE) + ',' + Math.floor(z / FAR_TILE) + (leaf ? ',leaf' : ''); return this.tiles[k] || (this.tiles[k] = { pos: [], nor: [], col: [], leaf }); }
-  add(geo, matrix, color) {
+  tile(x, z, leaf, fac) { const k = Math.floor(x / FAR_TILE) + ',' + Math.floor(z / FAR_TILE) + (leaf ? ',leaf' : fac ? ',' + fac : ''); return this.tiles[k] || (this.tiles[k] = { pos: [], nor: [], col: [], uv: fac ? [] : null, leaf, fac }); }
+  // the painted look: a building's far copy has the near one's windows (same count, same house number), so nothing changes
+  // when the detail round you begins or ends, and the skyline lights up at night
+  facade(geo, matrix, color, { fac, ground, style, y0, y1 }) {
+    const g = geo.toNonIndexed(), L = g.attributes.position.array.slice(), LN = g.attributes.normal.array.slice(), UV = g.attributes.uv.array, par = geo.parameters, e = matrix.elements, cyl = geo.type === 'CylinderGeometry';
+    g.applyMatrix4(matrix); const p = g.attributes.position.array, n = g.attributes.normal.array, c = new THREE.Color(color), ins = par.ins || 0, W = (par.width || 0) + 2 * ins, D = (par.depth || 0) + 2 * ins;
+    y0 = y0 ?? e[13] - par.height / 2; y1 = y1 ?? e[13] + par.height / 2;
+    const gy = ground ?? y0, fl = Math.max(1, Math.round((y1 - gy) / (STOREY[fac] || 3.05))), fh = (y1 - gy) / fl, bw = BAY[fac], hs = facBucket(fac) === 'house', f0 = (style ?? FAC[fac]) * 2048 + facadeSeed(e[12], e[14]) * 64, F = this.tile(e[12], e[14], false, facBucket(fac)), T = this.tile(e[12], e[14]);
+    const round = cyl ? Math.min(63, Math.round(2 * Math.PI * par.radiusTop / bw)) : 0;
+    for (let i = 0; i < p.length; i += 9) {
+      const side = Math.abs(LN[i + 1]) < 0.5, Q = side ? F : T, lx = Math.abs(LN[i]) > 0.5, len = lx ? D : W, m = cyl ? round : Math.max(1, Math.min(hs ? 31 : 63, Math.round((len - (hs ? 0.3 : 0)) / bw))), sg = LN[i + 1] < -0.5 ? 0.6 : 1;
+      for (let k = 0; k < 3; k++) {
+        const j = i + k * 3, uj = (i / 3 + k) * 2;
+        Q.pos.push(p[j], p[j + 1], p[j + 2]); Q.nor.push(n[j], n[j + 1], n[j + 2]); Q.col.push(c.r * sg, c.g * sg, c.b * sg);
+        if (side) { const s = cyl ? 1 - UV[uj] : lx ? L[j + 2] / D * Math.sign(LN[i]) + 0.5 : 0.5 - L[j] / W * Math.sign(LN[i + 2]); Q.uv.push(f0 + (hs && len > (lx ? W : D) + 1 ? 32 : 0) + s * m, (p[j + 1] - gy) / fh); }
+      }
+    }
+  }
+  add(geo, matrix, color, o) {
+    if (o && Paint.on && FAC[o.fac] !== undefined && (geo.type === 'BoxGeometry' || geo.type === 'CylinderGeometry')) { this.facade(geo, matrix, color, o); return; }
     const g = geo.index ? geo.toNonIndexed() : geo.clone();
     if (matrix) g.applyMatrix4(matrix);
     g.computeVertexNormals();
     const p = g.attributes.position.array, n = g.attributes.normal.array, c = new THREE.Color(color);
     g.computeBoundingBox(); const ctr = g.boundingBox.getCenter(V3());
-    const T = this.tile(ctr.x, ctr.z);
-    for (let i = 0; i < p.length; i += 3) { T.pos.push(p[i], p[i + 1], p[i + 2]); T.nor.push(n[i], n[i + 1], n[i + 2]); const sh = n[i + 1] < -0.5 ? 0.6 : 1; T.col.push(c.r * sh, c.g * sh, c.b * sh); }
+    const T = this.tile(ctr.x, ctr.z, false, o && Paint.on && o.mat);
+    for (let i = 0; i < p.length; i += 3) { T.pos.push(p[i], p[i + 1], p[i + 2]); T.nor.push(n[i], n[i + 1], n[i + 2]); const sh = n[i + 1] < -0.5 ? 0.6 : 1; T.col.push(c.r * sh, c.g * sh, c.b * sh);
+      if (T.uv) { const ax = Math.abs(n[i]), ay = Math.abs(n[i + 1]), az = Math.abs(n[i + 2]), u = ay >= ax && ay >= az ? p[i] : ax >= az ? p[i + 2] * Math.sign(n[i] || 1) : -p[i] * Math.sign(n[i + 2] || 1), v = ay >= ax && ay >= az ? p[i + 2] : p[i + 1]; T.uv.push(u / 8, v / 8); } }      // (as in StaticBatch.add)
   }
   addShape(sh, m, color) {
     // (far crowns: round shading and tiles of their own, in the leaves' colours)
@@ -4450,9 +4473,11 @@ class FarBatch {
       T.nor.push(nx / l, ny / l, nz / l); const sh2 = !leaf && ny / l < -0.5 ? 0.6 : 1; T.col.push(c.r * sh2, c.g * sh2, c.b * sh2);
     }
   }
-  box(x0, y0, z0, x1, y1, z1, color, inset = 0.35) {
+  box(x0, y0, z0, x1, y1, z1, color, inset = 0.35, o = null) {
+    if (o) { o = Object.assign({ y0, y1 }, o); if (inset === null) inset = 0.35; }
     const geo = new THREE.BoxGeometry(Math.max(0.1, x1 - x0 - 2 * inset), Math.max(0.1, y1 - y0 - inset), Math.max(0.1, z1 - z0 - 2 * inset));
-    this.add(geo, new THREE.Matrix4().makeTranslation((x0 + x1) / 2, (y0 + y1 - inset) / 2, (z0 + z1) / 2), color);
+    if (o) geo.parameters.ins = inset;
+    this.add(geo, new THREE.Matrix4().makeTranslation((x0 + x1) / 2, (y0 + y1 - inset) / 2, (z0 + z1) / 2), color, o);
   }
   build(mat) {
     const group = new THREE.Group();
@@ -4462,7 +4487,8 @@ class FarBatch {
       g.setAttribute('position', new THREE.Float32BufferAttribute(T.pos, 3));
       g.setAttribute('normal', new THREE.Float32BufferAttribute(T.nor, 3));
       g.setAttribute('color', new THREE.Float32BufferAttribute(T.col, 3));
-      group.add(new THREE.Mesh(g, T.leaf ? G.cityMats.farleaf : mat)); freeOnUpload(g);
+      if (T.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(T.uv, 2));
+      group.add(new THREE.Mesh(g, T.leaf ? G.cityMats.farleaf : T.fac ? G.cityMats[T.fac] : mat)); freeOnUpload(g);
     }
     this.tiles = {};
     return group;
@@ -7480,7 +7506,7 @@ function districtKit(K, S, F) {
     base = Math.min(base, top - 3);
     K.box(x0, base, z0, x1, top, z1, col, o.kind || 'building', { roofColor: o.roof || col, outlineT: o.outline ?? 0.16, ground: hi, style: o.style });
     if (o.trim !== false) B.box(x0 - 0.2, top - 0.7, z0 - 0.2, x1 + 0.2, top - 0.05, z1 + 0.2, o.trim || '#3a3550', 'plain', { outlineT: 0, edges: false });
-    F.box(x0, base, z0, x1, top, z1, o.far || col);
+    F.box(x0, base, z0, x1, top, z1, o.far || col, null, { fac: o.kind || 'building', ground: hi, style: o.style });
     return { base, top, lo, hi };
   };
   // pitched roof: two kit ramps (so you can skate up one side and off the other)
@@ -7489,7 +7515,10 @@ function districtKit(K, S, F) {
     if (ax) { const m = (x0 + x1) / 2; K.ramp(x0 - 0.4, z0 - 0.4, m, z1 + 0.4, 'x', y, y + rise, col, false, y - 0.3, 'roof'); K.ramp(m, z0 - 0.4, x1 + 0.4, z1 + 0.4, 'x', y + rise, y, col, false, y - 0.3, 'roof'); }
     else { const m = (z0 + z1) / 2; K.ramp(x0 - 0.4, z0 - 0.4, x1 + 0.4, m, 'z', y, y + rise, col, false, y - 0.3, 'roof'); K.ramp(x0 - 0.4, m, x1 + 0.4, z1 + 0.4, 'z', y + rise, y, col, false, y - 0.3, 'roof'); }
     const g = prismGeo(x1 - x0 + 0.8, rise, z1 - z0 + 0.8, !ax);      // (prismGeo's flag is the ridge's direction: along z when the slopes run along x)
-    F.add(g, new THREE.Matrix4().makeTranslation((x0 + x1) / 2, y, (z0 + z1) / 2), col);
+    if (wall && Paint.on) {      // (far off too, its ends are wall: two slopes, and two triangles in the wall's colour)
+      const P = g.attributes.position.array, part = (a, b, c2) => { const h2 = new THREE.BufferGeometry(); h2.setAttribute('position', new THREE.Float32BufferAttribute(P.slice(a, b), 3)); F.add(h2, new THREE.Matrix4().makeTranslation((x0 + x1) / 2, y, (z0 + z1) / 2), c2); };
+      part(0, 18, wall); part(18, P.length, col);
+    } else F.add(g, new THREE.Matrix4().makeTranslation((x0 + x1) / 2, y, (z0 + z1) / 2), col);
     // the painted look: the ends are wall, not roof, with the tiles' edge showing all round
     if (wall && Paint.on) { const hw = (ax ? x1 - x0 : z1 - z0) / 2 + 0.4 - 0.32, hh = rise * hw / (hw + 0.32), L = (ax ? z1 - z0 : x1 - x0) / 2 + 0.58;
       for (const s of [-1, 1]) { const g = new THREE.BufferGeometry(), t = ax ? [[s * hw, 0, 0], [0, hh, 0], [-s * hw, 0, 0]] : [[0, 0, -s * hw], [0, hh, 0], [0, 0, s * hw]]; g.setAttribute('position', new THREE.Float32BufferAttribute(t.flat(), 3));
@@ -7540,7 +7569,7 @@ function districtKit(K, S, F) {
   // trees: faceted canopies (flat-shaded), trunk collider; big ones have no camera box (you're under them)
   // shared unit shapes, scaled into place (allocating fresh geometry for thousands of trees is slow)
   const ICO = (() => { const g = flatGeo(new THREE.IcosahedronGeometry(1, 0)); g.computeVertexNormals(); return prepShape(g, true); })();
-  const TRUNK = prepShape(new THREE.CylinderGeometry(0.7, 1, 1, 6)), ICOF = prepShape(new THREE.IcosahedronGeometry(1, 0));
+  const TRUNK = prepShape(new THREE.CylinderGeometry(0.7, 1, 1, 6)), TRUNKF = prepShape(new THREE.CylinderGeometry(0.7, 1, 1, 4, 1, true)), ICOF = prepShape(new THREE.IcosahedronGeometry(1, 0));
   const _tq = new THREE.Quaternion(), _te = new THREE.Euler(), _tm = new THREE.Matrix4(), _tv = V3(), _ts = V3();
   H.tree = (x, z, o = {}) => {
     // (no tree in the old town's wall: its crown would poke through)
@@ -7560,7 +7589,13 @@ function districtKit(K, S, F) {
     W.boxes.push({ x0: x - 0.4 * s, y0: y - 1, z0: z - 0.4 * s, x1: x + 0.4 * s, y1: y + h, z1: z + 0.4 * s, tag: 'tree' });
     (W.treeList || (W.treeList = [])).push([x, y, z, h]);
     if (!o.tall) W.camBoxes.push({ x0: x - r, y0: y + h, z0: z - r, x1: x + r, y1: y + h + r * 1.4, z1: z + r });
-    if (o.far !== false) { _tm.compose(_tv.set(x, y + h + r * 0.55, z), _tq.identity(), Paint.on && Leaves.leafy ? _ts.set(r * 0.78, r * 0.62, r * 0.78) : _ts.set(r * 0.9, r * 0.72, r * 0.9)); F.addShape(ICOF, _tm, o.farColor || col);
+    // (the painted look: the far tree is the near one a hair smaller, trunk and all three crowns, so it doesn't change shape
+    // as you come up to it. It was one smaller crown floating without a trunk)
+    if (o.far !== false && Paint.on && !Leaves.leafy) {
+      const fb = (bx, by, bz, br, c) => { _tm.compose(_tv.set(bx, by, bz), _tq, _ts.set(br * 0.965, br * 0.965 * (o.squash ?? 0.85), br * 0.965)); F.addShape(ICO, _tm, c); }, c2 = o.color2 || col;
+      fb(x, y + h + r * 0.55, z, r, col); if (!o.single) { fb(x + r * 0.55, y + h + r * 0.15, z + r * 0.25, r * 0.66, c2); fb(x - r * 0.45, y + h + r * 0.25, z - r * 0.35, r * 0.62, c2); }
+      _tm.compose(_tv.set(x, y - 0.3 + (h + 0.6) / 2, z), _tq.identity(), _ts.set(0.36 * s, h + 0.6, 0.36 * s)); F.addShape(TRUNKF, _tm, o.trunk || '#6b4a35');
+    } else if (o.far !== false) { _tm.compose(_tv.set(x, y + h + r * 0.55, z), _tq.identity(), Paint.on && Leaves.leafy ? _ts.set(r * 0.78, r * 0.62, r * 0.78) : _ts.set(r * 0.9, r * 0.72, r * 0.9)); F.addShape(ICOF, _tm, o.farColor || col);
       if (Paint.on && Leaves.leafy && !o.single) for (const [dx, dy, dz, k] of [[0.55, 0.15, 0.25, 0.66], [-0.45, 0.25, -0.35, 0.62]]) { _tm.compose(_tv.set(x + r * dx, y + h + r * dy, z + r * dz), _tq, _ts.set(r * k * 0.78, r * k * 0.62, r * k * 0.78)); F.addShape(ICOF, _tm, o.color2 || o.farColor || col); } }      // (its side crowns too: the tree keeps its shape far off)
   };
   H.pine = (x, z, o = {}) => {
@@ -8085,14 +8120,14 @@ function bizBuilding(H, x0, z0, x1, z1, tall, r, o = {}) {
   if (big && t < 0.22 && iw > 14 && id > 14) {
     // a round tower (glass bands), a thin crown ring and a drum on top
     const rad = Math.min(iw, id) / 2 - 1;
-    K.cyl(cx, y - 0.2, cz, rad, tall, col, { kind: r() < 0.6 ? 'tower' : 'grid', seg: 24, outline: 0.16 });
+    const rk = r() < 0.6 ? 'tower' : 'grid'; K.cyl(cx, y - 0.2, cz, rad, tall, col, { kind: rk, seg: 24, outline: 0.16 });
     // a round tower's footprint, as three boxes (a plus and a square) so walls and camera both respect it
     for (const [a, b] of [[0.7, 0.7], [0.95, 0.3], [0.3, 0.95]]) W.boxes.push({ x0: cx - rad * a, y0: y - 1, z0: cz - rad * b, x1: cx + rad * a, y1: y + tall, z1: cz + rad * b, tag: 'tower' });
     // and its wall as a ring of short pieces (the three boxes left notches 1–2 m deep where they meet: you skated into the glass)
     { const n = Math.ceil(2 * Math.PI * rad / 1.2), rr = rad * Math.cos(Math.PI / 24) - 0.25;
       for (let k = 0; k < n; k++) { const a = (k + 0.5) / n * Math.PI * 2, px = cx + Math.cos(a) * rr, pz = cz + Math.sin(a) * rr, hl = Math.PI * rad / n + 0.05, ex = Math.abs(Math.sin(a)) * hl + Math.abs(Math.cos(a)) * 0.25, ez = Math.abs(Math.cos(a)) * hl + Math.abs(Math.sin(a)) * 0.25;
         W.boxes.push({ x0: px - ex, y0: y - 1, z0: pz - ez, x1: px + ex, y1: y + tall, z1: pz + ez, tag: 'tower' }); } }
-    F.add(new THREE.CylinderGeometry(rad, rad, tall, 12), new THREE.Matrix4().makeTranslation(cx, y + tall / 2, cz), col);
+    F.add(new THREE.CylinderGeometry(rad, rad, tall, 12), new THREE.Matrix4().makeTranslation(cx, y + tall / 2, cz), col, { fac: rk });
     K.cyl(cx, y + tall - 0.6, cz, rad + 0.3, 0.6, trim, { seg: 24, outline: 0 });
     top = y + tall;
     if (r() < 0.6 && orn(top, 15)) { K.cyl(cx, top, cz, rad * 0.55, 4, '#e9e4f5', { seg: 18, outline: 0.06 }); K.cyl(cx, top + 4, cz, 0.3, 10, '#d9d4ea', { seg: 6, outline: 0.03 }); K.sphere(cx, top + 14.2, cz, 0.5, '#ff5a5a', { kind: 'lamp', outline: 0.04, seg: 8 }); }
@@ -8106,7 +8141,7 @@ function bizBuilding(H, x0, z0, x1, z1, tall, r, o = {}) {
     for (const [q, hh] of [[A, tall], [Bq, h2]]) {
       K.box(q[0], y - 0.2, q[1], q[2], y + hh, q[3], col, kind, { roofColor: '#c9c2b4', outlineT: 0.16 });
       B.box(q[0] - 0.2, y + hh - 0.7, q[1] - 0.2, q[2] + 0.2, y + hh - 0.1, q[3] + 0.2, trim, 'plain', { outlineT: 0, edges: false });
-      F.box(q[0], y - 0.2, q[1], q[2], y + hh, q[3], col);
+      F.box(q[0], y - 0.2, q[1], q[2], y + hh, q[3], col, null, { fac: kind });
       crownRoof(q[0], q[1], q[2], q[3], y + hh);
     }
     const by = y + Math.min(tall, h2) * 0.62;
@@ -8121,7 +8156,7 @@ function bizBuilding(H, x0, z0, x1, z1, tall, r, o = {}) {
       const th = k === 4 ? h : h * (k === 0 ? 0.5 : 0.35);
       K.box(bx0, yy - 0.2, bz0, bx1, yy + th, bz1, c2, 'deco', { roofColor: '#c9b89a', outlineT: 0.14 });
       B.box(bx0 - 0.25, yy + th - 0.9, bz0 - 0.25, bx1 + 0.25, yy + th - 0.1, bz1 + 0.25, '#b8905a', 'plain', { outlineT: 0, edges: false });
-      F.box(bx0, yy - 0.2, bz0, bx1, yy + th, bz1, c2);
+      F.box(bx0, yy - 0.2, bz0, bx1, yy + th, bz1, c2, null, { fac: 'deco' });
       yy += th; h -= th; const sh = 1.6 + r() * 1.4; bx0 += sh; bz0 += sh; bx1 -= sh; bz1 -= sh;
     }
     const sx = (bx0 + bx1) / 2, sz = (bz0 + bz1) / 2, ch = 10 + r() * 8;
@@ -8143,7 +8178,7 @@ function bizBuilding(H, x0, z0, x1, z1, tall, r, o = {}) {
       const th = tiers === 0 ? h : h * (0.45 + r() * 0.25);
       K.box(bx0, y - 0.2, bz0, bx1, y + th, bz1, col, kind, { roofColor: '#c9c2b4', outlineT: 0.16 });
       B.box(bx0 - 0.2, y + th - 0.7, bz0 - 0.2, bx1 + 0.2, y + th - 0.1, bz1 + 0.2, trim, 'plain', { outlineT: 0, edges: false });
-      F.box(bx0, y - 0.2, bz0, bx1, y + th, bz1, col);
+      F.box(bx0, y - 0.2, bz0, bx1, y + th, bz1, col, null, { fac: kind });
       if (finned) fins(bx0, bz0, bx1, bz1, y, y + th - 0.7, fc);
       y += th; h -= th; const sh = 2 + r() * 3; bx0 += sh; bz0 += sh; bx1 -= sh; bz1 -= sh;
       if (bx1 - bx0 < 6 || bz1 - bz0 < 6) break;
@@ -8524,7 +8559,7 @@ function bizPodium(H, x0, z0, x1, z1, h, col, style, sr, faces, land) {
     // the street corner is cut away at ground level: a little covered place under the upper floors
     const n = 7.5, fl = hi + 4.8; farY = fl; const ex = faces.includes('e'), sz = faces.includes('s');
     const ax0 = ex ? x0 : x0 + n, ax1 = ex ? x1 - n : x1;
-    body(ax0, z0, ax1, z1, base, fl); band(ax0, z0, ax1, z1); F.box(ax0, base, z0, ax1, fl, z1, col);
+    body(ax0, z0, ax1, z1, base, fl); band(ax0, z0, ax1, z1); F.box(ax0, base, z0, ax1, fl, z1, col, null, { fac: 'building', ground: hi });
     const bx0 = ex ? x1 - n : x0, bx1 = ex ? x1 : x0 + n, bz0 = sz ? z0 : z0 + n, bz1 = sz ? z1 - n : z1;
     body(bx0, bz0, bx1, bz1, base, fl); band(bx0, bz0, bx1, bz1);
     body(x0, z0, x1, z1, fl, top);
@@ -8559,7 +8594,7 @@ function bizPodium(H, x0, z0, x1, z1, h, col, style, sr, faces, land) {
     }
   }
   cap(x0, z0, x1, z1, top);
-  F.box(box[0], farY, box[1], box[2], top, box[3], col);
+  F.box(box[0], farY, box[1], box[2], top, box[3], col, null, { fac: 'building', ground: farY < hi ? hi : farY });
   return { base, top, lo, hi, box };
 }
 
@@ -9892,7 +9927,7 @@ function buildWalledTown(H, r) {
     ob(A.x, A.z, Bp.x, Bp.z, 3.2, y0, yt, stone, 'stone', 0);          // (no outline: each piece's would draw a dark seam up the face)
     ob(A.x, A.z, Bp.x, Bp.z, 3.6, yt - 0.05, yt + 0.25, cap, 'stone', 0.04);
     S.add(A.x, yt + 0.25, A.z, Bp.x, yt + 0.25, Bp.z, 1.5);
-    F.add(new THREE.BoxGeometry(2.8, yt - y0 - 0.3, Math.hypot(Bp.x - A.x, Bp.z - A.z) + 0.25), new THREE.Matrix4().makeRotationY(Math.atan2(Bp.x - A.x, Bp.z - A.z)).setPosition((A.x + Bp.x) / 2, (y0 + yt) / 2, (A.z + Bp.z) / 2), stone);
+    F.add(new THREE.BoxGeometry(2.8, yt - y0 - 0.3, Math.hypot(Bp.x - A.x, Bp.z - A.z) + 0.25), new THREE.Matrix4().makeRotationY(Math.atan2(Bp.x - A.x, Bp.z - A.z)).setPosition((A.x + Bp.x) / 2, (y0 + yt) / 2, (A.z + Bp.z) / 2), stone, { mat: 'stone' });
     // the sides are solid (in short pieces, so the boxes hug the curve)
     for (let t = 0; t < 1; t += 0.5) { const x = U.lerp(A.x, Bp.x, t + 0.25), z = U.lerp(A.z, Bp.z, t + 0.25); W.boxes.push({ x0: x - 1.6, y0, z0: z - 1.6, x1: x + 1.6, y1: yt, z1: z + 1.6, tag: 'wall' }); }
     // battlements on the outer edge, the walk's rail on the inner one
@@ -9908,7 +9943,7 @@ function buildWalledTown(H, r) {
     K.cyl(x, g - 1.5, z, 4.6, h + 1.5, stone, { outline: 0.1, seg: 14, kind: 'stone' });
     K.cyl(x, g + h, z, 5.0, 0.6, cap, { outline: 0.05, seg: 14 });
     B.add(new THREE.ConeGeometry(5.4, 5, 12), new THREE.Matrix4().makeTranslation(x, g + h + 3.1, z), '#8a4a3a', 'roof', { outlineT: 0.08 });
-    F.add(new THREE.CylinderGeometry(4.6, 4.6, h, 10), new THREE.Matrix4().makeTranslation(x, g + h / 2, z), stone); F.add(new THREE.ConeGeometry(5.2, 5, 10), new THREE.Matrix4().makeTranslation(x, g + h + 3, z), '#8a4a3a');
+    F.add(new THREE.CylinderGeometry(4.6, 4.6, h, 10), new THREE.Matrix4().makeTranslation(x, g + h / 2, z), stone, { mat: 'stone' }); F.add(new THREE.ConeGeometry(5.2, 5, 10), new THREE.Matrix4().makeTranslation(x, g + h + 3, z), '#8a4a3a');
     W.boxes.push({ x0: x - 3.8, y0: g - 1.5, z0: z - 3.8, x1: x + 3.8, y1: g + h, z1: z + 3.8, tag: 'tower' });
     H.reserve([x - 6, z - 6, x + 6, z + 6]);
   }
@@ -9946,8 +9981,8 @@ function buildWalledTown(H, r) {
     }
     for (let k = -2; k <= 2; k++) obox(k * pw / 2.6, 0, 0.14, 0.14, crown - 0.9, crown + 0.6, '#2a2622', 'plain', 0);
     // far model: the two towers and the span, the passage left open
-    for (const sd of [-1, 1]) F.add(new THREE.BoxGeometry(sl - 0.4, th + 1.2, dep * 2 - 0.4), new THREE.Matrix4().makeRotationY(rot).setPosition(x + ux * sd * sm, g + th / 2 - 0.75, z + uz * sd * sm), stone);
-    F.add(new THREE.BoxGeometry(pw * 2 - 0.4, top - crown - 0.3, dep * 2 - 0.4), new THREE.Matrix4().makeRotationY(rot).setPosition(x, (crown + top) / 2, z), stone);
+    for (const sd of [-1, 1]) F.add(new THREE.BoxGeometry(sl - 0.4, th + 1.2, dep * 2 - 0.4), new THREE.Matrix4().makeRotationY(rot).setPosition(x + ux * sd * sm, g + th / 2 - 0.75, z + uz * sd * sm), stone, { mat: 'stone' });
+    F.add(new THREE.BoxGeometry(pw * 2 - 0.4, top - crown - 0.3, dep * 2 - 0.4), new THREE.Matrix4().makeRotationY(rot).setPosition(x, (crown + top) / 2, z), stone, { mat: 'stone' });
     H.lamp(x + ux * (pw + 0.6) + nx * (dep + 0.9), z + uz * (pw + 0.6) + nz * (dep + 0.9), { style: 'globe', h: 3.4, color: '#2a2a32' });
   }
   // stairs up the inside of the wall: stone steps, a rail on the open side (a grind down)
@@ -11845,7 +11880,7 @@ function buildTower(H) {
     B.add(new THREE.BoxGeometry(hw * 2 + 1.6, 0.45, hw * 2 + 1.6), mp, '#f2efe6', 'plain', { outlineT: 0.04, edges: false });
   }
   W.boxes.push({ x0: cx - hw * 0.75, y0: y - 1, z0: cz - hw * 0.75, x1: cx + hw * 0.75, y1: deckY - 1.2, z1: cz + hw * 0.75, tag: 'tower' });
-  F.box(cx - hw, y - 1, cz - hw, cx + hw, deckY, cz + hw, glassC, 0.2);
+  F.box(cx - hw, y - 1, cz - hw, cx + hw, deckY, cz + hw, glassC, 0.2, { fac: 'tower' });
   // the sky deck: a round platform as wide as the gallery below it, its edge a rail all round
   const dh = 18;
   K.cyl(cx, deckY - 1.2, cz, dh, 1.2, '#cfc8bb', { seg: 32, outline: 0.1, kind: 'paving' });
@@ -12443,7 +12478,7 @@ function xfInstall(H) {
       const M = T.makeTranslation(XF.dx, 0, XF.dz).clone(); if (m) M.multiply(m);
       if (!geo.boundingBox) geo.computeBoundingBox();
       const bb = geo.boundingBox;
-      if (Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) > 36 && !(Paint.on && obj.solid && (geo.type === 'BoxGeometry' || geo.type === 'CylinderGeometry') && FAC[rest[1]] !== undefined && inside(bb, M))) {        // big pieces (ground patches, streets): trimmed triangle by triangle
+      if (Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) > 36 && !(Paint.on && (geo.type === 'BoxGeometry' || geo.type === 'CylinderGeometry') && FAC[obj.solid ? rest[1] : rest[1] && rest[1].fac] !== undefined && inside(bb, M))) {        // big pieces (ground patches, streets): trimmed triangle by triangle
         if (obj.solid) { _b.copy(bb).getCenter(_c).applyMatrix4(M); if (xfKeepPoint(_c.x, _c.z)) obj.solid(solidInfo(geo), M, rest[1], rest[2]); }      // (still solid: the clipped copy is plain triangles)
         const g = xfClip(geo, M); if (g) add(g, new THREE.Matrix4(), ...rest); return;
       }

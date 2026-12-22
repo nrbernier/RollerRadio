@@ -101,7 +101,7 @@ function bizPodium(H, x0, z0, x1, z1, h, col, style, sr, faces, land) {
     // the street corner is cut away at ground level: a little covered place under the upper floors
     const n = 7.5, fl = hi + 4.8; farY = fl; const ex = faces.includes('e'), sz = faces.includes('s');
     const ax0 = ex ? x0 : x0 + n, ax1 = ex ? x1 - n : x1;
-    body(ax0, z0, ax1, z1, base, fl); band(ax0, z0, ax1, z1); F.box(ax0, base, z0, ax1, fl, z1, col);
+    body(ax0, z0, ax1, z1, base, fl); band(ax0, z0, ax1, z1); F.box(ax0, base, z0, ax1, fl, z1, col, null, { fac: 'building', ground: hi });
     const bx0 = ex ? x1 - n : x0, bx1 = ex ? x1 : x0 + n, bz0 = sz ? z0 : z0 + n, bz1 = sz ? z1 - n : z1;
     body(bx0, bz0, bx1, bz1, base, fl); band(bx0, bz0, bx1, bz1);
     body(x0, z0, x1, z1, fl, top);
@@ -136,7 +136,7 @@ function bizPodium(H, x0, z0, x1, z1, h, col, style, sr, faces, land) {
     }
   }
   cap(x0, z0, x1, z1, top);
-  F.box(box[0], farY, box[1], box[2], top, box[3], col);
+  F.box(box[0], farY, box[1], box[2], top, box[3], col, null, { fac: 'building', ground: farY < hi ? hi : farY });
   return { base, top, lo, hi, box };
 }
 
