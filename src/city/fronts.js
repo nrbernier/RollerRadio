@@ -33,12 +33,23 @@ function bizPodium(H, x0, z0, x1, z1, h, col, style, sr, faces, land) {
   if (M) for (let i = 0; i < M.N; i += 2) { const p = M.pts[i], px = p.x - XF.dx, pz = p.z - XF.dz; if (p.bored && px > x0 - 7 && px < x1 + 7 && pz > z0 - 7 && pz < z1 + 7) base = Math.max(base, p.y + STN.ceil + 0.3); }
   base = Math.min(base, top - 3);
   const glass = '#34465a', trimC = '#3a3550', pale = '#e6dfd0';
-  const body = (a0, c0, a1, c1, y0, y1, kind = 'building', c = col) => K.box(a0, y0, c0, a1, y1, c1, c, kind, { roofColor: c, outlineT: 0.16 });
+  const body = (a0, c0, a1, c1, y0, y1, kind = 'building', c = col) => K.box(a0, y0, c0, a1, y1, c1, c, kind, { roofColor: c, outlineT: 0.16, ground: y0 < hi ? hi : y0 });
   // the band of shop windows sits at each side's own pavement level (the lots slope)
   // (glass from the side's lowest pavement point, with mullions and a fascia: a plain dark slab read as a blank panel)
   const band = (a0, c0, a1, c1, y0 = null, y1 = null) => { for (const [ax, az, bx, bz] of [[a0 - 0.06, c0 + 1, a0 + 0.1, c1 - 1], [a1 - 0.1, c0 + 1, a1 + 0.06, c1 - 1], [a0 + 1, c0 - 0.06, a1 - 1, c0 + 0.1], [a0 + 1, c1 - 0.1, a1 - 1, c1 + 0.06]]) {
     const lo = Math.min(terrainAt(ax, az), terrainAt(bx, bz)), hi2 = Math.max(terrainAt(ax, az), terrainAt(bx, bz)), g = y0 ?? lo - 0.1, gt = Math.min(top - 1, y1 ?? hi2 + 3.4);
-    B.box(ax, g, az, bx, gt, bz, glass, 'plain', { outlineT: 0, edges: false });
+    // the painted look: a row of shops, each three bays wide and standing level, stepping up the street with the pavement
+    // (you still bump into the one long band: the shops themselves are only drawn)
+    let B = H.B; if (Paint.on) { const ax2 = bx - ax > bz - az, L = ax2 ? bx - ax : bz - az, n = Math.max(1, Math.round(L / 7.8)), out = 0.06; B.noSolid++;
+      for (let k = 0; k < n; k++) { const t0 = k / n, t1 = (k + 1) / n, p = ax2 ? [U.lerp(ax, bx, t0), az, U.lerp(ax, bx, t1), bz] : [ax, U.lerp(az, bz, t0), bx, U.lerp(az, bz, t1)], e0 = terrainAt(p[0], p[1]), e1 = terrainAt(p[2], p[3]), fl = y0 ?? Math.max(e0, e1), bt = y0 ?? Math.min(e0, e1) - 0.1, tp = Math.min(top - 0.75, y1 ?? fl + 3.4), sc = SHADES[(k * 3 + Math.floor(Math.abs(Math.sin(ax * 3.7 + az * 1.9)) * 97)) % SHADES.length];
+        if (tp - fl < 2) continue;
+        B.box(p[0], bt, p[1], p[2], tp, p[3], sc, 'shop', { outlineT: 0, edges: false, ground: fl });
+        const o = (q, y2, y3, c, w) => B.box(q[0] - (ax2 ? 0 : w), y2, q[1] - (ax2 ? w : 0), q[2] + (ax2 ? 0 : w), y3, q[3] + (ax2 ? w : 0), c, 'plain', { outlineT: 0, edges: false });
+        o(ax2 ? [p[0] + 0.1, p[1], p[2] - 0.1, p[3]] : [p[0], p[1] + 0.1, p[2], p[3] - 0.1], tp - 0.42, tp, sc, 0.12);                       // its name board (no name), a thin ledge over it
+        o(p, tp, tp + 0.1, pale, 0.2);
+        for (const e of k ? [0] : [0, 1]) { const m = ax2 ? (e ? bx : p[0]) : (e ? bz : p[1]); o(ax2 ? [m - 0.16, p[1], m + 0.16, p[3]] : [p[0], m - 0.16, p[2], m + 0.16], bt, tp, pale, 0.1); } }
+      B.noSolid--; const D = (x, y, z, X, Y, Z) => H.B.solidBox((x + X) / 2, (y + Y) / 2, (z + Z) / 2, X - x, Y - y, Z - z, 0, true); B = { box: D }; }
+    B.box(ax, g, az, bx, gt, bz, glass, 'shop', { outlineT: 0, edges: false });
     const alongX = bx - ax > bz - az, L = alongX ? bx - ax : bz - az, n = Math.max(1, Math.round(L / 2.6)), out = 0.06;
     for (let k = 0; k <= n; k++) { const t = k / n, mx = alongX ? U.lerp(ax, bx, t) : (ax + bx) / 2, mz = alongX ? (az + bz) / 2 : U.lerp(az, bz, t);
       B.box(mx - (alongX ? 0.07 : 0.12 + out), g, mz - (alongX ? 0.12 + out : 0.07), mx + (alongX ? 0.07 : 0.12 + out), gt, mz + (alongX ? 0.12 + out : 0.07), '#d8d2c4', 'plain', { outlineT: 0, edges: false }); }
@@ -50,7 +61,7 @@ function bizPodium(H, x0, z0, x1, z1, h, col, style, sr, faces, land) {
   if (style === 'arcade' && w > 20 && d > 20 && h > 6.4) {
     // the upper floors come out over the pavement on a row of piers; shop windows stand back in the shade
     const g = 3.6, fl = hi + 4.6; farY = fl; F.box(x0 + g, base, z0 + g, x1 - g, fl, z1 - g, glass);
-    body(x0 + g, z0 + g, x1 - g, z1 - g, base, fl, 'plain', glass);
+    body(x0 + g, z0 + g, x1 - g, z1 - g, base, fl, 'shop', glass);
     for (const [a0, c0, a1, c1] of [[x0 + g - 0.08, z0 + g + 2, x0 + g, z1 - g - 2], [x1 - g, z0 + g + 2, x1 - g + 0.08, z1 - g - 2], [x0 + g + 2, z0 + g - 0.08, x1 - g - 2, z0 + g], [x0 + g + 2, z1 - g, x1 - g - 2, z1 - g + 0.08]]) B.box(a0, hi + 3.0, c0, a1, hi + 3.5, c1, pick(sr, ['#e4572e', '#f2c14e', '#2f8f9d', '#f2efe6', '#3e8f86']), 'plain', { outlineT: 0, edges: false });
     body(x0, z0, x1, z1, fl, top);
     B.box(x0 - 0.1, fl - 0.5, z0 - 0.1, x1 + 0.1, fl, z1 + 0.1, pale, 'plain', { outlineT: 0.04, edges: false });
@@ -60,10 +71,10 @@ function bizPodium(H, x0, z0, x1, z1, h, col, style, sr, faces, land) {
   } else if (style === 'pilotis' && w > 22 && d > 22) {
     // the whole building on stilts: you skate straight through underneath, round a glass core
     const fl = hi + 5.6; farY = fl; const cw = w * 0.22, cd = d * 0.22, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
-    body(cx - cw, cz - cd, cx + cw, cz + cd, base, fl, 'plain', '#7d93ab');
+    body(cx - cw, cz - cd, cx + cw, cz + cd, base, fl, 'shop', '#7d93ab');
     B.box(cx - cw - 0.05, hi + 0.1, cz - cd - 0.05, cx + cw + 0.05, hi + 0.5, cz + cd + 0.05, trimC, 'plain', { outlineT: 0, edges: false });
     body(x0, z0, x1, z1, fl, top);
-    B.box(x0 - 0.1, fl - 0.45, z0 - 0.1, x1 + 0.1, fl, z1 + 0.1, trimC, 'plain', { outlineT: 0.04, edges: false });
+    B.box(x0 - 0.1, fl - 0.45, z0 - 0.1, x1 + 0.1, fl, z1 + 0.1, Paint.on ? '#d8cfbf' : trimC, 'plain', { outlineT: 0.04, edges: false });
     const nx = Math.max(2, Math.round(w / 9)), nz = Math.max(2, Math.round(d / 9));
     for (let a = 0; a <= nx; a++) for (let b = 0; b <= nz; b++) {
       const px = U.lerp(x0 + 1.6, x1 - 1.6, a / nx), pz = U.lerp(z0 + 1.6, z1 - 1.6, b / nz);

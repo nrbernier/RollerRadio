@@ -176,7 +176,7 @@ function terraceRow(H, alongX, a0, a1, c, dir, r, o = {}) {
 // a shop: a window, a canvas shade over it (it bounces), sometimes a sign. Some shops' shades are set out as steps up the wall.
 function shopFront(H, fr, gh, r, c, o = {}) {
   const { W, B } = H, hw = fr.L / 2 - 0.7, col = pick(r, SHADES);
-  let b = frBox(fr, -hw, hw, 0, 0.1); B.box(b[0], gh + 0.5, b[1], b[2], gh + 2.6, b[3], '#2e3c4c', 'plain', { outlineT: 0, edges: false });
+  let b = frBox(fr, -hw, hw, 0, 0.1); B.box(b[0], gh + 0.5, b[1], b[2], gh + 2.6, b[3], '#2e3c4c', 'shop', { outlineT: 0, edges: false });
   if (r() < (o.steps ?? 0.3) && shadeSteps(H, fr, c.top, r, [col, '#f6f1e7'])) { c.way = 'shades'; c.wayAt = frPt(fr, 0, 3); return; }
   b = frBox(fr, -hw, hw, 0, 1.9); B.box(b[0], gh + 2.86, b[1], b[2], gh + 3.0, b[3], col, 'plain', { outlineT: 0.03, edges: false });
   W.boxes.push({ x0: b[0], y0: gh + 2.55, z0: b[1], x1: b[2], y1: gh + 3.0, z1: b[3], tag: 'bounce', nocam: true });

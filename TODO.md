@@ -19,7 +19,10 @@ In `src/city/paint.js`, on by default; the pause menu's Graphics button (or `cit
 - [x] 4. House fronts (canal, old town, market), all drawn in the shader (`KIND==8` in paint.js, wall coordinates from `FAC` in
   batch.js): whole windows and storeys on every wall, frames set back in the opening, sills, shutters, flower boxes, doors,
   curtains, rooms that light up one by one at dusk. Gable ends are wall, with an attic window (`H.roof`'s `wall`).
-- [ ] Not done yet: downtown's towers and the shops at street level still have their old painted windows.
+- [x] 5. Downtown (`KIND==9`): offices, glass towers, concrete grids and art deco each have their own windows, mirrored sky and
+  skyline, blinds, floors lit at night. Shop windows are real rooms seen through the glass (shelves, goods, lamps), one shop
+  every three bays, stepping up the street with the pavement (`band` in fronts.js; you still bump into the one long band).
+- [ ] Not done yet: glass lobbies, the landmark fronts' doors, and the far copies of buildings (plain boxes past 360 m).
 - Frame cost to watch on phones: by the water the mirror draws the city a second time. The quality steps ease it off first.
 
 ## Autonomous pass (8–9 Dec 2026)

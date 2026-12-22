@@ -20,7 +20,7 @@ const Paint = (() => {
     uRef: V(null), uRes: V(new THREE.Vector2(1, 1)), uRefY: V(-999), uTop: V(new THREE.Color()), uHor: V(new THREE.Color())
   };
   // what each material is, for the patterns below
-  const KIND = { ground: 1, hills: 1, walk: 2, paving: 2, cobble: 3, road: 4, brick: 5, far: 6, house: 8, oldhouse: 8, leafcore: 7, farleaf: 7, water: 20 };
+  const KIND = { ground: 1, hills: 1, walk: 2, paving: 2, cobble: 3, road: 4, brick: 5, far: 6, house: 8, oldhouse: 8, office: 9, leafcore: 7, farleaf: 7, water: 20 };
 
   const LIGHT = `
 uniform vec3 uSunD, uSunC, uShadeC, uTop, uHor; uniform float uSunK, uNight, uLampK, uT, uShPx, uCellR, uRefY; uniform vec2 uRes;
@@ -43,7 +43,11 @@ vec3 light(vec3 alb, vec3 n, vec3 w){
   vec3 shade = uShadeC*(.86+.26*n.y+.10*max(0.,-n.y)) + vec3(.09,.045,.0)*(1.-uNight)*(1.-abs(n.y));      // sky from above, a warm bounce on walls
   vec3 sun = uSunC*(.94+.10*smoothstep(.45,.5,nl)*uSunK);
   vec3 c = alb*mix(shade, sun, s);
-  c += alb*alb*vec3(.34,.06,.02)*(1.-uNight)*s*(1.-s)*2.4*uSunK;            // a warm rim where light turns to shade
+  c += alb*alb*vec3(.34,.06,.02)*(1.-uNight)*s*(1.-s)*2.4*uSunK
+#if KIND==8 || KIND==9
+    *smoothstep(.12,.4,nl)                                         // (the low sun along a wall left specks of it under every ledge)
+#endif
+    ;            // a warm rim where light turns to shade
   if (uLampK > .02) { vec3 L = vec3(0.); for (int i=0;i<8;i++){ vec3 q = uLamps[i].xyz-w; float r = length(q), a = max(0.,1.-r/uLamps[i].w); a *= a; a = mix(a, floor(a*5.+.5)/5., .55); L += a*(.35+.65*max(0.,dot(n,q/r))); } c += alb*vec3(2.3,1.5,.72)*min(L,1.2)*uLampK; }
   return c;
 }
@@ -127,6 +131,51 @@ vec3 leafy(vec3 a, vec3 n, vec3 w, float j){
       // a box of flowers on some sills
       if (!door && !gab && c.y > 0. && h1(id+41.) < (old ? .34 : .24)) { vec2 b = q+vec2(0.,hs.y-.02); float bx = BX(b+vec2(0.,.04),vec2(hs.x+.06,.10)); a = mix(a, vec3(.42,.27,.18), bx); float lf = step(abs(b.x),hs.x+.10)*step(abs(b.y-.10),.10+.07*vn(vec2(b.x*9.+r*50.,1.))); vec2 fl = b*vec2(9.,9.); vec3 fc = r < .4 ? vec3(.88,.28,.33) : r < .7 ? vec3(.95,.78,.30) : vec3(.93,.60,.72);
         vec3 gc = mix(vec3(.27,.46,.22), fc, step(.52,h1(floor(fl)+r*90.))*step(length(fract(fl)-.5),.42)); a = mix(a, gc, lf); totalEmissiveRadiance *= 1.-max(lf,bx); }
+    } }
+#elif KIND==9                                                     // downtown: offices (0), glass towers (1), concrete grids (2), art deco (3), shops (4)
+  if (abs(n.y)<.5) {
+    float st = floor(vUv.x/2048.), sd = floor(mod(vUv.x,2048.)/64.), lb = floor(mod(vUv.x,64.)); vec2 z = st == 1. ? vec2(1.5,3.6) : st == 3. ? vec2(2.2,3.6) : st == 4. ? vec2(2.6,1.) : vec2(3.,3.4);
+    vec2 c = floor(vUv), id = vec2(mod(c.x,2048.), c.y+sd*7.); float r = h1(id), r2 = h1(id+17.), aa = max(fwidth(vUv.x)*z.x, fwidth(vUv.y)*z.y)+1e-4, nr = 1.-smoothstep(.04,.16,aa);
+    vec3 T = vec3(-n.z,0.,n.x), V = normalize(w-uCam); float vz = max(.12,-dot(V,n)); vec2 pv = vec2(dot(V,T),V.y)/vz, so = vec2(dot(T,uSunD),uSunD.y)/max(.18,dot(n,uSunD)); float sunny = smoothstep(.0,.12,dot(n,uSunD))*uSunK;
+    // what the glass mirrors: the sky, and a skyline under it
+    vec3 rf = reflect(V,n); rf.y += (r-.5)*.05*nr; float az = atan(rf.x,rf.z)*7., sil = .02+.20*h1(vec2(floor(az),2.))*step(.3,h1(vec2(floor(az),5.))); vec3 sky = mix(uHor,uTop,smoothstep(.0,.6,rf.y))*(1.+.10*(r-.5)); sky = mix(sky, mix(uShadeC*vec3(.50,.62,.74),uHor,.25), 1.-smoothstep(sil-.004,sil+.004,rf.y)); float fr3 = pow(1.-vz,3.);
+    #define BX(p,h) clamp(.5-max(abs((p).x)-(h).x,abs((p).y)-(h).y)/aa,0.,1.)
+    totalEmissiveRadiance = vec3(0.);
+    if (st == 4.) {
+      // a shop: three bays wide, a real room behind the glass (where the line of sight meets its walls), goods in the window
+      float Y = vUv.y, X = (mod(lb,3.)+fract(vUv.x))*2.6, s = h1(vec2(floor(lb/3.)+3.,sd)), s2 = h1(vec2(floor(lb/3.)+9.,sd+4.)), k = 1.-smoothstep(.04,.18,aa); bool mid = mod(lb,3.) == 1.;
+      vec3 sc = s < .2 ? vec3(.62,.24,.20) : s < .4 ? vec3(.17,.38,.36) : s < .6 ? vec3(.20,.29,.46) : s < .8 ? vec3(.74,.53,.24) : vec3(.42,.27,.40); if (max(a.r,max(a.g,a.b)) > .40) sc = a*.70; float ty9 = fract(s*7.3); vec3 wc = mix(vec3(.93,.86,.74), sc, .22);
+      float tb = 3.2, tx = pv.x > 0. ? (7.75-X)/pv.x : (.05-X)/min(pv.x,-1e-3), ty = pv.y > 0. ? (3.4-Y)/max(pv.y,1e-3) : -Y/min(pv.y,-1e-3), t = min(tb,min(max(tx,0.),max(ty,0.))); vec3 p = vec3(X+pv.x*t, Y+pv.y*t, t), o;
+      if (t == tb || t != max(ty,0.)) { float along = t == tb ? p.x : p.z+20.; o = wc*(t == tb ? 1. : .86);                       // shelves on the back and side walls
+        vec2 gz = ty9 < .4 ? vec2(.30,.52) : ty9 < .7 ? vec2(.40,.52) : vec2(.20,1.04), g = vec2(along/gz.x, (p.y-.35)/gz.y); vec2 gc = floor(g), gf = g-gc; float h = h1(gc+s*40.); if (p.y > .35 && p.y < 2.43) { vec3 gd = h < .3 ? sc*1.5 : h < .5 ? vec3(.92,.80,.48) : h < .7 ? vec3(.88,.86,.80) : h < .85 ? vec3(.78,.40,.32) : vec3(.38,.55,.50); o = mix(o*.74, gd, (ty9 < .4 ? step(.10,gf.x)*step(gf.x,.90)*step(.10,gf.y)*step(gf.y,.45+.4*h1(gc+7.)) : ty9 < .7 ? step(length((gf-vec2(.5,.38))*gz),.15) : step(abs(gf.x-.5),.40-.18*smoothstep(.70,.86,gf.y))*step(.28-.14*h1(gc+7.),gf.y)*step(gf.y,.86))*k); o = mix(o, vec3(.42,.29,.20), step(ty9 < .7 ? gf.y : abs(gf.y-.90)+.05,.09)*k); } }
+      else if (pv.y > 0.) { vec2 g = vec2(fract(p.x/2.58)-.5, fract(p.z/1.6)-.5)*vec2(2.58,1.6); o = mix(vec3(.80,.77,.70), vec3(2.2,1.9,1.4), step(length(g),.24)); }
+      else o = mix(vec3(.55,.40,.28), vec3(.62,.46,.32), step(.5,fract(p.x/.42)))*(1.-.2*step(1.6,p.z));
+      o *= mix(1.,.72,t/tb); bool open = s2 > .22;
+      { vec2 d = vec2(X,Y)+pv*.55; if (!mid && d.x > .15 && d.x < 7.6 && abs(d.x-3.9) > 1.25) { float i = floor(d.x/.86), q = h1(vec2(i,s*60.)), hh = .35+.55*h1(vec2(i,s*33.)); vec2 e = vec2((fract(d.x/.86)-.5)*.86, d.y-.62); vec3 ic = q < .25 ? sc*1.7 : q < .5 ? vec3(.95,.83,.52) : q < .75 ? vec3(.90,.88,.84) : vec3(.86,.45,.38);
+          float body = q < .35 ? step(length(e-vec2(0.,.24)),.24) : q < .7 ? step(abs(e.x),.20)*step(0.,e.y)*step(e.y,hh) : step(abs(e.x),.26*(1.-.75*e.y/hh))*step(0.,e.y)*step(e.y,hh); o = mix(o, ic*mix(.82,1.,step(e.x,.04)), body*k); if (d.y < .62) o = mix(sc*.55, sc*.8, step(.56,d.y)); } }
+      vec3 day = uSunC*.42+uShadeC*.30+vec3(.10,.07,.03), nit = open ? vec3(1.12,.98,.78) : vec3(.10,.11,.17); o *= mix(day, nit, smoothstep(.15,.6,uNight));
+      if (Y > 2.62) o = mix(o, sc*(.45+dot(o,vec3(.5))), .55);
+      float gl = step(abs(fract((X*.7+Y*.5+s)*.36)-.5),.10); o = mix(o, sky, clamp(.10+.62*fr3+gl*.13*(1.-uNight),0.,.85));
+      float bx = min(fract(vUv.x),1.-fract(vUv.x))*2.6, bar = max(1.-clamp((bx-.09)/aa+.5,0.,1.), max(1.-clamp((abs(Y-2.62)-.045)/aa+.5,0.,1.), mid ? 1.-clamp((abs(fract(vUv.x)-.5)*2.6-.04)/aa+.5,0.,1.) : 0.)); bar = max(bar, 1.-clamp((Y-(mid ? .22 : .42))/aa+.5,0.,1.));
+      vec3 pc = sc*mix(1.,.82,step(Y,.36)*step(.06,Y)*step(.16,bx)*nr); if (mid && abs(abs(fract(vUv.x)-.5)*2.6-.13) < .025 && abs(Y-1.15) < .28) { bar = 1.; pc = vec3(.90,.74,.38); }
+      a = pc*bar; totalEmissiveRadiance = o*(1.-bar)/1.3; ik = .05*(1.-bar)*k;
+    } else {
+      float lvl = vUv.y*z.y, dep = st == 0. ? .22 : st == 1. ? .07 : st == 2. ? .55 : .30; vec2 hs = st == 0. ? vec2(.98,.88) : st == 1. ? vec2(.70,1.30) : st == 2. ? vec2(1.18,1.22) : vec2(.54,1.20), q = vec2((vUv.x-c.x-.5)*z.x, (vUv.y-c.y-.5)*z.y-(st == 1. ? .34 : st == 3. ? .30 : .10)); vec3 base = a;
+      if (st == 0.) { a = mix(a, a*vec3(.84,.83,.88), clamp(.5-(abs(fract(vUv.y)*z.y-.12)-.06)/aa,0.,1.)); a = mix(a, mix(a,vec3(.96,.95,.92),.55), BX(q,hs+.12)); }
+      else if (st == 1.) { a *= vec3(.80,.84,.88)*mix(1.,1.10,step(.5,fract(q.y*.0+r))*nr*.5); a = mix(a, mix(a,vec3(1.),.45), clamp(.5-(abs(q.x)-z.x*.5+.05)/-aa,0.,1.)*.7); }
+      else if (st == 2.) { a = mix(a, a*vec3(1.08,1.06,1.03), BX(q,hs+.16)); a = mix(a, a*vec3(.80,.79,.85), max(ln(q.x-z.x*.5,.012),ln(q.x+z.x*.5,.012))*nr); }
+      else { float strip = clamp(.5-(abs(q.x)-hs.x)/aa,0.,1.); a = mix(a, a*vec3(.70,.66,.68), strip); float ch = abs(fract((abs(q.x)*1.1+(lvl))*2.2)-.5); a = mix(a, a*vec3(1.35,1.22,1.0), strip*step(.30,ch)*nr*.7); a = mix(a, a*vec3(1.07,1.05,1.0), clamp(.5-(abs(abs(q.x)-hs.x-.16)-.07)/aa,0.,1.)*nr); }
+      float op = c.y >= 0. ? BX(q,hs) : 0.; if (c.y < 0.) a = base*vec3(.80,.79,.84);
+      if (op > 0.) {
+        vec2 qd = q+pv*dep*nr; float in1 = BX(qd,hs), sg = 1.-BX(qd+so*dep,hs), bar = 1.-BX(qd,hs-(st == 1. ? .02 : .06)); if (st == 0.) bar = max(bar, 1.-clamp((abs(qd.x)-.03)/aa+.5,0.,1.)); if (st == 2.) bar = max(bar, 1.-clamp((abs(qd.x-.35)-.03)/aa+.5,0.,1.)); if (st == 3.) bar = max(bar, 1.-clamp((abs(qd.y-.25)-.03)/aa+.5,0.,1.));
+        vec3 rev = base*(abs(qd.y) > hs.y ? (pv.y > 0. ? .62 : 1.02) : .78), o = mix(rev, vec3(.27,.31,.36), in1*bar);
+        // a blind let down over some; at night whole floors are lit, or a desk here and there
+        float bl = st == 1. ? step(.86,r2)*.5 : step(.62,r2)*(r*.8+.2), bd = step(hs.y-2.*hs.y*bl, qd.y)*step(.01,bl), fl = h1(vec2(sd+2.,c.y)), on = smoothstep(0.,.08,uNight*mix(.42,.85,step(.72,fl))-r-.03);
+        vec3 tint = mix(vec3(1.), base*1.25, st == 1. ? .55 : .15), dk = (uSunC*.5+uShadeC*.4)*vec3(.13,.17,.23), G = mix(dk, sky*tint, clamp((st == 1. ? .62 : .42)+.42*fr3,0.,.95)); G = mix(G, (uSunC*.5+uShadeC*.42)*vec3(.80,.78,.72), bd*.72);
+        G += sky*.16*step(abs(fract((qd.x*.8+qd.y*.5+r*2.)*.42)-.5),.10)*(1.-uNight); G *= mix(1.,.74,sg*sunny);
+        if (on > 0.) { vec2 qr = q+pv*2.6*nr; vec3 lc = fl < .5 ? vec3(1.,.82,.52) : fl < .8 ? vec3(1.,.90,.70) : vec3(.80,.92,1.); vec3 L = lc*mix(.55,1.10,smoothstep(-1.6,1.6,qr.y)); vec2 cl = vec2(fract(qr.x/1.6+r)-.5, qr.y-1.35); L = mix(L, lc*1.5, step(abs(cl.x),.32)*step(abs(cl.y),.07)*nr); L *= 1.-.5*step(qr.y,-.95+.45*step(.45,h1(vec2(floor(qr.x/.8),id.x))))*nr; L = mix(L, lc*.85, bd*.8); G = mix(G, L, on); }
+        totalEmissiveRadiance = G*in1*(1.-bar)*op/1.3; a = mix(a, o*(1.-in1*(1.-bar)), op); ik = .045*op*nr;
+      }
     } }
 #elif KIND==6                                                     // the far copy: tiles on pitched roofs, lit windows at night
   if (n.y > .3 && n.y < .95 && a.g < a.r*1.12) {

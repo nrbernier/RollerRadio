@@ -85,7 +85,7 @@ function districtKit(K, S, F) {
     const out = -dir;
     if (o.shop && r() < o.shop) {
       const ac = pick(r, ['#a03a3a', '#2f5f6a', '#e8c84a', '#3e8f86', '#d9779a', '#e4572e', '#f2efe6']);
-      H.put(H.SH.BOX, (x0 + x1) / 2, lo + 1.5, zf + out * 0.08, x1 - x0 - 1.2, 2.6, 0.12, '#2e3c4c', 'plain', 0);
+      H.B.box(x0 + 0.6, lo + 0.2, zf + out * 0.08 - 0.06, x1 - 0.6, lo + 2.8, zf + out * 0.08 + 0.06, '#2e3c4c', 'shop', { outlineT: 0, edges: false });
       H.put(H.SH.BOX, (x0 + x1) / 2, lo + 3.3, zf + out * 0.75, x1 - x0 - 0.8, 0.08, 1.5, ac, 'plain', 0.03, 0, out * 0.3);
       H.put(H.SH.BOX, (x0 + x1) / 2, lo + 3.9, zf + out * 0.06, x1 - x0 - 2, 0.5, 0.1, pick(r, ['#f2efe6', '#2a2838']), 'plain', 0);
     }

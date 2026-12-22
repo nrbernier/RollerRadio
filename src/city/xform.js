@@ -166,6 +166,8 @@ function xfClip(geo, M) {
 function xfInstall(H) {
   const { K, B, F, S, W } = H;
   const T = new THREE.Matrix4(), _c = V3(), _b = new THREE.Box3();
+  // (a house front wholly inside its district stays whole: its windows are counted along the wall)
+  const inside = (bb, M) => { for (const fx of [0, 0.5, 1]) for (const fz of [0, 0.5, 1]) { _c.set(U.lerp(bb.min.x, bb.max.x, fx), 0, U.lerp(bb.min.z, bb.max.z, fz)).applyMatrix4(M); if (!xfKeepPoint(_c.x, _c.z)) { XF.cut = (XF.cut || 0) + 1; return false; } } return true; };
   const wrapAdd = (obj) => {
     const add = obj.add.bind(obj), addShape = obj.addShape && obj.addShape.bind(obj);
     obj.add = (geo, m, ...rest) => {
@@ -173,7 +175,7 @@ function xfInstall(H) {
       const M = T.makeTranslation(XF.dx, 0, XF.dz).clone(); if (m) M.multiply(m);
       if (!geo.boundingBox) geo.computeBoundingBox();
       const bb = geo.boundingBox;
-      if (Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) > 36) {        // big pieces (ground patches, streets): trimmed triangle by triangle
+      if (Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) > 36 && !(Paint.on && obj.solid && (geo.type === 'BoxGeometry' || geo.type === 'CylinderGeometry') && FAC[rest[1]] !== undefined && inside(bb, M))) {        // big pieces (ground patches, streets): trimmed triangle by triangle
         if (obj.solid) { _b.copy(bb).getCenter(_c).applyMatrix4(M); if (xfKeepPoint(_c.x, _c.z)) obj.solid(solidInfo(geo), M, rest[1], rest[2]); }      // (still solid: the clipped copy is plain triangles)
         const g = xfClip(geo, M); if (g) add(g, new THREE.Matrix4(), ...rest); return;
       }

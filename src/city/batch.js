@@ -32,8 +32,10 @@ function solidInfo(geo, round) {
 // it: u counts windows from its left end (a whole number of them, so none is cut at a corner), v storeys from the ground.
 // On top of u ride the house's number (one style per house), whether this is one of its long sides, and what kind of house:
 // 0 canal, 1 old town, 2 market, 3 and 4 the gables of the first two.
-const FAC = { house: 0, oldhouse: 1 };
-if (Paint.on) BUCKET_ALIAS.oldhouse = 'house';
+// Downtown's (KIND 9): 0 offices, 1 glass, 2 concrete grid, 3 art deco, 4 shop windows (their v is metres, not storeys).
+const FAC = { house: 0, oldhouse: 1, building: 0, tower: 1, grid: 2, deco: 3, shop: 4 }, BAY = { house: 2.5, oldhouse: 2.9, building: 3, tower: 1.5, grid: 3, deco: 2.2, shop: 2.6 }, STOREY = { building: 3.4, tower: 3.6, grid: 3.4, deco: 3.6 };
+const facBucket = (kind) => kind === 'house' || kind === 'oldhouse' ? 'house' : 'office';
+if (Paint.on) BUCKET_ALIAS.oldhouse = 'house'; else BUCKET_ALIAS.shop = 'plain';
 const facadeSeed = (x, z) => Math.floor(Math.abs(Math.sin(x * 12.9 + z * 78.2) * 43758.5) % 1 * 32);
 class CellBatch extends StaticBatch {
   constructor() { super(); this.ink = !Paint.on;       // (the painted look draws its lines from depth: no shells, no edges)
@@ -55,6 +57,7 @@ class CellBatch extends StaticBatch {
     if (o.gable && Paint.on) { this.gable(geo, matrix, color, kind, o.gable); return; }
     this.solid(solidInfo(geo), matrix, kind, o);
     if (geo.type === 'BoxGeometry') this.addBox(geo.parameters, matrix, color, kind, o);
+    else if (Paint.on && geo.type === 'CylinderGeometry' && FAC[kind] !== undefined) this.round(geo, matrix, color, kind, o);
     else super.add(geo, matrix, color, kind, Object.assign({}, o, { edges: false }, this.ink ? null : { outlineT: 0 }));
     if (o.edges === false || !this.ink) return;
     let a;
@@ -84,6 +87,16 @@ class CellBatch extends StaticBatch {
       b.uv.push(u0 + (g.alongX ? -p[i] : p[i + 2]) * sg / bw, 1.52 + (p[i + 1] - g.rise * 0.36) / 3);
     }
   }
+  // a round tower: windows counted round it
+  round(geo, matrix, color, kind, { roofColor } = {}) {
+    const g = geo.toNonIndexed(), uv = g.attributes.uv.array, h = geo.parameters.height, rad = geo.parameters.radiusTop, m = Math.min(63, Math.round(2 * Math.PI * rad / BAY[kind])), fl = Math.max(1, Math.round(h / STOREY[kind])), c = _bc1.set(color), rc = _bc2.set(roofColor || color);
+    if (matrix) g.applyMatrix4(matrix); const p = g.attributes.position.array, n = g.attributes.normal.array, f0 = FAC[kind] * 2048 + facadeSeed(matrix.elements[12], matrix.elements[14]) * 64;
+    for (let i = 0, j = 0; i < p.length; i += 9, j += 6) {
+      const side = Math.abs(n[i + 1]) < 0.5, b = this.bucket(side ? facBucket(kind) : 'roof', matrix.elements[12], matrix.elements[14]), q = side ? c : rc;
+      for (let k = 0; k < 3; k++) { b.pos.push(p[i + k * 3], p[i + k * 3 + 1], p[i + k * 3 + 2]); b.nor.push(n[i + k * 3], n[i + k * 3 + 1], n[i + k * 3 + 2]); b.col.push(q.r, q.g, q.b);
+        if (side) b.uv.push(f0 + (1 - uv[j + k * 2]) * m, uv[j + k * 2 + 1] * fl); else b.uv.push(p[i + k * 3] / 8, p[i + k * 3 + 2] / 8); }
+    }
+  }
   // boxes are most of the city: fill them straight from a unit box (same result as StaticBatch.add)
   addBox(par, matrix, color, kind, { outlineT = 0.12, uvScale = 8, roofColor = null, ground, style } = {}) {
     if (!this.ink) outlineT = 0;
@@ -102,14 +115,15 @@ class CellBatch extends StaticBatch {
       let nx = nm[0] * a + nm[3] * b + nm[6] * c, ny = nm[1] * a + nm[4] * b + nm[7] * c, nz = nm[2] * a + nm[5] * b + nm[8] * c; const l = Math.hypot(nx, ny, nz) || 1;
       tn[i] = nx / l; tn[i + 1] = ny / l; tn[i + 2] = nz / l;
     }
-    const fac = Paint.on && FAC[kind] !== undefined, bw = kind === 'oldhouse' ? 2.9 : 2.5, gy = ground ?? y0, fh = fac ? (y1 - gy) / Math.max(1, Math.round((y1 - gy) / 3.05)) : 1;
-    const f0 = fac ? (style ?? FAC[kind]) * 2048 + facadeSeed((x0 + x1) / 2, (z0 + z1) / 2) * 64 : 0, LX = x1 - x0, LZ = z1 - z0;
+    const fac = Paint.on && FAC[kind] !== undefined, bw = BAY[kind], gy = ground ?? y0, fh = fac && kind !== 'shop' ? (y1 - gy) / Math.max(1, Math.round((y1 - gy) / (STOREY[kind] || 3.05))) : 1, fb = fac ? facBucket(kind) : null;
+    const f0 = fac ? (style ?? FAC[kind]) * 2048 + facadeSeed((x0 + x1) / 2, (z0 + z1) / 2) * 64 : 0, LX = par.width, LZ = par.depth;
     for (let i = 0; i < 108; i += 9) {
       const ny = tn[i + 1], nx = tn[i], nz = tn[i + 2];
       let bn = kind;
       if (kind === 'building') bn = Math.abs(ny) > 0.5 ? 'roof' : 'wall';
       else if (this.split[kind]) bn = Math.abs(ny) > 0.5 ? this.split[kind][0] : this.split[kind][1];
       else if (kind === 'roofonly') bn = 'roof';
+      if (fac) bn = Math.abs(ny) > 0.5 ? (kind === 'shop' ? 'plain' : 'roof') : fb;
       const b = this.bucket(bn, (tp[i] + tp[i + 3] + tp[i + 6]) / 3, (tp[i + 2] + tp[i + 5] + tp[i + 8]) / 3);
       const shade = ny < -0.5 ? 0.55 : 1, cc = bn === 'roof' && roofColor ? rcol : col;
       const ax = Math.abs(nx), ay = Math.abs(ny), az = Math.abs(nz);
@@ -120,7 +134,7 @@ class CellBatch extends StaticBatch {
         if (ay >= ax && ay >= az) { u = tp[j]; v = tp[j + 2]; }
         else if (ax >= az) { u = tp[j + 2] * Math.sign(nx || 1); v = tp[j + 1]; }
         else { u = -tp[j] * Math.sign(nz || 1); v = tp[j + 1]; }
-        if (fac && ay < 0.5) { const L = ax >= az ? LZ : LX, m = Math.max(1, Math.min(31, Math.round((L - 0.3) / bw))), s = ax >= az ? (nx > 0 ? tp[j + 2] - z0 : z1 - tp[j + 2]) : (nz > 0 ? x1 - tp[j] : tp[j] - x0); b.uv.push(f0 + (L > (ax >= az ? LX : LZ) + 1 ? 32 : 0) + s / L * m, (tp[j + 1] - gy) / fh); }
+        if (fac && ay < 0.5) { const lx = Math.abs(N[i]) > 0.5, L = lx ? LZ : LX, hs = fb === 'house', m = Math.max(1, Math.min(hs ? 31 : 63, Math.round((L - (hs ? 0.3 : 0)) / bw))), s = lx ? P[j + 2] * Math.sign(N[i]) + 0.5 : 0.5 - P[j] * Math.sign(N[i + 2]); b.uv.push(f0 + (hs && L > (lx ? LX : LZ) + 1 ? 32 : 0) + s * m, (tp[j + 1] - gy) / fh); }
         else b.uv.push(u / uvScale, v / uvScale);
       }
     }
@@ -366,6 +380,7 @@ function cityMaterials() {
   const oldGlow = canvasTex(384, 384, (x, w, h) => { x.fillStyle = '#000'; x.fillRect(0, 0, w, h); OW_.forEach((c, i) => { if (!c.lit || c.skip) return; const [X, Y, W2, H2] = owRect(i); x.fillStyle = c.col; x.fillRect(X, Y, W2, H2); }); }, { repeat: true }).tex;
   oldTex.repeat.set(8 / 12, 8 / 12); oldGlow.repeat.set(8 / 12, 8 / 12);
   M.oldhouse = M.house.clone(); M.oldhouse.map = oldTex; M.oldhouse.emissiveMap = oldGlow;
+  if (Paint.on) M.office = new THREE.MeshToonMaterial({ vertexColors: true, map: houseTex, gradientMap: G.grad, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
   M.lamp = new THREE.MeshBasicMaterial({ vertexColors: true, color: 0xffffff });       // street lamps: colour scaled by the night amount
   const noise = canvasTex(256, 256, (x, w, h) => {
     const r = U.rng(5); x.fillStyle = '#ffffff'; x.fillRect(0, 0, w, h);
