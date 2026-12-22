@@ -20,7 +20,7 @@ const Paint = (() => {
     uRef: V(null), uRes: V(new THREE.Vector2(1, 1)), uRefY: V(-999), uTop: V(new THREE.Color()), uHor: V(new THREE.Color())
   };
   // what each material is, for the patterns below
-  const KIND = { ground: 1, hills: 1, walk: 2, paving: 2, cobble: 3, road: 4, brick: 5, far: 6, house: 8, oldhouse: 8, office: 9, leafcore: 7, farleaf: 7, water: 20 };
+  const KIND = { ground: 1, hills: 1, walk: 2, paving: 2, cobble: 3, road: 4, brick: 5, far: 6, house: 8, oldhouse: 8, office: 9, hedge: 10, tile: 11, concrete: 12, leafcore: 7, farleaf: 7, water: 20 };
 
   const LIGHT = `
 uniform vec3 uSunD, uSunC, uShadeC, uTop, uHor; uniform float uSunK, uNight, uLampK, uT, uShPx, uCellR, uRefY; uniform vec2 uRes;
@@ -28,7 +28,8 @@ uniform highp sampler2D uSh, uSh2; uniform sampler2D uRef; uniform mat4 uShM, uS
 float h1(vec2 p){ p = fract(p*vec2(.1031,.1030)); p += dot(p, p.yx+33.33); return fract((p.x+p.y)*p.x); }
 float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y); }
 float shadow(vec3 w, vec3 n){
-  vec4 q = uShM*vec4(w + n*.10, 1.); vec3 c = q.xyz*.5+.5; float s = 1., e = max(abs(q.x),abs(q.y));
+  float gz = 1.-clamp(dot(n,uSunD),0.,1.);               // (further off the surface where the sun only grazes it: those faces shaded themselves in stripes)
+  vec4 q = uShM*vec4(w + n*(.10+.26*gz*gz), 1.); vec3 c = q.xyz*.5+.5; float s = 1., e = max(abs(q.x),abs(q.y));
   if (e < .99 && c.z < 1.) { s = 0.;                       // bilinear over a 3x3 block: a clean, slightly soft edge
     vec2 g = c.xy/uShPx, f = fract(g-.5), b = (floor(g-.5)+.5)*uShPx; float t[9];
     for (int j=0;j<3;j++) for (int i=0;i<3;i++) t[j*3+i] = step(c.z-.0005, texture2D(uSh, b+vec2(float(i),float(j))*uShPx).r);
@@ -40,13 +41,12 @@ float shadow(vec3 w, vec3 n){
 }
 vec3 light(vec3 alb, vec3 n, vec3 w){
   float nl = dot(n,uSunD), s = smoothstep(-.02,.07,nl); if (s > 0. && uSunK > 0.) s *= shadow(w,n); s = mix(.5, s, uSunK);        // (uSunK: how much the sun or the moon picks a side. None once it is behind the mountains)
-  vec3 shade = uShadeC*(.86+.26*n.y+.10*max(0.,-n.y)) + vec3(.09,.045,.0)*(1.-uNight)*(1.-abs(n.y));      // sky from above, a warm bounce on walls
+  vec3 shade = uShadeC*(.86+.26*n.y+.52*max(0.,-n.y)) + vec3(.09,.045,.0)*(1.-uNight)*(1.-.4*abs(n.y))*step(-1.1,n.y)*(1.-max(0.,n.y));      // (and from the ground on undersides: they were all but black)
+           // sky from above, a warm bounce on walls
   vec3 sun = uSunC*(.94+.10*smoothstep(.45,.5,nl)*uSunK);
   vec3 c = alb*mix(shade, sun, s);
   c += alb*alb*vec3(.34,.06,.02)*(1.-uNight)*s*(1.-s)*2.4*uSunK
-#if KIND==8 || KIND==9
-    *smoothstep(.12,.4,nl)                                         // (the low sun along a wall left specks of it under every ledge)
-#endif
+    *mix(1.,smoothstep(.12,.4,nl),step(n.y,.8))                    // (the low sun along a wall left specks of it under every ledge)
     ;            // a warm rim where light turns to shade
   if (uLampK > .02) { vec3 L = vec3(0.); for (int i=0;i<8;i++){ vec3 q = uLamps[i].xyz-w; float r = length(q), a = max(0.,1.-r/uLamps[i].w); a *= a; a = mix(a, floor(a*5.+.5)/5., .55); L += a*(.35+.65*max(0.,dot(n,q/r))); } c += alb*vec3(2.3,1.5,.72)*min(L,1.2)*uLampK; }
   return c;
@@ -194,6 +194,17 @@ vec3 leafy(vec3 a, vec3 n, vec3 w, float j){
         totalEmissiveRadiance = G*in1*(1.-bar)*op/1.3; a = mix(a, o*(1.-in1*(1.-bar)), op); ik = .045*op*nr;
       }
     } }
+#elif KIND==11                                                    // the metro's walls: glazed tiles; its ceiling: ribbed
+  if (abs(n.y)<.5) { vec3 T = vec3(-n.z,0.,n.x); vec2 z = vec2(.40,.20), q = vec2(dot(w,T),w.y)/z; float row = floor(q.y); q.x += .5*mod(row,2.); vec2 c = floor(q), f = q-c; float r = h1(c), far = fine(q); a *= mix(1.,mix(.93,1.05,r),far); a = mix(a, a*vec3(.80,.86,.90), step(.95,h1(c+3.))*far);
+    a = mix(a, a*vec3(.66,.63,.62), max(ln(min(f.x,1.-f.x)*z.x,.010),ln(min(f.y,1.-f.y)*z.y,.010))*far*.8); float gl = smoothstep(.75,.85,f.y)*step(f.y,.93)*step(.12,f.x)*step(f.x,.6)*far; a += vec3(.09,.09,.08)*gl*step(.45,r); }
+  else { a *= 1.9; float q = abs(fract((w.x+w.z)*.25)-.5); a *= 1.-.16*smoothstep(.40,.42,q); }
+#elif KIND==12                                                    // concrete: soft patches, rain streaks on the uprights, seams where the shuttering met
+  { vec3 b = abs(n); vec3 T = vec3(-n.z,0.,n.x); float u = dot(w,T); a *= .95+.09*smoothstep(.44,.56,vn(w.xz*.33+w.y*.41)); if (b.y < .5) { a = mix(a, a*vec3(.84,.83,.86), smoothstep(.62,.78,vn(vec2(u*1.7,w.y*.16)))*.75); a = mix(a, a*vec3(.80,.86,.76), smoothstep(.70,.80,vn(vec2(u*.8,w.y*.5+9.)))*.35);
+    if (max(b.x,b.z) > .985 || b.y < .02) { vec2 q = vec2(u/2.4,w.y/1.25), f = abs(fract(q)-.5); float far = fine(q*3.); a = mix(a, a*.74, ln((.5-f.y)*1.25,.014)*far*.7); vec2 h2 = vec2(abs(fract(u/1.2)-.5)*1.2, abs(fract(q.y)-.5)*1.25); a = mix(a, a*.62, smoothstep(.055,.035,length(h2-vec2(0.,.0)))*far*.8); } } }
+#elif KIND==10                                                    // clipped green: small leaves in three tones, dark between them
+  { vec3 b = abs(n); vec2 p = b.y > b.x && b.y > b.z ? w.xz : b.x > b.z ? w.zy : w.xy; float far = fine(p/.30); vec2 q = p/.30; q.x += .5*mod(floor(q.y),2.); vec2 c = floor(q); float best = 9., tone = .5;
+    for (int j=-1;j<=1;j++) for (int i=-1;i<=1;i++) { vec2 g = c+vec2(float(i),float(j)); float r = h1(g), r2 = h1(g+7.3); vec2 d = q-g-.5-(vec2(r,r2)-.5)*.7; float an = r*6.3; d = vec2(cos(an)*d.x+sin(an)*d.y, cos(an)*d.y-sin(an)*d.x); float l = length(d*vec2(1.,1.65))+r2*.06; if (l < best) { best = l; tone = r2; } }
+    vec3 lf = a*(tone < .34 ? vec3(.80,.86,.84) : tone < .72 ? vec3(1.02,1.03,.95) : vec3(1.28,1.24,.98)); lf = mix(lf*.52, lf, smoothstep(.66,.56,best)); a = mix(a*.93, lf, far); a *= .86+.22*smoothstep(.40,.62,vn(p*.8)); }
 #elif KIND==6                                                     // the far copy: tiles on pitched roofs, lit windows at night
   if (n.y > .3 && n.y < .95 && a.g < a.r*1.12) {
     vec3 d = normalize(vec3(n.x,0.,n.z)); float u = dot(w, vec3(-d.z,0.,d.x)), v = dot(w,d)/max(.2,n.y);

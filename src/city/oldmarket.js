@@ -138,7 +138,7 @@ function buildOldTown(H) {
             for (const [px, pz] of pts) H.reserve([px - 0.8, pz - 0.8, px + 0.8, pz + 0.8]);
           }
         } }
-      const hedge = { h: 0.75 + rh() * 0.25, w: 0.7, color: '#4f7f42', kind: 'flat', shrub: pick(rh, ['#5a8f4a', '#4f8545', '#66984e']) };
+      const hedge = { h: 0.75 + rh() * 0.25, w: 0.7, color: '#4f7f42', kind: 'vine', shrub: pick(rh, ['#5a8f4a', '#4f8545', '#66984e']) };
       for (const k of ['n', 'e', 's', 'w']) {
         const [[p0, q0], [p1, q1]] = sides[k];
         if (k !== open) H.ledge([[p0, q0], [p1, q1]], hedge);

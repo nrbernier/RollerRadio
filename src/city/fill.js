@@ -76,7 +76,7 @@ function fillKit(H) {
         const yaw = Math.atan2(x1 - x0, z1 - z0), pitch = -Math.atan2(y1 - y0, len);
         put(BOX, xm, ym + h / 2 - 0.15, zm, w, h + 0.3, len + 0.06, col, kind, 0.05, yaw, pitch);
         if (o.top) put(BOX, xm, ym + h + 0.02, zm, w + 0.1, 0.08, len + 0.06, o.top, 'plain', 0.02, yaw, pitch);
-        if (o.shrub) put(ICO, xm, ym + h + 0.1, zm, w * 0.8, 0.45, len * 0.55, o.shrub, 'flat', 0.05, yaw);
+        if (o.shrub) put(ICO, xm, ym + h + 0.1, zm, w * 0.8, 0.45, len * 0.55, o.shrub, o.kind === 'vine' ? 'vine' : 'flat', 0.05, yaw);
         W.boxes.push({ x0: Math.min(x0, x1) - w / 2, y0: ym - 1, z0: Math.min(z0, z1) - w / 2, x1: Math.max(x0, x1) + w / 2, y1: Math.max(y0, y1) + h - (Math.abs(y1 - y0) > 0.3 ? 0.3 : 0), z1: Math.max(z0, z1) + w / 2, tag: 'ledge' });
         if (k === 0 && i === 0) railPts.push([x0, y0 + h + 0.03, z0]);
         railPts.push([x1, y1 + h + 0.03, z1]);
@@ -366,7 +366,7 @@ function fillCanalQuarter(H) {
     else if (t < 0.72) { H.put(H.SH.BOX, x, terrainAt(x, z) + 1, z, 2.2, 2, 1.6, pick(r, ['#8a6a4a', '#5a6a5a', '#a07a5a']), 'wood', 0.04); H.put(H.SH.BOX, x, terrainAt(x, z) + 2.1, z, 2.6, 0.2, 2, '#4a3a32', 'plain', 0.03); }
     else if (t < 0.8) H.picnic(x, z, 'canals', r);
     else if (t < 0.9) H.bench(x, z, r() < 0.5, { color: '#6a4a3a' });
-    else { const a = r() < 0.5; H.ledge(a ? [[x - 2.4, z], [x + 2.4, z]] : [[x, z - 2.4], [x, z + 2.4]], { h: 0.8, w: 0.9, color: '#4f7f42', kind: 'flat', shrub: '#5a8f4a' }); }
+    else { const a = r() < 0.5; H.ledge(a ? [[x - 2.4, z], [x + 2.4, z]] : [[x, z - 2.4], [x, z + 2.4]], { h: 0.8, w: 0.9, color: '#4f7f42', kind: 'vine', shrub: '#5a8f4a' }); }
     H.reserve([x - 2.5, z - 2.5, x + 2.5, z + 2.5]);
   }
   // the quay edges: a long stone coping you can grind, broken at the bridges
@@ -917,6 +917,13 @@ function carousel(H, x, z, r) {
 
 // Lavaux on the observatory's south slope: dry-stone terrace walls along the contours (long level
 // grinds), rows of vines between, a winemaker's house with a tower, people at work
+// the painted look's vines: a length of leaves that bulges here and there and narrows to its top (three of them, by turns),
+// and a bunch of grapes made of grapes
+const VINES = [0, 1, 2].map(v => { const g = new THREE.BoxGeometry(1, 1, 1, 4, 2, 1), P = g.attributes.position, r = U.rng(91 + v), n = new Map();
+  for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), k = [x, y, z].map(q => q.toFixed(2)).join(); if (!n.has(k)) n.set(k, [r(), r(), r()]); const [a, b, c] = n.get(k); P.setXYZ(i, Math.abs(x) > 0.49 ? x : x + (a - 0.5) * 0.08, y > 0.4 ? y - b * 0.16 : y < -0.4 ? y + b * 0.10 : y, z * (y > 0.4 ? 0.66 + c * 0.2 : y < -0.4 ? 0.7 + c * 0.2 : 1.0 + c * 0.22)); }
+  const f = g.toNonIndexed(); f.computeVertexNormals(); const s = prepShape(f); s.solid = UNIT_SOLID; return s; });
+const GRAPES = (() => { const pos = []; for (const [x, y, z, k] of [[-0.5, 0.55, 0.2, 0.5], [0.5, 0.5, -0.2, 0.5], [0, 0.6, 0.55, 0.45], [0.05, 0.55, -0.6, 0.45], [-0.3, 0.05, -0.2, 0.5], [0.3, 0.0, 0.25, 0.5], [0, -0.5, 0, 0.48], [0.02, -0.92, 0.02, 0.32]]) { const o = new THREE.OctahedronGeometry(k, 0), p = o.attributes.position.array; for (let i = 0; i < p.length; i += 3) pos.push(p[i] + x, p[i + 1] * 0.8 + y, p[i + 2] + z); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); const s = prepShape(g); s.solid = solidInfo(new THREE.IcosahedronGeometry(1, 0), true); return s; })();
 function vineyards(H, r) {
   const { K, W, B, S } = H, P = PLAN.vineyards;
   const s0col = () => pick(r, ['#5a2e6a', '#4a2a5e', '#6a3a7a']);
@@ -948,11 +955,11 @@ function vineyards(H, r) {
           // (in a few bushy lengths of their own height and width: one long box read as a green wall)
           { const m = Math.max(2, Math.round(len / 2)), sl = len * 0.97 / m;
             for (let q = 0; q < m; q++) { const hh = 0.8 + r() * 0.3, ww = 0.44 + r() * 0.14, o = -len * 0.485 + sl * (q + 0.5), sh = (r() - 0.5) * 0.08;
-              H.put(H.SH.BOX, xm + s.ux * o + vx * sh, y + 0.55 + hh / 2, zm + s.uz * o + vz * sh, sl + 0.12, hh, ww, s.leaf, 'vine', 0.03, yaw); } }
+              H.put(Paint.on ? VINES[Math.floor(Math.abs(xm * 7 + zm * 3 + o * 5)) % 3] : H.SH.BOX, xm + s.ux * o + vx * sh, y + 0.55 + hh / 2, zm + s.uz * o + vz * sh, sl + 0.12, hh, ww, s.leaf, 'vine', 0.03, yaw); } }
           // grape bunches hanging under the leaves, both sides (purple or pale green by parcel)
           for (let g = -len / 2 + 0.8 + r() * 0.6, side = 1; g < len / 2 - 0.4; g += 1.1 + r() * 0.6, side = -side) {
             const gx = xm + s.ux * g + vx * 0.3 * side, gz = zm + s.uz * g + vz * 0.3 * side;
-            H.put(H.SH.ICO, gx, y + 0.66, gz, 0.21, 0.3, 0.21, s.grape, 'flat', 0.02, 0);
+            H.put(Paint.on ? GRAPES : H.SH.ICO, gx, y + 0.66, gz, 0.21, 0.3, 0.21, s.grape, 'flat', 0.02, 0);
           }
           run.push([xm - vx * 1.1, zm - vz * 1.1]);
           if (n % 2) for (const e of [-0.5, 0.5]) { const wx = xm + s.ux * len * e, wz = zm + s.uz * len * e; wire.push([wx, terrainAt(wx, wz) + 1.62, wz]); }

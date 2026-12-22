@@ -3656,7 +3656,7 @@ const Paint = (() => {
     uRef: V(null), uRes: V(new THREE.Vector2(1, 1)), uRefY: V(-999), uTop: V(new THREE.Color()), uHor: V(new THREE.Color())
   };
   // what each material is, for the patterns below
-  const KIND = { ground: 1, hills: 1, walk: 2, paving: 2, cobble: 3, road: 4, brick: 5, far: 6, house: 8, oldhouse: 8, office: 9, leafcore: 7, farleaf: 7, water: 20 };
+  const KIND = { ground: 1, hills: 1, walk: 2, paving: 2, cobble: 3, road: 4, brick: 5, far: 6, house: 8, oldhouse: 8, office: 9, hedge: 10, tile: 11, concrete: 12, leafcore: 7, farleaf: 7, water: 20 };
 
   const LIGHT = `
 uniform vec3 uSunD, uSunC, uShadeC, uTop, uHor; uniform float uSunK, uNight, uLampK, uT, uShPx, uCellR, uRefY; uniform vec2 uRes;
@@ -3664,7 +3664,8 @@ uniform highp sampler2D uSh, uSh2; uniform sampler2D uRef; uniform mat4 uShM, uS
 float h1(vec2 p){ p = fract(p*vec2(.1031,.1030)); p += dot(p, p.yx+33.33); return fract((p.x+p.y)*p.x); }
 float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y); }
 float shadow(vec3 w, vec3 n){
-  vec4 q = uShM*vec4(w + n*.10, 1.); vec3 c = q.xyz*.5+.5; float s = 1., e = max(abs(q.x),abs(q.y));
+  float gz = 1.-clamp(dot(n,uSunD),0.,1.);               // (further off the surface where the sun only grazes it: those faces shaded themselves in stripes)
+  vec4 q = uShM*vec4(w + n*(.10+.26*gz*gz), 1.); vec3 c = q.xyz*.5+.5; float s = 1., e = max(abs(q.x),abs(q.y));
   if (e < .99 && c.z < 1.) { s = 0.;                       // bilinear over a 3x3 block: a clean, slightly soft edge
     vec2 g = c.xy/uShPx, f = fract(g-.5), b = (floor(g-.5)+.5)*uShPx; float t[9];
     for (int j=0;j<3;j++) for (int i=0;i<3;i++) t[j*3+i] = step(c.z-.0005, texture2D(uSh, b+vec2(float(i),float(j))*uShPx).r);
@@ -3676,13 +3677,12 @@ float shadow(vec3 w, vec3 n){
 }
 vec3 light(vec3 alb, vec3 n, vec3 w){
   float nl = dot(n,uSunD), s = smoothstep(-.02,.07,nl); if (s > 0. && uSunK > 0.) s *= shadow(w,n); s = mix(.5, s, uSunK);        // (uSunK: how much the sun or the moon picks a side. None once it is behind the mountains)
-  vec3 shade = uShadeC*(.86+.26*n.y+.10*max(0.,-n.y)) + vec3(.09,.045,.0)*(1.-uNight)*(1.-abs(n.y));      // sky from above, a warm bounce on walls
+  vec3 shade = uShadeC*(.86+.26*n.y+.52*max(0.,-n.y)) + vec3(.09,.045,.0)*(1.-uNight)*(1.-.4*abs(n.y))*step(-1.1,n.y)*(1.-max(0.,n.y));      // (and from the ground on undersides: they were all but black)
+           // sky from above, a warm bounce on walls
   vec3 sun = uSunC*(.94+.10*smoothstep(.45,.5,nl)*uSunK);
   vec3 c = alb*mix(shade, sun, s);
   c += alb*alb*vec3(.34,.06,.02)*(1.-uNight)*s*(1.-s)*2.4*uSunK
-#if KIND==8 || KIND==9
-    *smoothstep(.12,.4,nl)                                         // (the low sun along a wall left specks of it under every ledge)
-#endif
+    *mix(1.,smoothstep(.12,.4,nl),step(n.y,.8))                    // (the low sun along a wall left specks of it under every ledge)
     ;            // a warm rim where light turns to shade
   if (uLampK > .02) { vec3 L = vec3(0.); for (int i=0;i<8;i++){ vec3 q = uLamps[i].xyz-w; float r = length(q), a = max(0.,1.-r/uLamps[i].w); a *= a; a = mix(a, floor(a*5.+.5)/5., .55); L += a*(.35+.65*max(0.,dot(n,q/r))); } c += alb*vec3(2.3,1.5,.72)*min(L,1.2)*uLampK; }
   return c;
@@ -3830,6 +3830,17 @@ vec3 leafy(vec3 a, vec3 n, vec3 w, float j){
         totalEmissiveRadiance = G*in1*(1.-bar)*op/1.3; a = mix(a, o*(1.-in1*(1.-bar)), op); ik = .045*op*nr;
       }
     } }
+#elif KIND==11                                                    // the metro's walls: glazed tiles; its ceiling: ribbed
+  if (abs(n.y)<.5) { vec3 T = vec3(-n.z,0.,n.x); vec2 z = vec2(.40,.20), q = vec2(dot(w,T),w.y)/z; float row = floor(q.y); q.x += .5*mod(row,2.); vec2 c = floor(q), f = q-c; float r = h1(c), far = fine(q); a *= mix(1.,mix(.93,1.05,r),far); a = mix(a, a*vec3(.80,.86,.90), step(.95,h1(c+3.))*far);
+    a = mix(a, a*vec3(.66,.63,.62), max(ln(min(f.x,1.-f.x)*z.x,.010),ln(min(f.y,1.-f.y)*z.y,.010))*far*.8); float gl = smoothstep(.75,.85,f.y)*step(f.y,.93)*step(.12,f.x)*step(f.x,.6)*far; a += vec3(.09,.09,.08)*gl*step(.45,r); }
+  else { a *= 1.9; float q = abs(fract((w.x+w.z)*.25)-.5); a *= 1.-.16*smoothstep(.40,.42,q); }
+#elif KIND==12                                                    // concrete: soft patches, rain streaks on the uprights, seams where the shuttering met
+  { vec3 b = abs(n); vec3 T = vec3(-n.z,0.,n.x); float u = dot(w,T); a *= .95+.09*smoothstep(.44,.56,vn(w.xz*.33+w.y*.41)); if (b.y < .5) { a = mix(a, a*vec3(.84,.83,.86), smoothstep(.62,.78,vn(vec2(u*1.7,w.y*.16)))*.75); a = mix(a, a*vec3(.80,.86,.76), smoothstep(.70,.80,vn(vec2(u*.8,w.y*.5+9.)))*.35);
+    if (max(b.x,b.z) > .985 || b.y < .02) { vec2 q = vec2(u/2.4,w.y/1.25), f = abs(fract(q)-.5); float far = fine(q*3.); a = mix(a, a*.74, ln((.5-f.y)*1.25,.014)*far*.7); vec2 h2 = vec2(abs(fract(u/1.2)-.5)*1.2, abs(fract(q.y)-.5)*1.25); a = mix(a, a*.62, smoothstep(.055,.035,length(h2-vec2(0.,.0)))*far*.8); } } }
+#elif KIND==10                                                    // clipped green: small leaves in three tones, dark between them
+  { vec3 b = abs(n); vec2 p = b.y > b.x && b.y > b.z ? w.xz : b.x > b.z ? w.zy : w.xy; float far = fine(p/.30); vec2 q = p/.30; q.x += .5*mod(floor(q.y),2.); vec2 c = floor(q); float best = 9., tone = .5;
+    for (int j=-1;j<=1;j++) for (int i=-1;i<=1;i++) { vec2 g = c+vec2(float(i),float(j)); float r = h1(g), r2 = h1(g+7.3); vec2 d = q-g-.5-(vec2(r,r2)-.5)*.7; float an = r*6.3; d = vec2(cos(an)*d.x+sin(an)*d.y, cos(an)*d.y-sin(an)*d.x); float l = length(d*vec2(1.,1.65))+r2*.06; if (l < best) { best = l; tone = r2; } }
+    vec3 lf = a*(tone < .34 ? vec3(.80,.86,.84) : tone < .72 ? vec3(1.02,1.03,.95) : vec3(1.28,1.24,.98)); lf = mix(lf*.52, lf, smoothstep(.66,.56,best)); a = mix(a*.93, lf, far); a *= .86+.22*smoothstep(.40,.62,vn(p*.8)); }
 #elif KIND==6                                                     // the far copy: tiles on pitched roofs, lit windows at night
   if (n.y > .3 && n.y < .95 && a.g < a.r*1.12) {
     vec3 d = normalize(vec3(n.x,0.,n.z)); float u = dot(w, vec3(-d.z,0.,d.x)), v = dot(w,d)/max(.2,n.y);
@@ -4252,7 +4263,7 @@ function solidInfo(geo, round) {
 // Downtown's (KIND 9): 0 offices, 1 glass, 2 concrete grid, 3 art deco, 4 shop windows (their v is metres, not storeys).
 const FAC = { house: 0, oldhouse: 1, building: 0, tower: 1, grid: 2, deco: 3, shop: 4, lobby: 5, door: 6 }, BAY = { house: 2.5, oldhouse: 2.9, building: 3, tower: 1.5, grid: 3, deco: 2.2, shop: 2.6, lobby: 2.6, door: 1.2 }, METRIC = new Set(['shop', 'lobby', 'door']), STOREY = { building: 3.4, tower: 3.6, grid: 3.4, deco: 3.6 };
 const facBucket = (kind) => kind === 'house' || kind === 'oldhouse' ? 'house' : 'office';
-if (Paint.on) BUCKET_ALIAS.oldhouse = 'house'; else Object.assign(BUCKET_ALIAS, { shop: 'plain', door: 'plain', lobby: 'glass' });
+if (Paint.on) Object.assign(BUCKET_ALIAS, { oldhouse: 'house', vine: 'hedge' }); else Object.assign(BUCKET_ALIAS, { shop: 'plain', door: 'plain', lobby: 'glass', tile: 'plain', concrete: 'plain' });
 // (rounded: the near wall and its far copy work it out separately and must agree)
 const facadeSeed = (x, z, X = Math.round(x * 4) / 4, Z = Math.round(z * 4) / 4) => Math.floor(Math.abs(Math.sin(X * 12.9 + Z * 78.2) * 43758.5) % 1 * 32);
 class CellBatch extends StaticBatch {
@@ -4513,7 +4524,8 @@ class FarBatch {
       g.setAttribute('normal', new THREE.Float32BufferAttribute(T.nor, 3));
       g.setAttribute('color', new THREE.Float32BufferAttribute(T.col, 3));
       if (T.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(T.uv, 2));
-      group.add(new THREE.Mesh(g, T.leaf ? G.cityMats.farleaf : T.fac ? G.cityMats[T.fac] : mat)); freeOnUpload(g);
+      group.add(new THREE.Mesh(g, T.leaf ? G.cityMats.farleaf : T.fac ? G.cityMats[T.fac] : mat)); if (T.fac) group.children[group.children.length - 1].renderOrder = 1;      // (after the near walls that hide them: then they cost nothing)
+      freeOnUpload(g);
     }
     this.tiles = {};
     return group;
@@ -4620,6 +4632,7 @@ function cityMaterials() {
   const oldGlow = canvasTex(384, 384, (x, w, h) => { x.fillStyle = '#000'; x.fillRect(0, 0, w, h); OW_.forEach((c, i) => { if (!c.lit || c.skip) return; const [X, Y, W2, H2] = owRect(i); x.fillStyle = c.col; x.fillRect(X, Y, W2, H2); }); }, { repeat: true }).tex;
   oldTex.repeat.set(8 / 12, 8 / 12); oldGlow.repeat.set(8 / 12, 8 / 12);
   M.oldhouse = M.house.clone(); M.oldhouse.map = oldTex; M.oldhouse.emissiveMap = oldGlow;
+  if (Paint.on) for (const k of ['hedge', 'tile', 'concrete']) M[k] = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: G.grad });
   if (Paint.on) M.office = new THREE.MeshToonMaterial({ vertexColors: true, map: houseTex, gradientMap: G.grad, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
   M.lamp = new THREE.MeshBasicMaterial({ vertexColors: true, color: 0xffffff });       // street lamps: colour scaled by the night amount
   const noise = canvasTex(256, 256, (x, w, h) => {
@@ -6114,6 +6127,16 @@ function planMetro() {
     for (let i = 0; i < N; i++) { if (fixed[i] !== null) continue; let s = 0, c = 0; for (let d = -12; d <= 12; d++) { s += y[(i + d + N) % N]; c++; } y2[i] = s / c; }
     for (let i = 0; i < N; i++) y[i] = y2[i];
   }
+  // the smoothing leaves platforms and crossings where they are, so the line met them with a step (2.2 m in one length of
+  // track at Old Town): what is left of the difference is spread over the last 70 m, or half way to the next fixed stretch
+  { const add = new Array(N).fill(0);
+    for (let i = 0; i < N; i++) for (const s of [-1, 1]) {
+      const at = (d) => (i + s * d + 3 * N) % N; if (fixed[i] === null || fixed[at(1)] !== null) continue;
+      let gap = 1; while (gap < 60 && fixed[at(gap)] === null) gap++;
+      const w = Math.min(24, gap / 2), step = y[i] - y[at(1)] + (y[at(2)] - y[at(1)]);
+      for (let d = 1; d < w; d++) add[at(d)] += step * (1 - U.smooth((d - 1) / w));
+    }
+    for (let i = 0; i < N; i++) y[i] += add[i]; }
   for (let i = 0; i < N; i++) { pts[i].y = y[i]; pts[i].g = ground[i]; }
   // directions
   for (let i = 0; i < N; i++) { const a = pts[(i - 1 + N) % N], b = pts[(i + 1) % N]; const dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz); pts[i].dx = dx / l; pts[i].dz = dz / l; }
@@ -6198,7 +6221,7 @@ function buildMetro(K, M, S, F) {
   }
   // split the deck triangles: top/sides go to concrete, ballast strips darker
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
-  B.add(g, null, deckCol, 'plain', { outlineT: 0, edges: false });
+  B.add(g, null, deckCol, 'concrete', { outlineT: 0, edges: false });
   // the track bed: ballast with sleepers (textured along the line, in chunks so cells can cull it)
   const tex = canvasTex(128, 128, (x, w, h) => {
     const r = U.rng(3); x.fillStyle = '#8f877a'; x.fillRect(0, 0, w, h);
@@ -6264,7 +6287,7 @@ function buildMetro(K, M, S, F) {
     if (p.y - 1.5 - gy < 1.2) continue;
     const m = new THREE.Matrix4().makeRotationY(Math.atan2(p.dx, p.dz)).setPosition(p.x, (gy - 1 + p.y - 1.4) / 2, p.z);
     const h = p.y - 1.4 - gy + 1;
-    K.B.add(new THREE.BoxGeometry(2.6, h, 2.2), m, pillarCol, 'plain', { outlineT: 0.08 });
+    K.B.add(new THREE.BoxGeometry(2.6, h, 2.2), m, pillarCol, 'concrete', { outlineT: 0.08 });
     W.boxes.push({ x0: p.x - 1.3, y0: gy - 1, z0: p.z - 1.3, x1: p.x + 1.3, y1: p.y - 1.4, z1: p.z + 1.3, tag: 'pillar' });
     if (i0 % 18 === 0) F.add(new THREE.BoxGeometry(2.2, h, 1.8), m, pillarCol);
   }
@@ -6278,7 +6301,8 @@ function buildMetro(K, M, S, F) {
   // (only where the line is properly bored: the hill stays whole above it; elsewhere it runs in an open cutting)
   const inPortal = (p) => (M.portals || []).some(q => p.x > q.hole[0] - 2 && p.x < q.hole[2] + 2 && p.z > q.hole[1] - 2 && p.z < q.hole[3] + 2);
   const cov = M.pts.map((p, i) => { if (inPortal(p)) return true; for (let d = -1; d <= 1; d++) if (M.pts[(i + d + N) % N].bored) return true; return false; });
-  const inHall = (i) => M.stations.some(st => st.under && Math.abs(((i - st.i) % N + N + N / 2) % N - N / 2) <= Math.round(METRO.platLen / 2 / M.step) + 1);
+  // (the hall's sections run from one before its first to its last: skipping one more left a slit at its far end)
+  const inHall = (i) => M.stations.some(st => { const k = ((i - st.i) % N + N + N / 2) % N - N / 2, hn = Math.round(METRO.platLen / 2 / M.step); return st.under && k >= -hn - 1 && k <= hn; });
   // the tunnel's mouth: inside a portal block the walls are solid masonry right up to the track, ending flush with the
   // block's face (there the gallery's thin walls hung in a gap you could walk into, its roof poking out through the face)
   const holeOf = (p) => (M.portals || []).find(q => p.x > q.hole[0] && p.x < q.hole[2] && p.z > q.hole[1] && p.z < q.hole[3]);
@@ -6311,7 +6335,7 @@ function buildMetro(K, M, S, F) {
     // make both faces: walls are seen from inside and out
     const flip = []; for (let k = 0; k < arr.length; k += 9) flip.push(arr[k], arr[k + 1], arr[k + 2], arr[k + 6], arr[k + 7], arr[k + 8], arr[k + 3], arr[k + 4], arr[k + 5]);
     const both = new THREE.BufferGeometry(); both.setAttribute('position', new THREE.Float32BufferAttribute([...arr, ...flip], 3)); both.computeVertexNormals();
-    B.add(both, null, '#9d968a', 'plain', { outlineT: 0, edges: false });
+    B.add(both, null, '#9d968a', 'concrete', { outlineT: 0, edges: false });
     if (i % 3 === 0) W.camBoxes.push({ x0: Math.min(a.x, b.x) - hw - 1, y0: a.y + 7.3, z0: Math.min(a.z, b.z) - hw - 1, x1: Math.max(a.x, b.x) + hw + 1, y1: a.y + 9, z1: Math.max(a.z, b.z) + hw + 1 });
     // gallery lights
     if (i % 10 === 0) B.box(a.x - 0.4, a.y + 7.0, a.z - 0.4, a.x + 0.4, a.y + 7.3, a.z + 0.4, '#ffe9b0', 'lamp', { outlineT: 0, edges: false });
@@ -6480,7 +6504,7 @@ function buildStations(K, M, S, F) {
     W.stations.push(Object.assign(st, { p, yaw, ramps, platY: p.y + PH, platOff: IN + WIDTH / 2 }));
   }
   const mk = (arr, col, kind) => { if (!arr.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); g.computeVertexNormals(); g.userData.wedge = true; B.add(g, new THREE.Matrix4(), col, kind, { outlineT: 0, edges: false }); };
-  mk(quads.plat, '#d8d0c0', 'paving'); mk(quads.edge, '#e8c84a', 'paint'); mk(quads.side, '#b9b1a2', 'plain'); mk(quads.can, '#7aa6b8', 'plain');
+  mk(quads.plat, '#d8d0c0', 'paving'); mk(quads.edge, '#e8c84a', 'paint'); mk(quads.side, '#b9b1a2', 'concrete'); mk(quads.can, '#7aa6b8', 'plain');
 }
 
 // an underground station: the hall (walls, ceiling, lights) and its four stairways up to the street
@@ -6505,7 +6529,7 @@ function undergroundHall(K, S, M, st, p, ramps, hn, PH) {
   for (const k of [-hn - 1, hn + 1]) { const a = M.pts[idx(k)]; for (const sd of [-1, 1]) for (const oo of [6.9, 8.3]) { const bx = { x0: a.x - a.dz * sd * oo - 0.75 + a.dx * Math.sign(k) * 0.8, y0: a.y - 2, z0: a.z + a.dx * sd * oo - 0.75 + a.dz * Math.sign(k) * 0.8, tag: 'wall' }; bx.x1 = bx.x0 + 1.5; bx.y1 = a.y + CY; bx.z1 = bx.z0 + 1.5; W.boxes.push(bx); W.camBoxes.push(bx); }
     for (const sd of [-1, 1]) q4(wall, L(a, sd * 5.9, -2), L(a, sd * HW, -2), L(a, sd * HW, CY), L(a, sd * 5.9, CY)); }
   const mk = (arr, col, kind) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); g.computeVertexNormals(); g.userData.wedge = true; B.add(g, new THREE.Matrix4(), col, kind, { outlineT: 0, edges: false }); };
-  mk(wall, '#e6dcc4', 'plain'); mk(ceil, '#5d5a54', 'plain');
+  mk(wall, '#e6dcc4', 'tile'); mk(ceil, '#5d5a54', 'tile');
   // the stairways
   for (const e of st.exits) {
     const { nx, nz, x0, z0, y0, run, w, gTop, hole, top } = e, at = (d) => [x0 + nx * d, z0 + nz * d];
@@ -6571,7 +6595,7 @@ function undergroundHall(K, S, M, st, p, ramps, hn, PH) {
     for (const sd2 of [-1, 1]) { const [ax, az] = at(-e.pre), [bx, bz] = at(e.L + 0.5), ox = sx * sd2 * (w + 0.3), oz = sz * sd2 * (w + 0.3);
       // (under the street the walls stop at the ceiling; in the open well they rise to a parapet)
       const dO = Math.max(1, (e.ax === 'x' ? Math.abs((nx > 0 ? hole[0] : hole[2]) - x0) : Math.abs((nz > 0 ? hole[1] : hole[3]) - z0))), [mx, mz] = at(dO);
-      K.box(Math.min(ax, mx) + ox - 0.3, p.y - 2, Math.min(az, mz) + oz - 0.3, Math.max(ax, mx) + ox + 0.3, e.open ? Math.max(p.y + CY + 0.2, Math.min(terrainAt(mx + ox, mz + oz), terrainAt(ax + ox, az + oz)) - 0.3) : p.y + CY + 0.2, Math.max(az, mz) + oz + 0.3, '#e6dcc4', 'plain', { outlineT: 0.04 });      // (in town the passage's roof climbs with the stairs: its walls go up to the street)
+      K.box(Math.min(ax, mx) + ox - 0.3, p.y - 2, Math.min(az, mz) + oz - 0.3, Math.max(ax, mx) + ox + 0.3, e.open ? Math.max(p.y + CY + 0.2, Math.min(terrainAt(mx + ox, mz + oz), terrainAt(ax + ox, az + oz)) - 0.3) : p.y + CY + 0.2, Math.max(az, mz) + oz + 0.3, '#e6dcc4', 'tile', { outlineT: 0.04 });      // (in town the passage's roof climbs with the stairs: its walls go up to the street)
       if (e.open) {      // covered up to the last few metres: walls to the lid, a low parapet round the opening only
         const [kx, kz] = at(e.L - e.open);
         K.box(Math.min(mx, kx) + ox - 0.3, p.y - 2, Math.min(mz, kz) + oz - 0.3, Math.max(mx, kx) + ox + 0.3, Math.min(terrainAt(mx + ox, mz + oz), terrainAt(kx + ox, kz + oz)) - 0.3, Math.max(mz, kz) + oz + 0.3, '#b9ae9a', 'stone', { outlineT: 0.04 });      // (under the lid)
@@ -6586,7 +6610,7 @@ function undergroundHall(K, S, M, st, p, ramps, hn, PH) {
         K.rail(rp, { color: '#3a3550', postColor: '#3a3550', round: 0 });
         continue;
       }
-      K.box(Math.min(mx, bx) + ox - 0.3, p.y - 2, Math.min(mz, bz) + oz - 0.3, Math.max(mx, bx) + ox + 0.3, yTop + 1.0, Math.max(mz, bz) + oz + 0.3, '#e6dcc4', 'plain', { outlineT: 0.04 });
+      K.box(Math.min(mx, bx) + ox - 0.3, p.y - 2, Math.min(mz, bz) + oz - 0.3, Math.max(mx, bx) + ox + 0.3, yTop + 1.0, Math.max(mz, bz) + oz + 0.3, '#e6dcc4', 'tile', { outlineT: 0.04 });
       const rp = [[bx + ox * 0.95 - nx * (e.L - 6), yTop + 1.1, bz + oz * 0.95 - nz * (e.L - 6)], [bx + ox * 0.95, yTop + 1.1, bz + oz * 0.95]]; K.rail(rp, { color: e.open ? '#3a3550' : '#e9e4f5', postColor: '#3a3550', round: 0 }); }
     const dSlab = Math.max(1, (e.ax === 'x' ? Math.abs((nx > 0 ? hole[0] : hole[2]) - x0) : Math.abs((nz > 0 ? hole[1] : hole[3]) - z0)));
     // (in town the stairs are steep: they rise into the passage before the well opens, so there its roof climbs with them, 2.9 m over the steps)
@@ -9564,14 +9588,14 @@ function catslide(H, c, r, col, rc) {
     const [ox, oz] = frPt(fr, 0, dep), lip = terrainAt(ox, oz) + 1.0, sl = (c.top - lip) / dep;
     if (sl > 0.98 || sl < 0.3 || !H.clearOf(b[0] + 0.08, b[1] + 0.08, b[2] - 0.08, b[3] - 0.08, 0)) continue;
     const ax = fr.nx !== 0, out = f === 'e' || f === 's', h0 = out ? c.top : lip, h1 = out ? lip : c.top, g = groundSpan(b[0], b[1], b[2], b[3])[0];
-    B.add(wedgeGeo(b[0] + 0.15, b[1] + 0.15, b[2] - 0.15, b[3] - 0.15, ax ? 'x' : 'z', h0 - 0.3, h1 - 0.3, g - 1, false), new THREE.Matrix4(), col, Paint.on ? 'plain' : 'oldhouse', { outlineT: 0.08 });      // (plastered and windowed like the house: plain, it read as a blank wedge)
+    B.add(wedgeGeo(b[0] + 0.15, b[1] + 0.15, b[2] - 0.15, b[3] - 0.15, ax ? 'x' : 'z', h0 - 0.3, h1 - 0.3, g - 0.4, false), new THREE.Matrix4(), col, Paint.on ? 'plain' : 'oldhouse', { outlineT: 0.08 });      // (plastered and windowed like the house: plain, it read as a blank wedge)
     const rb = [b[0] - (ax ? 0 : 0.4), b[1] - (ax ? 0.4 : 0), b[2] + (ax ? 0 : 0.4), b[3] + (ax ? 0.4 : 0)];
     K.ramp(rb[0], rb[1], rb[2], rb[3], ax ? 'x' : 'z', h0, h1, rc, true, 0, 'roof');
     H.F.add(wedgeGeo(rb[0], rb[1], rb[2], rb[3], ax ? 'x' : 'z', h0, h1, 0, true).toNonIndexed(), new THREE.Matrix4(), rc);     // (like every roof, it is drawn by the far copy)
-    H.F.add(wedgeGeo(b[0] + 0.45, b[1] + 0.45, b[2] - 0.45, b[3] - 0.45, ax ? 'x' : 'z', h0 - 0.6, h1 - 0.6, g - 1, false).toNonIndexed(), new THREE.Matrix4(), col);      // (and its walls, or far off it was a roof on nothing)
-    const lb = frBox(fr, -fr.L / 2 + 0.15, fr.L / 2 - 0.15, dep - 2.2, dep - 0.15); W.boxes.push({ x0: lb[0], y0: g - 1, z0: lb[1], x1: lb[2], y1: lip - 0.2, z1: lb[3], tag: 'ledge' });
+    H.F.add(wedgeGeo(b[0] + 0.45, b[1] + 0.45, b[2] - 0.45, b[3] - 0.45, ax ? 'x' : 'z', h0 - 0.6, h1 - 0.6, g - 0.4, false).toNonIndexed(), new THREE.Matrix4(), col);      // (and its walls, or far off it was a roof on nothing)
+    const lb = frBox(fr, -fr.L / 2 + 0.15, fr.L / 2 - 0.15, dep - 2.2, dep - 0.15); W.boxes.push({ x0: lb[0], y0: g - 0.4, z0: lb[1], x1: lb[2], y1: lip - 0.2, z1: lb[3], tag: 'ledge' });
     // the lean-to's body under the slide: stepped boxes just under its slope (its sides are walls, the plank rides on top)
-    for (let d = 0; d < dep - 2.2; d += 1) { const d1 = Math.min(dep - 2.2, d + 1), sb = frBox(fr, -fr.L / 2 + 0.15, fr.L / 2 - 0.15, d, d1); W.boxes.push({ x0: sb[0], y0: g - 1, z0: sb[1], x1: sb[2], y1: c.top - (c.top - lip) * d1 / dep - 0.4, z1: sb[3], tag: 'ledge' }); }
+    for (let d = 0; d < dep - 2.2; d += 1) { const d1 = Math.min(dep - 2.2, d + 1), sb = frBox(fr, -fr.L / 2 + 0.15, fr.L / 2 - 0.15, d, d1); W.boxes.push({ x0: sb[0], y0: g - 0.4, z0: sb[1], x1: sb[2], y1: c.top - (c.top - lip) * d1 / dep - 0.4, z1: sb[3], tag: 'ledge' }); }
     H.reserve(b); c.way = 'catslide'; c.wayAt = [ox, oz]; return true;
   }
   return false;
@@ -9769,7 +9793,7 @@ function buildOldTown(H) {
             for (const [px, pz] of pts) H.reserve([px - 0.8, pz - 0.8, px + 0.8, pz + 0.8]);
           }
         } }
-      const hedge = { h: 0.75 + rh() * 0.25, w: 0.7, color: '#4f7f42', kind: 'flat', shrub: pick(rh, ['#5a8f4a', '#4f8545', '#66984e']) };
+      const hedge = { h: 0.75 + rh() * 0.25, w: 0.7, color: '#4f7f42', kind: 'vine', shrub: pick(rh, ['#5a8f4a', '#4f8545', '#66984e']) };
       for (const k of ['n', 'e', 's', 'w']) {
         const [[p0, q0], [p1, q1]] = sides[k];
         if (k !== open) H.ledge([[p0, q0], [p1, q1]], hedge);
@@ -10686,7 +10710,7 @@ function fillKit(H) {
         const yaw = Math.atan2(x1 - x0, z1 - z0), pitch = -Math.atan2(y1 - y0, len);
         put(BOX, xm, ym + h / 2 - 0.15, zm, w, h + 0.3, len + 0.06, col, kind, 0.05, yaw, pitch);
         if (o.top) put(BOX, xm, ym + h + 0.02, zm, w + 0.1, 0.08, len + 0.06, o.top, 'plain', 0.02, yaw, pitch);
-        if (o.shrub) put(ICO, xm, ym + h + 0.1, zm, w * 0.8, 0.45, len * 0.55, o.shrub, 'flat', 0.05, yaw);
+        if (o.shrub) put(ICO, xm, ym + h + 0.1, zm, w * 0.8, 0.45, len * 0.55, o.shrub, o.kind === 'vine' ? 'vine' : 'flat', 0.05, yaw);
         W.boxes.push({ x0: Math.min(x0, x1) - w / 2, y0: ym - 1, z0: Math.min(z0, z1) - w / 2, x1: Math.max(x0, x1) + w / 2, y1: Math.max(y0, y1) + h - (Math.abs(y1 - y0) > 0.3 ? 0.3 : 0), z1: Math.max(z0, z1) + w / 2, tag: 'ledge' });
         if (k === 0 && i === 0) railPts.push([x0, y0 + h + 0.03, z0]);
         railPts.push([x1, y1 + h + 0.03, z1]);
@@ -10976,7 +11000,7 @@ function fillCanalQuarter(H) {
     else if (t < 0.72) { H.put(H.SH.BOX, x, terrainAt(x, z) + 1, z, 2.2, 2, 1.6, pick(r, ['#8a6a4a', '#5a6a5a', '#a07a5a']), 'wood', 0.04); H.put(H.SH.BOX, x, terrainAt(x, z) + 2.1, z, 2.6, 0.2, 2, '#4a3a32', 'plain', 0.03); }
     else if (t < 0.8) H.picnic(x, z, 'canals', r);
     else if (t < 0.9) H.bench(x, z, r() < 0.5, { color: '#6a4a3a' });
-    else { const a = r() < 0.5; H.ledge(a ? [[x - 2.4, z], [x + 2.4, z]] : [[x, z - 2.4], [x, z + 2.4]], { h: 0.8, w: 0.9, color: '#4f7f42', kind: 'flat', shrub: '#5a8f4a' }); }
+    else { const a = r() < 0.5; H.ledge(a ? [[x - 2.4, z], [x + 2.4, z]] : [[x, z - 2.4], [x, z + 2.4]], { h: 0.8, w: 0.9, color: '#4f7f42', kind: 'vine', shrub: '#5a8f4a' }); }
     H.reserve([x - 2.5, z - 2.5, x + 2.5, z + 2.5]);
   }
   // the quay edges: a long stone coping you can grind, broken at the bridges
@@ -11527,6 +11551,13 @@ function carousel(H, x, z, r) {
 
 // Lavaux on the observatory's south slope: dry-stone terrace walls along the contours (long level
 // grinds), rows of vines between, a winemaker's house with a tower, people at work
+// the painted look's vines: a length of leaves that bulges here and there and narrows to its top (three of them, by turns),
+// and a bunch of grapes made of grapes
+const VINES = [0, 1, 2].map(v => { const g = new THREE.BoxGeometry(1, 1, 1, 4, 2, 1), P = g.attributes.position, r = U.rng(91 + v), n = new Map();
+  for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), k = [x, y, z].map(q => q.toFixed(2)).join(); if (!n.has(k)) n.set(k, [r(), r(), r()]); const [a, b, c] = n.get(k); P.setXYZ(i, Math.abs(x) > 0.49 ? x : x + (a - 0.5) * 0.08, y > 0.4 ? y - b * 0.16 : y < -0.4 ? y + b * 0.10 : y, z * (y > 0.4 ? 0.66 + c * 0.2 : y < -0.4 ? 0.7 + c * 0.2 : 1.0 + c * 0.22)); }
+  const f = g.toNonIndexed(); f.computeVertexNormals(); const s = prepShape(f); s.solid = UNIT_SOLID; return s; });
+const GRAPES = (() => { const pos = []; for (const [x, y, z, k] of [[-0.5, 0.55, 0.2, 0.5], [0.5, 0.5, -0.2, 0.5], [0, 0.6, 0.55, 0.45], [0.05, 0.55, -0.6, 0.45], [-0.3, 0.05, -0.2, 0.5], [0.3, 0.0, 0.25, 0.5], [0, -0.5, 0, 0.48], [0.02, -0.92, 0.02, 0.32]]) { const o = new THREE.OctahedronGeometry(k, 0), p = o.attributes.position.array; for (let i = 0; i < p.length; i += 3) pos.push(p[i] + x, p[i + 1] * 0.8 + y, p[i + 2] + z); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); const s = prepShape(g); s.solid = solidInfo(new THREE.IcosahedronGeometry(1, 0), true); return s; })();
 function vineyards(H, r) {
   const { K, W, B, S } = H, P = PLAN.vineyards;
   const s0col = () => pick(r, ['#5a2e6a', '#4a2a5e', '#6a3a7a']);
@@ -11558,11 +11589,11 @@ function vineyards(H, r) {
           // (in a few bushy lengths of their own height and width: one long box read as a green wall)
           { const m = Math.max(2, Math.round(len / 2)), sl = len * 0.97 / m;
             for (let q = 0; q < m; q++) { const hh = 0.8 + r() * 0.3, ww = 0.44 + r() * 0.14, o = -len * 0.485 + sl * (q + 0.5), sh = (r() - 0.5) * 0.08;
-              H.put(H.SH.BOX, xm + s.ux * o + vx * sh, y + 0.55 + hh / 2, zm + s.uz * o + vz * sh, sl + 0.12, hh, ww, s.leaf, 'vine', 0.03, yaw); } }
+              H.put(Paint.on ? VINES[Math.floor(Math.abs(xm * 7 + zm * 3 + o * 5)) % 3] : H.SH.BOX, xm + s.ux * o + vx * sh, y + 0.55 + hh / 2, zm + s.uz * o + vz * sh, sl + 0.12, hh, ww, s.leaf, 'vine', 0.03, yaw); } }
           // grape bunches hanging under the leaves, both sides (purple or pale green by parcel)
           for (let g = -len / 2 + 0.8 + r() * 0.6, side = 1; g < len / 2 - 0.4; g += 1.1 + r() * 0.6, side = -side) {
             const gx = xm + s.ux * g + vx * 0.3 * side, gz = zm + s.uz * g + vz * 0.3 * side;
-            H.put(H.SH.ICO, gx, y + 0.66, gz, 0.21, 0.3, 0.21, s.grape, 'flat', 0.02, 0);
+            H.put(Paint.on ? GRAPES : H.SH.ICO, gx, y + 0.66, gz, 0.21, 0.3, 0.21, s.grape, 'flat', 0.02, 0);
           }
           run.push([xm - vx * 1.1, zm - vz * 1.1]);
           if (n % 2) for (const e of [-0.5, 0.5]) { const wx = xm + s.ux * len * e, wz = zm + s.uz * len * e; wire.push([wx, terrainAt(wx, wz) + 1.62, wz]); }

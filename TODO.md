@@ -29,6 +29,11 @@ In `src/city/paint.js`, on by default; the pause menu's Graphics button (or `cit
   doors were half buried, their steps stopped 3 m short), no shop windows behind the columns.
 - Frame cost to watch on phones: by the water the mirror draws the city a second time. The quality steps ease it off first.
 
+- [x] 7. Vineyard rows are leafy lengths with real bunches (`VINES`, `GRAPES` in fill.js; `KIND==10`, hedges too); tiled underground
+  station (`KIND==11`), shuttered concrete for the viaduct and tunnels (`KIND==12`); undersides get light from the ground
+  (they were nearly black); no more stripes where the sun grazes a face.
+- [x] The metro met its platforms with a step (2.2 m at Old Town): the difference is spread over the last 70 m.
+
 ## Feedback 22 Dec 2026
 - [x] Freight siding at the docks: each rail was one straight pipe from end to end, in the air over every dip. They follow
   the ground now, on sleepers, with buffer stops, and start inside the docks.
