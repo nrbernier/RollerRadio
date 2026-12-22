@@ -109,6 +109,7 @@ function buildOldTown(H) {
   for (let i = 0; i < 700; i++) {
     const x = U.lerp(R[0] + 6, R[2] - 6, r()), z = U.lerp(R[1] + 6, R[3] - 6, r()), w = 5.5 + r() * 2.5, d = 6 + r() * 2.5;
     if (oldWallIn(x, z, -18) || !H.clearOf(x - w / 2 - 5, z - d / 2 - 5, x + w / 2 + 5, z + d / 2 + 5, 1)) continue;
+    xfWhole(W, x - w / 2 - 0.5, z - d / 2 - 0.5, x + w / 2 + 0.5, z + d / 2 + 0.5, () => {      // (the house and its garden: both or neither)
     oldHouse(H, x - w / 2, z - d / 2, x + w / 2, z + d / 2, r, { type: pick(r, ['gable', 'steep', 'gable', 'timber']), h: 3.6 + r() * 2.2 });
     // (the side towards the town: a gravel path runs there from the house to the hedge's opening)
     const ox = OLDWALL.c[0] - x, oz = OLDWALL.c[1] - z, pe = Math.abs(ox) > Math.abs(oz) ? [Math.sign(ox), 0] : [0, Math.sign(oz)];
@@ -146,6 +147,7 @@ function buildOldTown(H) {
       }
     }
     H.reserve([x - w / 2 - 5, z - d / 2 - 5, x + w / 2 + 5, z + d / 2 + 5]);
+    });
   }
   // roof level: ways up, then everything that ties the roofs together
   const list = W.roofsOld || [];
@@ -819,7 +821,8 @@ function buildMarket(H) {
 }
 
 // a flat-roofed market house. o: { list, front, covered (its front opens onto a covered lane), top, bare }
-function flatHouse(H, x0, z0, x1, z1, h, col, r, o = {}) {
+const flatHouse = (H, x0, z0, x1, z1, h, col, r, o = {}) => xfWhole(H.W, x0 - 0.5, z0 - 0.5, x1 + 0.5, z1 + 0.5, () => flatHouse1(H, x0, z0, x1, z1, h, col, r, o));
+function flatHouse1(H, x0, z0, x1, z1, h, col, r, o) {
   const { K, W, B } = H, put = H.put;
   const bb = H.bldg(x0, z0, x1, z1, h, col, { trim: false, outline: 0.12, kind: 'house', style: 2, top: o.top, roof: '#e0d4b8' });
   const c = { x0, z0, x1, z1, top: bb.top, lo: bb.lo, hi: bb.hi, rise: 0, flat: true, type: 'flat', noWay: o.bare };

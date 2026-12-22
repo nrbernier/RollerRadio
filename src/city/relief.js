@@ -1,12 +1,12 @@
 // ============================================================
 //  RELIEF — the land's bigger gestures, shaped before anything is built:
-//  the sunken street through downtown (crossed by three bridges), the
+//  the sunken street through downtown (crossed by two bridges, back at street level before the third crossing), the
 //  forest crag, and the level pads for the building site, the tower and
 //  the old town's little squares. Also the one bridge builder they share.
 // ============================================================
 // the sunken street: a cutting twelve metres deep where a downtown street used to climb the hill.
 // The floor is five terrain vertices wide (so its walls can stand exactly on grid lines).
-const VALLEY = { x: -114, floorHalf: 16, rimHalf: 24, z0: -690, z1: -600, z2: -440, z3: -340, depth: 12, bridges: [-618, -492, -366] };   // (shortened to fit the compact downtown)
+const VALLEY = { x: -114, floorHalf: 16, rimHalf: 24, z0: -690, z1: -600, z2: -482, z3: -378, depth: 12, bridges: [-618, -492] };   // (shortened to fit the compact downtown)
 const VALLEY_RAMP = [-560, -499];          // the ramp back up, against the east wall (the coping opens where it lands)
 function valleyK(z) {
   const V = VALLEY; if (z <= V.z0 || z >= V.z3) return 0;
@@ -138,7 +138,7 @@ function deckBridge(H, ax, az, bx, bz, width, o = {}) {
 function buildValley(H) {
   const { K, W, B, S, F } = H, V = VALLEY, stone = '#9c9384', cope = '#c9c2b4';
   // the street down in the cut: sidewalks along the walls, asphalt in the middle, dashes
-  { const pts = []; for (let z = V.z0 + 6; z <= V.z3 - 6; z += 6) pts.push([V.x, z]);
+  { const pts = []; for (let z = V.z0 + 6; z <= V.z3 - 6; z += 6) pts.push([V.x, z]); pts.push([V.x, V.z3 + 3]);      // (on to the cross street at its south end)
     groundRibbon.inCut = true; groundRibbon(B, pts, V.floorHalf * 2 - 0.6, '#c8c1b4', 'walk', 0.07, 3);
     const P = groundRibbon(B, pts, V.floorHalf * 2 - 9, '#5a5868', 'road', 0.1, 3); groundRibbon.inCut = false; roadDashes(B, P); }
   for (const sd of [-1, 1]) {

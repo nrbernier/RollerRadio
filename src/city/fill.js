@@ -343,12 +343,12 @@ function fillCanalQuarter(H) {
       const back = r() < 0.12 ? 3 + r() * 2 : (r() - 0.5) * 1.6, zf = zFront + dir * back;
       const z0 = dir > 0 ? zf : zf - d, z1 = dir > 0 ? zf + d : zf;
       if (back > 2.5) H.flowerBed(x + w / 2, zFront + dir * back * 0.45, Math.min(2, w / 3), r);
-      if (H.clearOf(x, z0, x + w, z1, 0.4)) {
+      if (H.clearOf(x, z0, x + w, z1, 0.4)) xfWhole(H.W, x - 0.5, z0 - 0.5, x + w + 0.5, z1 + 0.5, () => {
         let col; const bb = H.bldg(x, z0, x + w, z1, 8 + r() * 9, col = pick(r, cols), { trim: '#f2ede2', outline: 0.12, kind: 'house' });
         H.roof(x, z0, x + w, z1, bb.top, 3 + r() * 2.2, pick(r, roofs), true, col);
         H.frontage(x, x + w, dir > 0 ? z0 : z1, dir, bb.hi, bb.top, r, { shop: 0.35, balcony: 0.35 });
         H.reserve([x, z0, x + w, z1]);
-      }
+      });
       x += w + (r() < 0.14 ? 4 + r() * 6 : 0.05);
     }
   };

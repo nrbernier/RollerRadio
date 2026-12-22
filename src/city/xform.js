@@ -77,6 +77,7 @@ const OLD_STATIONS = ['hilltop', 'market', 'docks', 'harbour', 'canal', 'central
 // (the real versions of the questions a builder asks)
 const XF_REAL = {};
 function xfKeepPoint(x, z) {
+  if (XF.drop) return false;
   if (x < TER.x0 + 4 || x > TER.x0 + TER.nx * TER.cell - 4 || z < TER.z0 + 4 || z > TER.z0 + TER.nz * TER.cell - 4) return false;
   if (XF.keep && shapeDist(PLAN_REAL.byKey[XF.keep].shape, x, z) > XF.margin) return false;
   if (XF_REAL.inCanal(x, z)) return false;
@@ -125,6 +126,17 @@ function xfInside(x0, z0, x1, z1, inset) {
   for (const [x, z] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) if (shapeDist(S, x + XF.dx, z + XF.dz) > -inset) return false;
   return true;
 }
+// Something made of many pieces (a house with its roof, its garden): built whole if its footprint lies inside the
+// district, not at all if it crosses the outline. Trimmed piece by piece, houses on the edge lost their walls and left
+// half a roof hanging in the air. (Built and thrown away, not skipped: the dice fall the same for everything after it.)
+function xfWhole(W, x0, z0, x1, z1, fn) {
+  const ok = (x, z) => xfKeepPoint(x + XF.dx, z + XF.dz);
+  if (!XF.g || XF.drop || (ok(x0, z0) && ok(x1, z0) && ok(x0, z1) && ok(x1, z1))) return fn();
+  const lists = [...XF_TRIM, 'roofsOld', 'kitFronts'].map(k => [k, Array.isArray(W[k]) ? W[k].length : -1]);
+  XF.drop = true;
+  try { return fn(); }
+  finally { XF.drop = false; for (const [k, n] of lists) if (Array.isArray(W[k])) W[k].length = Math.max(0, n); }
+}
 // a geometry moved into place, keeping only the triangles whose centre is kept
 function xfClip(geo, M) {
   const g = (geo.index ? geo.toNonIndexed() : geo.clone()).applyMatrix4(M), P = g.attributes.position.array, n = P.length / 9;
@@ -172,6 +184,7 @@ function xfInstall(H) {
     const add = obj.add.bind(obj), addShape = obj.addShape && obj.addShape.bind(obj);
     obj.add = (geo, m, ...rest) => {
       if (!XF.g) return add(geo, m, ...rest);
+      if (XF.drop) return;
       const M = T.makeTranslation(XF.dx, 0, XF.dz).clone(); if (m) M.multiply(m);
       if (!geo.boundingBox) geo.computeBoundingBox();
       const bb = geo.boundingBox;

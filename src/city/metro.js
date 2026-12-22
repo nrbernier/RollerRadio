@@ -286,9 +286,29 @@ function buildMetro(K, M, S, F) {
   const inPortal = (p) => (M.portals || []).some(q => p.x > q.hole[0] - 2 && p.x < q.hole[2] + 2 && p.z > q.hole[1] - 2 && p.z < q.hole[3] + 2);
   const cov = M.pts.map((p, i) => { if (inPortal(p)) return true; for (let d = -1; d <= 1; d++) if (M.pts[(i + d + N) % N].bored) return true; return false; });
   const inHall = (i) => M.stations.some(st => st.under && Math.abs(((i - st.i) % N + N + N / 2) % N - N / 2) <= Math.round(METRO.platLen / 2 / M.step) + 1);
+  // the tunnel's mouth: inside a portal block the walls are solid masonry right up to the track, ending flush with the
+  // block's face (there the gallery's thin walls hung in a gap you could walk into, its roof poking out through the face)
+  const holeOf = (p) => (M.portals || []).find(q => p.x > q.hole[0] && p.x < q.hole[2] && p.z > q.hole[1] && p.z < q.hole[3]);
+  const clipRect = (P, [x0, z0, x1, z1]) => { for (const [k, v, s] of [[0, x0, 1], [0, x1, -1], [1, z0, 1], [1, z1, -1]]) { const o = []; for (let i = 0; i < P.length; i++) { const u = P[i], w = P[(i + 1) % P.length], du = (u[k] - v) * s, dw = (w[k] - v) * s; if (du >= 0) o.push(u); if ((du >= 0) !== (dw >= 0)) { const t = du / (du - dw); o.push([u[0] + (w[0] - u[0]) * t, u[1] + (w[1] - u[1]) * t]); } } P = o; if (P.length < 3) return null; } return P; };
+  const jamb = (q, a, b, side) => {
+    const o0 = side * (hw + 0.36), o1 = side * (hw + 4.6), at2 = (p, o) => [p.x - p.dz * o, p.z + p.dx * o], P = clipRect([at2(a, o0), at2(b, o0), at2(b, o1), at2(a, o1)], q.hole); if (!P) return;
+    let ar = 0; for (let i = 0; i < P.length; i++) { const u = P[i], w = P[(i + 1) % P.length]; ar += u[0] * w[1] - w[0] * u[1]; } if (ar > 0) P.reverse();
+    const y0 = q.y - 6, y1 = q.y + 7.55, v = []; for (let i = 0; i < P.length; i++) { const [ax, az] = P[i], [bx, bz] = P[(i + 1) % P.length], h = q.hole, on = (k, u, w) => Math.abs(u - h[k]) < 1e-6 && Math.abs(w - h[k]) < 1e-6;
+      // (only the face along the track and the one on the block's outside: the ends between pieces, seen edge-on, showed through as lines)
+      if (!on(0, ax, bx) && !on(2, ax, bx) && !on(1, az, bz) && !on(3, az, bz) && Math.abs(((ax + bx) / 2 - (a.x + b.x) / 2) * -a.dz + ((az + bz) / 2 - (a.z + b.z) / 2) * a.dx) > hw + 1) continue;
+      v.push(ax, y0, az, bx, y1, bz, ax, y1, az, ax, y0, az, bx, y0, bz, bx, y1, bz); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); B.add(g, null, '#9d968a', 'paving', { outlineT: 0, edges: false });
+    // solid (and camera-proof): columns of small boxes over the footprint
+    let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const [x, z] of P) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
+    const ins = (x, z) => P.every((u, i) => { const w = P[(i + 1) % P.length]; return (w[0] - u[0]) * (z - u[1]) - (w[1] - u[1]) * (x - u[0]) <= 0.05; }), st = 0.7;
+    for (let x = x0; x < x1; x += st) for (let z = z0; z < z1; z += st) { const X = Math.min(x + st, x1), Z = Math.min(z + st, z1); if (ins((x + X) / 2, (z + Z) / 2)) { const bx = { x0: x, y0, z0: z, x1: X, y1, z1: Z, tag: 'wall' }; W.boxes.push(bx); W.camBoxes.push(bx); } }
+  };
+  // (from a little outside the block, which trims them: the track meets its face at an angle)
+  for (const q of (M.portals || [])) for (let i = 0; i < N; i++) { const a = M.pts[i], h = q.hole; if (a.x > h[0] - 9 && a.x < h[2] + 9 && a.z > h[1] - 9 && a.z < h[3] + 9) for (const side of [-1, 1]) jamb(q, a, M.pts[(i + 1) % N], side); }
   for (let i = 0; i < N; i++) {
     if (!cov[i] || inHall(i)) continue;
-    const a = M.pts[i], b = M.pts[(i + 1) % N];
+    const a = M.pts[i], b = M.pts[(i + 1) % N], qa = holeOf(a), qb = holeOf(b);
+    if ((qa && qb) || (inPortal(a) && !a.bored && !b.bored)) continue;      // (no gallery inside the block, nor out in the open in front of it)
     for (const side of [-1, 1]) W.tunnelWall(a, b, side * (hw + 0.4), -1.5, 7.5);
     const wp = [];
     for (const side of [-1, 1]) { const o = side * (hw + 0.4); wp.push(...L(a, o, -1.5), ...L(b, o, -1.5), ...L(b, o, 7.5), ...L(a, o, -1.5), ...L(b, o, 7.5), ...L(a, o, 7.5)); }
@@ -500,9 +520,12 @@ function undergroundHall(K, S, M, st, p, ramps, hn, PH) {
     const yTop = e.open ? terrainAt(...at(3 + run)) + 0.04 : gTop + 0.05;      // (in town: the top step meets the street on the stair's centre line; it used to stop at the street's low side, a kerb that stopped you dead)
     // a sheet of cobbles whose top follows the street at its four corners (no ledges on a slope); it collides at its mean height
     const sheet = (qx0, qz0, qx1, qz1, y0s, col, noCol) => {
-      const hs = [[qx0, qz0], [qx1, qz0], [qx0, qz1], [qx1, qz1]].map(([x, z]) => terrainAt(x, z) + 0.06), g = new THREE.BoxGeometry(1, 1, 1), ps = g.attributes.position;
-      for (let i = 0; i < ps.count; i++) { const u = ps.getX(i) + 0.5, v = ps.getZ(i) + 0.5; ps.setXYZ(i, U.lerp(qx0, qx1, u), ps.getY(i) > 0 ? U.lerp(U.lerp(hs[0], hs[1], u), U.lerp(hs[2], hs[3], u), v) : y0s, U.lerp(qz0, qz1, v)); }
-      g.computeVertexNormals(); g.userData.wedge = true; B.add(g, new THREE.Matrix4(), col, 'cobble', { outlineT: 0, edges: false });
+      const hs = [[qx0, qz0], [qx1, qz0], [qx0, qz1], [qx1, qz1]].map(([x, z]) => terrainAt(x, z) + 0.06), g = new THREE.BoxGeometry(1, 1, 1), ps = g.attributes.position; y0s = Math.min(y0s, Math.min(...hs) - 0.18);
+      for (let i = 0; i < ps.count; i++) { const u = ps.getX(i) + 0.5, v = ps.getZ(i) + 0.5; ps.setXYZ(i, U.lerp(qx0, qx1, u), ps.getY(i) > 0 ? Math.max(y0s + 0.02, U.lerp(U.lerp(hs[0], hs[1], u), U.lerp(hs[2], hs[3], u), v) - 0.14) : y0s, U.lerp(qz0, qz1, v)); }
+      g.computeVertexNormals(); g.userData.wedge = true; B.add(g, new THREE.Matrix4(), col, 'plain', { outlineT: 0, edges: false });
+      // (its sides stop a little below its face: side by side, they showed through the cobbles as a grid of cracks. Nor are they cobble: that material is pulled towards the camera, an upright face by a lot)
+      { const t = new THREE.BufferGeometry(), up = 0.04, A = [qx0, hs[0] + up, qz0], Bq = [qx1, hs[1] + up, qz0], C = [qx0, hs[2] + up, qz1], D = [qx1, hs[3] + up, qz1];      // (level with the town's cobbles)
+        t.setAttribute('position', new THREE.Float32BufferAttribute([...A, ...C, ...D, ...A, ...D, ...Bq], 3)); t.computeVertexNormals(); t.userData.wedge = true; B.add(t, new THREE.Matrix4(), col, 'cobble', { outlineT: 0, edges: false }); }
       if (!noCol) W.boxes.push({ x0: qx0, y0: y0s, z0: qz0, x1: qx1, y1: (hs[0] + hs[1] + hs[2] + hs[3]) / 4, z1: qz1 });
     };
     // in town the opening runs back from the top only as far as the stairs lack headroom under the street (on a slope that is further)
@@ -585,7 +608,9 @@ function undergroundHall(K, S, M, st, p, ramps, hn, PH) {
     if (e.open) {      // (cobbles over the passage under the street too: the ground there showed grass through)
       for (let x = hole[0] - 4; x < hole[2] + 4; x += 2) for (let z = hole[1] - 4; z < hole[3] + 4; z += 2) if (x + 2 <= hole[0] || x >= hole[2] || z + 2 <= hole[1] || z >= hole[3]) sheet(x, z, x + 2, z + 2, terrainAt(x + 1, z + 1) - 0.5, '#d8d0c4');      // (and a ring round the well: the ground showed through the square's cobbles at its edge)
       const dO2 = Math.max(1, (e.ax === 'x' ? Math.abs((nx > 0 ? hole[0] : hole[2]) - x0) : Math.abs((nz > 0 ? hole[1] : hole[3]) - z0)));
-      for (let d = -e.pre - 0.4; d < dO2 + 0.5; d += 2) { const [ux, uz] = at(d), [vx, vz] = at(Math.min(d + 2, dO2 + 0.5)); sheet(Math.min(ux, vx) - Math.abs(sx) * (w + 3.6), Math.min(uz, vz) - Math.abs(sz) * (w + 3.6), Math.max(ux, vx) + Math.abs(sx) * (w + 3.6), Math.max(uz, vz) + Math.abs(sz) * (w + 3.6), Math.max(p.y + CY + 0.4, flY(Math.min(d + 2, dO2 + 0.5)) + 2.9), '#d8d0c4'); }      // (its underside clear of the stairs rising under it: it used to stand across them as a wall)
+      for (let d = -e.pre - 0.4; d < dO2 + 0.5; d += 2) { const [ux, uz] = at(d), [vx, vz] = at(Math.min(d + 2, dO2 + 0.5)); const W3 = w + 3.6, nc = Math.ceil(W3), ax3 = Math.abs(sx) > 0.5;
+        for (let c = 0; c < nc; c++) { const o0 = -W3 + 2 * W3 * c / nc, o1 = -W3 + 2 * W3 * (c + 1) / nc;      // (in short pieces across too: one 13 m wide bridged the dip in the street and stood up as a kerb)
+          sheet(ax3 ? ux + o0 : Math.min(ux, vx), ax3 ? Math.min(uz, vz) : uz + o0, ax3 ? ux + o1 : Math.max(ux, vx), ax3 ? Math.max(uz, vz) : uz + o1, Math.max(p.y + CY + 0.4, flY(Math.min(d + 2, dO2 + 0.5)) + 2.9), '#d8d0c4'); } }      // (its underside clear of the stairs rising under it: it used to stand across them as a wall)
     }
     if (e.open) {
       // a town entrance: the stairway is roofed over with cobbles at street level, only its top end is open; a

@@ -98,7 +98,8 @@ function roofTerrace(H, c, r, o = {}) {
 }
 
 // one old-town house. o: { q (quarter), front (the side the lane is on), type, top, col, rc, rise, slopeX, shop }
-function oldHouse(H, x0, z0, x1, z1, r, o = {}) {
+const oldHouse = (H, x0, z0, x1, z1, r, o = {}) => xfWhole(H.W, x0 - 0.5, z0 - 0.5, x1 + 0.5, z1 + 0.5, () => oldHouse1(H, x0, z0, x1, z1, r, o));
+function oldHouse1(H, x0, z0, x1, z1, r, o) {
   const { K, W, B } = H, Q = o.q || oldQ((x0 + x1) / 2, (z0 + z1) / 2), w = x1 - x0, d = z1 - z0;
   let type = o.type || pick(r, oldWallIn((x0 + x1) / 2, (z0 + z1) / 2, 0) ? Q.types.filter(t => t !== 'terrace').concat(['gable']) : Q.types);      // (no flat roofs inside the wall)
   if (type === 'tower' && (Math.max(w, d) > 8.5 || o.top !== undefined)) type = 'gable';
@@ -261,6 +262,7 @@ function catslide(H, c, r, col, rc) {
     const rb = [b[0] - (ax ? 0 : 0.4), b[1] - (ax ? 0.4 : 0), b[2] + (ax ? 0 : 0.4), b[3] + (ax ? 0.4 : 0)];
     K.ramp(rb[0], rb[1], rb[2], rb[3], ax ? 'x' : 'z', h0, h1, rc, true, 0, 'roof');
     H.F.add(wedgeGeo(rb[0], rb[1], rb[2], rb[3], ax ? 'x' : 'z', h0, h1, 0, true).toNonIndexed(), new THREE.Matrix4(), rc);     // (like every roof, it is drawn by the far copy)
+    H.F.add(wedgeGeo(b[0] + 0.45, b[1] + 0.45, b[2] - 0.45, b[3] - 0.45, ax ? 'x' : 'z', h0 - 0.6, h1 - 0.6, g - 1, false).toNonIndexed(), new THREE.Matrix4(), col);      // (and its walls, or far off it was a roof on nothing)
     const lb = frBox(fr, -fr.L / 2 + 0.15, fr.L / 2 - 0.15, dep - 2.2, dep - 0.15); W.boxes.push({ x0: lb[0], y0: g - 1, z0: lb[1], x1: lb[2], y1: lip - 0.2, z1: lb[3], tag: 'ledge' });
     // the lean-to's body under the slide: stepped boxes just under its slope (its sides are walls, the plank rides on top)
     for (let d = 0; d < dep - 2.2; d += 1) { const d1 = Math.min(dep - 2.2, d + 1), sb = frBox(fr, -fr.L / 2 + 0.15, fr.L / 2 - 0.15, d, d1); W.boxes.push({ x0: sb[0], y0: g - 1, z0: sb[1], x1: sb[2], y1: c.top - (c.top - lip) * d1 / dep - 0.4, z1: sb[3], tag: 'ledge' }); }

@@ -173,10 +173,18 @@ function buildDocks(H) {
   const ccols = ['#c4523a', '#2f5f8a', '#e8b84a', '#3e8f86', '#8a5a9e', '#d97a3a', '#9a4a3a', '#4a7a3a'];      // (no white: white boxes read as toy blocks; a rare one is mixed in below)
   // a rail siding with freight wagons along the west side
   const rx = 590;
-  groundRibbon(B, [[rx, 500], [rx, QZ - 30]], 3.2, '#6a6458', 'gravel', 0.08);
-  for (const o of [-0.75, 0.75]) K.rail([[rx + o, terrainAt(rx + o, 500) + 0.25, 500], [rx + o, terrainAt(rx + o, QZ - 30) + 0.25, QZ - 30]], { color: '#8a8a92', posts: false, radius: 0.06, round: 0 });
+  // (it starts just inside the docks, and its rails lie along the ground: each was one straight pipe from end to end,
+  // hanging in the air over every dip and running on past the paving)
+  let tz0 = 500; while (tz0 < QZ - 60 && shapeDist(PLAN_REAL.byKey.docks.shape, rx + XF.dx, tz0 + XF.dz) > -5) tz0 += 2;
+  const tz1 = QZ - 30, tp = []; for (let z = tz0; z < tz1; z += 4) tp.push(z); tp.push(tz1);
+  groundRibbon(B, [[rx, tz0 - 1], [rx, tz1 + 1]], 3.2, '#6a6458', 'gravel', 0.08);
+  for (const o of [-0.75, 0.75]) K.rail(tp.map(z => [rx + o, terrainAt(rx + o, z) + 0.24, z]), { color: '#8a8a92', posts: false, radius: 0.06, round: 0 });
+  { const onRoad = (z) => Object.values(PLAN_REAL.roads).some(rd => pathDist(rd.path, rx + XF.dx, z + XF.dz, 40).d < rd.width / 2 + 3.5); B.noSolid++;
+    for (let z = tz0 + 0.5; z < tz1; z += 1.25) if (!onRoad(z)) { const y = terrainAt(rx, z), pitch = Math.atan2(terrainAt(rx, z + 0.6) - terrainAt(rx, z - 0.6), 1.2); B.add(new THREE.BoxGeometry(2.3, 0.16, 0.34), new THREE.Matrix4().makeRotationX(-pitch).setPosition(rx, y + 0.12, z), '#4a3c30', 'plain', { outlineT: 0, edges: false }); }
+    B.noSolid--; }
+  for (const [z, d] of [[tz0 - 0.4, 1], [tz1 + 0.4, -1]]) { const y = terrainAt(rx, z); for (const o of [-0.75, 0.75]) K.box(rx + o - 0.14, y - 0.3, z - 0.14, rx + o + 0.14, y + 1.0, z + 0.14, '#3a3a42', 'plain', { outlineT: 0.03 }); K.box(rx - 1.15, y + 0.75, z - 0.18 + d * 0.1, rx + 1.15, y + 1.15, z + 0.18 + d * 0.1, '#c4302b', 'plain', { outlineT: 0.03 }); }      // (buffer stops)
   for (let z = 520; z < QZ - 60; z += 17) {
-    if (r() < 0.3) continue;
+    if (r() < 0.3 || z < tz0 + 2) continue;
     { const rz = z + (XF.g ? XF.dz : 0), rxx = rx + (XF.g ? XF.dx : 0);      // (no wagon across a street)
       if (Object.values(PLAN_REAL.roads).some(rd => [rz, rz + 7.5, rz + 15].some(zz => pathDist(rd.path, rxx, zz, 40).d < rd.width / 2 + 5))) continue; }
     const y = terrainAt(rx, z), c = pick(r, ['#7a3a2a', '#3a4a5a', '#5a5a3a', '#8a6a3a']);
@@ -186,7 +194,7 @@ function buildDocks(H) {
     for (const wz of [2, 4, 11, 13]) for (const sx of [-1.2, 1.2]) B.add(new THREE.CylinderGeometry(0.45, 0.45, 0.2, 10), new THREE.Matrix4().makeRotationZ(Math.PI / 2).setPosition(rx + sx, y + 0.5, z + wz), '#2a2838', 'plain', { outlineT: 0.02, edges: false });
     F.box(rx - 1.5, y + 0.9, z, rx + 1.5, y + 4.2, z + 15, c, 0.2);
   }
-  H.line([[rx, 500], [rx, QZ - 30]], 3);
+  H.line([[rx, tz0], [rx, QZ - 30]], 3);
   // a cargo ship at the quay, with a gangway up to its deck
   const sx0 = 640, sx1 = 900, sz0 = QZ + 6, sz1 = QZ + 30, sy = 8.5;
   K.box(sx0, -6, sz0, sx1, sy, sz1, '#2f3f5a', 'plain', { outlineT: 0.16 });

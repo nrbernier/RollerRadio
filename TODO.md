@@ -25,6 +25,17 @@ In `src/city/paint.js`, on by default; the pause menu's Graphics button (or `cit
 - [ ] Not done yet: glass lobbies, the landmark fronts' doors, and the far copies of buildings (plain boxes past 360 m).
 - Frame cost to watch on phones: by the water the mirror draws the city a second time. The quality steps ease it off first.
 
+## Feedback 22 Dec 2026
+- [x] Freight siding at the docks: each rail was one straight pipe from end to end, in the air over every dip. They follow
+  the ground now, on sleepers, with buffer stops, and start inside the docks.
+- [x] Half roofs hanging in the air round the old town: houses across the district's outline were trimmed piece by piece
+  (walls gone, half a roof left). `xfWhole` (xform.js) keeps or drops a house, with its garden, as a whole.
+- [x] Tunnel mouths under the old town: the masonry stopped short of the track, a thin wall hung in the gap (`jamb` in
+  metro.js: solid up to the track, trimmed to the block's face).
+- [x] Cobbles round the Old Town station: a grid of dark lines, a gutter showing, a 13 m slab standing up as a kerb.
+- [x] The sunken street was blocked at its south end by its third bridge (no headroom where it climbs out): it is back at
+  street level before that street now, and meets it at a crossing.
+
 ## Autonomous pass (8–9 Dec 2026)
 - [x] Observatory summit: its fill used the old district's coordinates and nearly all of it was trimmed away; the
   radio dishes, the stone ring, dry stone walls, sheep and pines are now inside the compact summit; telescopes on
