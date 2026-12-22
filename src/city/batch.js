@@ -9,7 +9,7 @@ const CELL = 160;
 const BOX_EDGE_IDX = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
 let _boxEdges = new Float32Array(0), _unitBox = null;
 const _bm = new THREE.Matrix4(), _bp = new Float32Array(108), _bn = new Float32Array(108), _bc1 = new THREE.Color(), _bc2 = new THREE.Color();
-const BUCKET_ALIAS = { flat: 'plain', metal: 'plain' };     // same look, one draw call
+const BUCKET_ALIAS = { flat: 'plain', metal: 'plain', leafy: 'plain', vine: 'plain' };     // same look, one draw call
 // What you see stops you: every drawn primitive (box, cylinder, blob, model part) is remembered with its local box and
 // matrix, and the world gives it a collider once everything is built (autoSolids in world.js). Not for these kinds,
 // nor for parts added with { solid: false } / collide: false, nor while B.noSolid is set (reeds, ropes on the water).
@@ -126,6 +126,7 @@ class CellBatch extends StaticBatch {
   addShape(sh, m, color, kind, outlineT = 0, o) {
     if (!this.ink) outlineT = 0;
     this.solid(sh.solid, m, kind, o);
+    if (Paint.on && Leaves.takes(sh, m, color, kind)) { Leaves.add(this, sh, m, color, kind); return; }
     const e = m.elements, P = sh.pos, Nn = sh.nor, n = P.length / 3;
     const nm = _nm3.getNormalMatrix(m).elements, c = _sc.set(color);
     const tp = _tp.length >= P.length ? _tp : (_tp = new Float32Array(P.length)), tn = _tn.length >= P.length ? _tn : (_tn = new Float32Array(P.length));
@@ -173,6 +174,7 @@ class CellBatch extends StaticBatch {
       g.setAttribute('normal', new THREE.BufferAttribute(N8, 3, true));
       g.setAttribute('color', new THREE.BufferAttribute(C8, 3, true));
       g.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2));
+      if (Paint.on) Leaves.pave(name, b.pos, b.nor);
       b.pos = b.nor = b.col = b.uv = null;
       const mesh = new THREE.Mesh(g, materials[name] || materials.plain);
       if (name === 'water' || name === 'glow' || name === 'lamp' || name === 'pool') mesh.renderOrder = 3;
@@ -203,7 +205,7 @@ function prepShape(geo, round) { const g = geo.index ? geo.toNonIndexed() : geo;
 const FAR_TILE = 280;      // (small enough that the camera and the sun's shadow map skip most of them)
 class FarBatch {
   constructor() { this.tiles = {}; }
-  tile(x, z) { const k = Math.floor(x / FAR_TILE) + ',' + Math.floor(z / FAR_TILE); return this.tiles[k] || (this.tiles[k] = { pos: [], nor: [], col: [] }); }
+  tile(x, z, leaf) { const k = Math.floor(x / FAR_TILE) + ',' + Math.floor(z / FAR_TILE) + (leaf ? ',leaf' : ''); return this.tiles[k] || (this.tiles[k] = { pos: [], nor: [], col: [], leaf }); }
   add(geo, matrix, color) {
     const g = geo.index ? geo.toNonIndexed() : geo.clone();
     if (matrix) g.applyMatrix4(matrix);
@@ -214,13 +216,15 @@ class FarBatch {
     for (let i = 0; i < p.length; i += 3) { T.pos.push(p[i], p[i + 1], p[i + 2]); T.nor.push(n[i], n[i + 1], n[i + 2]); const sh = n[i + 1] < -0.5 ? 0.6 : 1; T.col.push(c.r * sh, c.g * sh, c.b * sh); }
   }
   addShape(sh, m, color) {
+    // (far crowns: round shading and tiles of their own, in the leaves' colours)
+    const leaf = Paint.on && Leaves.leafy && sh.pos.length === 180; if (leaf) sh = sh.far || (sh.far = { pos: sh.pos, nor: Float32Array.from(sh.pos) });
     const e = m.elements, P = sh.pos, Nn = sh.nor, nm = _nm3.getNormalMatrix(m).elements, c = _sc.set(color);
-    const T = this.tile(e[12], e[14]);
+    const T = this.tile(e[12], e[14], leaf);
     for (let i = 0; i < P.length; i += 3) {
       const x = P[i], y = P[i + 1], z = P[i + 2], a = Nn[i], b = Nn[i + 1], cc = Nn[i + 2];
       T.pos.push(e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]);
       let nx = nm[0] * a + nm[3] * b + nm[6] * cc, ny = nm[1] * a + nm[4] * b + nm[7] * cc, nz = nm[2] * a + nm[5] * b + nm[8] * cc; const l = Math.hypot(nx, ny, nz) || 1;
-      T.nor.push(nx / l, ny / l, nz / l); const sh2 = ny / l < -0.5 ? 0.6 : 1; T.col.push(c.r * sh2, c.g * sh2, c.b * sh2);
+      T.nor.push(nx / l, ny / l, nz / l); const sh2 = !leaf && ny / l < -0.5 ? 0.6 : 1; T.col.push(c.r * sh2, c.g * sh2, c.b * sh2);
     }
   }
   box(x0, y0, z0, x1, y1, z1, color, inset = 0.35) {
@@ -235,7 +239,7 @@ class FarBatch {
       g.setAttribute('position', new THREE.Float32BufferAttribute(T.pos, 3));
       g.setAttribute('normal', new THREE.Float32BufferAttribute(T.nor, 3));
       g.setAttribute('color', new THREE.Float32BufferAttribute(T.col, 3));
-      group.add(new THREE.Mesh(g, mat)); freeOnUpload(g);
+      group.add(new THREE.Mesh(g, T.leaf ? G.cityMats.farleaf : mat)); freeOnUpload(g);
     }
     this.tiles = {};
     return group;
@@ -368,6 +372,7 @@ function cityMaterials() {
   M.road = decal(base.asphalt.map, -3); M.walk = decal(base.paving.map, -2); M.gravel = decal(base.sand.map, -2); M.tiles = decal(base.tile.map, -2);
   M.paint = new THREE.MeshBasicMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
   M.flat = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: G.grad });
+  M.leafcore = M.flat.clone(); M.farleaf = M.flat.clone();
   if (Paint.on) Paint.materials(M);
   G.cityMats = M;
   return M;

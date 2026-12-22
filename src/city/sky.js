@@ -72,7 +72,7 @@ const Sky = (() => {
     const pos = [], col = [], seg = 160, R0 = 5200;
     // (tapering to nothing at both ends of the arc: no cut-off cliff when seen from up high)
     const taper = (a) => U.smooth(U.clamp(Math.min(a - Math.PI * 0.08, Math.PI * 0.92 - a) / (Math.PI * 0.14), 0, 1));
-    const ridge = (a) => (260 + Math.sin(a * 7) * 120 + Math.sin(a * 17 + 1) * 90 + Math.sin(a * 41) * 40 + Math.max(0, Math.sin(a * 3 - 0.6)) * 380) * taper(a) + 2;
+    const ridge = S.ridge = (a) => (260 + Math.sin(a * 7) * 120 + Math.sin(a * 17 + 1) * 90 + Math.sin(a * 41) * 40 + Math.max(0, Math.sin(a * 3 - 0.6)) * 380) * taper(a) + 2;
     const cS = c('#f2f4f8'), cR = c('#7a8aa8'), cB = c('#5a6a88');
     for (let i = 0; i < seg; i++) {
       const a0 = Math.PI * 0.08 + i / seg * Math.PI * 0.84, a1 = Math.PI * 0.08 + (i + 1) / seg * Math.PI * 0.84;
@@ -103,12 +103,20 @@ const Sky = (() => {
     G.camera.far = 9000; G.camera.updateProjectionMatrix();
     update(0);
   }
+  // how much of the sun's disc shows over the mountains from (x, y, z): 1 all of it, 0 none
+  function sunShows(p) {
+    const s = S.sun, h = Math.hypot(s.x, s.z), ux = s.x / h, uz = s.z / h; let D = 4200, a = 0;
+    for (let i = 0; i < 6; i++) { a = Math.atan2((p.z + uz * D - 500) / 0.75, p.x + ux * D); const mx = Math.cos(a) * 5200, mz = 500 + Math.sin(a) * 3900; D = (mx - p.x) * ux + (mz - p.z) * uz; }      // (where the line of sight meets the ring they stand on)
+    const top = a > Math.PI * 0.08 && a < Math.PI * 0.92 ? Math.atan2(S.ridge(a) - p.y, D) : 0, r = 0.035;
+    return U.clamp((Math.asin(s.y) + r - Math.max(0, top)) / (2 * r), 0, 1);
+  }
   const lampDay = c('#e8e2d4'), lampNight = c('#ffd98a'), _l = new THREE.Color();
   function update(dt, camPos) {
     S.t += dt;
     // night passes a little faster than day
     const ang = S.phase * Math.PI * 2, nightish = Math.sin(ang - Math.PI / 2) < -0.1;
-    S.phase = (S.phase + dt / DAY * (nightish ? 1.5 : 1)) % 1;
+    // (and the golden hour lingers, morning and evening)
+    const lowSun = Math.sin(ang - Math.PI / 2); S.phase = (S.phase + dt / DAY * (nightish && lowSun < -0.2 ? 1.5 : Math.abs(lowSun - 0.02) < 0.2 ? 0.35 : 1)) % 1;
     const a = S.phase * Math.PI * 2 - Math.PI / 2;            // 0.25 → sunrise, 0.5 → noon, 0.75 → sunset
     const sh = Math.sin(a), sx = Math.cos(a);
     // rises in the south-east (+x), arcs over the lake (+z is south), sets south-west: to your right as you face the water
@@ -149,7 +157,7 @@ const Sky = (() => {
     M.lamp.color.copy(_a.copy(lampDay).lerp(lampNight, S.night)).multiplyScalar(0.75 + S.night * 0.5);
     if (W.lakeMat) W.lakeMat.color.copy(_a.set('#6fb0c8').lerp(k.fog, 0.35).multiplyScalar(1 - S.night * 0.45));
     if (W.canalWaterMat) W.canalWaterMat.color.copy(_a.set('#5f9fa0').multiplyScalar(1 - S.night * 0.5));
-    if (Paint.on) Paint.sky(S, sunH, ambC, S.lm, G.scene.fog.color);
+    if (Paint.on) Paint.sky(S, sunH, ambC, S.lm, G.scene.fog.color, sunShows(camPos || G.camera.position));
     return S;
   }
   return { init, update, S, get night() { return S.night; }, get phase() { return S.phase; }, set phase(v) { S.phase = v; } };

@@ -948,7 +948,7 @@ function vineyards(H, r) {
           // (in a few bushy lengths of their own height and width: one long box read as a green wall)
           { const m = Math.max(2, Math.round(len / 2)), sl = len * 0.97 / m;
             for (let q = 0; q < m; q++) { const hh = 0.8 + r() * 0.3, ww = 0.44 + r() * 0.14, o = -len * 0.485 + sl * (q + 0.5), sh = (r() - 0.5) * 0.08;
-              H.put(H.SH.BOX, xm + s.ux * o + vx * sh, y + 0.55 + hh / 2, zm + s.uz * o + vz * sh, sl + 0.12, hh, ww, s.leaf, 'flat', 0.03, yaw); } }
+              H.put(H.SH.BOX, xm + s.ux * o + vx * sh, y + 0.55 + hh / 2, zm + s.uz * o + vz * sh, sl + 0.12, hh, ww, s.leaf, 'vine', 0.03, yaw); } }
           // grape bunches hanging under the leaves, both sides (purple or pale green by parcel)
           for (let g = -len / 2 + 0.8 + r() * 0.6, side = 1; g < len / 2 - 0.4; g += 1.1 + r() * 0.6, side = -side) {
             const gx = xm + s.ux * g + vx * 0.3 * side, gz = zm + s.uz * g + vz * 0.3 * side;

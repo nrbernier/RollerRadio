@@ -8,7 +8,14 @@ In `src/city/paint.js`, on by default; the pause menu's Graphics button (or `cit
 - [x] 2. Ground (flags, setts, asphalt, coursed stone, roof tiles, two-tone grass), mirrored water, lit hard-edged clouds.
 - [x] The quays' floor lay up to 0.3 m under their paving (a ripple in `cityHeight`): flat now. Quay trees, lamps and
   bollards were all ruled out by the quays' own reservation: they stand now.
-- [ ] 3. Leafy trees (leaf clumps in three flat tones) in place of the facets; grass tufts.
+- [x] 3. Grass (`src/city/leaves.js`): a patch follows you and grows only where the ground is lawn (a map of everything
+  paved is drawn while the city is built).
+- [ ] Leaf clumps on trees, bushes and vines: written (same file, `LEAFY`), switched off. A tree still changed shape and
+  shade as you came near. If picked up again, the far copy, the core and the leaves must look the same at every distance.
+- [x] Dusk and dawn: direct light fades as the sun's disc sinks behind the mountains (`uSunK`, `sunShows` in sky.js), about two minutes with no shadows (the
+  clock slows down there), then the moon fades in.
+- [x] The water put you back in the water: the lake's bed counted as safe ground. Now only dry places do (`safeSpot` in
+  game.js), and if you go straight back in, you come out further inland, facing away from the water.
 - [ ] 4. Real facades: frames, sills, shutters and lit rooms, canal houses first, then the old town.
 - Frame cost to watch on phones: by the water the mirror draws the city a second time. The quality steps ease it off first.
 

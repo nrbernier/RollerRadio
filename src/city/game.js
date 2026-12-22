@@ -95,6 +95,39 @@ function knockDown(b, quiet = false) {
   if (b && b.vx !== undefined) { p.vel.set(b.vx * 0.6, 6, b.vz * 0.6); } else p.vel.set(-p.vel.x * 0.3, 5, -p.vel.z * 0.3);
   p.mode = 'air'; p.rail = null; p.spinX += Math.PI * 2;
 }
+// is this spot under water, or right at the water's edge? (the lake's bed is ground too: it used to count as safe, and you
+// were put back into the water over and over)
+function wetAt(x, y, z) {
+  const W = Game.W;
+  for (const w of W.waters) {
+    if (!(x > w.x0 && x < w.x1 && z > w.z0 && z < w.z1) || y > w.y + 0.25) continue;
+    if (w.pond && Math.hypot(x - W.pond.x, z - W.pond.z) > W.pond.r * 0.72) continue;
+    if (w.canal && !inCanal(x, z)) continue;
+    return true;
+  }
+  return false;
+}
+function dryAt(p) {
+  if (wetAt(p.x, p.y, p.z)) return false;
+  if (Math.abs(p.y - terrainAt(p.x, p.z)) > 0.6) return true;       // (up on something: a pier, a quay's edge)
+  const s = [0, 0]; terrainAt(p.x, p.z, s); const m = Math.hypot(s[0], s[1]) > 0.06 ? 12 : 4;       // (further back where the bank slopes: you would roll in again)
+  for (const [ox, oz] of [[m, 0], [-m, 0], [0, m], [0, -m], [m / 2, 0], [-m / 2, 0], [0, m / 2], [0, -m / 2]]) if (wetAt(p.x + ox, terrainAt(p.x + ox, p.z + oz), p.z + oz)) return false;
+  return true;
+}
+// the last dry place you stood on; failing that, or if it sent you straight back in, open ground near by, facing inland
+function safeSpot() {
+  const p = Game.player, again = Game.t - (Game.swamT ?? -99) < 6; Game.swamN = again ? (Game.swamN || 0) + 1 : 0; Game.swamT = Game.t;
+  if (dryAt(p.lastSafe) && !again) return;
+  if (Game.dry && !again) { p.lastSafe.copy(Game.dry); p.lastSafeYaw = Game.dryYaw; return; }
+  const c = p.pos.clone();
+  for (let r = 4 + Game.swamN * 6; r < 160; r += 3) for (let k = 0; k < 20; k++) {
+    const a = k / 20 * Math.PI * 2, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r, y = terrainAt(x, z), g = Game.W.groundAt(x, z, y + 1.5);
+    if (Math.abs(g.y - y) > 0.3 || !dryAt(_dq.set(x, y, z)) || Game.W.boxes.some(b => x > b.x0 - 0.8 && x < b.x1 + 0.8 && z > b.z0 - 0.8 && z < b.z1 + 0.8 && b.y1 > y + 0.3 && b.y0 < y + 2.5)) continue;
+    p.lastSafe.set(x, y + 0.05, z); p.lastSafeYaw = Math.atan2(x - c.x, z - c.z); return;
+  }
+  p.lastSafe.copy(Game.W.spawn); p.lastSafeYaw = Game.W.spawnYaw;
+}
+const _dq = V3();
 // back on your feet somewhere safe (on the metro that means the nearest platform)
 let _liftEl = null;
 function liftFade(k) {
@@ -109,7 +142,7 @@ function getUp() {
     let best = null, bd = 1e9; for (const st of W.stations) { const d = Math.hypot(st.p.x - p.pos.x, st.p.z - p.pos.z); if (d < bd) { bd = d; best = st; } }
     const sd = 1, o = best.platOff;
     p.pos.set(best.p.x - best.p.dz * o * sd, best.platY, best.p.z + best.p.dx * o * sd); p.yaw = best.yaw;
-  } else p.respawn(false);
+  } else { safeSpot(); p.respawn(false); }
   p.vel.set(0, 0, 0); p.mode = 'ground'; p.spinX = p.spinY = p.spinZ = 0;
   Game.cam.snap(p); Game.hitByTrain = false;
 }
@@ -396,7 +429,7 @@ function loop(now) {
     if (p.pos.y < -40 || p.pos.y < terrainAt(p.pos.x, p.pos.z) - 70 || !isFinite(p.pos.y)) { getUp(); Game.cam.snap(p); }
     if (Game.swim > 0) {
       Game.swim -= dt; Input.flush(); p.vel.multiplyScalar(0.9);
-      if (Game.swim <= 0.6 && !Game.swimDone) { Game.swimDone = true; p.respawn(false); Game.cam.snap(p); }
+      if (Game.swim <= 0.6 && !Game.swimDone) { Game.swimDone = true; safeSpot(); p.respawn(false); Game.cam.snap(p); Game.cam.yaw = p.yaw; }
       if (Game.swim <= 0) { Game.swimDone = false; $('fade').classList.remove('on'); }
     } else if (Game.down > 0) {
       Game.down -= dt; Input.flush();
@@ -411,6 +444,7 @@ function loop(now) {
       // cars and boats
       const v = Life.hits(p.pos); if (v && Game.hazardCD <= 0) knockDown(v);
     }
+    if (!Game.dry || Game.dry.distanceToSquared(p.lastSafe) > 1) { if (dryAt(p.lastSafe)) { (Game.dry || (Game.dry = V3())).copy(p.lastSafe); Game.dryYaw = p.lastSafeYaw; } }
     updateListening(dt);
     if (Game.sit) { p.vel.set(0, 0, 0); p.pos.set(Game.sit.x, Game.sit.y, Game.sit.z); }
     Game.cam.update(dt, p);
