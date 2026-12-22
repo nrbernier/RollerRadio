@@ -27,6 +27,26 @@ function boatHull(w, L, d) {
   const ps = g.attributes.position; for (let i = 0; i < ps.count; i++) { const k = 1 - 0.18 * (-ps.getY(i) / d); ps.setX(i, ps.getX(i) * k); }
   g.computeVertexNormals(); return g;
 }
+// a canal boat, bow at +z, its deck 0.36 over its middle: [geometry, matrix, colour (null: the boat's own)]. Moored ones and
+// those under way are the same boat
+function canalBoat(v = 0) {
+  const P = [], at = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z), box = (w, h, d, x, y, z, c) => P.push([new THREE.BoxGeometry(w, h, d), at(x, y, z), c]);
+  const hull = (w, L, d, y, c) => { const g = boatHull(w, L, d); g.rotateY(Math.PI); P.push([g.index ? g.toNonIndexed() : g, at(0, y, 0), c]); };
+  hull(2.5, 15.6, 1.15, 0.30, null); hull(2.62, 15.8, 0.13, 0.37, '#f2e6c8'); hull(2.34, 15.2, 0.05, 0.40, '#a87f55');
+  // the cabin: panelled sides, brass-framed windows, a roof with a rail, doors at each end
+  const cz = -3.4, cl = 6.4, rf = ['#8a3a2a', '#2f5f6a', '#3e6f4a'][v % 3];
+  box(1.86, 1.15, cl, 0, 0.95, cz, '#f0e4c8'); box(1.90, 0.34, cl + 0.02, 0, 0.56, cz, null); box(2.06, 0.10, cl + 0.3, 0, 1.56, cz, rf); box(1.5, 0.07, cl - 0.4, 0, 1.64, cz, '#c9b48c');
+  for (const sd of [-1, 1]) { for (let k = 0; k < 4; k++) { const z = cz - 2.35 + k * 1.56; box(0.05, 0.56, 0.92, sd * 0.94, 1.08, z, '#c9a24a'); box(0.05, 0.42, 0.78, sd * 0.96, 1.08, z, '#33506a'); box(0.055, 0.42, 0.05, sd * 0.962, 1.08, z, '#c9a24a'); }
+    for (const z of [2.4, 5.0, -1.2]) P.push([new THREE.CylinderGeometry(0.13, 0.13, 0.55, 7), at(sd * 1.32, 0.02, z), '#2a2838']); }
+  box(0.8, 0.98, 0.05, 0, 0.90, cz + cl / 2 + 0.01, rf); box(0.8, 0.98, 0.05, 0, 0.90, cz - cl / 2 - 0.01, rf);
+  P.push([new THREE.CylinderGeometry(0.11, 0.13, 0.62, 8), at(0.5, 1.92, cz + 1.9), '#2a2838'], [new THREE.CylinderGeometry(0.145, 0.145, 0.09, 8), at(0.5, 2.06, cz + 1.9), '#c9a24a']);
+  // on the roof and the foredeck: pots of flowers, a coil of rope, a crate, a lifebelt; the tiller at the stern
+  for (let i = 0; i < 4; i++) { const x = i % 2 ? 0.55 : -0.55, z = cz - 2.4 + i * 1.05; P.push([new THREE.CylinderGeometry(0.17, 0.13, 0.24, 7), at(x, 1.79, z), '#b8643f'], [new THREE.IcosahedronGeometry(0.24, 0), at(x, 2.02, z), ['#e85a6a', '#f2c14e', '#5a9a52', '#d9779a'][(i + v) % 4]]); }
+  for (let i = 0; i < 3; i++) { const x = i % 2 ? 0.6 : -0.6; P.push([new THREE.CylinderGeometry(0.26, 0.20, 0.36, 8), at(x, 0.58, 1.6 + i * 1.3), ['#c4523a', '#3e8f86', '#e8b84a'][(i + v) % 3]], [new THREE.IcosahedronGeometry(0.33, 0), at(x, 0.92, 1.6 + i * 1.3), ['#5a9a52', '#6fa85a', '#4f8a4a'][i]]); }
+  P.push([new THREE.TorusGeometry(0.30, 0.09, 5, 12).rotateX(Math.PI / 2), at(0, 0.49, 6.1), '#d8c49a'], [new THREE.TorusGeometry(0.26, 0.075, 6, 12), at(0.55, 1.12, cz + cl / 2 + 0.09), '#e4572e']);
+  { const g = new THREE.CylinderGeometry(0.04, 0.05, 1.5, 6); g.rotateX(1.15); P.push([g, at(0, 1.02, -6.95), '#c4302b']); }
+  return P;
+}
 function buildCanals(H) {
   const { K, W, B, F, S } = H, r = U.rng(606), C = PLAN.canal, P = C.path.pts, n = P.length, acc = C.path.acc;
   // along the canal: a point, its direction and the normal to its left, at arc length s
@@ -134,9 +154,8 @@ function buildCanals(H) {
     if (taken.some(t => Math.abs(t - s) < 18)) continue;
     const q = at(s), o = -(C.half - 2.6), cx = q.x + q.nx * o, cz = q.z + q.nz * o, yaw = Math.atan2(q.ux, q.uz);
     const c = pick(r, ['#2f5f6a', '#8a3a2a', '#3a4a6a', '#5a6a3a', '#d8cfc0']), by = C.waterY + 0.25;
-    B.add(new THREE.BoxGeometry(2.4, 1.0, 13), new THREE.Matrix4().makeRotationY(yaw).setPosition(cx, by - 0.1, cz), c, 'plain', { outlineT: 0.05, edges: false });
-    B.add(new THREE.BoxGeometry(2.0, 1.4, 5), new THREE.Matrix4().makeRotationY(yaw).setPosition(cx - q.ux * 2, by + 1.0, cz - q.uz * 2), '#efe6d2', 'plain', { outlineT: 0.04, edges: false });
-    S.add(cx - q.ux * 6.4, C.waterY + 0.68, cz - q.uz * 6.4, cx + q.ux * 6.4, C.waterY + 0.68, cz + q.uz * 6.4, 1.15);
+    { const M0 = new THREE.Matrix4().makeRotationY(yaw).setPosition(cx, by, cz); canalBoat(Math.floor(s)).forEach(([g, m, col]) => B.add(g, M0.clone().multiply(m), col || c, 'plain', { outlineT: g.type === 'BoxGeometry' ? 0.02 : 0.03, edges: false })); }
+    S.add(cx - q.ux * 6.9, C.waterY + 0.68, cz - q.uz * 6.4, cx + q.ux * 6.4, C.waterY + 0.68, cz + q.uz * 6.4, 1.15);
   }
   // people on the quays, a busker, pigeons
   H.walkers([line(C.half + 6, 20, C.path.len - 20, 12), line(-(C.half + 6), 20, C.path.len - 20, 12)], 40, 'canals');

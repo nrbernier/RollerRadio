@@ -389,13 +389,7 @@ const Life = (() => {
   }
   function boatMesh(c) {
     if (!boatKit) {
-      const parts = [
-        [new THREE.BoxGeometry(2.6, 1.0, 15), T4(0, -0.2, 0), null],
-        [new THREE.CylinderGeometry(1.3, 1.3, 1.0, 10, 1, false, 0, Math.PI), T4(0, -0.2, 7.5), null],
-        [new THREE.BoxGeometry(2.3, 0.12, 15), T4(0, 0.32, 0), '#a0805a'],
-        [new THREE.BoxGeometry(2.0, 1.2, 4.5), T4(0, 0.95, -3.5), '#e8dcc0'],
-      ];
-      for (let i = 0; i < 4; i++) parts.push([new THREE.CylinderGeometry(0.25, 0.3, 0.4, 8), T4(i % 2 ? 0.6 : -0.6, 0.55, 2 + i * 1.2), ['#c4523a', '#3e8f86', '#e8b84a', '#f2efe6'][i]]);
+      const parts = canalBoat(1);
       boatKit = instKit(parts, 6, 0.05);
     }
     const o = boatKit.add(c); o.kit = boatKit; return o;
@@ -432,7 +426,7 @@ const Life = (() => {
       if (!b.hit) continue;
       const dx = x - b.x, dz = z - b.z, al = dx * b.fx + dz * b.fz, lat = dx * -b.fz + dz * b.fx;
       if (Math.abs(al) > 7.4 || Math.abs(lat) > 1.2) continue;
-      const y = b.y + (al < -1.2 && al > -5.8 ? 1.15 : 0);    // the cabin roof is higher
+      const y = b.y + (al < -0.1 && al > -6.7 ? 1.26 : 0);    // the cabin roof is higher
       if (y <= yMax && (!best || y > best.y)) best = { y, hit: b.hit };
     }
     return best;

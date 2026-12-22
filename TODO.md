@@ -32,6 +32,7 @@ In `src/city/paint.js`, on by default; the pause menu's Graphics button (or `cit
 - [x] 7. Vineyard rows are leafy lengths with real bunches (`VINES`, `GRAPES` in fill.js; `KIND==10`, hedges too); tiled underground
   station (`KIND==11`), shuttered concrete for the viaduct and tunnels (`KIND==12`); undersides get light from the ground
   (they were nearly black); no more stripes where the sun grazes a face.
+- [x] 8. Canal boats, moored and moving (`canalBoat` in districts2.js): hull, cabin with windows, pots, rope, tiller.
 - [x] The metro met its platforms with a step (2.2 m at Old Town): the difference is spread over the last 70 m.
 
 ## Feedback 22 Dec 2026
