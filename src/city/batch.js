@@ -29,7 +29,8 @@ function solidInfo(geo, round) {
   return (u.solid = { min: [b.min.x, b.min.y, b.min.z], max: [b.max.x, b.max.y, b.max.z], round: diamond ? false : round ?? t > 0, diamond });
 }
 class CellBatch extends StaticBatch {
-  constructor() { super(); this.cellLines = {}; this.solids = []; this.noSolid = 0; this.split = { house: ['roof', 'house'], oldhouse: ['roof', 'oldhouse'], shed: ['roof', 'brick'], tower: ['roof', 'tower'], grid: ['roof', 'grid'], deco: ['roof', 'deco'] }; }
+  constructor() { super(); this.ink = !Paint.on;       // (the painted look draws its lines from depth: no shells, no edges)
+    this.cellLines = {}; this.solids = []; this.noSolid = 0; this.split = { house: ['roof', 'house'], oldhouse: ['roof', 'oldhouse'], shed: ['roof', 'brick'], tower: ['roof', 'tower'], grid: ['roof', 'grid'], deco: ['roof', 'deco'] }; }
   bucket(name, x, z) {
     name = BUCKET_ALIAS[name] || name;
     const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL);
@@ -43,11 +44,11 @@ class CellBatch extends StaticBatch {
   add(geo, matrix, color, kind = 'plain', o = {}) {
     // a kit ramp is a box pulled into a wedge: it must not take the fast box path (that drew a unit cube at the origin).
     // Roofs are shown by their far copy; every other ramp is drawn here
-    if (geo.userData && geo.userData.wedge) { if (kind !== 'roof') super.add(geo.toNonIndexed(), matrix, color, kind, Object.assign({}, o, { edges: false })); return; }
+    if (geo.userData && geo.userData.wedge) { if (kind !== 'roof') super.add(geo.toNonIndexed(), matrix, color, kind, Object.assign({}, o, { edges: false }, this.ink ? null : { outlineT: 0 })); return; }
     this.solid(solidInfo(geo), matrix, kind, o);
     if (geo.type === 'BoxGeometry') this.addBox(geo.parameters, matrix, color, kind, o);
-    else super.add(geo, matrix, color, kind, Object.assign({}, o, { edges: false }));
-    if (o.edges === false) return;
+    else super.add(geo, matrix, color, kind, Object.assign({}, o, { edges: false }, this.ink ? null : { outlineT: 0 }));
+    if (o.edges === false || !this.ink) return;
     let a;
     if (geo.type === 'BoxGeometry') {
       // a box's twelve edges, straight from its size (EdgesGeometry is slow when called thousands of times)
@@ -68,6 +69,7 @@ class CellBatch extends StaticBatch {
   }
   // boxes are most of the city: fill them straight from a unit box (same result as StaticBatch.add)
   addBox(par, matrix, color, kind, { outlineT = 0.12, uvScale = 8, roofColor = null } = {}) {
+    if (!this.ink) outlineT = 0;
     const U1 = _unitBox || (_unitBox = prepShape(new THREE.BoxGeometry(1, 1, 1)));
     _bm.makeScale(par.width, par.height, par.depth); if (matrix) _bm.premultiply(matrix);
     const e = _bm.elements, P = U1.pos, N = U1.nor, nm = _nm3.getNormalMatrix(_bm).elements;
@@ -122,6 +124,7 @@ class CellBatch extends StaticBatch {
   }
   // fast path for shapes used thousands of times (trees): no cloning, no edges
   addShape(sh, m, color, kind, outlineT = 0, o) {
+    if (!this.ink) outlineT = 0;
     this.solid(sh.solid, m, kind, o);
     const e = m.elements, P = sh.pos, Nn = sh.nor, n = P.length / 3;
     const nm = _nm3.getNormalMatrix(m).elements, c = _sc.set(color);
@@ -197,7 +200,7 @@ function freeOnUpload(g) {
 // far skyline: plain coloured boxes and blobs merged into a few tiles, no outlines, no textures
 const _nm3 = new THREE.Matrix3(), _sc = new THREE.Color(); let _tp = new Float32Array(0), _tn = new Float32Array(0);
 function prepShape(geo, round) { const g = geo.index ? geo.toNonIndexed() : geo; if (!g.attributes.normal) g.computeVertexNormals(); return { pos: g.attributes.position.array, nor: g.attributes.normal.array, solid: solidInfo(geo, round) }; }
-const FAR_TILE = 1100;
+const FAR_TILE = 280;      // (small enough that the camera and the sun's shadow map skip most of them)
 class FarBatch {
   constructor() { this.tiles = {}; }
   tile(x, z) { const k = Math.floor(x / FAR_TILE) + ',' + Math.floor(z / FAR_TILE); return this.tiles[k] || (this.tiles[k] = { pos: [], nor: [], col: [] }); }
@@ -365,6 +368,7 @@ function cityMaterials() {
   M.road = decal(base.asphalt.map, -3); M.walk = decal(base.paving.map, -2); M.gravel = decal(base.sand.map, -2); M.tiles = decal(base.tile.map, -2);
   M.paint = new THREE.MeshBasicMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
   M.flat = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: G.grad });
+  if (Paint.on) Paint.materials(M);
   G.cityMats = M;
   return M;
 }

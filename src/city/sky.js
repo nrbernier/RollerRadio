@@ -67,7 +67,7 @@ const Sky = (() => {
   S.weights = null;
   function init(world, phase = 0.6) {
     W = world; S.phase = phase;
-    S.dome = cityDome(); G.scene.add(S.dome);
+    S.dome = cityDome(); G.scene.add(S.dome); if (Paint.on) Paint.dome(S.dome);
     // mountains across the lake: a jagged ring in the south, snow on top
     const pos = [], col = [], seg = 160, R0 = 5200;
     // (tapering to nothing at both ends of the arc: no cut-off cliff when seen from up high)
@@ -91,8 +91,8 @@ const Sky = (() => {
     const mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); mg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     mtnMat = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, transparent: true, opacity: 1, side: THREE.DoubleSide });
     mountains = new THREE.Mesh(mg, mtnMat); mountains.renderOrder = -5; mountains.frustumCulled = false; G.scene.add(mountains);
-    mtnMat.onBeforeCompile = (sh) => { sh.uniforms.uHaze = { value: new THREE.Color('#b0cce0') }; sh.uniforms.uK = { value: 0.55 }; mtnMat.userData.sh = sh;
-      sh.fragmentShader = 'uniform vec3 uHaze; uniform float uK;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', 'gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, uK);\n#include <dithering_fragment>'); };
+    mtnMat.onBeforeCompile = (sh) => { if (Paint.on) Paint.own(sh); sh.uniforms.uHaze = { value: new THREE.Color('#b0cce0') }; sh.uniforms.uK = { value: 0.55 }; mtnMat.userData.sh = sh;
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uHaze; uniform float uK;').replace('#include <dithering_fragment>', 'gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, uK);\n#include <dithering_fragment>'); };
     // stars
     const sp = []; const r = U.rng(77);
     for (let i = 0; i < 900; i++) { const a = r() * Math.PI * 2, e = Math.asin(0.05 + r() * 0.95), R = 880; sp.push(Math.cos(a) * Math.cos(e) * R, Math.sin(e) * R, Math.sin(a) * Math.cos(e) * R); }
@@ -130,7 +130,7 @@ const Sky = (() => {
     const fogC = _l.copy(k.fog); if (air > 0) fogC.lerp(airC.multiplyScalar(1 / air), Math.min(0.5, air) * (1 - S.night * 0.7));
     G.scene.fog.color.copy(fogC); G.renderer.setClearColor(fogC);
     G.hemi.color.copy(k.hemiC).multiply(ambC); G.hemi.groundColor.copy(k.hemiG); G.hemi.intensity = k.hemiI * S.lm;
-    G.sun.color.copy(k.sunC).multiply(ambC); G.sun.intensity = k.sunI * S.lm; G.sun.position.copy(sun).multiplyScalar(200);
+    G.sun.color.copy(k.sunC).multiply(ambC); G.sun.intensity = k.sunI * S.lm; G.sun.position.copy(sun).multiplyScalar(200); const sunH = sh;
     S.night = U.clamp((0.05 - sh) / 0.25, 0, 1);
     starMat.opacity = U.clamp((-0.05 - sh) / 0.2, 0, 1) * 0.9;
     if (mtnMat.userData.sh) { mtnMat.userData.sh.uniforms.uHaze.value.copy(G.scene.fog.color); mtnMat.userData.sh.uniforms.uK.value = 0.45 + S.night * 0.3; }
@@ -149,6 +149,7 @@ const Sky = (() => {
     M.lamp.color.copy(_a.copy(lampDay).lerp(lampNight, S.night)).multiplyScalar(0.75 + S.night * 0.5);
     if (W.lakeMat) W.lakeMat.color.copy(_a.set('#6fb0c8').lerp(k.fog, 0.35).multiplyScalar(1 - S.night * 0.45));
     if (W.canalWaterMat) W.canalWaterMat.color.copy(_a.set('#5f9fa0').multiplyScalar(1 - S.night * 0.5));
+    if (Paint.on) Paint.sky(S, sunH, ambC, S.lm, G.scene.fog.color);
     return S;
   }
   return { init, update, S, get night() { return S.night; }, get phase() { return S.phase; }, set phase(v) { S.phase = v; } };

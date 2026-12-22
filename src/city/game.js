@@ -119,6 +119,7 @@ async function boot() {
   try { await Promise.race([Promise.all([document.fonts.load('40px "Fraunces"'), document.fonts.load('20px "M PLUS Rounded 1c"')]), new Promise(r => setTimeout(r, 2000))]); } catch (e) {}
   initRenderer();
   G.dprMax = Math.min(window.devicePixelRatio || 1, U.isTouch ? 1.5 : 2); G.dpr = G.dprMax; G.renderer.setPixelRatio(G.dpr);
+  if (Paint.on) Paint.init(G.renderer);
   Input.init();
   await new Promise(r => setTimeout(r, 30));
   const W = buildCity();
@@ -137,6 +138,7 @@ async function boot() {
   // the camera's no-go boxes (tree canopies, gallery roofs…), filed in a grid so it only checks nearby ones
   W.camGrid = makeGrid(32); for (const b of (W.camBoxes || [])) W.camGrid.add(b, b.x0, b.z0, b.x1, b.z1);
   W.soundGrid = makeGrid(32); W.sounds.forEach((s, i) => { s.i = i; W.soundGrid.add(s, s.x - s.r, s.z - s.r, s.x + s.r, s.z + s.r); });
+  if (Paint.on) { Paint.world(W); rig.shadow.visible = false; rig.shadow = Object.assign(new THREE.Object3D(), { material: rig.shadow.material }); }       // (she casts a real one)
   bindUI();
   if (U.isTouch) document.body.classList.add('touch');
   $('loading').hidden = true; $('title').hidden = false; Game.state = 'title';
@@ -157,6 +159,7 @@ function bindUI() {
   window.addEventListener('keydown', (e) => { if (Game.state === 'title' && (e.code === 'Space' || e.code === 'Enter')) begin(); if (e.code === 'Escape' || e.code === 'KeyP') pause(Game.state === 'play'); });
   $('btnPause').onclick = () => pause(true);
   $('btnResume').onclick = () => pause(false);
+  $('btnLook').textContent = Paint.on ? 'Painted' : 'Simple'; $('btnLook').onclick = () => Paint.set(Paint.on ? 'classic' : 'painted');       // (reloads the page)
   $('volMusic').oninput = (e) => Sound.setVolume(+e.target.value / 100, null);
   $('volFx').oninput = (e) => Sound.setVolume(null, +e.target.value / 100);
   $('tod').oninput = (e) => { Sky.phase = (+e.target.value / 100 + 0.0) % 1; Sky.update(0, G.camera.position); };
@@ -441,18 +444,20 @@ function loop(now) {
   }
   Game.cellT = (Game.cellT || 0) - dt;
   if (Game.cellT <= 0) { Game.cellT = 0.25; W.updateCells(G.camera.position.x, G.camera.position.z, Game.cellR || 360); }
-  if (!Game.noRender) G.renderer.render(G.scene, G.camera);
+  if (!Game.noRender) { if (Paint.on) Paint.render(G.scene, G.camera); else G.renderer.render(G.scene, G.camera); }
   // adaptive resolution
   Game.dprAcc += dt; Game.dprN++;
   if (Game.dprN >= 90) {
     const avg = Game.dprAcc / Game.dprN; Game.dprAcc = 0; Game.dprN = 0;
     // quality steps: sharpness first down to 1x, then how far the detailed city reaches, then a little blur
     const Q = [[G.dprMax, 360], [Math.min(G.dprMax, 1.25), 340], [1, 320], [1, 280], [1, 250], [0.85, 230]];
+    // (the painted look first eases off its mirror and its contact shade; under 1x its ink breaks up)
+    if (Paint.on) { const d = Math.min(G.dprMax, 1.25); Q.splice(0, 9, [G.dprMax, 360, 0], [G.dprMax, 330, 1], [d, 310, 1], [d, 280, 2], [1, 260, 2], [1, 230, 2]); }
     Game.q = Game.q ?? 0;
     const q0 = Game.q;
     if (avg > 0.026 && Game.q < Q.length - 1) Game.q++;
     else if (avg < 0.0145 && Game.q > 0) Game.q--;
-    if (Game.q !== q0) { const [d, R] = Q[Game.q]; Game.cellR = R; if (d !== G.dpr) { G.dpr = d; G.renderer.setPixelRatio(G.dpr); onResize(); } }
+    if (Game.q !== q0) { const [d, R, l] = Q[Game.q]; Game.cellR = R; if (Paint.on) Paint.level = l; if (d !== G.dpr) { G.dpr = d; G.renderer.setPixelRatio(G.dpr); onResize(); } }
   }
 }
 function isCovered(pos) { const M = Game.W.metro; for (let i = 0; i < M.N; i += 4) { const q = M.pts[i]; if (q.covered && Math.hypot(q.x - pos.x, q.z - pos.z) < 8) return true; } return false; }
@@ -476,7 +481,7 @@ window.debugView = (px, py, pz, tx, ty, tz, w = 1280, h = 720, fov = 60) => {
   Game.W.updateCells(px, pz, 5000);       // (terrain detail for this camera, every cell shown)
   if (Sky.S && Sky.S.dome) Sky.S.dome.position.copy(cam.position);      // (the sky dome round this camera: round the player it showed as a seam across the sky)
   G.renderer.setPixelRatio(1); G.renderer.setSize(w, h, false);
-  G.renderer.render(G.scene, cam);
+  if (Paint.on) Paint.still(G.scene, cam); else G.renderer.render(G.scene, cam);
   const url = G.renderer.domElement.toDataURL('image/png');
   onResize();
   return url;

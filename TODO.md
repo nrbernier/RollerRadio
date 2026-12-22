@@ -1,5 +1,17 @@
 # Downtone — to do
 
+## Painted look (Dec 2026)
+In `src/city/paint.js`, on by default; the pause menu's Graphics button (or `city.html?look=classic`) goes back to the plain look.
+- [x] 1. The base: one light for every material (sun, coloured shade, warm lamps, air), cast shadows (still things from a
+  map redrawn when you or the sun move on; moving things near you every frame), ink from depth and face direction (no
+  outline shells or edge lines are built any more), frames blended so fine detail stays steady.
+- [x] 2. Ground (flags, setts, asphalt, coursed stone, roof tiles, two-tone grass), mirrored water, lit hard-edged clouds.
+- [x] The quays' floor lay up to 0.3 m under their paving (a ripple in `cityHeight`): flat now. Quay trees, lamps and
+  bollards were all ruled out by the quays' own reservation: they stand now.
+- [ ] 3. Leafy trees (leaf clumps in three flat tones) in place of the facets; grass tufts.
+- [ ] 4. Real facades: frames, sills, shutters and lit rooms, canal houses first, then the old town.
+- Frame cost to watch on phones: by the water the mirror draws the city a second time. The quality steps ease it off first.
+
 ## Autonomous pass (8–9 Dec 2026)
 - [x] Observatory summit: its fill used the old district's coordinates and nearly all of it was trimmed away; the
   radio dishes, the stone ring, dry stone walls, sheep and pines are now inside the compact summit; telescopes on

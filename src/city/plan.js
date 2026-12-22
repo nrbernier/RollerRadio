@@ -261,7 +261,8 @@ function cityHeight(x, z) {
   // canal quarter and the canal's banks: a flat, slightly raised quay level
   const dq = districtDist(PLAN_REAL.byKey.canals, x, z), dc = pathDist(C.path, x, z, 80).d;
   const inCanals = Math.max(U.smooth(U.clamp(1 - dq / 50, 0, 1)), U.smooth(U.clamp(1 - (dc - C.half - 24) / 30, 0, 1)));
-  h = U.lerp(h, C.quayY + Math.sin(x * 0.02) * 0.2, inCanals);
+  // (flat along the quays, a gentle ripple behind: the ripple left the quays' floor up to 0.3 m under their paving)
+  h = U.lerp(h, C.quayY + Math.sin(x * 0.02) * 0.2 * U.smooth(U.clamp((dc - C.half - 20) / 14, 0, 1)), inCanals);
   // docks: flat hardstanding
   const inDocks = U.smooth(U.clamp(1 - districtDist(PLAN_REAL.byKey.docks, x, z) / 40, 0, 1));
   h = U.lerp(h, 3.8, inDocks);

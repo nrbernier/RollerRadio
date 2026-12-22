@@ -273,6 +273,7 @@ function buildCity() {
   lap('terrain');
   // lake: a huge sheet of water, and a dark floor far below so you never see through it
   const lakeMat = new THREE.MeshBasicMaterial({ color: 0x6fb0c8, map: mats.waterTex, transparent: true, opacity: 0.78, depthWrite: false });
+  if (Paint.on) Paint.water(lakeMat);
   mats.waterTex.repeat.set(1, 1);
   const lake = new THREE.Mesh(new THREE.PlaneGeometry(9000, 6000, 1, 1), lakeMat); lake.rotation.x = -Math.PI / 2; lake.position.set(0, 0, 470 + 3000); lake.renderOrder = 3; W.group.add(lake);
   const lakeUV = lake.geometry.attributes.uv; for (let i = 0; i < lakeUV.count; i++) lakeUV.setXY(i, lakeUV.getX(i) * 900, lakeUV.getY(i) * 600); lakeUV.needsUpdate = true;
@@ -506,7 +507,7 @@ function buildCanal(K, S, F) {
     const pos = [], uv = [];
     for (let i = 0; i < n - 1; i++) for (const sd of (o0 === -o1 ? [1] : [-1, 1])) {
       if (!dry(i + 1)) continue;
-      const q = (k, o) => { const x = P[k][0] + N[k][0] * o * sd, z = P[k][1] + N[k][1] * o * sd; return [x, o === o1 && y1 === null ? terrainAt(x, z) + 0.08 : (o === o0 ? (y1 === null ? Math.max(y0, terrainAt(x, z) + 0.08) : y0) : y1), z]; };      // (an apron never dips under the ground)
+      const q = (k, o) => { const x = P[k][0] + N[k][0] * o * sd, z = P[k][1] + N[k][1] * o * sd; return [x, o === o1 && y1 === null ? terrainAt(x, z) + 0.05 : (o === o0 ? (y1 === null ? Math.max(y0, terrainAt(x, z) + 0.05) : y0) : y1), z]; };      // (an apron never dips under the ground)
       const a = q(i, o0), b = q(i, o1), c = q(i + 1, o0), d = q(i + 1, o1);
       // (on a tight bend the inner offset folds back over the water: drop those pieces)
       { const lim = Math.min(Math.abs(o0), Math.abs(o1)) - 0.6; if (lim > 0 && [a, b, c, d].some(p => pathDist(PLAN.canal.path, p[0], p[2], 40).d < lim)) continue; }
@@ -519,7 +520,7 @@ function buildCanal(K, S, F) {
     if (mesh) { g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); return g; }
     B.add(g, null, col, kind, { outlineT: 0, edges: false });
   };
-  strip(C.half + 1.0, C.half + 15, C.quayY + 0.12, null, pave, 'walk');           // the quay apron, both sides
+  strip(C.half + 1.0, C.half + 15, C.quayY + 0.05, null, pave, 'walk');           // the quay apron, both sides
   // the harbour basin's west side: a stone embankment from the quay line down into the lake (the beach beyond it)
   // (it stops a few metres past the real waterline, with a little light at its head: 34 m out it read as a lone
   // pale strip running into the lake)
@@ -535,6 +536,7 @@ function buildCanal(K, S, F) {
   strip(-C.half - 1, C.half + 1, C.bedY, C.bedY, '#4a5a50', 'plain');             // the bed
   // water: one mesh (always drawn) + a deep-water zone (game.js checks inCanal inside its box)
   const wm = new THREE.MeshBasicMaterial({ color: 0x5f9fa0, map: W.mats.waterTex, transparent: true, opacity: 0.8, depthWrite: false });
+  if (Paint.on) Paint.water(wm);
   { const g = strip(-C.half - 0.6, C.half + 0.6, C.waterY + 0.03, C.waterY + 0.03, null, null, true), m = new THREE.Mesh(g, wm); m.renderOrder = 4; W.group.add(m); }     // (drawn over the lake's sheet)
   { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const [x, z] of P) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
     W.waters.push({ x0: x0 - C.half - 12, z0: z0 - C.half, x1: x1 + C.half, z1: z1 + C.half, y: C.waterY, deep: true, canal: true }); }

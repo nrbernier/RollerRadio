@@ -115,16 +115,19 @@ function buildCanals(H) {
     for (let k = 0, m = 2 + Math.floor(r() * 4); k < m; k++) { const tx = cx + (r() - 0.5) * 14, tz = cz + (r() - 0.5) * 14; if (shapeDist(keep, tx, tz) < -4 && H.clearOf(tx - 2, tz - 2, tx + 2, tz + 2, 1)) { H.tree(tx, tz, { s: 0.9 + r() * 0.5, color: pick(r, ['#5a8a4a', '#4f7f45', '#6f9a55']) }); H.reserve([tx - 1.5, tz - 1.5, tx + 1.5, tz + 1.5]); } }
     n++;
   }
-  // bollards, trees and lamps along the quays
+  // bollards, trees and lamps along the quays (their own reservation, above, used to rule every one of them out:
+  // here only bridges, streets and what already stands there count)
+  const nearBridge = (s) => crossings.some(c => Math.abs(c.s - s) < c.width / 2 + 7) || taken.some(t => Math.abs(t - s) < 7);
+  const freeAt = (x, z, m) => !nearBridge(pathDist(C.path, x, z, 40).s) && !Object.values(PLAN.roads).some(rd => pathDist(rd.path, x, z, 40).d < rd.width / 2 + 4) && !W.boxes.some(b => x > b.x0 - m && x < b.x1 + m && z > b.z0 - m && z < b.z1 + m && b.y1 > C.quayY + 0.3 && b.y0 < C.quayY + 4);
   for (let s = 12; s < C.path.len - 8; s += 14) for (const sd of [-1, 1]) {
     const [x, z] = off(s, sd * (C.half + 1.6));
     if (z > shoreZ(x) - 6) continue;
-    if (!H.clearOf(x - 0.5, z - 0.5, x + 0.5, z + 0.5, 0)) continue;
+    if (!freeAt(x, z, 0.5)) continue;
     const y = terrainAt(x, z); K.cyl(x, y - 0.2, z, 0.28, 0.9, '#2a2a32', { outline: 0.03, seg: 8, r2: 0.34 }); W.boxes.push({ x0: x - 0.3, y0: y - 1, z0: z - 0.3, x1: x + 0.3, y1: y + 0.7, z1: z + 0.3, tag: 'bollard' });
     H.sound(x, y, z, 1.5, 'bollard');
-    const k = Math.round(s / 14) % 3, [tx, tz] = off(s, sd * (C.half + 6.6));
-    if (k === 0) { if (H.clearOf(tx - 1, tz - 1, tx + 1, tz + 1, 0)) H.tree(tx, tz, { s: 0.85, color: '#5a8a4a', color2: '#6f9a55' }); }
-    else if (k === 1 && H.clearOf(tx - 0.3, tz - 0.3, tx + 0.3, tz + 0.3, 0)) H.lamp(tx, tz, { h: 4.2, color: '#1f2a2a' });
+    const k = Math.round(s / 14) % 3, [tx, tz] = off(s, sd * (C.half + 10));       // (between the walkers' line and the houses)
+    if (k === 0) { if (freeAt(tx, tz, 2)) H.tree(tx, tz, { s: 0.85, color: '#5a8a4a', color2: '#6f9a55' }); }
+    else if (k === 1 && freeAt(tx, tz, 0.6)) H.lamp(tx, tz, { h: 4.2, color: '#1f2a2a' });
   }
   // moored boats (still) along the south bank
   for (let s = 60; s < C.path.len - 60; s += 70 + r() * 50) {
@@ -327,7 +330,7 @@ function buildLido(H) {
   // the pool: tiled floor and walls, a white coping, the water
   K.box(px0, lo(px0, pz0, px1, pz1), pz0, px1, L.waterY - 0.5, pz1, tile, 'tiles', { outlineT: 0 });        // (shallow: you skate through it in a spray)
   for (const [a, b, c, d] of [[px0, pz0 - 0.5, px1, pz0], [px0, pz1, px1, pz1 + 0.5], [px0 - 0.5, pz0, px0, pz1], [px1, pz0, px1 + 0.5, pz1]]) B.box(a, L.waterY - 0.5, b, c, y + 0.12, d, edge, 'plain', { outlineT: 0.03 });
-  { const wm = new THREE.Mesh(new THREE.PlaneGeometry(px1 - px0, pz1 - pz0), new THREE.MeshBasicMaterial({ color: 0x5fd0ea, map: W.mats.waterTex, transparent: true, opacity: 0.78, depthWrite: false }));
+  { const wm = new THREE.Mesh(new THREE.PlaneGeometry(px1 - px0, pz1 - pz0), new THREE.MeshBasicMaterial({ color: 0x5fd0ea, map: W.mats.waterTex, transparent: true, opacity: 0.78, depthWrite: false })); if (Paint.on) Paint.water(wm.material);
     wm.rotation.x = -Math.PI / 2; wm.position.set((px0 + px1) / 2, L.waterY, (pz0 + pz1) / 2); wm.renderOrder = 4; W.group.add(wm);
     const uv = wm.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 8, uv.getY(i) * 4); uv.needsUpdate = true; }
   W.waters.push({ x0: px0, z0: pz0, x1: px1, z1: pz1, y: L.waterY, pool: true });
