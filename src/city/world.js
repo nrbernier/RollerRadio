@@ -304,7 +304,7 @@ function buildCity() {
     if (W.trainsys) { const t = W.trainsys.ground(x, z, yMax); if (t && t.y > y) { y = t.y; hit = t.hit; } }
     return hit ? { y, hit } : null;
   };
-  W.group.add(F.build(mats.far));
+  { const fg = F.build(mats.far); W.group.add(fg); W.farPairs = fg.children.filter(m => m.userData.cell); }
   console.log('city built in ' + Math.round(performance.now() - T0) + ' ms');
   W.trainsys = makeTrains(W, M, W.group);
   W.dyn.push({ update: (dt) => W.trainsys.update(dt) });
@@ -315,6 +315,7 @@ function buildCity() {
       const d = Math.hypot(g.userData.cx - cx, g.userData.cz - cz);
       g.visible = g.visible ? d < R + 40 : d < R;
     }
+    for (const m of W.farPairs || []) { const g = W.cells.get(m.userData.cell); m.visible = !(g && g.visible); }
   };
   return W;
 }

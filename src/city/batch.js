@@ -240,6 +240,9 @@ function prepShape(geo, round) { const g = geo.index ? geo.toNonIndexed() : geo;
 const FAR_TILE = 280;      // (small enough that the camera and the sun's shadow map skip most of them)
 class FarBatch {
   constructor() { this.tiles = {}; }
+  // (a tree's far copy is the near one, shape for shape, so it goes on the near cells' own grid: updateCells shows one or
+  // the other, never both. Drawn over each other they made the forest a quarter dearer)
+  pairTile(x, z) { const c = Math.floor(x / CELL) + ',' + Math.floor(z / CELL), k = c + ',pair'; return this.tiles[k] || (this.tiles[k] = { pos: [], nor: [], col: [], uv: null, cell: c }); }
   tile(x, z, leaf, fac) { const k = Math.floor(x / FAR_TILE) + ',' + Math.floor(z / FAR_TILE) + (leaf ? ',leaf' : fac ? ',' + fac : ''); return this.tiles[k] || (this.tiles[k] = { pos: [], nor: [], col: [], uv: fac ? [] : null, leaf, fac }); }
   // the painted look: a building's far copy has the near one's windows (same count, same house number), so nothing changes
   // when the detail round you begins or ends, and the skyline lights up at night
@@ -269,11 +272,11 @@ class FarBatch {
     for (let i = 0; i < p.length; i += 3) { T.pos.push(p[i], p[i + 1], p[i + 2]); T.nor.push(n[i], n[i + 1], n[i + 2]); const sh = n[i + 1] < -0.5 ? 0.6 : 1; T.col.push(c.r * sh, c.g * sh, c.b * sh);
       if (T.uv) { const ax = Math.abs(n[i]), ay = Math.abs(n[i + 1]), az = Math.abs(n[i + 2]), u = ay >= ax && ay >= az ? p[i] : ax >= az ? p[i + 2] * Math.sign(n[i] || 1) : -p[i] * Math.sign(n[i + 2] || 1), v = ay >= ax && ay >= az ? p[i + 2] : p[i + 1]; T.uv.push(u / 8, v / 8); } }      // (as in StaticBatch.add)
   }
-  addShape(sh, m, color) {
+  addShape(sh, m, color, pair) {
     // (far crowns: round shading and tiles of their own, in the leaves' colours)
     const leaf = Paint.on && Leaves.leafy && sh.pos.length === 180; if (leaf) sh = sh.far || (sh.far = { pos: sh.pos, nor: Float32Array.from(sh.pos) });
     const e = m.elements, P = sh.pos, Nn = sh.nor, nm = _nm3.getNormalMatrix(m).elements, c = _sc.set(color);
-    const T = this.tile(e[12], e[14], leaf);
+    const T = pair === true ? this.pairTile(e[12], e[14]) : this.tile(e[12], e[14], leaf);
     for (let i = 0; i < P.length; i += 3) {
       const x = P[i], y = P[i + 1], z = P[i + 2], a = Nn[i], b = Nn[i + 1], cc = Nn[i + 2];
       T.pos.push(e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]);
@@ -296,7 +299,7 @@ class FarBatch {
       g.setAttribute('normal', new THREE.Float32BufferAttribute(T.nor, 3));
       g.setAttribute('color', new THREE.Float32BufferAttribute(T.col, 3));
       if (T.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(T.uv, 2));
-      group.add(new THREE.Mesh(g, T.leaf ? G.cityMats.farleaf : T.fac ? G.cityMats[T.fac] : mat)); if (T.fac) group.children[group.children.length - 1].renderOrder = 1;      // (after the near walls that hide them: then they cost nothing)
+      group.add(new THREE.Mesh(g, T.leaf ? G.cityMats.farleaf : T.fac ? G.cityMats[T.fac] : mat)); if (T.cell) group.children[group.children.length - 1].userData.cell = T.cell; if (T.fac) group.children[group.children.length - 1].renderOrder = 1;      // (after the near walls that hide them: then they cost nothing)
       freeOnUpload(g);
     }
     this.tiles = {};

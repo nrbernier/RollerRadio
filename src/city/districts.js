@@ -128,12 +128,12 @@ function districtKit(K, S, F) {
     W.boxes.push({ x0: x - 0.4 * s, y0: y - 1, z0: z - 0.4 * s, x1: x + 0.4 * s, y1: y + h, z1: z + 0.4 * s, tag: 'tree' });
     (W.treeList || (W.treeList = [])).push([x, y, z, h]);
     if (!o.tall) W.camBoxes.push({ x0: x - r, y0: y + h, z0: z - r, x1: x + r, y1: y + h + r * 1.4, z1: z + r });
-    // (the painted look: the far tree is the near one a hair smaller, trunk and all three crowns, so it doesn't change shape
+    // (the painted look: the far tree is the near one, trunk and all three crowns, so it doesn't change shape
     // as you come up to it. It was one smaller crown floating without a trunk)
     if (o.far !== false && Paint.on && !Leaves.leafy) {
-      const fb = (bx, by, bz, br, c) => { _tm.compose(_tv.set(bx, by, bz), _tq, _ts.set(br * 0.965, br * 0.965 * (o.squash ?? 0.85), br * 0.965)); F.addShape(ICO, _tm, c); }, c2 = o.color2 || col;
+      const fb = (bx, by, bz, br, c) => { _tm.compose(_tv.set(bx, by, bz), _tq, _ts.set(br, br * (o.squash ?? 0.85), br)); F.addShape(ICO, _tm, c, true); }, c2 = o.color2 || col;
       fb(x, y + h + r * 0.55, z, r, col); if (!o.single) { fb(x + r * 0.55, y + h + r * 0.15, z + r * 0.25, r * 0.66, c2); fb(x - r * 0.45, y + h + r * 0.25, z - r * 0.35, r * 0.62, c2); }
-      _tm.compose(_tv.set(x, y - 0.3 + (h + 0.6) / 2, z), _tq.identity(), _ts.set(0.36 * s, h + 0.6, 0.36 * s)); F.addShape(TRUNKF, _tm, o.trunk || '#6b4a35');
+      _tm.compose(_tv.set(x, y - 0.3 + (h + 0.6) / 2, z), _tq.identity(), _ts.set(0.36 * s, h + 0.6, 0.36 * s)); F.addShape(TRUNKF, _tm, o.trunk || '#6b4a35', true);
     } else if (o.far !== false) { _tm.compose(_tv.set(x, y + h + r * 0.55, z), _tq.identity(), Paint.on && Leaves.leafy ? _ts.set(r * 0.78, r * 0.62, r * 0.78) : _ts.set(r * 0.9, r * 0.72, r * 0.9)); F.addShape(ICOF, _tm, o.farColor || col);
       if (Paint.on && Leaves.leafy && !o.single) for (const [dx, dy, dz, k] of [[0.55, 0.15, 0.25, 0.66], [-0.45, 0.25, -0.35, 0.62]]) { _tm.compose(_tv.set(x + r * dx, y + h + r * dy, z + r * dz), _tq, _ts.set(r * k * 0.78, r * k * 0.62, r * k * 0.78)); F.addShape(ICOF, _tm, o.color2 || o.farColor || col); } }      // (its side crowns too: the tree keeps its shape far off)
   };
