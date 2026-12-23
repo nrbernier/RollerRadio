@@ -2,9 +2,9 @@
 
 A mobile-friendly rollerblading game in three.js, inspired by Jet Set Radio: cel-shaded rooftops, grinding, and a soundtrack that plays *with* you.
 
-Gleam City is perfectly happy — it says so on every screen. The Ministry of Good Vibes has outlawed music faster than a resting heartbeat (Decree 88). A pirate DJ called **Static** hijacks the city's giant screen and asks anyone with fast feet to switch his hidden relays back on. Juno laces up her skates. What could go wrong?
+Gleam City has walked at sixty beats a minute since 2009, and it says it's delighted. The Ministry of Good Vibes has outlawed anything faster (Decree 88). Then a pirate DJ called **Static** turns up on the Ministry's own screen and asks for somebody with quick feet and poor judgement to switch his relays back on. Juno laces up her skates. Her nana's toaster ticks at a hundred and twenty-two.
 
-The full story runs across **five worlds**. It starts sunny and silly, then gets darker and much less trustworthy: who is Static really, who is the masked Hush, and why do the drones keep thanking Juno for the data?
+The story runs across **five worlds** and is one plot: why sixty, whose voice the drones use, who the first pirate was, and what Kevin was humming. It ends with a choice at the Mood Engine. Three of the four answers go wrong and rewind; the fourth plays everything back.
 
 ## Play
 
@@ -35,6 +35,14 @@ The soundtrack is generated live with WebAudio (no audio files) and reacts both 
 - The Ministry storage shutter opens on beats 1–2 of each bar; the Beat Lift rides an 8-beat cycle.
 - Smile Drones sweep with spotlights; do an on-beat trick in their light and they start vibing instead of reporting you.
 
+## Look
+
+- Every world starts washed out, in the Ministry's pastel. Switch a relay on and colour floods outwards from it; the people inside it stop walking in step and start dancing.
+- Sun shadows, pools of lamplight, rim light, bloom, painted skies, façades with shops and lit windows, wet streets, water that ripples.
+- 158 people in the five worlds; 28 of them will talk if you stop near them, and say something else once their district is awake.
+- PAUSE → GRAPHICS switches between full, light and plain. The game drops a level by itself if the phone can't keep up.
+- Progress is kept in the browser: CONTINUE on the title screen brings back the world, its relays, your tapes and the people you've met.
+
 ## Worlds
 
 Every world is big and split into districts with their own mood, linked by long rails that bend round corners, climb, dive and hand you on to the next rail. Rail ends point somewhere worth going.
@@ -47,7 +55,7 @@ Every world is big and split into districts with their own mood, linked by long 
 
 **World 4 — Undergleam, “Underground”.** Drum & bass in D minor. Grand Central, the East Tunnel, the Ministry server hall and abandoned Old Gleam Central. Trains run on both lines (and hit you on the rails, too). Follow the glowing cable through five junctions to a tiny office with an ON AIR sign.
 
-**World 5 — The Deep Beat, “The Beat Below”.** Dub techno in C minor. The Overflow Canals, the Pipe Cathedral with its 3½-turn spiral pipe, the Waterfall Terraces, a Pumping Station whose pistons rise on the beat, and the Mood Engine: a colossal metronome with a pendulum and steam vents that fire on beats 3 and 4. Open five valves on the beat. Then everyone wants to tell you what to play.
+**World 5 — The Deep Beat, “The Beat Below”.** Dub techno in C minor. The Overflow Canals, the Pipe Cathedral with its 3½-turn spiral pipe, the Waterfall Terraces, a Pumping Station whose pistons rise on the beat, and the Mood Engine: a colossal metronome with a pendulum and steam vents that fire on beats 3 and 4. Open five valves on the beat. Then everyone wants to tell you what to play: keep it at sixty, play Gary's tape, break it, or play it back.
 
 Each world has five objectives (relays, scramblers, junctions, valves) and five golden tapes. The tapes are where the real story hides.
 
@@ -60,20 +68,25 @@ src/core.js        renderer, toon materials, inverted-hull outlines, static geom
 src/audio.js       sequencer, synthesized instruments, reactive mix, beat clock & timing judge, SFX
 src/characters.js  procedural rigs with IK legs, poses, faces; Smile Drone
 src/kit.js         shared level building blocks: colliders, rails, pads, shutter, lift, relays, tapes, drones, sky
+src/look.js        Offbeat's picture: colour that wakes up, light pools, shadows, water, bloom, quality levels, mesh baking
+src/build.js       Offbeat's architecture: façades, textures, trees, lamps, signs, painted skies, the skyline
+src/script.js      every radio line, tape and passer-by; the backstory is in the comment at the top
+src/cast.js        the characters' costumes and poses, portraits, the crowd and its speech bubbles
+src/screens.js     what plays on the giant screens: the Minister, Kevin, Gary, the Engine
 src/world_park.js    World 1, the park
 src/world_roofs.js   World 2, the rooftops
 src/world_streets.js World 3, the streets
 src/world_subway.js  World 4, the subway
 src/world_sewers.js  World 5, the sewers
 src/player.js      input (touch joystick + buttons, keyboard), physics, grinding, tricks, chase camera
-src/cutscene.js    click-to-advance 3D cutscenes, the intro and the first ending
-src/story.js       arrival scenes and endings for worlds 2–5, and the finale
+src/cutscene.js    tap-to-advance 3D scenes (camera, cast, choices, rewind) and World 1's story
+src/story.js       the scenes of worlds 2–5, the four endings and the morning after
 src/game.js        state machine, HUD, scoring, triggers, main loop
 src/shell.html     page markup and styles
 build.py           assembles everything into index.html
 ```
 
-Rebuild after editing: `python3 build.py`. three.js r149 loads from jsDelivr.
+Rebuild after editing: `python3 build.py`. three.js r149 loads from jsDelivr. `core.js`, `characters.js`, `kit.js` and `player.js` are shared with Downtone; everything that only Offbeat needs overrides them from its own files. Offbeat's tests are listed in `tools/README.md`.
 
 
 ---

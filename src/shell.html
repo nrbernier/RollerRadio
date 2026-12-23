@@ -1,4 +1,5 @@
 <title>Offbeat</title>
+<meta name="claude:search" content="Offbeat, a 3D rollerblading game with a story, in the spirit of Jet Set Radio. You skate, jump and grind through five cel-shaded worlds (a park, rooftops, neon streets, a subway, sewers), switch relays on to bring colour and music back to a city that walks at sixty beats a minute, find golden tapes, and choose an ending. Touch or keyboard. Music is generated live and reacts to how you skate.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -87,7 +88,8 @@ body.touch .lookzone { display: block; }
 .toast { position: absolute; left: 50%; top: calc(20% + var(--sat)); transform: translate(-50%, -8px) rotate(-1deg); opacity: 0; transition: opacity .25s, transform .25s; max-width: min(520px, 86vw); padding: 10px 16px; text-align: center; background: var(--paper); color: var(--ink); border: 3px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); border-radius: 12px; }
 .toast.show { opacity: 1; transform: translate(-50%, 0) rotate(-1deg); }
 .toast b { display: block; font-family: var(--f-display); font-weight: 400; font-size: 20px; letter-spacing: .02em; }
-.toast span { display: block; font-size: 14px; line-height: 1.4; margin-top: 2px; }
+.toast span { display: block; font-size: 14px; line-height: 1.4; margin-top: 2px; } .toast em { font-style: normal; text-decoration: underline; text-decoration-color: var(--hot); text-decoration-thickness: 2px; text-underline-offset: 2px; }
+.toast i { display: block; font-style: normal; font-family: var(--f-dot); font-size: 11.5px; letter-spacing: .12em; opacity: .75; }
 .toast.relay { background: var(--sun); box-shadow: 6px 6px 0 var(--hot); }
 .toast.tape { background: #fff3c4; }
 .toast.ministry { background: var(--mint); font-family: var(--f-dot); }
@@ -99,7 +101,8 @@ body.touch .lookzone { display: block; }
 #radio div { min-width: 0; }
 #radioWho { font-family: var(--f-display); font-size: 11px; color: var(--sun); letter-spacing: .08em; display: block; }
 #radioWho::after { content: " · ON AIR"; color: var(--hot); }
-#radioText { font-size: 13.5px; line-height: 1.35; margin: 2px 0 0; }
+#radioText { font-size: 13.5px; line-height: 1.35; margin: 2px 0 0; } #radioText em { font-style: normal; color: var(--sun); }
+#radio.bolt { border-color: var(--lime); box-shadow: 4px 4px 0 var(--violet); } #radio.bolt #radioWho { color: var(--lime); } #radio.gary { border-color: #ff7a2f; box-shadow: 4px 4px 0 var(--ink); } #radio.gary #radioWho { color: #ffb07a; }
 #hint { position: absolute; left: 50%; bottom: calc(18px + var(--sab)); transform: translate(-50%, 20px); opacity: 0; transition: .3s; background: rgba(20,16,31,.82); color: var(--paper); border: 2px solid var(--sun); border-radius: 30px; padding: 8px 16px; font-size: 14px; max-width: min(520px, 54vw); text-align: center; line-height: 1.35; }
 #hint.show { opacity: 1; transform: translate(-50%, 0); }
 body.touch #hint { bottom: calc(150px + var(--sab)); max-width: 64vw; }
@@ -149,6 +152,35 @@ body:not(.touch) #hint { bottom: calc(80px + var(--sab)); }
 .dlg.lull .tag { background: #8ff0c8; color: var(--ink); font-family: var(--f-dot); }
 .dlg.lull p { font-family: var(--f-dot); font-weight: 400; letter-spacing: .03em; text-shadow: 0 0 8px rgba(255,122,47,.8); }
 .dlg.gnn .tag { background: #c8102e; color: #fff; }
+.dlg p em { font-style: normal; color: var(--hot); } .dlg.dj p em, .dlg.gary p em { color: #6a3df0; } .dlg.ministry p em, .dlg.drone p em { color: inherit; text-decoration: underline; text-decoration-thickness: 3px; text-decoration-color: var(--hot); text-underline-offset: 4px; } .dlg.screen p em, .dlg.lull p em { color: #fff; }
+.dlg.gary { border-color: var(--ink); } .dlg.gary .tag { background: #ff7a2f; color: var(--ink); }
+.dlg.nana .tag { background: #b48fd8; color: var(--ink); } .dlg.nana { box-shadow: 8px 8px 0 #b48fd8; }
+.dlg.kevin .tag { background: #cfc4a8; color: var(--ink); } .dlg.kevin p { letter-spacing: .02em; }
+.dlg.glee .tag, .dlg.okafor .tag { background: #ffb02e; color: var(--ink); }
+/* Lull's own voice: no sign, no box, just the words */
+.dlg.voice { background: transparent; border-color: transparent; box-shadow: none; text-align: center; } .dlg.voice .tag { left: 50%; transform: translateX(-50%); background: transparent; border-color: transparent; color: #8ff0c8; font-size: 13px; letter-spacing: .14em; text-shadow: 0 2px 0 var(--ink); white-space: nowrap; }
+.dlg.voice p { color: #fff; font-size: clamp(21px, 3.4vw, 34px); line-height: 1.3; text-shadow: 0 3px 0 var(--ink), 0 0 26px rgba(143,240,200,.9), 0 0 4px var(--ink); }
+/* narration: a caption, not a speech */
+.dlg.narr { background: var(--ink); color: var(--paper); box-shadow: 8px 8px 0 var(--violet); } .dlg.narr p { font-weight: 500; min-height: 1.45em; } .dlg.narr p em { color: var(--sun); }
+#dlgFace { position: absolute; left: 14px; bottom: 14px; width: 84px; height: 84px; border: 3px solid var(--ink); border-radius: 10px; background: var(--dusk); }
+.dlg.faced { padding-left: 116px; min-height: 112px; box-sizing: border-box; } .dlg.faced .tag { left: 110px; }
+
+/* ---------- a choice ---------- */
+#choice { position: fixed; inset: 0; z-index: 8; display: grid; align-content: end; justify-items: center; padding: 0 calc(16px + var(--sar)) calc(7vh + 12px + var(--sab)) calc(16px + var(--sal)); background: linear-gradient(transparent 20%, rgba(20,16,31,.82)); pointer-events: none; }
+#choice > div { width: min(860px, 100%); } #choiceQ { margin: 0 0 12px; font-family: var(--f-display); font-size: clamp(17px, 2.6vw, 27px); color: var(--paper); text-shadow: 3px 3px 0 var(--ink); text-align: center; text-wrap: balance; }
+#choiceList { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.opt { pointer-events: auto; text-align: left; padding: 10px 16px 12px; border: 4px solid var(--ink); border-radius: 14px; background: var(--paper); color: var(--ink); box-shadow: 5px 5px 0 var(--ink); display: block; }
+.opt b { display: block; font-family: var(--f-display); font-weight: 400; font-size: clamp(15px, 2.1vw, 20px); } .opt span { display: block; font-size: 13.5px; line-height: 1.35; margin-top: 2px; }
+.opt.c1 { background: #c9f7e4; } .opt.c2 { background: #ffd9b8; } .opt.c3 { background: #ddd4f7; } .opt.c4 { background: var(--sun); box-shadow: 5px 5px 0 var(--hot); }
+.opt.taken { opacity: .55; } .opt.taken b { text-decoration: line-through; text-decoration-thickness: 3px; }
+.opt:active { transform: translate(3px, 3px); box-shadow: 2px 2px 0 var(--ink); }
+@media (max-width: 560px) { #choiceList { grid-template-columns: 1fr; gap: 9px; } }
+@media (max-height: 460px) { #choiceQ { margin-bottom: 8px; } .opt { padding: 7px 13px 9px; } .opt span { font-size: 12.5px; } #choiceList { gap: 8px 12px; } }
+
+/* ---------- people talking in the world ---------- */
+.bub { position: fixed; left: 0; top: 0; z-index: 2; pointer-events: none; max-width: min(250px, 46vw); background: #e9f3ee; color: var(--ink); border: 3px solid var(--ink); border-radius: 14px 14px 14px 4px; padding: 6px 11px 8px; box-shadow: 3px 3px 0 rgba(20,16,31,.7); font-size: 13.5px; line-height: 1.32; font-weight: 800; }
+.bub b { display: block; font-family: var(--f-display); font-weight: 400; font-size: 9.5px; letter-spacing: .08em; color: #5b6b74; margin-bottom: 1px; } .bub em { font-style: normal; color: var(--hot); }
+.bub.on { background: #fff; } .bub.on b { color: var(--violet); } .bub.show { animation: bub .22s cubic-bezier(.2,1.6,.4,1); } @keyframes bub { from { opacity: 0; scale: .7 } to { opacity: 1; scale: 1 } }
 .dlg.radio .tag::after { content: "ON AIR"; margin-left: 8px; padding: 0 6px; border-radius: 4px; background: var(--hot); color: var(--paper); font-size: 10px; vertical-align: 2px; }
 .dlg.bolt.radio .tag::after { background: var(--lime); color: var(--ink); }
 
@@ -177,13 +209,13 @@ body:not(.touch) #hint { bottom: calc(80px + var(--sab)); }
 #loading { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: var(--dusk); font-family: var(--f-display); color: var(--sun); font-size: 22px; text-align: center; padding: 20px; }
 
 /* ---------- card, pause, end ---------- */
-#card { position: fixed; inset: 0; z-index: 4; display: grid; place-items: center; pointer-events: none; }
+#card { position: fixed; inset: 0; z-index: 4; display: grid; grid-template-columns: 100%; place-items: center; pointer-events: none; overflow: hidden; }
 #card .band { background: var(--hot); border-block: 5px solid var(--ink); width: 130vw; transform: rotate(-6deg); padding: 10px 0 14px; text-align: center; }
 #card.go .band { animation: band 3.2s cubic-bezier(.2,.9,.2,1) forwards; }
 @keyframes band { 0% { transform: rotate(-6deg) translateX(-110%) } 14% { transform: rotate(-6deg) translateX(0) } 82% { transform: rotate(-6deg) translateX(0); opacity: 1 } 100% { transform: rotate(-6deg) translateX(110%); opacity: 1 } }
 #cardA { font-family: var(--f-dot); font-size: 18px; letter-spacing: .4em; color: var(--ink); display: block; }
 #cardB { font-family: var(--f-display); font-size: clamp(28px, 6vw, 60px); color: var(--sun); -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; text-shadow: 5px 5px 0 var(--ink); }
-#pause, #end { z-index: 12; background: rgba(20,16,31,.72); place-items: center; overflow: auto; }
+#pause, #end { z-index: 12; background: rgba(20,16,31,.72); grid-template-columns: minmax(0, 1fr); place-items: safe center; overflow: auto; } .panel { box-sizing: border-box; }
 .panel { background: var(--paper); color: var(--ink); border: 4px solid var(--ink); border-radius: 16px; box-shadow: 10px 10px 0 var(--hot); padding: 22px 24px; width: min(440px, 100%); transform: rotate(-1deg); display: flex; flex-direction: column; gap: 12px; }
 .panel h2 { margin: 0; font-family: var(--f-display); font-weight: 400; font-size: 30px; text-wrap: balance; }
 .panel p { margin: 0; line-height: 1.5; font-size: 14px; }
@@ -199,6 +231,7 @@ body:not(.touch) #hint { bottom: calc(80px + var(--sab)); }
 #endStats dd { margin: 0; font-family: var(--f-display); font-size: 22px; font-variant-numeric: tabular-nums; }
 .end-kicker { font-family: var(--f-dot); font-size: 13px; letter-spacing: .1em; color: var(--hot); }
 @media (max-height: 460px) {
+  .panel { width: min(780px, 100%); padding: 12px 20px 14px; gap: 8px; transform: none; } .panel h2 { font-size: 22px; } .panel p { font-size: 13px; line-height: 1.35; } .panel .keys { font-size: 11.5px; line-height: 1.4; } .panel button.b { font-size: 13px; padding: 7px 14px; } #endStats { grid-template-columns: repeat(5, 1fr); } #endStats dd { font-size: 18px; } #endStats dt { font-size: 10px; letter-spacing: .02em; }
   .logo { font-size: clamp(44px, 10vw, 84px); }
   .lede { display: none; }
   .decree { margin-top: 14px; font-size: 13px; }
@@ -211,11 +244,13 @@ body:not(.touch) #hint { bottom: calc(80px + var(--sab)); }
   .toast { left: auto; right: calc(12px + var(--sar)); top: calc(64px + var(--sat)); transform: translateY(-8px) rotate(-1deg); max-width: min(300px, 40vw); }
   .toast.show { transform: rotate(-1deg); }
   .toast b { font-size: 16px; } .toast span { font-size: 12.5px; }
+  #dlgFace { width: 66px; height: 66px; left: 12px; bottom: 12px; } .dlg.faced { padding-left: 94px; min-height: 92px; } .dlg.faced .tag { left: 90px; } .bub { font-size: 12.5px; }
   #radio { max-width: min(300px, 40vw); }
   #radioText { font-size: 12.5px; }
   #pops { top: 44%; }
 }
 /* phone portrait: stack the HUD rows */
+@media (max-width: 480px) { #relayLabel { display: none; } .dlg .tag { white-space: nowrap; font-size: 13px; padding: 2px 9px; } .dlg.faced { padding-left: 104px; } .dlg.faced .tag { left: 94px; } #dlgFace { width: 76px; height: 76px; } }
 @media (max-width: 600px) and (min-height: 501px) {
   .topmid { top: calc(104px + var(--sat)); }
   #radio { top: calc(172px + var(--sat)); max-width: calc(100vw - 24px - var(--sal) - var(--sar)); }
@@ -260,16 +295,21 @@ body:not(.touch) #hint { bottom: calc(80px + var(--sab)); }
   </div>
 </div>
 
-<div id="card" hidden><div class="band"><span id="cardA">WORLD 1</span><span id="cardB">UPPER GLEAM ROOFTOPS</span></div></div>
+<div class="bub" hidden><b></b><span></span></div>
+<div class="bub" hidden><b></b><span></span></div>
+<div class="bub" hidden><b></b><span></span></div>
+
+<div id="card" hidden><div class="band"><span id="cardA">WORLD 1</span><span id="cardB">GLEAM CIVIC PARK</span></div></div>
 
 <div id="csLayer" hidden><button id="skipBtn">SKIP ▸▸</button></div>
-<div id="dlg" class="dlg" hidden><div class="tag"><span id="dlgWho"></span></div><p id="dlgText"></p><span class="next">TAP ▸</span></div>
+<div id="dlg" class="dlg" hidden><div class="tag"><span id="dlgWho"></span></div><canvas id="dlgFace" width="160" height="160" hidden></canvas><p id="dlgText"></p><span class="next">TAP ▸</span></div>
+<div id="choice" hidden><div><p id="choiceQ"></p><div id="choiceList"></div></div></div>
 
 <div id="title" class="overlay" hidden>
   <div>
     <h1 class="logo" aria-label="Offbeat"><span>O</span><span>F</span><span>F</span><span>B</span><span>E</span><span>A</span><span>T</span></h1>
     <p class="decree">DECREE 88 · MUSIC OVER 60 BPM IS <s>ILLEGAL</s><em>FUN</em></p>
-    <p class="lede">Gleam City is perfectly happy. It says so on every screen. Strap on your skates, switch on the pirate relays, and play the city back to life — park, rooftops, streets, subway, sewers — one beat at a time. Just don’t ask who’s listening.</p>
+    <p class="lede">Gleam City has walked at sixty beats a minute since 2009, and it says it’s delighted. You’re Juno. Your skates are too fast, your headphones are your nana’s, and her toaster ticks at a hundred and twenty-two. This morning, somebody on the wrong screen asked for quick feet and poor judgement.</p>
     <div class="btnrow">
       <button class="big" id="btnPlay">▶ PLAY</button>
       <button class="ghost" id="btnContinue" hidden>CONTINUE</button>
@@ -287,21 +327,21 @@ body:not(.touch) #hint { bottom: calc(80px + var(--sab)); }
 <div id="pause" class="overlay" hidden>
   <div class="panel">
     <h2>Paused</h2>
-    <p>The Ministry thanks you for taking a calm, compliant break.</p>
+    <p>The Ministry thanks you for sitting down. It’s made a note of how you did it.</p>
     <label for="vol">MUSIC <input id="vol" type="range" min="0" max="100" value="80"></label>
     <div class="keys">Phone: put your thumb anywhere on the left half and point where you want to go; lift it to coast. Drag on the right half to look around.<br>Keyboard: W skate, A/D steer, S brake, Space jump, K/Shift trick, Q/E camera.<br>Jump and trick ON the beat: the ring closes on each beat. On the ground TRICK is a push. Speaker pads and the beat lift only work in rhythm.</div>
-    <div class="row"><button class="b" id="btnResume">RESUME</button><button class="b alt" id="btnRestart">RESTART WORLD</button><button class="b alt" id="btnReplayIntro">REPLAY INTRO</button></div>
+    <div class="row"><button class="b" id="btnResume">RESUME</button><button class="b alt" id="btnRestart">RESTART WORLD</button><button class="b alt" id="btnReplayIntro">REPLAY INTRO</button><button class="b alt" id="btnLook">GRAPHICS</button></div>
     <div class="row worlds" id="pauseWorlds"></div>
   </div>
 </div>
 
 <div id="end" class="overlay" hidden>
   <div class="panel">
-    <span class="end-kicker">ALL FIVE WORLDS CLEAR · THE END?</span>
-    <h2>Gleam City is free. Freedom is mandatory. Whose side were you on, again?</h2>
+    <span class="end-kicker">OFFBEAT · THE END, MORE OR LESS</span>
+    <h2>Gleam City can hear itself. So can something else.</h2>
     <dl id="endStats"></dl>
-    <p>Keep skating to hunt the golden tapes you missed, or start over and listen to the story again — knowing what you know now.</p>
-    <div class="row"><button class="b" id="btnKeep">KEEP SKATING</button><button class="b alt" id="btnAgain">PLAY AGAIN</button></div>
+    <p id="endNote"></p>
+    <div class="row"><button class="b" id="btnKeep">SKATE THE PARK</button><button class="b alt" id="btnAgain">PLAY AGAIN</button></div>
   </div>
 </div>
 

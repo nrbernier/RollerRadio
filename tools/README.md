@@ -21,3 +21,15 @@ Chrome path is `/usr/bin/google-chrome` with SwiftShader; change it in the scrip
 | `errs.py page.html` | page errors and console errors while loading |
 
 Scenarios: `audio_districts.json` (each district by day and night, a key change), `audio_sfx.json` (each sound alone, then the music).
+
+## Offbeat
+
+These use `dist/test.html`. The draw loop is stopped, so only the frames asked for are drawn. `SHOT_OUT` is the output folder, `OFFBEAT_FONTS` an optional folder of local fonts.
+
+| script | what it does |
+|---|---|
+| `offbeat_shot.py steps.json W H` | runs `{eval}` / `{wait}` / `{shot}` / `{cam: [[x,y,z],[x,y,z]], name}` steps |
+| `offbeat_scenes.py world which W H` | every shot of a scene on contact sheets; `which` is `intro`, `outro`, or an ending of world 5: `sixty`, `gary`, `quiet`, `back`. `SHOTS=n` for long ones |
+| `offbeat_play.js` | (as an `eval`) a bot plays the whole game: skates each world, takes every tape and relay, taps through all scenes and all four endings, checks the save and the end panel |
+| `offbeat_clear.js` | (as an `eval`) every rail, relay, tape, pad and spawn: is there room for a skater? |
+| `offbeat_cost.js` | (as an `eval`) draw calls and triangles from 24 views per world |

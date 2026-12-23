@@ -1,273 +1,161 @@
 // ============================================================
-//  WORLD 3 — NEON MILE (the streets, night, rain)
-//  Districts: Lantern Market (west) · Plaza of Truth (centre) ·
-//  the Loop Overpass around the Media Tower (north) ·
-//  Broadcast Avenue with trams (east) · Canal Quay (south)
+//  WORLD 3 — NEON MILE (the streets, night, rain; they have put a smile on the moon)
+//  Lantern Market (west) · Plaza of Truth (centre) · the Loop Overpass around the
+//  Media Tower (north) · Broadcast Avenue with trams (east) · Canal Quay (south)
 // ============================================================
 function buildStreets() {
-  const K = makeKit({ key: 'streets', name: 'NEON MILE', night: true, spawn: V3(-21, 0, 51.5), spawnYaw: Math.PI, killY: -24,
-    objName: 'SCRAMBLERS',
-    env: { fog: [0x26143f, 70, 340], clear: 0x150b2b, hemi: [0xa496ff, 0x2a1640, 0.62], sun: [0xc2ccff, 0.45, [-30, 80, 40]] },
-    intro: { A: V3(-100, 0, 30) }, bolt: { pos: V3(-18.5, 0, 58.5), yaw: -2.4 },
-    lull: { pos: V3(-26.4, 0, 55), yaw: Math.PI / 2, sign: 'SCRAMBLE 5 RELAYS' } });
-  const { W, B, box, ramp, cyl, rod, rail, sphere } = K;
-  const scene = W.group;
-  const ASPH = '#4a4466', WALK = '#7c7698', flat = { outlineT: 0, edges: false };
-  const bld = (x0, z0, x1, z1, top, c, r, trim = '#14101f') => K.bld(x0, z0, x1, z1, top, c, r, trim, -1);
+  const K = makeKit({ key: 'streets', name: 'NEON MILE', night: true, rainy: true, spawn: V3(-21, 0, 51.5), spawnYaw: Math.PI, killY: -24, objName: 'SCRAMBLERS',
+    env: { fog: [0x2c1a4e, 70, 380], clear: 0x150b2b, hemi: [0xa8a0ff, 0x4a2c6a, 0.52], sun: [0xc6d2ff, 0.3, [44, 60, -52]], sunFog: '#5a4a8a', shade: '#3a2a6a', ao: 0.7, water: '#6a5ab8', wet: 1, shadow: 44, calm: { k: 0.82, keep: 0.26, wash: 0.36, tint: [0.86, 0.95, 1.05] }, grade: { bloom: 0.85, con: 1.08, sat: 1.12, warm: 0.0, vig: 0.34 }, rim: '#b8a8ff' },
+    pool: { rect: [-152, -152, 152, 152], ground: 0, y: [9, 24], k: 1.15 },
+    intro: { A: V3(-100, 0, 30) }, bolt: { pos: V3(-18.5, 0, 58.5), yaw: -2.4 }, lull: { pos: V3(-26.4, 0, 55), yaw: Math.PI / 2, sign: 'SCRAMBLE 5 RELAYS' } });
+  const { W, B, box, ramp, cyl, rod, rail, sphere, rbox, light } = K, scene = W.group, R = U.rng(303);
+  const ASPH = '#5a5280', WALK = '#8a80ae', INK = '#241a44', WOOD = '#a86a48', flat = { outlineT: 0, edges: false }, fine = { outlineT: 0.04, edges: false };
+  const bld = (x0, z0, x1, z1, top, c, r, style, o = {}) => K.bld(x0, z0, x1, z1, top, c, r, undefined, -1, Object.assign({ style, ground: 0, roofKit: true }, o));
 
   // ---------- ground, canal cut ----------
-  box(-150, -4, -150, 150, 0, 96, ASPH, 'asphalt', flat);
-  box(-150, -4, 112, 150, 0, 150, ASPH, 'asphalt', flat);
-  box(-150, -4.2, 96, 150, -3.6, 112, '#24304a', 'plain', flat);
-  K.water(-150, 96, 150, 112, -1.2, '#3a7fd0', true);
-  // lane markings
-  for (let z = -146; z < 146; z += 8) { B.box(95.8, 0, z, 96.2, 0.03, z + 4, '#ffd23f', 'plain', flat); }
-  for (let x = -40; x < 60; x += 8) B.box(x, 0, 5.8, x + 4, 0.03, 6.2, '#e9e4f5', 'plain', flat);
+  box(-150, -4, -150, 150, 0, 96, ASPH, 'asphalt', flat); box(-150, -4, 112, 150, 0, 150, ASPH, 'asphalt', flat); box(-150, -4.2, 96, 150, -3.6, 112, '#24304a', 'plain', flat); K.water(-150, 96, 150, 112, -1.2, '#4a86d8', true);
+  for (const z of [96, 112]) { B.box(-150, -1.6, z - 0.4, 84, 0.12, z + 0.4, '#a89cc8', 'paving', { outlineT: 0.05, edges: false }); B.box(108, -1.6, z - 0.4, 150, 0.12, z + 0.4, '#a89cc8', 'paving', { outlineT: 0.05, edges: false }); }
+  for (let z = -146; z < 146; z += 8) B.box(95.85, 0, z, 96.15, 0.02, z + 4, '#ffd23f', 'plain', flat); for (let x = -40; x < 60; x += 8) B.box(x, 0, 5.85, x + 4, 0.02, 6.15, '#e9e4f5', 'plain', flat);
+  for (const [x0, z0, x1, z1] of [[-118, -28.4, -82, -23.6], [-118, 21.6, -82, 26.4], [-54, 88, -8, 92], [8, 88, 80, 92]]) for (let k = 0; k < (x1 - x0) / 1.6; k += 2) if (z1 - z0 > 4.5) B.box(x0 + k * 1.6, 0.0, z0, x0 + k * 1.6 + 1.1, 0.022, z1, '#b8aed8', 'plain', flat);
 
-  // ---------- outer ring of the city ----------
-  bld(-200, -200, 200, -150, 60, '#3b3f8a', '#2a2d5a'); bld(-200, 150, 200, 200, 50, '#5b2b6a', '#3a2a55');
-  bld(-200, -150, -150, 150, 55, '#3a4a8a', '#2a2d5a'); bld(150, -150, 200, 150, 65, '#4a2b7a', '#2a2d5a');
+  // ---------- the city closes in ----------
+  const NC = ['#4a58a8', '#7a4aa0', '#4a7aa8', '#5a4ab0', '#9a4a8a', '#3f6a98'], NS = ['strip', 'pier', 'flat', 'strip'];
+  K.terrace(-200, 200, -200, -150, 'x', 2, { seed: 3, h: [38, 74], cols: NC, styles: NS, ground: 0 }); K.terrace(-200, 200, 150, 200, 'x', 0, { seed: 5, h: [30, 58], cols: NC, styles: NS, ground: 0 }); K.terrace(-150, 150, -200, -150, 'z', 1, { seed: 8, h: [34, 62], cols: NC, styles: NS, ground: 0 }); K.terrace(-150, 150, 150, 200, 'z', 3, { seed: 4, h: [40, 70], cols: NC, styles: NS, ground: 0 });
 
   // =====================================================================
   //  LANTERN MARKET (west)
   // =====================================================================
-  const MKT = [['#c2415a', '#7a3a4a'], ['#d0703a', '#7a4a3a'], ['#b0407a', '#6a3a5a'], ['#c8584a', '#7a3a3a'], ['#a8487a', '#5a3a5a'], ['#d0603a', '#7a4a3a']];
-  bld(-150, -70, -108, -30, 10, ...MKT[0]); bld(-92, -70, -56, -30, 8, ...MKT[1]);
-  bld(-150, -22, -108, 20, 12, ...MKT[2]); bld(-92, -22, -56, 20, 9, ...MKT[3]);
-  bld(-150, 28, -108, 70, 10, ...MKT[4]); bld(-92, 28, -56, 70, 11, ...MKT[5]);
-  bld(-150, 78, -56, 86, 8, '#8a3a6a', '#5a3a5a');
-  // shop awnings along the lane (you can land on them) + neon shop signs
-  const shops = [['NOODLE REGIME', 'MILD BROTH ONLY'], ['QUIET KARAOKE', 'LIP SYNC ONLY'], ['DUMPLING DECREE', 'EAT CALMLY'], ['LEGAL TEMPO', 'RECORDS ♪=60'],
-    ['SMILE CLINIC', 'WALK-INS WELCOME'], ['THE MUTE BUTTON', 'BAR'], ['LUCKY CAT', 'SURVEILLANCE CO.'], ['TEA & TRANQUILITY', 'NO REFILLS']];
-  let si = 0;
-  for (const [z0, z1] of [[-68, -32], [-20, 18], [30, 68]]) for (const side of [-1, 1]) {
-    const fx = side < 0 ? -108 : -92, out = side < 0 ? 2.2 : -2.2;
-    for (let z = z0 + 2; z < z1 - 6; z += 12) {
-      const col = ['#ff2e88', '#19d3ff', '#ffd23f', '#c6ff3d'][si % 4];
-      box(Math.min(fx, fx + out), 3, z, Math.max(fx, fx + out), 3.35, z + 8, col, 'plain', { outlineT: 0.05 });
-      const sh = shops[si++ % shops.length];
-      K.neon(sh, fx + side * -0.05, 5.6, z + 4, 7, 2.2, side < 0 ? Math.PI / 2 : -Math.PI / 2, { colors: [col, '#ffffff'] });
-    }
-  }
-  // stalls in the lane
-  for (let z = -64; z < 66; z += 14) {
-    if (Math.abs(z - 24) < 8 || Math.abs(z + 26) < 8) continue;
-    for (const [x0, x1] of [[-107, -104], [-96, -93]]) {
-      box(x0, 0, z, x1, 1.1, z + 5, '#8a5a3c', 'wood', { outlineT: 0.05 });
-      box(x0 - 0.3, 2.5, z - 0.3, x1 + 0.3, 2.8, z + 5.3, ['#ff2e88', '#ffd23f', '#19d3ff'][(z / 14 | 0) & 1 ? 0 : 1], 'plain', { outlineT: 0.05 });
-      for (const [px, pz] of [[x0, z], [x1, z], [x0, z + 5], [x1, z + 5]]) cyl(px, 1.1, pz, 0.07, 1.4, '#3a3550', { outline: 0.02, seg: 6 });
-    }
-  }
-  // the burnt noodle stand — "the Hush did it", says the news
-  box(-103, 0, -40, -97, 2.2, -35, '#2a2228', 'plain', { outlineT: 0.06 });
-  box(-104, 2.2, -41, -96, 2.4, -34, '#1a1418', 'plain', { outlineT: 0.04 });
-  for (const z of [-43, -32]) rail([[-106, 0.9, z], [-94, 0.9, z]], { hidden: true });
-  for (const z of [-43, -32]) B.box(-106, 0.85, z - 0.05, -94, 0.95, z + 0.05, '#ffd23f', 'plain', { outlineT: 0, edges: false });
-  box(-96.5, 0, -54, -93.5, 2.8, -47, '#e9e4f5', 'plain', { outlineT: 0.06 });         // the GNN news van
-  K.neon(['GNN', 'NEWS 24/7'], -96.45, 2.0, -50.5, 4, 1.4, -Math.PI / 2, { colors: ['#19d3ff', '#ffffff'], flicker: false });
-  W.dyn.push({ update(dt) { if (Game.fx && Math.random() < 0.35) Game.fx.emit(_sv.set(-100 + Math.random() * 3 - 1.5, 2.6, -37.5 + Math.random() * 2), _sv2.set((Math.random() - 0.5) * 0.6, 2 + Math.random(), (Math.random() - 0.5) * 0.6), Math.random() < 0.5 ? '#5a5060' : '#8a8090', 2.4, -0.4); } });
+  const MK = [['#d0586a', 'brick'], ['#e08a4a', 'flat'], ['#c05a92', 'brick'], ['#d8705a', 'flat'], ['#b85a9a', 'flat'], ['#e0804a', 'brick']]; let mi = 0;
+  for (const [x0, z0, x1, z1, h] of [[-150, -70, -108, -30, 10], [-92, -70, -56, -30, 8], [-150, -22, -108, 20, 12], [-92, -22, -56, 20, 9], [-150, 28, -108, 70, 10], [-92, 28, -56, 70, 11]]) { const [c, s] = MK[mi++]; bld(x0, z0, x1, z1, h, c, '#6a3a5a', s, { shops: mi % 2 }); }
+  bld(-150, 78, -56, 86, 8, '#a85090', '#5a3a5a', 'flat', { shops: 1 });
+  for (const [x, z, y, w, h, c] of [[-125, -50, 10, 14, 9, '#8a4a7a'], [-74, 50, 11, 12, 10, '#7a4a8a'], [-126, 48, 10, 13, 12, '#9a4a6a'], [-72, 0, 9, 11, 8, '#a8587a']]) bld(x - w / 2, z - w / 2, x + w / 2, z + w / 2, y + h, c, '#5a3a5a', 'flat', { ground: undefined, balconies: false });
+  const shops = [['NOODLE REGIME', 'MILD BROTH ONLY'], ['QUIET KARAOKE', 'LIP SYNC ONLY'], ['DUMPLING DECREE', 'EAT CALMLY'], ['LEGAL TEMPO', 'RECORDS ♪=60'], ['SMILE CLINIC', 'WALK-INS WELCOME'], ['THE MUTE BUTTON', 'BAR'], ['LUCKY CAT', 'SURVEILLANCE CO.'], ['TEA & TRANQUILITY', 'NO REFILLS']], NEO = ['#ff2e88', '#19d3ff', '#ffd23f', '#c6ff3d']; let si = 0;
+  for (const [z0, z1] of [[-68, -32], [-20, 18], [30, 68]]) for (const side of [-1, 1]) { const fx = side < 0 ? -108 : -92, out = side < 0 ? 2.2 : -2.2; for (let z = z0 + 2; z < z1 - 6; z += 12) { const col = NEO[si % 4], a = Math.min(fx, fx + out), b = Math.max(fx, fx + out);
+    box(a, 3, z, b, 3.3, z + 8, col, 'plain', { outlineT: 0.05 }); for (let i = 0; i < 8; i++) B.box(a - 0.02, 3.3, z + i, b + 0.02, 3.34, z + i + 0.5, '#fff6e8', 'plain', flat); for (let i = 0; i < 8; i++) B.box(fx + out - 0.05, 2.62, z + i + 0.06, fx + out + 0.05, 3.02, z + i + 0.94, i % 2 ? '#fff6e8' : col, 'plain', flat); for (const zz of [z + 0.3, z + 7.7]) rod(V3(fx, 4.4, zz), V3(fx + out * 0.92, 3.3, zz), 0.03, INK, 0.01);
+    K.neon(shops[si++ % 8], fx + side * -0.14, 5.7, z + 4, 7, 2.1, side < 0 ? Math.PI / 2 : -Math.PI / 2, { colors: [col, '#ffffff'] }); B.box(fx - side * 0.02 - 0.1, 4.55, z + 0.4, fx - side * 0.02 + 0.1, 6.85, z + 7.6, INK, 'plain', fine); light(fx + side * -2.2, z + 4, 7, col, 0.5);
+    // a sign sticking out over the lane
+    const vz = z + 9.6, vx = fx + side * -0.95; B.box(vx - 0.7, 5.2, vz - 0.12, vx + 0.7, 8.4, vz + 0.12, INK, 'plain', { outlineT: 0.05, edges: false }); for (const s of [-1, 1]) B.box(vx - 0.55, 5.35, vz + s * 0.13 - 0.02, vx + 0.55, 8.25, vz + s * 0.13 + 0.02, NEO[(si + 1) % 4], 'glow', { dark: true, ...flat }); for (let k = 0; k < 4; k++) for (const s of [-1, 1]) B.box(vx - 0.32, 5.6 + k * 0.66, vz + s * 0.16 - 0.01, vx + 0.32, 6.02 + k * 0.66, vz + s * 0.16 + 0.01, INK, 'plain', flat); } }
+  // stalls: crates of fruit, bowls, folded cloth, under striped canvas
+  const FR = ['#ff5c4a', '#ffb02e', '#8fd05a', '#ff8ad0', '#ffd23f', '#b07ae0'];
+  for (let z = -64; z < 66; z += 14) { if (Math.abs(z - 24) < 8 || Math.abs(z + 26) < 8) continue; for (const [x0, x1] of [[-107, -104], [-96, -93]]) { if (z === -36 && 0) continue; const c = NEO[Math.abs(z / 14 | 0) % 4], cx = (x0 + x1) / 2;
+    box(x0, 0, z, x1, 1.0, z + 5, WOOD, 'wood', { outlineT: 0.05 }); B.box(x0 - 0.12, 1.0, z - 0.12, x1 + 0.12, 1.1, z + 5.12, '#e0b080', 'wood', fine); W.boxes.push({ x0, y0: 2.5, z0: z, x1, y1: 2.85, z1: z + 5, tag: 'awning' });
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) { const px = x0 + 0.55 + j * 1.5, pz = z + 0.7 + i * 1.2, f = FR[(i * 2 + j + (z | 0) * -1) % 6 < 0 ? 0 : (i * 2 + j + Math.abs(z | 0)) % 6]; B.box(px - 0.5, 1.1, pz - 0.48, px + 0.6, 1.24, pz + 0.48, '#7a4a3a', 'plain', flat); for (let k = 0; k < 5; k++) sphere(px - 0.3 + (k % 3) * 0.3, 1.34 + (k > 2 ? 0.13 : 0), pz - 0.22 + (k % 2) * 0.4, 0.18, f, { outline: 0, seg: 5 }); }
+    for (let i = 0; i < 10; i++) rbox(cx, 2.68, z - 0.05 + i * 0.57, x1 - x0 + 0.7, 0.1, 0.56, 0, i % 2 ? '#fff6e8' : c, 'plain', { outlineT: i % 2 ? 0 : 0.02, edges: false }); for (const [px, pz] of [[x0, z], [x1, z], [x0, z + 5], [x1, z + 5]]) cyl(px, 1.1, pz, 0.06, 1.55, INK, { outline: 0.02, seg: 6 }); sphere(cx, 2.36, z + 2.5, 0.16, '#ffe0a0', { kind: 'glow', outline: 0.02, seg: 8 }); light(cx, z + 2.5, 5.5, '#ffcf80', 0.8); } }
+  // the burnt noodle stand. "The Hush did it," says the news
+  box(-103, 0, -40, -97, 2.2, -35, '#3a2c3a', 'wood', { outlineT: 0.06 }); box(-104, 2.2, -41, -96, 2.4, -34, '#241a2a', 'plain', { outlineT: 0.04 }); for (let i = 0; i < 9; i++) rod(V3(-103 + R() * 6, 2.3, -40.5 + R() * 6), V3(-103.5 + R() * 7, 2.6 + R() * 1.2, -41 + R() * 7), 0.09, '#1a1220', 0.02);
+  for (const z of [-43, -32]) { rail([[-106, 0.9, z], [-94, 0.9, z]], { hidden: true }); for (let i = 0; i < 12; i++) B.box(-106 + i, 0.86, z - 0.04, -105 + i, 0.96, z + 0.04, i % 2 ? '#1a1230' : '#ffd23f', 'plain', flat); for (const x of [-106, -100, -94]) cyl(x, 0, z, 0.07, 0.9, '#ff8a4a', { outline: 0.02, seg: 6 }); }
+  { const x0 = -96.5, x1 = -93.5, z0 = -54, z1 = -47; box(x0, 0.45, z0, x1, 2.8, z1, '#f0eafa', 'plain', { outlineT: 0.06 }); B.box(x0 - 0.03, 1.1, z0 - 0.03, x1 + 0.03, 1.45, z1 + 0.03, '#c8102e', 'plain', flat); B.box(x0 + 0.2, 1.7, z1 - 0.02, x1 - 0.2, 2.6, z1 + 0.04, '#2a2850', 'plain', flat); for (const x of [x0, x1]) for (const z of [z0 + 1.3, z1 - 1.3]) { rod(V3(x - 0.1, 0.42, z), V3(x + 0.1, 0.42, z), 0.42, '#1a1230', 0.02); } cyl(-95, 2.8, -51, 0.08, 1.4, INK, { outline: 0.02 }); sphere(-95, 4.5, -51, 0.55, '#f0eafa', { outline: 0.04, sy: 0.5 }); }
+  K.neon(['GNN', 'NEWS 24/7'], -96.56, 2.1, -50.5, 4, 1.1, -Math.PI / 2, { colors: ['#19d3ff', '#ffffff'], flicker: false });
+  W.dyn.push({ update() { if (Game.fx && Math.random() < 0.35) Game.fx.emit(_sv.set(-100 + Math.random() * 3 - 1.5, 2.6, -37.5 + Math.random() * 2), _sv2.set((Math.random() - 0.5) * 0.6, 2 + Math.random(), (Math.random() - 0.5) * 0.6), Math.random() < 0.5 ? '#5a5060' : '#8a8090', 2.4, -0.4); } });
   // the Lantern Slalom: a long string of lanterns snaking down the whole lane
-  {
-    const pts = [];
-    for (let z = 66; z >= -68; z -= 1) {
-      const u = (66 - z);
-      const x = -100 + 6.2 * Math.sin(u / 16 * Math.PI);
-      const y = U.lerp(3.9, 5.6, U.smooth(U.clamp(u / 14, 0, 1))) + 0.6 * Math.sin(u / 11);
-      pts.push([x, y, z]);
-    }
-    rail(pts, { kind: 'cable', color: '#14101f', lanterns: true, sag: 0, round: 0, posts: false });
-    for (let k = 0; k * 16 + 8 <= 134; k++) {
-      const z = 66 - (k * 16 + 8), side = k % 2 ? -1 : 1, fx = side > 0 ? -92 : -108;
-      const pt = pts[Math.round(66 - z)];
-      if (pt) rod(V3(fx, pt[1] + 0.6, z), V3(pt[0], pt[1] - 0.05, z), 0.03, '#14101f', 0.01);
-    }
-    cyl(-100, 0, 66.2, 0.12, 4.1, '#5b4a6b', { outline: 0.03, seg: 8 });
-    box(-102, 0, 64, -98, 2.4, 66, '#8a5a3c', 'wood', { outlineT: 0.05 });            // a crate stack to jump from
-  }
-  // cross-lane lantern strings (short hops between the awnings)
+  { const pts = []; for (let z = 66; z >= -68; z -= 1) { const u = 66 - z; pts.push([-100 + 6.2 * Math.sin(u / 16 * Math.PI), U.lerp(3.9, 5.6, U.smooth(U.clamp(u / 14, 0, 1))) + 0.6 * Math.sin(u / 11), z]); } rail(pts, { kind: 'cable', color: '#14101f', lanterns: true, sag: 0, round: 0, posts: false });
+    for (let k = 0; k * 16 + 8 <= 134; k++) { const z = 66 - (k * 16 + 8), side = k % 2 ? -1 : 1, fx = side > 0 ? -92 : -108, pt = pts[Math.round(66 - z)]; if (pt) rod(V3(fx, pt[1] + 0.6, z), V3(pt[0], pt[1] - 0.05, z), 0.03, '#14101f', 0.01); } for (let i = 4; i < pts.length; i += 7) light(pts[i][0], pts[i][2], 6.5, ['#ff5c8a', '#ffc060', '#ff8a4a'][i % 3], 0.5);
+    cyl(-100, 0, 66.2, 0.12, 4.1, INK, { outline: 0.03, seg: 8 }); box(-102, 0, 64, -98, 1.3, 66, WOOD, 'wood', { outlineT: 0.05 }); box(-101.4, 1.3, 64.2, -98.8, 2.4, 65.8, '#c08458', 'wood', { outlineT: 0.05 }); }
   for (const z of [-26, 24]) rail([[-107.5, 4.6, z], [-92.5, 4.6, z]], { kind: 'cable', color: '#14101f', lanterns: ['#ffd23f', '#ff7a2f'], sag: 0.6 });
-  K.poster(['REPORT', 'ANYONE HUMMING'], -108.05, 9, -50, 8, 4, Math.PI / 2, { bg: PAL.mint });
-  K.poster(['WANTED', 'SONIC TERRORIST — THE HUSH'], -91.95, 7.2, 0, 7, 3.5, -Math.PI / 2, { bg: '#ffe08a', smiley: false });
+  K.poster(['REPORT', 'ANYONE HUMMING'], -107.85, 9, -39, 7, 3, Math.PI / 2, { bg: PAL.mint }); K.poster(['WANTED', 'SONIC TERRORIST: THE HUSH'], -92.15, 7.4, 13.6, 6, 2.6, -Math.PI / 2, { bg: '#ffe08a', smiley: false });
 
   // =====================================================================
   //  PLAZA OF TRUTH (centre)
   // =====================================================================
-  bld(-48, -40, -4, -18, 14, '#6a4a9a', '#4a3a6a'); bld(24, -40, 56, -18, 18, '#4a5aaa', '#3a3a6a');
-  bld(-48, 66, -6, 90, 12, '#7a3a7a', '#4a2a5a'); bld(10, 66, 56, 90, 14, '#5a3a8a', '#3a2a5a');
-  B.box(-48, 0, -16, 56, 0.12, 64, '#5e5880', 'paving', flat);
-  // the statue: Minister Glee with a megaphone
-  box(-1, 0, 21, 9, 1.2, 31, '#c9c3dc', 'paving', { outlineT: 0.06 });
-  box(1, 1.2, 23, 7, 3.0, 29, '#d9d4ea', 'paving', { outlineT: 0.06 });
-  cyl(4, 3, 26, 1.2, 3.2, '#3b3f8a', { outline: 0.06, r2: 0.9 });
-  sphere(4, 7.1, 26, 1.3, '#ffc9a8', { outline: 0.06, seg: 16 });
-  cyl(4, 8.0, 26, 1.4, 0.9, '#2a2140', { outline: 0.05, seg: 14 });
-  rod(V3(4.8, 6.8, 26.6), V3(6.6, 7.6, 28.2), 0.4, '#ffd23f', 0.05);
-  W.boxes.push({ x0: 2.6, y0: 3, z0: 24.6, x1: 5.4, y1: 8.9, z1: 27.4 });
-  rail([[-0.6, 1.6, 20.4], [8.6, 1.6, 20.4], [8.6, 1.6, 31.6], [-0.6, 1.6, 31.6]], { hidden: true, loop: true, round: 0.5 });
-  // benches, planters, kickers, lamps
-  for (const [x, z] of [[-30, 6], [-30, 44], [36, 6], [36, 44]]) { box(x - 3, 0, z - 3, x + 3, 0.9, z + 3, '#3a3550', 'plain', { outlineT: 0.05 }); sphere(x, 1.7, z, 2, '#2f8f6e', { kind: 'leaf', outline: 0.06 }); rail([[x - 3.3, 1.2, z - 3.3], [x + 3.3, 1.2, z - 3.3], [x + 3.3, 1.2, z + 3.3], [x - 3.3, 1.2, z + 3.3]], { hidden: true, loop: true, round: 0.4 }); }
-  K.bench(-14, 12, true, 0.12); K.bench(22, 12, true, 0.12); K.bench(-14, 40, true, 0.12); K.bench(22, 40, true, 0.12);
-  ramp(-20, 22, -16, 30, 'x', 0, 1.6, '#ff2e88'); ramp(24, 22, 28, 30, 'x', 1.6, 0, '#19d3ff');
-  for (const [x, z] of [[-44, -12], [52, -12], [-44, 60], [52, 60], [-10, -12], [18, -12]]) K.lamp(x, z);
-  // the Hush hideout: the Quiet Laundromat
-  bld(-48, 46, -28, 64, 7, '#2b2d42', '#1d1e2c', '#8ff0c8');
-  box(-28.6, 0, 50, -28, 2.6, 60, '#8ff0c8', 'glow', { outlineT: 0.03, collide: false });
-  K.neon(['QUIET', 'LAUNDROMAT'], -27.9, 4.4, 55, 7, 2.4, Math.PI / 2, { colors: ['#8ff0c8', '#ffffff'] });
-  K.neon(['SILENCE IS', 'FREEDOM'], -38, 9.5, 63.9, 8, 3, Math.PI, { colors: ['#ffffff', '#8ff0c8'], bg: '#0b0b14' });
-  // a long rail around the plaza's edge, with a dip down at the corners
+  bld(-48, -40, -4, -18, 14, '#8a5ab8', '#4a3a6a', 'pier'); bld(24, -40, 56, -18, 18, '#5a74c8', '#3a3a6a', 'strip'); bld(-48, 66, -6, 90, 12, '#a04a9a', '#4a2a5a', 'flat'); bld(10, 66, 56, 90, 14, '#7a52b0', '#3a2a5a', 'brick');
+  B.box(-48, 0, -16, 56, 0.12, 64, '#8a80b4', 'paving', flat); for (const [r0, r1, c] of [[10.5, 11.3, '#c8b8f0'], [17.5, 18, '#a898d8']]) K.inlay(4, 26, r0, r1, c, 'paving', 0.135, 56); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; rbox(4 + Math.cos(a) * 14.4, 0.135, 26 + Math.sin(a) * 14.4, 0.5, 0.02, 5.6, -a + Math.PI / 2, i % 4 ? '#a898d8' : '#ff8ab8', 'paving', flat); }
+  // the statue: the Minister with a megaphone, floodlit
+  box(-1, 0, 21, 9, 1.2, 31, '#b8acd8', 'paving', { outlineT: 0.06 }); B.box(-1.15, 1.0, 20.85, 9.15, 1.24, 31.15, '#efe6ff', 'plain', fine); box(1, 1.2, 23, 7, 3.0, 29, '#c8bce4', 'paving', { outlineT: 0.06 });
+  { const V1 = '#7ab8b0', V2 = '#5a9a98', V4 = '#98d4c8', x = 4, z = 26; for (const s of [-0.4, 0.4]) cyl(x + s, 3, z, 0.32, 1.5, V2, { outline: 0.04, seg: 8 }); cyl(x, 4.2, z, 1.05, 1.9, V1, { outline: 0.05, r2: 0.8, seg: 14 }); sphere(x, 6.1, z, 0.85, V1, { outline: 0.05, sy: 0.6 }); sphere(x, 7.2, z, 0.95, V4, { outline: 0.05, seg: 16 }); cyl(x, 8.0, z, 1.35, 0.14, V2, { outline: 0.03, seg: 18 }); cyl(x, 8.1, z, 0.95, 0.8, V2, { outline: 0.04, seg: 18 }); rod(V3(4.7, 6.2, 26.4), V3(5.6, 6.9, 27.4), 0.2, V1, 0.04); { const a = V3(5.2, 7.0, 26.9), b = V3(7.0, 7.7, 28.6), d = V3().subVectors(b, a), g = new THREE.CylinderGeometry(0.75, 0.18, d.length(), 14, 1, true); B.add(g, new THREE.Matrix4().compose(V3().addVectors(a, b).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.clone().normalize()), V3(1, 1, 1)), '#ffd23f', 'cloth', { outlineT: 0.04, edges: false }); } }
+  for (const [x, z] of [[-0.4, 21.6], [8.4, 21.6], [8.4, 30.4], [-0.4, 30.4]]) { B.box(x - 0.25, 1.2, z - 0.25, x + 0.25, 1.5, z + 0.25, INK, 'plain', fine); sphere(x, 1.56, z, 0.18, '#d8fff0', { kind: 'glow', outline: 0.01, seg: 7 }); } light(4, 26, 13, '#a8f0e0', 0.8);
+  W.boxes.push({ x0: 2.6, y0: 3, z0: 24.6, x1: 5.4, y1: 8.9, z1: 27.4 }); rail([[-0.6, 1.6, 20.4], [8.6, 1.6, 20.4], [8.6, 1.6, 31.6], [-0.6, 1.6, 31.6]], { hidden: true, loop: true, round: 0.5 });
+  for (const [x, z] of [[-30, 6], [-34, 36], [36, 6], [36, 44]]) { box(x - 3, 0, z - 3, x + 3, 0.9, z + 3, '#b8acd8', 'paving', { outlineT: 0.05 }); B.box(x - 2.7, 0.9, z - 2.7, x + 2.7, 0.95, z + 2.7, '#3a2a3a', 'plain', flat); K.tree(x, z, 0.9, { h: 2.2, r: 1.9, color: '#3f9a8a', collide: false }); for (let i = 0; i < 6; i++) { const a = i * 1.05; K.bush(x + Math.cos(a) * 2, z + Math.sin(a) * 2, 0.9, 0.55, '#3f9a7a', { flowers: '#ff8ad0' }); } W.boxes.push({ x0: x - 0.5, y0: 0.9, z0: z - 0.5, x1: x + 0.5, y1: 3, z1: z + 0.5, tag: 'tree' }); rail([[x - 3.3, 1.2, z - 3.3], [x + 3.3, 1.2, z - 3.3], [x + 3.3, 1.2, z + 3.3], [x - 3.3, 1.2, z + 3.3]], { hidden: true, loop: true, round: 0.4 }); }
+  K.bench(-14, 12, true, 0.12); K.bench(22, 12, true, 0.12); K.bench(-14, 40, true, 0.12); K.bench(22, 40, true, 0.12); ramp(-20, 22, -16, 30, 'x', 0, 1.6, '#ff2e88'); ramp(24, 22, 28, 30, 'x', 1.6, 0, '#19d3ff');
+  for (const [x, z] of [[-44, -12], [52, -12], [-44, 40], [52, 60], [-10, -12], [18, -12], [-24, 20], [30, 26], [-10, 58], [16, 56]]) K.lamp(x, z, 0.12, { h: 4.6, glow: '#ffe6b0' }); for (const [a, b] of [[[-44, 5, -12], [-10, 5, -12]], [[18, 5, -12], [52, 5, -12]], [[-10, 5, 58], [16, 5, 56]]]) K.bunting(a, b, { sag: 1.4, cols: ['#8ff0c8', '#fff6e8'] });
+  // what you can see through the window: eight machines, a shelf, a line of single socks, and a kettle on the boil
+  function laundromat() {
+    const t = canvasTex(1024, 288, (x, w, h) => {
+      const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#5f9a98'); g.addColorStop(1, '#8cc4b8'); x.fillStyle = g; x.fillRect(0, 0, w, h); x.fillStyle = 'rgba(20,50,70,.16)'; for (let i = 0; i < 26; i++) x.fillRect(i * 40, 0, 2, h); for (let j = 0; j < 8; j++) x.fillRect(0, j * 40, w, 2);
+      x.fillStyle = '#3d5f74'; x.fillRect(0, 246, w, 42); x.lineWidth = 5; x.strokeStyle = '#1d2440';
+      for (let i = 0; i < 8; i++) { const X = 26 + i * 100; if (i === 7) break; x.fillStyle = '#e8f2f4'; x.fillRect(X, 128, 88, 124); x.strokeRect(X, 128, 88, 124); x.fillStyle = '#b8ccd6'; x.fillRect(X + 3, 131, 82, 22); x.fillStyle = i === 2 ? '#ff5c8a' : '#5ff0a0'; x.fillRect(X + 66, 137, 10, 10); x.fillStyle = '#2f5a80'; x.beginPath(); x.arc(X + 44, 200, 30, 0, 7); x.fill(); x.stroke(); x.fillStyle = ['#ff9ac0', '#ffd23f', '#a8e8ff', '#ffb070', '#c8a0ff', '#8ff0c8', '#ff9ac0'][i]; x.beginPath(); x.ellipse(X + 42, 212, 19, 11, 0.3 * i, 0, 7); x.fill(); x.strokeStyle = 'rgba(255,255,255,.6)'; x.beginPath(); x.arc(X + 44, 200, 21, 3.6, 4.6); x.stroke(); x.strokeStyle = '#1d2440'; }
+      x.beginPath(); x.moveTo(0, 28); x.quadraticCurveTo(360, 74, 740, 26); x.lineWidth = 3; x.stroke(); for (let i = 0; i < 11; i++) { const X = 40 + i * 62, Y = 28 + Math.sin(Math.min(1, X / 740) * Math.PI) * 23; x.fillStyle = ['#ff5c8a', '#fff6e8', '#ffd23f', '#5a7ad0', '#8ff0c8'][i % 5]; x.beginPath(); x.moveTo(X, Y); x.lineTo(X + 17, Y); x.lineTo(X + 17, Y + 32); x.lineTo(X + 32, Y + 40); x.lineTo(X + 27, Y + 50); x.lineTo(X, Y + 40); x.closePath(); x.fill(); x.stroke(); }
+      x.fillStyle = '#6a4a40'; x.fillRect(740, 176, 270, 12); x.fillRect(756, 188, 10, 62); x.fillRect(984, 188, 10, 62); x.lineWidth = 5; x.fillStyle = '#ff8a4a'; x.beginPath(); x.ellipse(812, 152, 30, 24, 0, 0, 7); x.fill(); x.stroke(); x.beginPath(); x.moveTo(840, 146); x.lineTo(862, 128); x.stroke(); x.beginPath(); x.arc(812, 128, 20, 3.4, 6.0); x.stroke(); x.strokeStyle = 'rgba(255,255,255,.75)'; x.lineWidth = 7; for (const q of [0, 14]) { x.beginPath(); x.moveTo(866 + q, 120); x.bezierCurveTo(884 + q, 96, 858 + q, 84, 878 + q, 58); x.stroke(); }
+      x.strokeStyle = '#1d2440'; x.lineWidth = 4; for (let i = 0; i < 4; i++) { x.fillStyle = ['#ffd23f', '#a8e8ff', '#ff9ac0', '#fff6e8'][i]; x.fillRect(882 + i * 28, 154, 20, 22); x.strokeRect(882 + i * 28, 154, 20, 22); }
+      x.fillStyle = '#fff6e8'; x.fillRect(766, 60, 84, 52); x.strokeRect(766, 60, 84, 52); x.fillStyle = '#1d2440'; x.font = `17px ${FONT.dot}`; x.textAlign = 'center'; x.fillText('NO TALKING', 808, 82); x.fillText('THANK YOU', 808, 102); });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(10, 2.7), new THREE.MeshBasicMaterial({ map: t.tex, color: 0xb8c4c4 })); m.position.set(-27.95, 1.55, 55); m.rotation.y = Math.PI / 2; scene.add(m);
+  }
+  // the Hush's hideout: the Quiet Laundromat. Machines, a kettle, a bench
+  bld(-48, 46, -28, 64, 7, '#4a5080', '#2a2c4a', 'flat', { shops: false, balconies: false }); laundromat(); for (const z of [50, 53.3, 56.6, 60]) B.box(-28.05, 0.1, z - 0.1, -27.86, 3, z + 0.1, INK, 'plain', fine); B.box(-28.05, 2.9, 49.9, -27.86, 3.15, 60.1, INK, 'plain', fine); B.box(-28.05, 0, 49.9, -27.86, 0.3, 60.1, INK, 'plain', fine);
+  light(-25, 55, 9, '#8ff0c8', 0.95);
+  K.neon(['QUIET', 'LAUNDROMAT'], -27.84, 4.6, 55, 7, 2.3, Math.PI / 2, { colors: ['#8ff0c8', '#ffffff'] }); K.neon(['SILENCE IS', 'FREEDOM'], -38, 9.2, 64.1, 8, 3, 0, { colors: ['#ffffff', '#8ff0c8'], bg: '#0b0b14' }); K.bench(-26.9, 60.2, true, 0.12, WOOD, false);
   rail([[-46, 1.0, -14], [-20, 2.0, -14], [-4, 1.0, -14], [26, 1.0, -14], [54, 2.0, -14], [54, 1.0, 20], [54, 2.0, 62], [10, 1.0, 62], [-22, 1.0, 62]], { color: '#c6ff3d', round: 6 });
 
   // =====================================================================
   //  THE LOOP OVERPASS + MEDIA TOWER (north)
   // =====================================================================
-  const OC = { x: 10, z: -95 }, OR = 46, DECK = 9;
+  const OC = { x: 10, z: -95 }, OR = 46, DECK = 9, dg = (deg) => deg * Math.PI / 180;
   const circ = (r, a0 = 0, a1 = Math.PI * 2, y = DECK, step = 1.2) => { const n = Math.ceil(Math.abs(a1 - a0) * r / step), out = []; for (let i = 0; i <= n; i++) { const a = U.lerp(a0, a1, i / n); out.push([OC.x + Math.cos(a) * r, y, OC.z + Math.sin(a) * r]); } return out; };
-  K.deck(circ(OR, 0, Math.PI * 2, DECK, 2).map(p => [p[0], p[2]]), 12, DECK, { thick: 1.2, color: '#4a4466', loop: true });
-  for (let a = 0; a < Math.PI * 2; a += Math.PI / 9) {
-    const x = OC.x + Math.cos(a) * OR, z = OC.z + Math.sin(a) * OR;
-    if (Math.abs(Math.cos(a)) > 0.97 || Math.sin(a) > 0.97) continue;
-    cyl(x, 0, z, 1.1, DECK - 1.2, '#6a6490', { outline: 0.06, seg: 12 }); W.boxes.push({ x0: x - 1.1, y0: 0, z0: z - 1.1, x1: x + 1.1, y1: DECK - 1.2, z1: z + 1.1 });
-  }
-  // ramps: south on-ramp from the plaza, west on-ramp from the market, east off-ramp to Broadcast Ave
-  ramp(4, -45, 16, -17, 'z', DECK, 0, '#4a4466', false, 0, 'asphalt');
-  ramp(-68, -101, -40, -89, 'x', 0, DECK, '#4a4466', false, 0, 'asphalt');
-  ramp(60, -101, 88, -89, 'x', DECK, 0, '#4a4466', false, 0, 'asphalt');
-  // guardrails: three long runs, each one goes up a ramp, around a third of the loop and down the next ramp
-  const ROUT = 51.4, dg = (deg) => deg * Math.PI / 180;
-  rail([[87, 0.9, -89.6], [61.5, DECK + 0.9, -89.6], ...circ(ROUT, dg(8), dg(82), DECK + 0.9).slice(1), [15.4, DECK + 0.9, -44], [15.4, 0.9, -18]], { color: '#ffd23f', round: 3 });
-  rail([[4.6, 0.9, -18], [4.6, DECK + 0.9, -44], ...circ(ROUT, dg(98), dg(172), DECK + 0.9).slice(1), [-41.5, DECK + 0.9, -89.6], [-67, 0.9, -89.6]], { color: '#ffd23f', round: 3 });
-  rail([[-67, 0.9, -100.4], [-41.5, DECK + 0.9, -100.4], ...circ(ROUT, dg(188), dg(352), DECK + 0.9).slice(1), [61.5, DECK + 0.9, -100.4], [87, 0.9, -100.4]], { color: '#ffd23f', round: 3 });
-  rail(circ(40.6, 0, Math.PI * 2, DECK + 0.9, 1.2), { color: '#ff2e88', loop: true, round: 0 });
-  // Decree-88 gridlock: abandoned cars on the deck
-  for (const [deg, off, c] of [[210, -2, '#ff7a2f'], [228, 2.5, '#19d3ff'], [250, -1, '#e9e4f5'], [300, 2, '#ffd23f'], [320, -2.5, '#c6ff3d'], [140, 2, '#ff2e88'], [40, -2, '#9b8cff']]) {
-    const ang = dg(deg), x = OC.x + Math.cos(ang) * (OR + off), z = OC.z + Math.sin(ang) * (OR + off);
-    box(x - 1.1, DECK, z - 1.1, x + 1.1, DECK + 1.5, z + 1.1, c, 'plain', { outlineT: 0.05 });
-    box(x - 0.9, DECK + 1.5, z - 0.9, x + 0.9, DECK + 2.1, z + 0.9, '#2a2850', 'plain', { outlineT: 0.04 });
-  }
-  K.neon(['SPEED LIMIT', '60'], OC.x + 52.5, DECK + 3, OC.z - 14, 4, 3, -Math.PI / 2, { colors: ['#ffffff', '#ff2e88'], bg: '#202040', flicker: false });
-  // the Media Tower in the middle, with a balcony on its north face
-  bld(-6, -111, 26, -79, 72, '#3b3f8a', '#2a2d5a', '#19d3ff');
-  K.screen(V3(10, 30, -78.5), 28, 15.75);
-  box(-7, 21.6, -79.6, 27, 38.4, -78.6, '#14101f', 'plain', { outlineT: 0.08 });
-  box(-1, 20, -116, 21, 21, -111, '#6a6490', 'plain', { outlineT: 0.06 });
-  rail([[-0.6, 21.9, -115.6], [20.6, 21.9, -115.6]], { color: '#19d3ff', posts: false });
-  K.neon(['GNN', 'ALWAYS ON'], 10, 46, -110.9, 18, 8, Math.PI, { colors: ['#19d3ff', '#ffffff'], flicker: false });
+  K.deck(circ(OR, 0, Math.PI * 2, DECK, 2).map(p => [p[0], p[2]]), 12, DECK, { thick: 1.2, color: '#6a6290', loop: true });
+  for (let i = 0; i < 48; i++) { const a = i / 48 * 6.2832; rbox(OC.x + Math.cos(a) * OR, DECK + 0.015, OC.z + Math.sin(a) * OR, 0.24, 0.02, 3, -a, i % 2 ? '#e9e4f5' : '#ffd23f', 'plain', flat); }
+  for (let a = 0; a < Math.PI * 2; a += Math.PI / 9) { const x = OC.x + Math.cos(a) * OR, z = OC.z + Math.sin(a) * OR; if (Math.abs(Math.cos(a)) > 0.97 || Math.sin(a) > 0.97) continue; cyl(x, 0, z, 1.1, DECK - 1.2, '#8a82b8', { outline: 0.06, seg: 12, r2: 0.95 }); cyl(x, DECK - 2.3, z, 1.0, 1.1, '#a098cc', { outline: 0.04, seg: 12, r2: 2.6 }); cyl(x, 0, z, 1.4, 0.7, '#a098cc', { outline: 0.04, seg: 12 }); for (let k = 0; k < 2; k++) cyl(x, 1.3 + k * 0.5, z, 1.14, 0.24, k ? '#ffd23f' : '#1a1230', { outline: 0, seg: 12 }); W.boxes.push({ x0: x - 1.1, y0: 0, z0: z - 1.1, x1: x + 1.1, y1: DECK - 1.2, z1: z + 1.1 }); }
+  ramp(4, -45, 16, -17, 'z', DECK, 0, '#6a6290', false, 0, 'asphalt'); ramp(-68, -101, -40, -89, 'x', 0, DECK, '#6a6290', false, 0, 'asphalt'); ramp(60, -101, 88, -89, 'x', DECK, 0, '#6a6290', false, 0, 'asphalt');
+  const ROUT = 51.4; rail([[87, 0.9, -89.6], [61.5, DECK + 0.9, -89.6], ...circ(ROUT, dg(8), dg(82), DECK + 0.9).slice(1), [15.4, DECK + 0.9, -44], [15.4, 0.9, -18]], { color: '#ffd23f', round: 3 }); rail([[4.6, 0.9, -18], [4.6, DECK + 0.9, -44], ...circ(ROUT, dg(98), dg(172), DECK + 0.9).slice(1), [-41.5, DECK + 0.9, -89.6], [-67, 0.9, -89.6]], { color: '#ffd23f', round: 3 }); rail([[-67, 0.9, -100.4], [-41.5, DECK + 0.9, -100.4], ...circ(ROUT, dg(188), dg(352), DECK + 0.9).slice(1), [61.5, DECK + 0.9, -100.4], [87, 0.9, -100.4]], { color: '#ffd23f', round: 3 }); rail(circ(40.6, 0, Math.PI * 2, DECK + 0.9, 1.2), { color: '#ff2e88', loop: true, round: 0 });
+  // Decree-88 gridlock: cars that stopped, and stayed
+  const car = (x, y, z, yaw, c) => { const f = Math.sin(yaw), q = Math.cos(yaw), P = (a, u, s) => [x + f * a + q * s, y + u, z + q * a - f * s]; const part2 = (a, u, s, w, h, d, col, k = 'plain', o) => { const [px, py, pz] = P(a, u, s); rbox(px, py, pz, w, h, d, yaw, col, k, o || { outlineT: 0.04, edges: false }); }; part2(0, 0.62, 0, 1.9, 0.6, 4.2, c); part2(-0.25, 1.18, 0, 1.6, 0.58, 2.2, '#2a2850'); part2(-0.25, 1.5, 0, 1.55, 0.1, 1.9, c); for (const s of [-0.95, 0.95]) for (const a of [-1.3, 1.3]) { const [px, , pz] = P(a, 0, s); rod(V3(px - q * 0.12, y + 0.34, pz + f * 0.12), V3(px + q * 0.12, y + 0.34, pz - f * 0.12), 0.34, '#1a1230', 0.015); } for (const s of [-0.62, 0.62]) { part2(2.1, 0.68, s, 0.34, 0.2, 0.06, '#fff3c4', 'glow', { dark: true, ...flat }); part2(-2.1, 0.68, s, 0.34, 0.18, 0.06, '#ff3a5a', 'glow', { dark: true, ...flat }); } const h = [Math.abs(f) * 2 + Math.abs(q) * 0.95, Math.abs(q) * 2 + Math.abs(f) * 0.95]; return h; };
+  for (const [deg, off, c] of [[210, -2, '#ff8a4a'], [218, -1.6, '#8f86e0'], [228, 2.5, '#3fc0e0'], [250, -1, '#e9e4f5'], [300, 2, '#ffd23f'], [320, -2.5, '#c6e84a'], [140, 2, '#ff5c9a'], [40, -2, '#9b8cff']]) { const a = dg(deg), x = OC.x + Math.cos(a) * (OR + off), z = OC.z + Math.sin(a) * (OR + off), yaw = -a; car(x, DECK, z, yaw, c); const f = Math.sin(yaw), q = Math.cos(yaw); for (const t of [-1.3, 0, 1.3]) W.boxes.push({ x0: x + f * t - 0.95, y0: DECK, z0: z + q * t - 0.95, x1: x + f * t + 0.95, y1: DECK + (t ? 0.95 : 1.55), z1: z + q * t + 0.95, tag: 'car' }); W.boxes.push({ x0: x - 0.8, y0: DECK + 0.9, z0: z - 0.8, x1: x + 0.8, y1: DECK + 1.56, z1: z + 0.8, tag: 'car' }); }
+  K.neon(['SPEED LIMIT', '60'], OC.x + 52.5, DECK + 3, OC.z - 14, 4, 3, -Math.PI / 2, { colors: ['#ffffff', '#ff2e88'], bg: '#202040', flicker: false }); cyl(OC.x + 52.7, 0, OC.z - 14, 0.14, DECK + 1.6, INK, { outline: 0.03, seg: 6 });
+  bld(-6, -111, 26, -79, 72, '#5468c8', '#2a2d5a', 'strip', { shops: 1 }); for (const [x, z] of [[-6, -111], [26, -111], [26, -79], [-6, -79]]) { const sx = x > 10 ? 1 : -1, sz = z > -95 ? 1 : -1; B.box(x + sx * 0.5 - 0.35, 0, z + sz * 0.5 - 0.35, x + sx * 0.5 + 0.35, 78, z + sz * 0.5 + 0.35, '#19d3ff', 'glow', { dark: true, ...flat }); } cyl(10, 72.9, -95, 4, 12, '#6a7ad8', { outline: 0.1, seg: 8, r2: 1.4 }); cyl(10, 84.9, -95, 0.4, 24, '#e9e4f5', { outline: 0.05, seg: 6, r2: 0.1 }); sphere(10, 109, -95, 0.9, '#ff3a5a', { kind: 'glow', outline: 0.05 });
+  K.screen(V3(10, 30, -78.5), 28, 15.75); box(-7, 21.6, -79.6, 27, 38.4, -78.6, '#14101f', 'plain', { outlineT: 0.08 }); box(-1, 20, -116, 21, 21, -111, '#8a82b8', 'plain', { outlineT: 0.06 }); rail([[-0.6, 21.9, -115.6], [20.6, 21.9, -115.6]], { color: '#19d3ff', posts: false }); K.neon(['GNN', 'ALWAYS ON'], 10, 46, -111.2, 18, 8, Math.PI, { colors: ['#19d3ff', '#ffffff'], flicker: false });
 
   // =====================================================================
   //  BROADCAST AVENUE (east): trams, overhead wires, giant ads
   // =====================================================================
-  B.box(78, 0, -150, 84, 0.2, 96, WALK, 'paving', flat); B.box(108, 0, -150, 114, 0.2, 150, WALK, 'paving', flat);
-  bld(56, -80, 78, 0, 20, '#4a6aaa', '#3a4a7a'); bld(56, 12, 78, 66, 22, '#5a5aaa', '#3a3a7a');
-  bld(114, -150, 150, -60, 48, '#3a5a9a', '#2a3a6a'); bld(114, -52, 150, 30, 56, '#4a4a9a', '#2a2a6a'); bld(114, 38, 150, 150, 44, '#5a4a9a', '#3a2a6a');
-  K.poster(['TRUST THE NEWS.', 'THE NEWS TRUSTS YOU.'], 113.9, 22, -100, 28, 12, -Math.PI / 2, { bg: PAL.pink });
-  K.poster(['THE HUSH', 'IS LISTENING'], 113.9, 26, -10, 26, 11, -Math.PI / 2, { bg: '#ffe08a' });
-  K.poster(['DANCE RESPONSIBLY', '60 BPM IS PLENTY'], 113.9, 20, 80, 26, 11, -Math.PI / 2, { bg: PAL.mint });
-  K.poster(['SEEN THIS SKATER?', 'CALL 0800-SNITCH'], 77.9, 12, 40, 16, 7, Math.PI / 2, { bg: '#ffe08a' });
-  // tram tracks, poles and the overhead wires (two pairs, 2.8 m apart: hop between them)
-  for (const x of [91.3, 92.7, 99.3, 100.7]) B.box(x - 0.06, 0, -150, x + 0.06, 0.08, 150, '#9a96b8', 'plain', flat);
-  for (let z = -144; z <= 144; z += 24) {
-    for (const x of [87.6, 104.4]) cyl(x, 0, z, 0.14, 7.2, '#5b6078', { outline: 0.03, seg: 8 });
-    rod(V3(87.6, 6.95, z), V3(104.4, 6.95, z), 0.06, '#5b6078', 0.02);
-  }
-  for (const x of [90.6, 93.4, 98.6, 101.4]) {
-    const pts = []; for (let z = -146; z <= 146; z += 24) pts.push([x, 6.5, z]);
-    rail(pts, { kind: 'cable', color: '#14101f', sag: 0.12, posts: false });
-  }
-  // the gantry over the avenue
-  for (const x of [83, 109]) cyl(x, 0, -60, 0.3, 9.6, '#5b6078', { outline: 0.04, seg: 10 });
-  box(82.6, 9, -61, 109.4, 9.6, -59, '#3a3550', 'plain', { outlineT: 0.05 });
-  K.neon(['BROADCAST AVE', 'NEXT EXIT: COMPLIANCE'], 96, 11.3, -59, 14, 3, 0, { colors: ['#19d3ff', '#ffffff'], double: true });
-  rail([[83, 10.5, -60.8], [109, 10.5, -60.8]], { color: '#c6ff3d', posts: false });
-  // tram shelters
-  for (const z of [-20, 50]) { box(79, 2.9, z - 5, 83.6, 3.2, z + 5, '#8ff0c8', 'plain', { outlineT: 0.05 }); for (const zz of [z - 4.6, z + 4.6]) cyl(79.4, 0.2, zz, 0.08, 2.7, '#3a3550', { outline: 0.02, seg: 6 }); }
-  // the avenue bridge over the canal
-  box(84, -1, 96, 108, 0, 112, '#6a6490', 'paving', { outlineT: 0.05 });
-  // trams: ride on the roof; don't stand in front of one
-  const tramMesh = (c) => {
-    const g = new THREE.Group();
-    g.add(at(part(new THREE.BoxGeometry(2.8, 2.7, 13), c, 0.06), 0, 1.75, 0));
-    g.add(at(part(new THREE.BoxGeometry(2.9, 0.9, 12.6), '#14101f', 0.02), 0, 2.2, 0));
-    g.add(at(part(new THREE.BoxGeometry(2.6, 0.3, 12.4), '#e9e4f5', 0.03), 0, 3.25, 0));
-    const pan = part(new THREE.BoxGeometry(0.1, 2.6, 0.1), '#3a3550', 0); pan.position.set(0, 4.6, -2); pan.rotation.x = 0.5; g.add(pan);
-    for (const s of [-1, 1]) g.add(at(new THREE.Mesh(new THREE.CircleGeometry(0.3, 10), basic('#fff3c4')), 0.8 * s, 1.3, 6.52));
-    return g;
-  };
-  K.mover({ path: [[92, -146], [92, 146], [100, 146], [100, -146]], size: [2.8, 3.4, 13], y: 0, speed: 9, visual: tramMesh('#ff2e88'), msg: '<b>HIT BY A TRAM</b><span>The 7:15 to Compliance waits for no one.</span>', phase: 0 });
-  K.mover({ path: [[92, -146], [92, 146], [100, 146], [100, -146]], size: [2.8, 3.4, 13], y: 0, speed: 9, visual: tramMesh('#19d3ff'), msg: '<b>HIT BY A TRAM</b><span>The 7:15 to Compliance waits for no one.</span>', phase: 0.5 });
+  B.box(78, 0, -150, 84, 0.2, 96, WALK, 'paving', flat); B.box(108, 0, -150, 114, 0.2, 150, WALK, 'paving', flat); for (const x of [84, 107.8]) B.box(x, 0, -150, x + 0.2, 0.22, 96, '#c8bce4', 'plain', flat);
+  bld(60, -76, 78, 0, 20, '#5a8ac0', '#3a4a7a', 'flat'); bld(56, 12, 78, 66, 22, '#7a74d0', '#3a3a7a', 'pier'); K.terrace(-150, -58, 114, 150, 'z', 3, { seed: 11, h: [40, 58], cols: NC, styles: NS, ground: 0, base: -1 }); K.terrace(-52, 32, 114, 150, 'z', 3, { seed: 12, h: [44, 64], cols: NC, styles: NS, ground: 0, base: -1 }); K.terrace(38, 150, 114, 150, 'z', 3, { seed: 14, h: [38, 54], cols: NC, styles: NS, ground: 0, base: -1 });
+  K.poster(['TRUST THE NEWS.', 'THE NEWS TRUSTS YOU.'], 113.7, 22, -100, 24, 11, -Math.PI / 2, { bg: PAL.pink }); K.poster(['KEVIN IS LEVEL.', 'ARE YOU LEVEL?'], 113.7, 26, -10, 24, 11, -Math.PI / 2, { bg: '#ffe08a' }); K.poster(['DANCE RESPONSIBLY', '60 BPM IS PLENTY'], 113.7, 20, 80, 24, 11, -Math.PI / 2, { bg: PAL.mint }); K.poster(['SEEN THIS SKATER?', 'CALL 0800-SNITCH'], 78.15, 12, 40, 15, 6.6, Math.PI / 2, { bg: '#ffe08a' });
+  for (const x of [91.3, 92.7, 99.3, 100.7]) B.box(x - 0.06, 0, -150, x + 0.06, 0.06, 150, '#b8b2d8', 'plain', flat);
+  for (let z = -144; z <= 144; z += 24) { for (const x of [87.6, 104.4]) { cyl(x, 0, z, 0.16, 7.4, '#6a7098', { outline: 0.03, seg: 8 }); cyl(x, 0, z, 0.3, 0.7, '#6a7098', { outline: 0.03, seg: 8 }); const s = x < 96 ? -1 : 1; rod(V3(x, 6.4, z), V3(x + s * 1.6, 6.9, z), 0.05, '#6a7098', 0.015); sphere(x + s * 1.6, 6.7, z, 0.24, '#ffe6b0', { kind: 'glow', outline: 0.02, seg: 8 }); light(x + s * 1.6, z, 9, '#ffd8a0', 0.75); W.boxes.push({ x0: x - 0.2, y0: 0, z0: z - 0.2, x1: x + 0.2, y1: 6, z1: z + 0.2, tag: 'post' }); } rod(V3(87.6, 6.95, z), V3(104.4, 6.95, z), 0.06, '#6a7098', 0.02); }
+  for (const x of [90.6, 93.4, 98.6, 101.4]) { const pts = []; for (let z = -146; z <= 146; z += 24) pts.push([x, 6.5, z]); rail(pts, { kind: 'cable', color: '#14101f', sag: 0.12, posts: false }); }
+  for (const x of [83, 109]) cyl(x, 0, -60, 0.3, 9.6, '#6a7098', { outline: 0.04, seg: 10 }); box(82.6, 9, -61, 109.4, 9.6, -59, INK, 'plain', { outlineT: 0.05 }); for (let x = 83; x < 109; x += 2.2) rod(V3(x, 8.4, -60), V3(x + 1.1, 9, -60), 0.05, '#6a7098', 0.01); rod(V3(83, 8.4, -60), V3(109, 8.4, -60), 0.07, '#6a7098', 0.02);
+  K.neon(['BROADCAST AVE', 'NEXT EXIT: COMPLIANCE'], 96, 11.3, -59, 14, 3, 0, { colors: ['#19d3ff', '#ffffff'], double: true }); rail([[83, 10.5, -60.8], [109, 10.5, -60.8]], { color: '#c6ff3d', posts: false });
+  for (const z of [-20, 50]) { box(79, 2.9, z - 5, 83.6, 3.2, z + 5, '#8ff0c8', 'plain', { outlineT: 0.05 }); for (const zz of [z - 4.6, z + 4.6]) cyl(79.4, 0.2, zz, 0.08, 2.7, INK, { outline: 0.02, seg: 6 }); B.box(79.2, 0.9, z - 4.4, 79.3, 2.7, z + 4.4, '#9ff8ff', 'glass', flat); B.box(79.4, 0.55, z - 3.6, 80, 0.65, z + 3.6, '#e0b080', 'wood', fine); B.box(79.25, 0.6, z + 4.65, 80.75, 2.6, z + 4.72, '#ffd23f', 'glow', { dark: true, ...flat }); light(81.5, z, 7, '#a8f8e0', 0.8); }
+  box(84, -1, 96, 108, 0, 112, '#8a82b8', 'paving', { outlineT: 0.05 });
+  const tramMesh = (c) => { const g = new THREE.Group(), P = (w, h, d, col, x, y, z, t = 0.04, m) => g.add(at(m ? new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m) : part(new THREE.BoxGeometry(w, h, d), col, t), x, y, z)); P(2.7, 1.2, 13, c, 0, 1.0, 0, 0.06); P(2.7, 0.5, 13, '#fff6e8', 0, 3.0, 0, 0.05); P(2.6, 0.95, 12.8, '#2a2348', 0, 2.2, 0, 0.02); for (const s of [-1, 1]) for (let i = 0; i < 6; i++) P(0.04, 0.72, 1.6, '#ffe6a8', s * 1.33, 2.2, -5.2 + i * 2.08, 0, basic('#ffe0a0')); P(2.4, 0.22, 12.2, '#c8bce4', 0, 3.34, 0, 0.03); P(2.74, 0.12, 13.04, '#ffd23f', 0, 1.62, 0, 0); for (const e of [-1, 1]) { P(2.0, 0.9, 0.06, '#8fd8f0', 0, 2.2, e * 6.52, 0, basic('#3a4a7a')); P(1.5, 0.34, 0.06, '#ffd23f', 0, 3.0, e * 6.54, 0, basic('#ffd23f')); } for (const s of [-1, 1]) g.add(at(new THREE.Mesh(new THREE.CircleGeometry(0.22, 12), basic('#fff3c4')), 0.85 * s, 0.95, 6.54)); for (const z of [-4, 4]) P(2.2, 0.5, 2.6, '#1a1230', 0, 0.35, z, 0.02); const pan = part(new THREE.BoxGeometry(0.08, 2.4, 0.08), INK, 0); pan.position.set(0, 4.6, -2); pan.rotation.x = 0.5; g.add(pan); Look.shadows(g); return g; };
+  for (const [c, ph] of [['#ff5c9a', 0], ['#3fc0e0', 0.5]]) K.mover({ path: [[92, -146], [92, 146], [100, 146], [100, -146]], size: [2.8, 3.4, 13], y: 0, speed: 9, visual: tramMesh(c), msg: '<b>HIT BY A TRAM</b><span>The 7:15 to Compliance waits for no one.</span>', phase: ph });
 
   // =====================================================================
   //  CANAL QUAY (south)
   // =====================================================================
-  bld(-150, 124, -60, 150, 10, '#4a3a6a', '#3a2a55'); bld(-50, 128, 20, 150, 12, '#3a3a7a', '#2a2a55'); bld(60, 128, 78, 150, 9, '#5a3a6a', '#3a2a55');
-  bld(-56, 78, -6, 90, 7, '#6a3a6a', '#4a2a4a'); bld(10, 78, 56, 90, 8, '#5a3a7a', '#3a2a5a');
-  // bridges: a little arched footbridge, a stone bridge and (east) the avenue bridge
-  ramp(-103, 90, -97, 104, 'z', 0, 2.6, '#c9a46b', false, -1, 'wood'); ramp(-103, 104, -97, 118, 'z', 2.6, 0, '#c9a46b', false, -1, 'wood');
-  for (const x of [-102.6, -97.4]) rail([[x, 0.9, 89], [x, 3.5, 104], [x, 0.9, 119]], { color: '#c97a3c', round: 9 });
-  ramp(-6, 90, 6, 104, 'z', 0, 1.8, '#9a96b8', false, -1, 'paving'); ramp(-6, 104, 6, 118, 'z', 1.8, 0, '#9a96b8', false, -1, 'paving');
-  for (const x of [-5.6, 5.6]) rail([[x, 0.9, 89], [x, 2.7, 104], [x, 0.9, 119]], { color: '#e9e4f5', round: 9 });
-  // quay railings: long runs along both banks, broken only at the bridges
-  for (const [z, c] of [[95.2, '#19d3ff'], [112.8, '#19d3ff']]) for (const [x0, x1] of [[-146, -105], [-95, -8.5], [8.5, 82]]) rail([[x0, 0.95, z], [x1, 0.95, z]], { color: c });
-  // barges
-  box(-64, -1.6, 99, -44, 0.3, 109, '#6a4a3a', 'wood', { outlineT: 0.06 });
-  box(-60, 0.3, 101, -54, 2.2, 107, '#c2415a', 'plain', { outlineT: 0.05 });
-  box(24, -1.6, 99, 40, 0.3, 109, '#3a5a6a', 'plain', { outlineT: 0.06 });
-  // the crane, its beat lift, the jib rail, and a cable out to the avenue wires
-  box(28, 0, 114, 32, 18, 118, '#ffd23f', 'plain', { outlineT: 0.08 });
-  for (let y = 2; y < 18; y += 2.5) B.box(27.9, y, 113.9, 32.1, y + 0.25, 118.1, '#14101f', 'plain', { outlineT: 0, edges: false });
-  box(12, 18, 115.4, 58, 18.6, 116.6, '#ffd23f', 'plain', { outlineT: 0.06 });
-  box(52, 18, 113.5, 58, 18.6, 118.5, '#ffd23f', 'plain', { outlineT: 0.06 });
-  box(12, 15.6, 114.6, 17, 18, 117.4, '#3a3550', 'plain', { outlineT: 0.05 });
-  rail([[12.6, 19.5, 116], [51.4, 19.5, 116]], { color: '#ff2e88', posts: false });
-  rod(V3(44, 18, 116), V3(44, 6, 116), 0.04, '#14101f', 0.01); box(43.4, 5.2, 115.4, 44.6, 6, 116.6, '#ff7a2f', 'plain', { outlineT: 0.03 });
-  K.lift({ x0: 32.2, z0: 118.2, x1: 36.2, z1: 122.2, y0: 0, y1: 18, postBase: 0, phase: 2 });
-  rail([[57.8, 19.4, 116], [89.8, 6.9, 102]], { kind: 'cable', color: '#14101f', sag: 0.3, posts: false });
-  K.neon(['GLEAM PORT', 'AUTHORITY'], 30, 9, 113.9, 4, 1.6, Math.PI, { colors: ['#ffd23f', '#ffffff'], flicker: false });
+  bld(-150, 124, -60, 150, 10, '#6a58a8', '#3a2a55', 'brick'); bld(-50, 128, 20, 150, 12, '#4a64b0', '#2a2a55', 'flat'); bld(60, 128, 78, 150, 9, '#8a5098', '#3a2a55', 'brick'); bld(-56, 78, -6.2, 90, 7, '#a8508a', '#4a2a4a', 'flat', { shops: 1 }); bld(10.2, 78, 56, 90, 8, '#7a52b0', '#3a2a5a', 'flat', { shops: 1 });
+  ramp(-103, 90, -97, 104, 'z', 0, 2.6, WOOD, false, -1, 'wood'); ramp(-103, 104, -97, 118, 'z', 2.6, 0, WOOD, false, -1, 'wood'); for (const x of [-102.6, -97.4]) rail([[x, 0.9, 89], [x, 3.5, 104], [x, 0.9, 119]], { color: '#e09a52', round: 9 });
+  ramp(-6, 90, 6, 104, 'z', 0, 1.8, '#a89cc8', false, -1, 'paving'); ramp(-6, 104, 6, 118, 'z', 1.8, 0, '#a89cc8', false, -1, 'paving'); for (const x of [-5.6, 5.6]) rail([[x, 0.9, 89], [x, 2.7, 104], [x, 0.9, 119]], { color: '#e9e4f5', round: 9 });
+  for (const [z, c] of [[95.2, '#19d3ff'], [112.8, '#19d3ff']]) for (const [x0, x1] of [[-146, -105], [-95, -8.5], [8.5, 82]]) rail([[x0, 0.95, z], [x1, 0.95, z]], { color: c }); for (const x of [-130, -80, -50, -22, 24, 48, 70]) K.lamp(x, 93.6, 0, { h: 4.4, glow: '#ffd8a0' });
+  box(-64, -1.6, 99, -44, 0.3, 109, WOOD, 'wood', { outlineT: 0.06 }); box(-60, 0.3, 101, -54, 2.2, 107, '#d0586a', 'plain', { outlineT: 0.05 }); B.box(-60.4, 2.2, 100.6, -53.6, 2.4, 107.4, '#fff6e8', 'plain', fine); for (const x of [-59, -57, -55]) { B.box(x - 0.45, 0.95, 100.96, x + 0.45, 1.7, 101.02, '#ffe0a0', 'glow', { dark: true, ...flat }); } light(-57, 99, 6, '#ffd8a0', 0.7); for (let i = 0; i < 4; i++) cyl(-51 + (i % 2) * 1.6, 0.3, 105 + (i >> 1) * 1.4, 0.45, 0.9, '#c08458', { outline: 0.03, seg: 10 });
+  box(24, -1.6, 99, 40, 0.3, 109, '#4a7a9a', 'plain', { outlineT: 0.06 }); box(26, 0.3, 101, 31, 2.6, 106.6, '#ffb02e', 'plain', { outlineT: 0.05 }); box(32.2, 0.3, 101, 37.2, 2.6, 106.6, '#58bdb6', 'plain', { outlineT: 0.05 }); for (let k = 0; k < 9; k++) for (const x of [26.3, 32.5]) B.box(x + k * 0.55, 0.4, 100.95, x + k * 0.55 + 0.1, 2.5, 101.02, '#1a1230', 'plain', flat);
+  // the crane, its beat lift, the jib rail, a cable to the avenue wires
+  { const Y = '#ffc83a'; W.boxes.push({ x0: 28, y0: 0, z0: 114, x1: 32, y1: 18, z1: 118 }); for (const [x, z] of [[28.2, 114.2], [31.8, 114.2], [28.2, 117.8], [31.8, 117.8]]) B.box(x - 0.24, 0, z - 0.24, x + 0.24, 18, z + 0.24, Y, 'plain', fine); for (let y = 0.3; y < 17.6; y += 3) { for (const [a, b, c, d] of [[28.2, 114.2, 31.8, 114.2], [31.8, 114.2, 31.8, 117.8], [31.8, 117.8, 28.2, 117.8], [28.2, 117.8, 28.2, 114.2]]) { rod(V3(a, y, b), V3(c, y + 3, d), 0.09, Y, 0.02); rod(V3(a, y + 3, b), V3(c, y + 3, d), 0.09, Y, 0.02); } } }
+  box(12, 18, 115.4, 58, 18.6, 116.6, '#ffc83a', 'plain', { outlineT: 0.06 }); for (let x = 13; x < 57; x += 3) rod(V3(x, 18.0, 115.4), V3(x + 1.5, 17.2, 116), 0.06, '#ffc83a', 0.01), rod(V3(x + 1.5, 17.2, 116), V3(x + 3, 18, 116.6), 0.06, '#ffc83a', 0.01); box(52, 18, 113.5, 58, 18.6, 118.5, '#ffc83a', 'plain', { outlineT: 0.06 }); box(12, 15.6, 114.6, 17, 18, 117.4, INK, 'plain', { outlineT: 0.05 });
+  rail([[12.6, 19.5, 116], [51.4, 19.5, 116]], { color: '#ff2e88', posts: false }); rod(V3(44, 18, 116), V3(44, 6, 116), 0.04, '#14101f', 0.01); box(43.4, 5.2, 115.4, 44.6, 6, 116.6, '#ff8a4a', 'plain', { outlineT: 0.03 }); K.lift({ x0: 32.2, z0: 118.2, x1: 36.2, z1: 122.2, y0: 0, y1: 18, postBase: 0, phase: 2 }); rail([[57.8, 19.4, 116], [89.8, 6.9, 102]], { kind: 'cable', color: '#14101f', sag: 0.3, posts: false }); K.neon(['GLEAM PORT', 'AUTHORITY'], 30, 9, 113.8, 4, 1.6, Math.PI, { colors: ['#ffd23f', '#ffffff'], flicker: false });
 
   // ---------- scramblers (relay sites), tapes, pads, drones ----------
   K.relays([
-    { id: 1, pos: V3(-100, 0, 24), hint: 'First relay is in the Lantern Market, right where the lanes cross. Plug Bolt’s scrambler into it.' },
-    { id: 2, pos: V3(-22.5, DECK, -127.5), hint: 'One is up on the loop overpass, stuck in the traffic jam on the north side. Take a ramp up.' },
-    { id: 3, pos: V3(96, 9.6, -60), hint: 'There’s one on the sign gantry over Broadcast Avenue. Jump up from the tram wires, or use the speaker by the kerb.' },
-    { id: 4, pos: V3(55, 18.6, 116), hint: 'The port crane by the canal. Its lift rides the beat. The relay’s at the far end of the arm.' },
-    { id: 5, pos: V3(10, 21, -114.6), hint: 'Last one: the balcony on the back of the Media Tower. There’s a speaker on the overpass deck right behind it.' },
+    { id: 1, pos: V3(-100, 0, 24), hint: 'First relay’s in the Lantern Market, right where the lanes cross. Clip a scrambler on it.' },
+    { id: 2, pos: V3(-22.5, DECK, -127.5), hint: 'One’s up on the loop overpass, in the traffic jam on the north side. It’s been a jam since 2009. Take any ramp.' },
+    { id: 3, pos: V3(96, 9.6, -60), hint: 'There’s one on the sign gantry over Broadcast Avenue. Jump up from the tram wires, or there’s a speaker by the kerb.' },
+    { id: 4, pos: V3(55, 18.6, 116), hint: 'The port crane, by the canal. Its lift rides the beat, and the relay’s at the far end of the arm. Sorry.' },
+    { id: 5, pos: V3(10, 21, -114.6), hint: 'The balcony on the *back* of the Media Tower. There’s a speaker on the overpass, right behind it.' }
   ].map(r => Object.assign(r, { style: 'scrambler' })));
-  K.tapes([
-    { id: 1, pos: V3(-100, 1.2, -45), text: 'TAPE — GNN raw footage: “Okay… ACTION. Blow up the noodle stand. Make sure the Hush logo is in frame. Lovely. Again, with more smoke.”' },
-    { id: 2, pos: V3(-94.2, 6.2, -70.5), text: 'TAPE — A lantern seller, whispering: “They pay us to keep the lanterns lit. Cameras inside every one.”' },
-    { id: 3, pos: V3(OC.x + Math.cos(dg(320)) * (OR - 2.5), DECK + 2.9, OC.z + Math.sin(dg(320)) * (OR - 2.5)), text: 'TAPE — Traffic report: “All lanes closed for your safety. Forever. Please enjoy the view of the Media Tower.”' },
-    { id: 4, pos: V3(-50, 1.2, 104), text: 'TAPE — An old recording of Lull. She’s singing. Her voice is beautiful. Then a door slams, and there is only silence.', dj: 'Hey. Don’t trust the earmuff lady, kid. Just saying.' },
-    { id: 5, pos: V3(93.4, 7.2, 134), text: 'TAPE — Bolt, muttering to himself: “Note: the scrambler code has a back door in it. I didn’t put it there. Who put it there?”' },
-  ]);
-  K.pads([
-    { pos: V3(111, 0.2, -66), aim: V3(-11.1, 0, 4.4), vy: 24.5 },
-    { pos: V3(10, DECK, -138), aim: V3(0, 0, 15.6), vy: 28 },
-  ]);
-  K.drones([
-    { path: [[-104, 9, 60], [-96, 9, 60], [-96, 9, -60], [-104, 9, -60]], speed: 3.4, phase: 0 },
-    { path: [[-14, 7, 10], [24, 7, 10], [24, 7, 42], [-14, 7, 42]], speed: 3, phase: 0.3 },
-    { path: [[96, 10, -120], [96, 10, 80]], speed: 3.5, phase: 0.5 },
-    { path: [[-30, 13, -130], [50, 13, -130], [50, 13, -60], [-30, 13, -60]], speed: 3.2, phase: 0.6 },
-  ]);
-  // neon glow pools on the wet ground under the market signs
-  for (let z = -64; z < 66; z += 12) for (const x of [-105.5, -94.5]) B.box(x - 1.4, 0.01, z, x + 1.4, 0.02, z + 6, ['#ff2e88', '#19d3ff', '#ffd23f'][Math.abs(z / 12 | 0) % 3], 'glow', flat);
-  // gaps in the plaza's edge rail where streets lead out
+  K.tapes([{ id: 1, pos: V3(-100, 1.2, -45) }, { id: 2, pos: V3(-94.2, 6.2, -70.5) }, { id: 3, pos: V3(OC.x + Math.cos(dg(320)) * (OR - 2.5), DECK + 2.9, OC.z + Math.sin(dg(320)) * (OR - 2.5)) }, { id: 4, pos: V3(-50, 1.2, 104) }, { id: 5, pos: V3(93.4, 7.2, 134) }]);
+  K.pads([{ pos: V3(111, 0.2, -66), aim: V3(-11.1, 0, 4.4), vy: 24.5 }, { pos: V3(10, DECK, -138), aim: V3(0, 0, 15.6), vy: 28 }]);
+  K.drones([{ path: [[-104, 9, 60], [-96, 9, 60], [-96, 9, -60], [-104, 9, -60]], speed: 3.4, phase: 0 }, { path: [[-14, 7, 10], [24, 7, 10], [24, 7, 42], [-14, 7, 42]], speed: 3, phase: 0.3 }, { path: [[96, 10, -120], [96, 10, 80]], speed: 3.5, phase: 0.5 }, { path: [[-30, 13, -130], [50, 13, -130], [50, 13, -60], [-30, 13, -60]], speed: 3.2, phase: 0.6 }]);
   W.passages = [[-5, -20, 25, -9], [49, -1, 59, 13], [-7, 57, 11, 67]];
-  // street life: props, puddles, cars, people with umbrellas, steam, searchlights
-  K.cityLife({ area: [-148, -148, 148, 124], props: 140, steam: 12, seed: 5,
-    avoid: [[-30, 46, -12, 64], [84, -150, 108, 150]],
-    cars: [[[-52, -140], [-52, 74]], [[-140, -146], [80, -146]], [[-140, 76], [-60, 76]], [[60, 72], [82, 72]], [[-4, 70], [-4, 120]], [[66, 2], [66, 10]], [[-52, 92], [-52, 120]], [[-140, 121], [80, 121]]],
-    walkers: [[[-106, -66], [-106, 66]], [[-94, -64], [-94, 64]], [[81, -140], [81, 90]], [[111, -140], [111, 140]], [[-140, 92], [-110, 92]], [[-90, 92.5], [-12, 92.5]], [[12, 92.5], [80, 92.5]],
-      [[-44, -12], [52, -12]], [[-44, 60], [-34, 60]], [[52, -10], [52, 60]], [[-60, -140], [60, -140]], [[-140, 116], [80, 116]]],
-    lights: [[-120, 12, -50], [130, 56, -10], [-30, 14, 78], [40, 18, -30], [130, 44, 100]] });
+  // street life: props, puddles, cars, steam, searchlights; the people are below
+  W.rainy = true;
+  K.cityLife({ area: [-148, -148, 148, 124], props: 96, steam: 14, seed: 5, avoid: [[-34, 44, -10, 66], [84, -150, 108, 150], [-108, -46, -92, -30], [-20, 6, 28, 44]],
+    cars: [[[-52, -140], [-52, 74]], [[-140, -146], [80, -146]], [[-140, 76], [-60, 76]], [[60, 72], [82, 72]], [[66, 2], [66, 10]], [[-140, 121], [80, 121]]], walkers: [], lights: [[-120, 12, -50], [130, 56, -10], [-30, 14, 78], [40, 18, -30], [130, 44, 100]] });
+  W.citizens = [...[[[-103, -8], [-103, 18]], [[-97, 18], [-97, -8]], [[-103, 32], [-103, 60]], [[-97, 60], [-97, 32]], [[-101.6, -30], [-101.6, -27]], [[81, -130], [81, -40]], [[111, -140], [111, -80]], [[111, -50], [111, -8]], [[81, 0], [81, 40]], [[-90, 92.6], [-60, 92.6]], [[12, 92.6], [22, 92.6]], [[-40, -12], [-14, -12]], [[22, -12], [48, -12]], [[50, 24], [50, 56]], [[-40, 26], [-24, 26]], [[-4, 48], [22, 50]], [[-130, 92], [-108, 92]], [[-60, 116], [-12, 116]]].map(path => ({ path })), { x: -10, z: 20 }, { x: -8.4, z: 21.4 }, { x: 14, z: 34 }, { x: 15.4, z: 33 }, { x: 12, z: 18 }, { x: -98, z: 4 }, { x: -99.6, z: 6 }, { x: -102, z: 44 }, { x: 81.6, z: -18, yaw: 1.5 }, { x: 81.4, z: -22, yaw: 1.5 }, { x: 81.8, z: 52, yaw: 1.5 }, { x: -2, z: 60 }];
+  W.talkers = [{ who: 'haru', x: -94.6, z: -37, yaw: -1.2, umb: false, look: { top: '#fffaf0', legs: '#c2415a', hat: true, hair: '#2a2140', style: 0 } }, { who: 'lanterns', x: -97.6, z: 36.4, yaw: -1.2, look: { top: '#ff8a4a', legs: '#5a3a6a', hat: true, style: 2 } }, { who: 'commuter', x: 81.6, z: -15.6, yaw: 1.5, umb: true, look: { top: '#5a6078', legs: '#3a3f5a', hat: true, style: 1 } }, { who: 'karaoke', x: -103.4, z: -12, yaw: 1.5, umb: false, look: { top: '#c86ae0', legs: '#2a2140', hair: '#ff5c8a', hat: false, style: 1 } }, { who: 'records', x: -96.8, z: 26.8, yaw: -2, umb: false, look: { top: '#3f8f6a', legs: '#5a4a3a', hair: '#e8e4f0', hat: false, style: 3 } }, { who: 'snitch', x: 34, z: 34.6, yaw: 0.4, umb: true, look: { top: '#c2415a', legs: '#2a2140', hair: '#e8b23c', hat: false, style: 1 } }, { who: 'docker', x: 40, z: 121, yaw: 2.6, umb: false, look: { top: '#ffb02e', legs: '#3a5a8a', hat: true, style: 0 } }];
+  K.cityRing(0, 0, 230, 480, 130, -1, 41, { palette: ['#4a4a98', '#6a3f98', '#3f5a98', '#7a3f8a'], tall: 1.3 });
   K.finish();
 
   // ---------- environment ----------
-  W.sky = skyDome({ top: [0.05, 0.03, 0.14], mid: [0.18, 0.08, 0.3], hor: [0.62, 0.2, 0.48], low: [0.12, 0.06, 0.2], cloud: [0.32, 0.2, 0.42], cloudAmt: 0.5, sun: [0.4, 0.35, -0.6], sunC: [0.95, 0.95, 1.0], stripes: false });
-  scene.add(W.sky);
-  K.cityRing(0, 0, 230, 480, 220, -1, 41);
-  K.smileTower(V3(260, -1, -320));
-  K.blimp(0, 0, 150, 70, ['STAY INSIDE', 'STAY HAPPY']);
-  K.rain(440);
+  W.sky = skyDome({ top: [0.07, 0.05, 0.20], mid: [0.24, 0.11, 0.38], hor: [0.66, 0.24, 0.52], low: [0.18, 0.09, 0.28], cloud: [0.42, 0.27, 0.56], cloudShade: [0.24, 0.13, 0.38], cloudAmt: 0.5, sun: [0.36, 0.42, -0.62], sunC: [0.86, 0.88, 0.98], sunSize: 0.12, stars: 0.8, smile: 1 }); scene.add(W.sky);
+  K.smileTower(V3(-235, -1, -330), { haze: 0.3 }); K.blimp(0, 0, 150, 70, ['STAY INSIDE', 'STAY HAPPY']); K.rain(440);
   return W;
 }
 const _sv = V3(), _sv2 = V3();

@@ -1,0 +1,8 @@
+// every rail, relay, tape, pad and spawn of every world: is there room for a skater? (run through offbeat_shot.py)
+(() => { const out = {}; for (const k of WORLD_ORDER) { loadWorld(k); const W = Game.W, q = []; let n = 0, bad = {}; 
+  const hit = (x, y, z, m = 0.3, y0 = 0.35, y1 = 1.6) => { for (const b of W.near(x - m, z - m, x + m, z + m, q)) if (!b.hazard && b.tag !== 'mover' && b.tag !== 'lift' && b.tag !== 'door' && x + m > b.x0 && x - m < b.x1 && z + m > b.z0 && z - m < b.z1 && y + y1 > b.y0 && y + y0 < b.y1) return b; return null; };
+  W.rails.forEach((r, i) => { let c = 0, at = null; for (let s = 0; s < r.len; s += 0.5) { n++; const p = railPoint(r, s); const b = hit(p.x, p.y, p.z); if (b) { c++; at = at || [p.x, p.y, p.z, b.tag || ''].map(v => typeof v === 'number' ? +v.toFixed(1) : v); } } if (c) { const a = r.pts[0]; bad['rail@' + [a.x, a.y, a.z].map(v => v.toFixed(0)).join(',')] = [c, at]; } });
+  for (const [t, L] of [['relay', W.relays], ['tape', W.tapes], ['pad', W.pads]]) for (const o of L) { const p = o.pos, off = t === 'relay' ? 1.6 : 0; const free = off ? [[off, 0], [-off, 0], [0, off], [0, -off]].filter(([a, b]) => !hit(p.x + a, p.y, p.z + b)).length : (hit(p.x, p.y + (t === 'pad' ? 0.3 : -0.4), p.z) ? 0 : 1); if (free < (off ? 2 : 1)) bad[t + o.id + '@' + p.toArray().map(v => v.toFixed(0))] = free; }
+  if (hit(W.spawn.x, W.spawn.y, W.spawn.z)) bad.spawn = 1;
+  let tri = 0, calls = 0; W.group.traverse(o => { if (o.isMesh) { calls++; const g = o.geometry; tri += (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.count || 1); } });
+  out[k] = { samples: n, rails: W.rails.length, boxes: W.boxes.length, tri: Math.round(tri), meshes: calls, bad }; } return JSON.stringify(out, null, 1); })()

@@ -10,7 +10,7 @@ Downtone (the city to wander, same engine):
 """
 import pathlib
 ROOT = pathlib.Path(__file__).parent
-ORDER = ['core.js', 'audio.js', 'characters.js', 'kit.js', 'world_park.js', 'world_roofs.js', 'world_streets.js', 'world_subway.js', 'world_sewers.js', 'player.js', 'cutscene.js', 'story.js', 'game.js']
+ORDER = ['core.js', 'audio.js', 'characters.js', 'kit.js', 'look.js', 'build.js', 'script.js', 'cast.js', 'screens.js', 'world_park.js', 'world_roofs.js', 'world_streets.js', 'world_subway.js', 'world_sewers.js', 'player.js', 'cutscene.js', 'story.js', 'game.js']
 CDN = 'https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js'
 
 shell = (ROOT / 'src/shell.html').read_text()

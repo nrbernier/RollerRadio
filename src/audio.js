@@ -608,7 +608,30 @@ const Sound = (() => {
     mix() { return { drums: 0.6, pad: 0.9, anthem: 0, bass: 0, keys: 0, perc: 0, stabs: 0, lead: 0, arp: 0 }; }
   };
 
-  const SONGS = { roof: ROOF, park: PARK, streets: STREETS, subway: SUBWAY, sewers: SEWERS, hush: HUSH, reveal: REVEAL, anthem: ANTHEM, unease: UNEASE };
+  // Everything it ever heard — the whole city played back at once. It starts as one broken fridge and
+  // piles up two bars at a time: saucepan, stamping, a tram in tune, then the Ministry's own anthem,
+  // in the park's key, pushed off the beat until it swings.
+  const FINALE = {
+    gain: 0.72, bpm: 104, swing: 0.17, fx: { delay: 0.75, fb: 0.36, rev: 0.5, dlyLP: 3000 },
+    chords: [[59, 62, 67, 71], [60, 64, 67, 71], [59, 64, 67, 71], [57, 60, 66, 69]],
+    bass: [[[0, 31, 3], [3, 43, 1], [6, 38, 2], [10, 31, 2], [14, 35, 1], [15, 36, 1]], [[0, 36, 3], [3, 48, 1], [6, 43, 2], [10, 36, 2], [13, 38, 1], [14, 39, 1], [15, 40, 1]], [[0, 40, 3], [3, 52, 1], [6, 47, 2], [10, 40, 2], [14, 38, 1], [15, 37, 1]], [[0, 38, 3], [3, 50, 1], [6, 45, 2], [8, 38, 2], [11, 42, 1], [13, 45, 1], [14, 42, 1], [15, 33, 1]]],
+    mel: [[[0, 74, 3], [3, 71, 3], [6, 67, 4], [11, 71, 4]], [[0, 72, 3], [3, 76, 5], [10, 74, 6]], [[0, 71, 3], [3, 72, 3], [6, 69, 4], [11, 74, 3], [14, 76, 2]], [[0, 74, 3], [3, 71, 2], [6, 69, 2], [8, 67, 6]]],
+    tick(step, t, sd) {
+      const n = Math.floor(step / 32), bar = Math.floor(step / 16) % 4, s = step % 16, ch = this.chords[bar];
+      if (s === 0) { I.sub(t, 31, sd * 14, 0.4); I.reese(t, 31, sd * 15, n ? 0.25 : 0.5); }                       // the fridge
+      if (n >= 1 && [0, 3, 6, 10, 12].includes(s)) I.pipe(t, s === 10 ? 74 : 67, 0.5);                            // a saucepan
+      if (n >= 2) { if (s % 8 === 0) I.kick(t, 1); if (s === 10 && bar % 2) I.kick(t, 0.8); if (s === 4 || s === 12) { I.clap(t, 0.8); I.clap(t + 0.018, 0.4); I.snare(t, 0.7); } if (s % 2 === 0) I.hat(t, 0.35, s === 14); }   // two hundred people stamping
+      if (n >= 3) { for (const [st, m, d] of this.bass[bar]) if (st === s) I.bass(t, m, d * sd * 0.9, 1); if (s === 2 || s === 7 || s === 14) I.ep(t, ch, sd * 1.6, 0.9); }
+      if (n >= 3 && (s === 0 || s === 8) && bar % 2 === 0) { I.bell(t, 79, 0.8, bus.keys); I.bell(t + sd * 0.5, 83, 0.6, bus.keys); }                                    // a tram, in tune
+      if (n >= 4) for (const [st, m, d] of this.mel[bar]) if (st === s) { I.whistle(t, m, d * sd, 1); if (n >= 6) I.lead(t, m, d * sd, 0.6); }
+      if (n >= 5) { if ([3, 6, 11, 14].includes(s)) I.conga(t, s === 6 || s === 14 ? 330 : 240, 0.7); if (s % 2) I.shaker(t, 0.5); if (s === 0) I.choir(t, ch.slice(0, 3), sd * 15, 0.9); }
+      if (n >= 6 && (s === 6 || s === 12)) I.brass(t, ch.map(q => q + 12), sd * 1.5, 0.9);
+      if (n >= 2 && n % 2 === 0 && step % 32 === 0) I.crash(t, 0.7);
+    },
+    mix() { return { drums: 0.9, bass: 0.85, keys: 0.85, pad: 0.7, perc: 0.75, stabs: 0.75, lead: 0.85, arp: 0, anthem: 0 }; }
+  };
+
+  const SONGS = { finale: FINALE, roof: ROOF, park: PARK, streets: STREETS, subway: SUBWAY, sewers: SEWERS, hush: HUSH, reveal: REVEAL, anthem: ANTHEM, unease: UNEASE };
 
   function schedule() {
     if (!S.playing || !ctx) return;
@@ -801,6 +824,16 @@ const Sound = (() => {
     rumble(v = 1) {
       if (!ctx) return; const t = T();
       const g = gain(sfxOut, 0); env(g, t, 0.3, 0.3 * v, 1.6); noise(t, 2, filt('lowpass', 180, 1, g));
+    },
+    hum(v = 1) {   // Kevin. Fifty hertz and a loose bracket
+      if (!ctx) return; const t = T();
+      const g = gain(sfxOut, 0); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.17 * v, t + 0.25); g.gain.setValueAtTime(0.17 * v, t + 1.7); g.gain.linearRampToValueAtTime(0.0001, t + 2.2);
+      const f = filt('lowpass', 520, 3, g); for (const [m, d] of [[43, 0], [43, 11], [50, -6]]) { const o = osc('sawtooth', midiF(m), t, 2.3, f); o.detune.value = d; }
+      const trem = ctx.createOscillator(), tg = ctx.createGain(); trem.frequency.value = 11; tg.gain.value = 0.03 * v; trem.connect(tg); tg.connect(g.gain); trem.start(t + 0.3); trem.stop(t + 1.7);
+    },
+    toast() {      // ding
+      if (!ctx) return; const t = T();
+      sfx.click(); I.bell(t + 0.06, 86, 1.3, sfxOut); const g = gain(sfxOut, 0); env(g, t, 0.001, 0.25, 0.09); const o = osc('triangle', 240, t, 0.12, g); o.frequency.exponentialRampToValueAtTime(700, t + 0.08);
     },
     hop() {
       if (!ctx) return; const t = T();

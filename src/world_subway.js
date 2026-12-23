@@ -1,243 +1,143 @@
 // ============================================================
 //  WORLD 4 — UNDERGLEAM (the subway)
-//  Districts: Grand Central (centre) · the East Tunnel ·
-//  Old Gleam Central, abandoned and overgrown (far east) ·
-//  the Ministry Server Hall & train depot (west)
+//  Grand Central (centre) · the East Tunnel · Old Gleam Central, where the last
+//  party was (far east) · the Ministry Server Hall & depot (west)
 //  Track bed at y -1.2, platforms at y 0. Trains run on both lines.
 // ============================================================
 function buildSubway() {
-  const K = makeKit({ key: 'subway', name: 'UNDERGLEAM', night: true, spawn: V3(0, 0, -28), spawnYaw: Math.PI / 2, killY: -24,
-    objName: 'JUNCTIONS', deepMsg: '<b>FISHED OUT</b><span>A maintenance drone dragged you out of the flood. It seemed disappointed.</span>',
-    env: { fog: [0x0c1224, 40, 230], clear: 0x05070d, hemi: [0x9aaaff, 0x141428, 0.72], sun: [0xfff0d0, 0.35, [20, 60, 10]] },
-    intro: { A: V3(0, 0, -30) }, bolt: { pos: V3(6, 0, -30), yaw: -1.2 } });
-  const { W, B, box, ramp, cyl, rod, rail, sphere } = K;
-  const scene = W.group;
-  const TILE = '#e6e1f2', BED = '#2a2840', PLAT = '#b8b0cc', flat = { outlineT: 0, edges: false };
-  const BEDY = -1.2, TA = -11, TB = 11;
-  const wall = (x0, y0, z0, x1, y1, z1, c = TILE) => box(x0, y0, z0, x1, y1, z1, c, 'tile', { outlineT: 0.08, uvScale: 4 });
-  const lamp = (x, y, z, c = '#fff3c4', w = 3) => B.box(x - w / 2, y - 0.15, z - 0.4, x + w / 2, y, z + 0.4, c, 'glow', flat);
+  const K = makeKit({ key: 'subway', name: 'UNDERGLEAM', night: true, cell: 80, spawn: V3(0, 0, -28), spawnYaw: Math.PI / 2, killY: -24, objName: 'JUNCTIONS', deepMsg: '<b>FISHED OUT</b><span>A maintenance drone dragged you out of the flood. It seemed disappointed.</span>',
+    env: { fog: [0x1a1838, 46, 250], clear: 0x0a0918, hemi: [0xb8b4f0, 0x6a5a88, 0.6], sun: [0xffeccc, 0.26, [16, 60, 12]], shade: '#3a2f62', ao: 0.85, water: '#4a9a8a', shadow: 42, calm: { k: 0.9, keep: 0.22, wash: 0.5, tint: [0.92, 0.97, 1.0] }, grade: { bloom: 0.58, con: 1.08, sat: 1.22, warm: 0.01, vig: 0.36 }, rim: '#cfc8ff' },
+    pool: { rect: [-272, -64, 376, 64], ground: 0, y: [12, 26], k: 0.95 },
+    intro: { A: V3(0, 0, -30) }, bolt: { pos: V3(6, 0, -30), yaw: -1.2, toaster: true } });
+  const { W, B, box, ramp, cyl, rod, rail, sphere, rbox, light } = K, scene = W.group, R = U.rng(404);
+  const TILE = '#f0eaf6', BED = '#3a3458', PLAT = '#c4b8da', INK = '#241c44', WOOD = '#b8784a', flat = { outlineT: 0, edges: false }, fine = { outlineT: 0.04, edges: false }, BEDY = -1.2, TA = -11, TB = 11;
+  const wall = (x0, y0, z0, x1, y1, z1, c = TILE) => box(x0, y0, z0, x1, y1, z1, c, 'tile', { outlineT: 0.08, uvScale: 4 }), ceil = (x0, y0, z0, x1, y1, z1, c) => box(x0, y0, z0, x1, y1, z1, c, 'ceil', { outlineT: 0, uvScale: 4, nocam: true });
+  const lamp = (x, y, z, c = '#fff0cc', w = 3, d = 0.8) => { B.box(x - w / 2, y - 0.16, z - d / 2, x + w / 2, y - 0.02, z + d / 2, c, 'glow', flat); B.box(x - w / 2 - 0.12, y - 0.1, z - d / 2 - 0.12, x + w / 2 + 0.12, y + 0.1, z + d / 2 + 0.12, INK, 'plain', flat); };
+  // a band of coloured tiles along a wall, with a thin line above it. dir: the way it faces (0 -z, 1 +x, 2 +z, 3 -x)
+  const dado = (a0, a1, at0, dir, y0, y1, c, line = '#ffd23f') => { const e = 0.03, q = (u0, u1, v0, v1, col) => dir % 2 ? B.box(at0 + (dir === 1 ? 0 : -e), v0, u0, at0 + (dir === 1 ? e : 0), v1, u1, col, 'tile', { ...flat, uvScale: 4 }) : B.box(u0, v0, at0 + (dir === 2 ? 0 : -e), u1, v1, at0 + (dir === 2 ? e : 0), col, 'tile', { ...flat, uvScale: 4 }); q(a0, a1, y0, y1, c); q(a0, a1, y1 + 0.18, y1 + 0.42, line); };
 
   // ---------- the base: track bed level everywhere ----------
-  box(-272, -4, -64, 376, BEDY, 64, BED, 'plain', flat);
-  // platform-edge stripes and ties along the lines
-  const stripe = (x0, x1, z) => B.box(x0, 0, z - 0.25, x1, 0.02, z + 0.25, '#ffd23f', 'glow', flat);
-  for (let x = -258; x < 352; x += 2.4) for (const tz of [TA, TB]) if (tz === TA || x < 288) B.box(x, BEDY, tz - 1.3, x + 0.6, BEDY + 0.1, tz + 1.3, '#4a3a3a', 'plain', flat);
+  box(-272, -4, -64, 376, BEDY, 64, BED, 'plain', flat); const stripe = (x0, x1, z) => { B.box(x0, 0, z - 0.25, x1, 0.02, z + 0.25, '#ffd23f', 'glow', { dark: true, ...flat }); };
+  for (let x = -258; x < 352; x += 2.4) for (const tz of [TA, TB]) if (tz === TA || x < 288) B.box(x, BEDY, tz - 1.3, x + 0.6, BEDY + 0.1, tz + 1.3, '#6a4a52', 'plain', flat);
 
   // =====================================================================
-  //  GRAND CENTRAL (x -60..60)
+  //  GRAND CENTRAL (x -60..60): a barrel vault, brass lamps, a clock that is never wrong
   // =====================================================================
-  box(-60, BEDY, -42, 60, 0, -14, PLAT, 'paving', { outlineT: 0.06 });
-  box(-60, BEDY, -8, 60, 0, 8, PLAT, 'paving', { outlineT: 0.06 });
-  box(-60, BEDY, 14, 60, 0, 42, PLAT, 'paving', { outlineT: 0.06 });
-  stripe(-60, 60, -14.3); stripe(-60, 60, -7.7); stripe(-60, 60, 7.7); stripe(-60, 60, 14.3);
-  wall(-62, BEDY, -44, 62, 24, -42); wall(-62, BEDY, 42, 62, 24, 44);
-  for (const x0 of [-62, 60]) { wall(x0, BEDY, -42, x0 + 2, 24, -18); wall(x0, BEDY, 18, x0 + 2, 24, 42); wall(x0, 6, -18, x0 + 2, 24, 18); }
-  box(-62, 22, -44, 62, 24, 44, '#c9c3dc', 'tile', { outlineT: 0, nocam: true });
-  for (let x = -50; x <= 50; x += 20) for (let z = -36; z <= 36; z += 18) lamp(x, 21.9, z, '#fff3c4', 6);
+  box(-60, BEDY, -42, 60, 0, -14, PLAT, 'paving', { outlineT: 0.06 }); box(-60, BEDY, -8, 60, 0, 8, PLAT, 'paving', { outlineT: 0.06 }); box(-60, BEDY, 14, 60, 0, 42, PLAT, 'paving', { outlineT: 0.06 }); for (const z of [-14.3, -7.7, 7.7, 14.3]) stripe(-60, 60, z);
+  for (const z of [-29, 0, 29]) for (let x = -52; x <= 52; x += 13) K.inlay(x, z, z ? 2.6 : 1.4, z ? 3.0 : 1.7, '#a890d0', 'paving', 0.02, 28);
+  wall(-62, BEDY, -44, 62, 24, -42); wall(-62, BEDY, 42, 62, 24, 44); for (const x0 of [-62, 60]) { wall(x0, BEDY, -42, x0 + 2, 14, -18); wall(x0, BEDY, 18, x0 + 2, 14, 42); wall(x0, 6, -18, x0 + 2, 14, 18); wall(x0, 14, -42, x0 + 2, 32, 42, '#d8cce8'); }
+  dado(-60, 60, -42, 2, 0, 2.2, '#5a7ad0'); dado(-60, 60, 42, 0, 0, 2.2, '#5a7ad0'); for (const [x, d] of [[-60, 1], [60, 3]]) for (const [a, b] of [[-42, -18], [18, 42]]) dado(a, b, x, d, 0, 2.2, '#5a7ad0');
+  { // the vault: panels between ribs, springing from the side walls
+    const N = 14, rad = 42, prof = Array.from({ length: N + 1 }, (_, i) => { const a = Math.PI * (1 - i / N); return [Math.cos(a) * rad, 21.8 + Math.sin(a) * 8.6]; });
+    for (let bay = 0; bay < 8; bay++) { const x0 = -60 + bay * 15, x1 = x0 + 15; for (let i = 0; i < N; i++) { const [z0, y0] = prof[i], [z1, y1] = prof[i + 1], c = (i + bay) % 2 ? '#d6caea' : '#e6dcf4'; K.quad('ceil', [x0, y0, z0], [x1, y0, z0], [x1, y1, z1], [x0, y1, z1], [[x0 / 4, i], [x1 / 4, i], [x1 / 4, i + 1], [x0 / 4, i + 1]], c); } }
+    for (let k = 0; k <= 8; k++) { const x = -60 + k * 15; for (let i = 0; i < N; i++) { const [z0, y0] = prof[i], [z1, y1] = prof[i + 1]; rod(V3(x, y0 - 0.25, z0), V3(x, y1 - 0.25, z1), 0.42, '#c8a4d8', 0.05); } } W.boxes.push({ x0: -60, y0: 30, z0: -44, x1: 60, y1: 32, z1: 44, nocam: true, tag: 'ceil' }); }
+  for (let x = -45; x <= 45; x += 15) for (const z of [-24, 24]) { cyl(x, 0, z, 1.15, 0.9, '#8a7ac0', { outline: 0.04, seg: 12 }); cyl(x, 0.9, z, 0.86, 26, '#f0e8f6', { outline: 0.06, seg: 14 }); for (const y of [2.6, 2.95]) cyl(x, y, z, 0.92, 0.2, y < 2.8 ? '#5a7ad0' : '#ffd23f', { outline: 0, seg: 14 }); cyl(x, 26.4, z, 0.9, 2.2, '#c8a4d8', { outline: 0.05, seg: 14, r2: 2.1 }); W.boxes.push({ x0: x - 0.9, y0: 0, z0: z - 0.9, x1: x + 0.9, y1: 22, z1: z + 0.9 }); }
+  for (let x = -40; x <= 40; x += 20) { cyl(x, 0, 0, 0.9, 0.7, '#8a7ac0', { outline: 0.04, seg: 10 }); cyl(x, 0.7, 0, 0.66, 29.4, '#f0e8f6', { outline: 0.05, seg: 12 }); cyl(x, 2.6, 0, 0.72, 0.22, '#ffd23f', { outline: 0, seg: 12 }); W.boxes.push({ x0: x - 0.7, y0: 0, z0: -0.7, x1: x + 0.7, y1: 22, z1: 0.7 });
+    for (const s of [-1, 1]) { rod(V3(x, 6.6, s * 0.6), V3(x, 7.2, s * 2.6), 0.07, '#e8b84a', 0.02); sphere(x, 6.8, s * 2.7, 0.42, '#fff0c8', { kind: 'glow', outline: 0.03, seg: 9 }); light(x, s * 2.7, 10, '#ffe2a8', 0.75); } }
+  for (const x of [-37.5, -7.5, 22.5]) for (const z of [-20, 20]) { rod(V3(x, 28.6, z), V3(x, 13.4, z), 0.05, INK, 0.015); cyl(x, 12.6, z, 1.7, 0.28, '#e8b84a', { outline: 0.04, seg: 16 }); for (let i = 0; i < 6; i++) { const a = i * 1.047; sphere(x + Math.cos(a) * 1.6, 13.1, z + Math.sin(a) * 1.6, 0.26, '#fff0c8', { kind: 'glow', outline: 0.02, seg: 7 }); } light(x, z, 15, '#ffdca0', 0.7); }
   // mezzanines with railings, and escalators up to them (their handrails are long sloping rails)
-  box(-58, 7.4, -42, 58, 8, -34, '#9a92b8', 'paving', { outlineT: 0.06 });
-  box(-58, 7.4, 34, 58, 8, 42, '#9a92b8', 'paving', { outlineT: 0.06 });
-  rail([[-55, 8.9, -33.6], [55, 8.9, -33.6]], { color: '#c9a46b', posts: false });
-  rail([[-55, 8.9, 33.6], [55, 8.9, 33.6]], { color: '#c9a46b', posts: false });
-  for (const xc of [-22, 22]) {
-    ramp(xc - 2, -34, xc + 2, -17, 'z', 8, 0, '#6a6490', false, 0, 'plain');
-    ramp(xc - 2, 17, xc + 2, 34, 'z', 0, 8, '#6a6490', false, 0, 'plain');
-    for (const sx of [-2.3, 2.3]) {
-      rail([[xc + sx, 0.95, -16.4], [xc + sx, 8.95, -34.2]], { color: '#14101f', posts: false, radius: 0.12 });
-      rail([[xc + sx, 0.95, 16.4], [xc + sx, 8.95, 34.2]], { color: '#14101f', posts: false, radius: 0.12 });
-    }
-  }
-  // columns, benches, ticket gates, kiosks
-  for (let x = -45; x <= 45; x += 15) for (const z of [-24, 24]) { cyl(x, 0, z, 0.9, 22, '#d9d4ea', { outline: 0.06, seg: 12 }); W.boxes.push({ x0: x - 0.9, y0: 0, z0: z - 0.9, x1: x + 0.9, y1: 22, z1: z + 0.9 }); }
-  for (let x = -40; x <= 40; x += 20) { cyl(x, 0, 0, 0.7, 22, '#d9d4ea', { outline: 0.05, seg: 10 }); W.boxes.push({ x0: x - 0.7, y0: 0, z0: -0.7, x1: x + 0.7, y1: 22, z1: 0.7 }); }
-  for (const x of [-50, -30, -10, 10, 30, 50]) { K.bench(x, -3.5, true, 0); K.bench(x + 8, 3.5, true, 0); }
-  for (let x = -16; x <= 16; x += 4) box(x - 0.3, 0, -21, x + 0.3, 1.1, -19, '#5b6078', 'plain', { outlineT: 0.03 });
-  rail([[-16.3, 1.5, -20], [16.3, 1.5, -20]], { color: '#ff2e88', posts: false });
-  box(40, 0, -40, 48, 3, -34, '#ff7a2f', 'plain', { outlineT: 0.05 }); K.neon(['SMILE', 'SNACKS'], 44, 4, -33.9, 6, 1.6, 0, { colors: ['#ffd23f', '#ffffff'] });
-  box(-48, 0, 34, -40, 3, 40, '#19d3ff', 'plain', { outlineT: 0.05 }); K.neon(['LOST &', 'FOUND'], -44, 4, 33.9, 6, 1.6, Math.PI, { colors: ['#19d3ff', '#ffffff'] });
-  // the station screen (the Minister will call from here)
-  K.screen(V3(0, 15, 41.45), 24, 13.5, Math.PI);
-  box(-13, 7.9, 41.6, 13, 22.1, 42, '#14101f', 'plain', { outlineT: 0.06 });
-  K.poster(['SMILE!', 'YOU’RE ON CAMERA'], 0, 15, -41.9, 30, 10, 0, { bg: PAL.mint });
-  K.poster(['MIND THE GAP', 'BETWEEN WHAT YOU HEAR AND WHAT IS TRUE'], -40, 4.5, -41.95, 14, 3, 0, { bg: '#ffe08a', smiley: false });
-  K.neon(['GRAND CENTRAL', 'GLEAM METRO · LINE 88'], 0, 4.8, -14.05, 14, 3, Math.PI, { colors: ['#ffd23f', '#ffffff'], double: true, flicker: false });
+  for (const s of [-1, 1]) { const z0 = s < 0 ? -42 : 34, z1 = s < 0 ? -34 : 42; box(-58, 7.4, z0, 58, 8, z1, '#b0a4d0', 'paving', { outlineT: 0.06 }); B.box(-58.1, 7.2, s < 0 ? -34.2 : 33.8, 58.1, 8.1, s < 0 ? -33.8 : 34.2, '#e8b84a', 'plain', fine); rail([[-55, 8.9, s * 33.6], [55, 8.9, s * 33.6]], { color: '#e09a52', posts: false }); for (let x = -54; x <= 54; x += 4) if (Math.abs(Math.abs(x) - 22) > 2.6) cyl(x, 8, s * 33.7, 0.05, 0.85, INK, { outline: 0.015, seg: 5 }); for (let x = -50; x <= 50; x += 20) { cyl(x, 0, s * 34.6, 0.3, 7.4, '#e8b84a', { outline: 0.04, seg: 8 }); W.boxes.push({ x0: x - 0.3, y0: 0, z0: s * 34.6 - 0.3, x1: x + 0.3, y1: 7.4, z1: s * 34.6 + 0.3, tag: 'post' }); lamp(x + 10, 7.4, s * 38, '#ffe6b8', 3); } }
+  for (const xc of [-22, 22]) for (const s of [-1, 1]) { if (s < 0) ramp(xc - 2, -34, xc + 2, -17, 'z', 8, 0, '#8a82b8', false, 0, 'plain'); else ramp(xc - 2, 17, xc + 2, 34, 'z', 0, 8, '#8a82b8', false, 0, 'plain'); for (let i = 0; i < 26; i++) { const t = (i + 0.5) / 26, z = s * (17 + t * 17), y = t * 8; B.box(xc - 1.7, y + 0.02, z - 0.05, xc + 1.7, y + 0.1, z + 0.12, i % 2 ? '#c8bce4' : '#5a5088', 'plain', flat); } for (const sx of [-2.3, 2.3]) { rail([[xc + sx, 0.95, s * 16.4], [xc + sx, 8.95, s * 34.2]], { color: '#ff5c9a', posts: false, radius: 0.12 }); const a = V3(xc + sx, 0.4, s * 16.6), b = V3(xc + sx, 8.4, s * 34); rod(a, b, 0.28, '#5a5088', 0.04); } }
+  for (const x of [-50, -30, -10, 10, 30, 50]) { K.bench(x, -3.5, true, 0, WOOD); K.bench(x + 8, 3.5, true, 0, WOOD); }
+  for (let x = -16; x <= 16; x += 4) { box(x - 0.3, 0, -21, x + 0.3, 1.1, -19, '#7a72b0', 'plain', { outlineT: 0.03 }); B.box(x - 0.2, 1.1, -20.4, x + 0.2, 1.14, -19.9, x % 8 ? '#5ff0a0' : '#ff5a6a', 'glow', { dark: true, ...flat }); } rail([[-16.3, 1.5, -20], [16.3, 1.5, -20]], { color: '#ff2e88', posts: false });
+  const kiosk = (x0, z0, x1, z1, c, sg, rot, cols) => { const s = rot ? -1 : 1, zf = rot ? z0 : z1; box(x0, 0, z0, x1, 3, z1, c, 'plain', { outlineT: 0.05 }); B.box(x0 + 0.5, 1.2, zf + s * 0.01 - 0.02, x1 - 0.5, 2.4, zf + s * 0.04 + 0.02, '#ffd8a0', 'glow', { dark: true, ...flat }); for (let i = 0; i < 9; i++) for (let j = 0; j < 2; j++) { const X = x0 + 0.9 + i * (x1 - x0 - 1.8) / 8, h = 0.25 + ((i * 7 + j * 3) % 4) * 0.06; B.box(X - 0.17, 1.26 + j * 0.58, zf + s * 0.06 - 0.04, X + 0.17, 1.26 + j * 0.58 + h, zf + s * 0.06 + 0.04, ['#ff5c8a', '#5fc8e8', '#ffd23f', '#8fd05a', '#b07ae0'][(i + j * 2) % 5], 'plain', flat); } B.box(x0 + 0.4, 0.95, zf - (rot ? 0.5 : 0), x1 - 0.4, 1.1, zf + (rot ? 0 : 0.5), WOOD, 'wood', fine); for (let i = 0; i < 8; i++) { const X = x0 + (i + 0.5) * (x1 - x0) / 8; rbox(X, 2.75, zf + s * 0.5, (x1 - x0) / 8, 0.1, 1.1, 0, i % 2 ? '#fff6e8' : c, 'plain', { outlineT: i % 2 ? 0 : 0.02, edges: false }); } K.neon(sg, (x0 + x1) / 2, 4, zf + s * 0.12, 6, 1.5, rot ? Math.PI : 0, { colors: cols }); B.box((x0 + x1) / 2 - 3.1, 3.2, zf - 0.1, (x0 + x1) / 2 + 3.1, 4.85, zf + 0.06 * s + 0.02, INK, 'plain', fine); light((x0 + x1) / 2, zf + s * 2, 7, '#ffd8a0', 0.8); };
+  kiosk(40, -40, 48, -34, '#ff8a4a', ['SMILE', 'SNACKS'], 0, ['#ffd23f', '#ffffff']); kiosk(-48, 34, -40, 40, '#3fb0d8', ['LOST &', 'FOUND'], 1, ['#19d3ff', '#ffffff']);
+  // the station screen, the departures board, the clock
+  K.screen(V3(0, 15, 41.45), 24, 13.5, Math.PI); box(-13, 7.9, 41.6, 13, 22.1, 42, '#1a1230', 'plain', { outlineT: 0.06 }); B.box(-13.3, 7.5, 41.3, 13.3, 7.95, 42, '#e8b84a', 'plain', fine); light(0, 34, 16, '#b8f0e0', 0.5);
+  K.poster(['SMILE!', 'YOU’RE ON CAMERA'], 0, 10.6, -41.8, 15, 5, 0, { bg: PAL.mint }); K.poster(['MIND THE GAP', 'BETWEEN WHAT YOU HEAR AND WHAT IS TRUE'], -36, 4.6, -41.9, 13, 2.8, 0, { bg: '#ffe08a', smiley: false }); K.poster(['ONE STEP, ONE SECOND', 'HAND ON THE RAIL'], 34, 11.4, -41.8, 15, 5, 0, { bg: PAL.pink }); K.poster(['ONE STEP, ONE SECOND', 'HAND ON THE RAIL'], -34, 11.4, -41.8, 15, 5, 0, { bg: '#ffe08a', accent: PAL.mint });
+  K.neon(['GRAND CENTRAL', 'GLEAM METRO · LINE 88'], 0, 5.4, -14.05, 13, 2.6, Math.PI, { colors: ['#ffd23f', '#ffffff'], double: true, flicker: false }); for (const x of [-6, 6]) rod(V3(x, 6.7, -14), V3(x, 29.6, -14), 0.04, INK, 0.01);
+  { const st = canvasTex(512, 320, (x, w, h, t = 0) => { x.fillStyle = '#120e22'; x.fillRect(0, 0, w, h); x.fillStyle = '#ffd23f'; x.font = `26px ${FONT.dot}`; x.textBaseline = 'middle'; x.fillText('DEPARTURES', 20, 28); x.fillText(t % 2 ? '08:00' : '08 00', 420, 28); x.fillStyle = '#fff'; x.font = `22px ${FONT.dot}`; [['07:15', 'COMPLIANCE', 'ON TIME'], ['07:15', 'COMPLIANCE', 'ON TIME'], ['07:16', 'CALM PARK', 'ON TIME'], ['07:20', 'NAPS', 'ON TIME'], ['88:88', 'OLD GLEAM CENTRAL', 'CLOSED'], ['--:--', 'ANYWHERE ELSE', 'NO']].forEach(([a, b, c], i) => { const y = 72 + i * 40; x.fillStyle = i % 2 ? '#1e1836' : '#18132c'; x.fillRect(10, y - 18, w - 20, 36); x.fillStyle = '#ffd23f'; x.fillText(a, 22, y); x.fillStyle = '#fff'; x.fillText(b, 110, y); x.fillStyle = c === 'ON TIME' ? '#5ff0a0' : '#ff5a6a'; x.fillText(c, 390, y); }); });
+    for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(8, 5), new THREE.MeshBasicMaterial({ map: st.tex })); m.position.set(30, 8.6, s * 0.2); m.rotation.y = s > 0 ? 0 : Math.PI; scene.add(m); } B.box(25.8, 5.9, -0.18, 34.2, 11.3, 0.18, INK, 'plain', { outlineT: 0.05, edges: false }); for (const x of [27, 33]) rod(V3(x, 11.3, 0), V3(x, 30, 0), 0.05, INK, 0.01); let k0 = -1; W.dyn.push({ update() { const k = Math.floor(Game.t); if (k !== k0) { k0 = k; st.redraw(k); } } });
+    const cf = canvasTex(256, 256, (c, w, h, a = 0) => { c.fillStyle = '#fff8e8'; c.beginPath(); c.arc(128, 128, 126, 0, 7); c.fill(); c.strokeStyle = PAL.ink; c.lineWidth = 10; c.beginPath(); c.arc(128, 128, 116, 0, 7); c.stroke(); for (let i = 0; i < 12; i++) { c.save(); c.translate(128, 128); c.rotate(i * Math.PI / 6); c.fillStyle = PAL.ink; c.fillRect(-4, -108, 8, 20); c.restore(); } c.lineCap = 'round'; c.lineWidth = 12; c.beginPath(); c.moveTo(128, 128); c.lineTo(76, 158); c.moveTo(128, 128); c.lineTo(128, 42); c.stroke(); c.strokeStyle = PAL.magenta; c.lineWidth = 5; c.beginPath(); c.moveTo(128, 128); c.lineTo(128 + Math.sin(a) * 96, 128 - Math.cos(a) * 96); c.stroke(); });
+    const cm = new THREE.MeshBasicMaterial({ map: cf.tex }); for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.CircleGeometry(1.7, 28), cm); m.position.set(s * 0.42 - 30, 9, 0); m.rotation.y = s * Math.PI / 2; scene.add(m); } rod(V3(-30.4, 9, 0), V3(-29.6, 9, 0), 1.9, '#e8b84a', 0.05); rod(V3(-30, 10.9, 0), V3(-30, 30, 0), 0.08, INK, 0.02); light(-30, 0, 7, '#fff0c8', 0.6); let c0 = -1; W.dyn.push({ update() { const k = Math.floor(Game.t); if (k !== c0) { c0 = k; cf.redraw(k * Math.PI / 30); } } }); }
+  for (const [x, z, c] of [[-56, -30, '#ff5c8a'], [56, -24, '#ffd23f'], [-56, 26, '#5fc8e8'], [52, 28, '#8fd05a']]) { box(x - 0.7, 0, z - 0.55, x + 0.7, 2.1, z + 0.55, c, 'plain', { outlineT: 0.04 }); for (const s of [-1, 1]) B.box(x - 0.55, 0.7, z + s * 0.56 - 0.02, x + 0.55, 1.9, z + s * 0.56 + 0.02, '#ffe6b8', 'glow', { dark: true, ...flat }); light(x, z, 4.5, c, 0.6); } for (const [x, z] of [[-24, -36.4], [12, -16.4], [44, 17], [-36, 20]]) K.bin(x, z, 0, '#5a7ad0');
 
   // =====================================================================
   //  TUNNELS (east to the old station, west to the server hall)
   // =====================================================================
-  const tunnel = (x0, x1, door) => {
-    box(x0, BEDY, -8, x1, 0, 8, PLAT, 'paving', { outlineT: 0.05 });
-    box(x0, BEDY, -18, x1, 0, -14, PLAT, 'paving', { outlineT: 0.05 });
-    box(x0, BEDY, 14, x1, 0, 18, PLAT, 'paving', { outlineT: 0.05 });
-    if (door) { wall(x0, BEDY, -20, door[0], 8, -18, '#b8b0cc'); wall(door[1], BEDY, -20, x1, 8, -18, '#b8b0cc'); wall(door[0], 4.4, -20, door[1], 8, -18, '#b8b0cc'); }
-    else wall(x0, BEDY, -20, x1, 8, -18, '#b8b0cc');
-    wall(x0, BEDY, 18, x1, 8, 20, '#b8b0cc');
-    box(x0, 6, -20, x1, 8, 20, '#8a84a8', 'tile', { outlineT: 0, nocam: true });
-    for (let x = x0 + 8; x < x1; x += 16) { cyl(x, 0, 0, 0.55, 6, '#9a96b8', { outline: 0.04, seg: 8 }); W.boxes.push({ x0: x - 0.55, y0: 0, z0: -0.55, x1: x + 0.55, y1: 6, z1: 0.55 }); }
-    for (let x = x0 + 4; x < x1; x += 10) { lamp(x, 5.95, -11, '#cfe0ff', 2); lamp(x, 5.95, 11, '#cfe0ff', 2); }
-    stripe(x0, x1, -14.3); stripe(x0, x1, -7.7); stripe(x0, x1, 7.7); stripe(x0, x1, 14.3);
-  };
+  const tunnel = (x0, x1, door) => { box(x0, BEDY, -8, x1, 0, 8, PLAT, 'paving', { outlineT: 0.05 }); box(x0, BEDY, -18, x1, 0, -14, PLAT, 'paving', { outlineT: 0.05 }); box(x0, BEDY, 14, x1, 0, 18, PLAT, 'paving', { outlineT: 0.05 }); const wc = '#d8cce8';
+    if (door) { wall(x0, BEDY, -20, door[0], 8, -18, wc); wall(door[1], BEDY, -20, x1, 8, -18, wc); wall(door[0], 4.4, -20, door[1], 8, -18, wc); dado(x0, door[0], -18, 2, 0, 1.4, '#e0708a', '#ffffff'); dado(door[1], x1, -18, 2, 0, 1.4, '#e0708a', '#ffffff'); } else { wall(x0, BEDY, -20, x1, 8, -18, wc); dado(x0, x1, -18, 2, 0, 1.4, '#e0708a', '#ffffff'); }
+    wall(x0, BEDY, 18, x1, 8, 20, wc); dado(x0, x1, 18, 0, 0, 1.0, '#e0708a', '#ffffff'); ceil(x0, 6, -20, x1, 8, 20, '#a89cc8');
+    for (let x = x0 + 8; x < x1; x += 16) { cyl(x, 0, 0, 0.8, 0.5, '#8a7ac0', { outline: 0.03, seg: 8 }); cyl(x, 0.5, 0, 0.55, 5.5, '#e6dcf0', { outline: 0.04, seg: 10 }); cyl(x, 5, 0, 0.56, 1, '#c8a4d8', { outline: 0.03, seg: 10, r2: 1.2 }); W.boxes.push({ x0: x - 0.55, y0: 0, z0: -0.55, x1: x + 0.55, y1: 6, z1: 0.55 }); for (const z of [-19, 19]) { const s = Math.sign(z); B.box(x - 0.35, 0, s > 0 ? 17.6 : -18, x + 0.35, 6, s > 0 ? 18 : -17.6, '#c8b8dc', 'plain', fine); } B.box(x - 0.3, 5.6, -18, x + 0.3, 6, 18, '#c8b8dc', 'plain', fine); }
+    for (let x = x0 + 4; x < x1; x += 12) { lamp(x, 5.95, -11, '#d8e4ff', 2.6); lamp(x + 6, 5.95, 11, '#ffe0b0', 2.6); if ((x / 12 | 0) % 2) lamp(x + 2, 5.95, 0, '#fff0cc', 1.8); } for (const z of [-14.3, -7.7, 7.7, 14.3]) stripe(x0, x1, z); for (const z of [-17.7, 17.7]) for (const y of [4.6, 5.0]) rod(V3(x0, y, z), V3(x1, y, z), 0.09, y < 4.8 ? '#8a5aa0' : '#5a6aa8', 0.02); };
   tunnel(62, 262, [156, 168]); tunnel(-100, -62);
-  // a cable tray high on the north wall of the east tunnel: a 200 m alternative to the tracks
-  rail(pWave([64, 3.3, -16.9], [258, 3.3, -16.9], 0.5, 9), { color: '#5b6078', round: 0, posts: false, radius: 0.12 });
+  for (let x = 74; x < 250; x += 29) { const p = [['REPORT A TUNE', 'BEFORE IT SPREADS'], ['YOUR SEAT', 'MISSES YOU'], ['HAVE YOU TRIED', 'BEIGE?'], ['NAPS', 'NOW 10% LONGER'], ['KEVIN SITS.', 'BE LIKE KEVIN.'], ['PLEASE STAND', 'IN SILENCE']][(x / 29 | 0) % 6]; K.poster(p, x, 3.3, 17.62, 5.4, 2.1, Math.PI, { bg: [PAL.mint, '#ffe08a', PAL.pink][(x / 29 | 0) % 3], smiley: (x / 29 | 0) % 2 === 0, w: 512, h: 200 }); }
+  rail(pWave([64, 3.3, -16.9], [258, 3.3, -16.9], 0.5, 9), { color: '#8fd8f0', round: 0, posts: false, radius: 0.12 });
   // the signal room (an alcove off the east tunnel)
-  box(154, BEDY, -30, 170, 0, -18, PLAT, 'paving', flat);
-  wall(152, BEDY, -32, 172, 8, -30); wall(152, BEDY, -30, 154, 8, -20); wall(170, BEDY, -30, 172, 8, -20);
-  box(152, 6, -32, 172, 8, -18, '#8a84a8', 'tile', { outlineT: 0, nocam: true });
-  lamp(162, 5.9, -25, '#ff6b7a', 4);
-  K.neon(['SIGNAL ROOM', 'AUTHORISED EARS ONLY'], 162, 5.2, -17.95, 8, 1.4, 0, { colors: ['#ff2e88', '#ffffff'] });
+  box(154, BEDY, -30, 170, 0, -18, PLAT, 'paving', flat); wall(152, BEDY, -32, 172, 8, -30); wall(152, BEDY, -30, 154, 8, -20); wall(170, BEDY, -30, 172, 8, -20); ceil(152, 6, -32, 172, 8, -18, '#a89cc8'); lamp(162, 5.9, -25, '#ff7a8a', 4);
+  B.box(154, 0.9, -30, 160, 1.05, -28.9, WOOD, 'wood', fine); W.boxes.push({ x0: 154, y0: 0, z0: -30, x1: 160, y1: 1.05, z1: -28.9, tag: 'desk' }); B.box(154.1, 0, -29.9, 159.9, 0.9, -29, '#5a5088', 'plain', fine); for (let i = 0; i < 9; i++) { rod(V3(154.6 + i * 0.6, 1.05, -29.4), V3(154.6 + i * 0.6 + (i % 2 ? 0.12 : -0.12), 1.7, -29.5), 0.05, i % 3 ? '#e8b84a' : '#ff5c6a', 0.015); } for (let i = 0; i < 24; i++) B.box(154.4 + (i % 12) * 0.95, 2.4 + (i / 12 | 0) * 0.7, -29.98, 154.75 + (i % 12) * 0.95, 2.75 + (i / 12 | 0) * 0.7, -29.94, ['#5ff0a0', '#ff5a6a', '#ffd23f'][(i * 7) % 3], 'glow', { dark: true, ...flat });
+  K.neon(['SIGNAL ROOM', 'AUTHORISED EARS ONLY'], 162, 5.2, -17.9, 8, 1.4, 0, { colors: ['#ff2e88', '#ffffff'] });
 
   // =====================================================================
-  //  THE MINISTRY SERVER HALL + DEPOT (west)
+  //  THE MINISTRY SERVER HALL + DEPOT (west): everybody's dancing, filed by face
   // =====================================================================
-  box(-262, BEDY, -60, -100, 0, -14, '#9a96c0', 'paving', { outlineT: 0.05 });
-  box(-262, BEDY, 14, -100, 0, 60, '#9a96c0', 'paving', { outlineT: 0.05 });
-  box(-262, BEDY, -8, -100, 0, 8, '#9a96c0', 'paving', { outlineT: 0.05 });
-  stripe(-262, -100, -14.3); stripe(-262, -100, -7.7); stripe(-262, -100, 7.7); stripe(-262, -100, 14.3);
-  wall(-264, BEDY, -62, -98, 18, -60, '#9aa6d8'); wall(-264, BEDY, 60, -98, 18, 62, '#9aa6d8');
-  wall(-266, BEDY, -60, -262, 18, 60, '#9aa6d8');
-  wall(-100, BEDY, -60, -98, 18, -20); wall(-100, BEDY, 20, -98, 18, 60); wall(-100, 8, -20, -98, 18, 20);
-  box(-264, 16, -62, -98, 18, 62, '#6a74a8', 'tile', { outlineT: 0, nocam: true });
-  for (let x = -250; x < -105; x += 22) for (const z of [-40, 40]) lamp(x, 15.9, z, '#9fd8ff', 8);
-  // rows of server racks with blinking LED strips (you can stand on top of them)
-  const racks = [];
-  for (const z of [-54, -46, -38, -30, 30, 38, 46, 54]) for (let x = z > 0 ? -240 : -252; x < -112; x += 24) {
-    box(x, 0, z - 0.7, x + 18, 2.7, z + 0.7, '#2b2d42', 'plain', { outlineT: 0.05 });
-    B.box(x + 0.5, 1.6, z - 0.72, x + 17.5, 1.75, z - 0.7, '#19d3ff', 'glow', flat);
-    B.box(x + 0.5, 0.8, z + 0.7, x + 17.5, 0.95, z + 0.72, '#8ff0c8', 'glow', flat);
-    racks.push([x, z]);
-  }
-  // cable trays: long snaking rails above the aisles, rising and dipping
-  rail([[-103, 2.6, -21], [-130, 5.4, -26], [-160, 4.4, -34], [-190, 6.2, -42], [-222, 4.8, -50], [-246, 7.2, -46], [-258.5, 10.9, -34], [-258.5, 10.9, -27]], { color: '#5b6078', round: 7, posts: false, radius: 0.12 });
-  rail([[-107, 2.6, 25], [-140, 6.0, 27], [-172, 4.6, 34], [-204, 6.0, 42], [-226, 5.6, 47], [-237.5, 4.0, 36.5]], { color: '#5b6078', round: 7, posts: false, radius: 0.12 });
-  for (let x = -250; x < -105; x += 18) { rod(V3(x, 16, -36), V3(x, 6.4, -36), 0.03, '#5b6078', 0.01); rod(V3(x, 16, 36), V3(x, 6.4, 36), 0.03, '#5b6078', 0.01); }
-  // the uplink gantry at the west end
-  box(-262, 9.4, -30, -254, 10, -10, '#3a3550', 'plain', { outlineT: 0.05 });
-  for (const z of [-29, -11]) cyl(-255, 0, z, 0.2, 9.4, '#5b6078', { outline: 0.03, seg: 8 });
-  cyl(-258, 10, -20, 1.4, 6, '#19d3ff', { outline: 0.08, seg: 16 });
-  W.boxes.push({ x0: -259.4, y0: 10, z0: -21.4, x1: -256.6, y1: 16, z1: -18.6 });
-  // parked trains in the depot, and the buffers at the end of the line
-  for (const z of [TA, TB]) box(-262, BEDY, z - 1.6, -260, 0.4, z + 1.6, '#ff2e88', 'plain', { outlineT: 0.04 });
+  const SF = '#a8a8dc'; box(-262, BEDY, -60, -100, 0, -14, SF, 'paving', { outlineT: 0.05 }); box(-262, BEDY, 14, -100, 0, 60, SF, 'paving', { outlineT: 0.05 }); box(-262, BEDY, -8, -100, 0, 8, SF, 'paving', { outlineT: 0.05 }); for (const z of [-14.3, -7.7, 7.7, 14.3]) stripe(-262, -100, z);
+  const SW = '#c0ccf4'; wall(-264, BEDY, -62, -98, 18, -60, SW); wall(-264, BEDY, 60, -98, 18, 62, SW); wall(-266, BEDY, -60, -262, 18, 60, SW); wall(-100, BEDY, -60, -98, 18, -20, SW); wall(-100, BEDY, 20, -98, 18, 60, SW); wall(-100, 8, -20, -98, 18, 20, SW); ceil(-264, 16, -62, -98, 18, 62, '#8a94c8');
+  dado(-262, -100, -60, 2, 0, 1.2, '#3a4a9a', '#19d3ff'); dado(-262, -100, 60, 0, 0, 1.2, '#3a4a9a', '#19d3ff'); for (let x = -250; x < -105; x += 22) for (const z of [-40, 40]) lamp(x, 15.9, z, '#b0e0ff', 8, 1.2); for (let x = -256; x < -100; x += 18) B.box(x - 0.4, 15.2, -60, x + 0.4, 16, 60, '#6a74b8', 'plain', { outlineT: 0.04, edges: false });
+  for (const z of [-54, -46, -38, -30, 30, 38, 46, 54]) for (let x = z > 0 ? -240 : -252; x < (z > 0 ? -122 : -112); x += 24) { box(x, 0, z - 0.7, x + 18, 2.7, z + 0.7, '#34305a', 'plain', { outlineT: 0.05 }); B.box(x - 0.06, 2.55, z - 0.76, x + 18.06, 2.72, z + 0.76, '#5a5490', 'plain', flat);
+    for (let u = 0; u < 9; u++) for (const s of [-1, 1]) { const X = x + u * 2 + 0.12; B.box(X, 0.15, z + s * 0.71 - 0.015, X + 1.76, 2.45, z + s * 0.71 + 0.015, '#26224a', 'plain', flat); for (let q = 0; q < 5; q++) { const k = R(), w = 0.3 + R() * 1.1; B.box(X + 0.15, 0.4 + q * 0.42, z + s * 0.735 - 0.01, X + 0.15 + w, 0.5 + q * 0.42, z + s * 0.735 + 0.01, k < 0.6 ? '#19c0f0' : k < 0.85 ? '#5ff0a0' : '#ff5c9a', 'glow', { dark: true, ...flat }); } } for (let i = 0; i < 2; i++) light(x + 5 + i * 9, z, 6, '#4ac8ff', 0.4); }
+  rail([[-103, 2.6, -21], [-130, 5.4, -26], [-160, 4.4, -34], [-190, 6.2, -42], [-222, 4.8, -50], [-246, 7.2, -46], [-258.5, 10.9, -34], [-258.5, 10.9, -27]], { color: '#8fd8f0', round: 7, posts: false, radius: 0.12 }); rail([[-107, 2.6, 25], [-140, 6.0, 27], [-172, 4.6, 34], [-204, 6.0, 42], [-226, 5.6, 47], [-237.5, 4.0, 36.5]], { color: '#8fd8f0', round: 7, posts: false, radius: 0.12 }); for (let x = -250; x < -105; x += 18) { rod(V3(x, 16, -36), V3(x, 7.6, -36), 0.03, INK, 0.01); rod(V3(x, 16, 36), V3(x, 7.6, 36), 0.03, INK, 0.01); }
+  box(-262, 9.4, -30, -254, 10, -10, '#5a5490', 'plain', { outlineT: 0.05 }); for (const z of [-29, -11]) cyl(-255, 0, z, 0.2, 9.4, '#7a74b0', { outline: 0.03, seg: 8 }); for (let i = 0; i < 6; i++) cyl(-258, 10 + i, -20, 1.4 - (i % 2) * 0.2, 1, i % 2 ? '#2a5a9a' : '#19c0f0', { outline: 0.05, seg: 16, kind: i % 2 ? 'plain' : 'glow' }); light(-258, -20, 12, '#4ad0ff', 0.9); W.boxes.push({ x0: -259.4, y0: 10, z0: -21.4, x1: -256.6, y1: 16, z1: -18.6 });
+  for (const z of [TA, TB]) { box(-262, BEDY, z - 1.6, -260, 0.4, z + 1.6, '#ff5c6a', 'plain', { outlineT: 0.04 }); for (const s of [-0.9, 0.9]) sphere(-259.8, -0.2, z + s, 0.36, INK, { outline: 0.03, seg: 8 }); }
   // the vault: a beat shutter guards a junction
-  wall(-262, 0, 24, -244, 6, 26); wall(-246, 0, 26, -244, 6, 34); wall(-246, 0, 38, -244, 6, 46); wall(-262, 0, 44, -244, 6, 46);
-  box(-262, 6, 24, -244, 6.6, 46, '#3a3550', 'plain', { outlineT: 0.05 });
-  wall(-246, 3.4, 34, -244, 6, 38);
-  K.shutter({ face: 'x', c: -245, a0: 34, a1: 38, y0: 0, h: 3.4 });
-  K.neon(['DATA VAULT', 'OPENS ON 1 & 2'], -243.9, 5, 30, 6, 1.6, Math.PI / 2, { colors: ['#19d3ff', '#ffffff'] });
-  K.poster(['EVERY DANCE', 'IS A DATA POINT'], -180, 10, -59.9, 26, 8, 0, { bg: PAL.mint });
-  K.poster(['THANK YOU', 'FOR YOUR SERVICE'], -180, 10, 59.9, 26, 8, Math.PI, { bg: PAL.pink });
+  wall(-262, 0, 24, -244, 6, 26, '#e8dcf4'); wall(-246, 0, 26, -244, 6, 34, '#e8dcf4'); wall(-246, 0, 38, -244, 6, 46, '#e8dcf4'); wall(-262, 0, 44, -244, 6, 46, '#e8dcf4'); box(-262, 6, 24, -244, 6.6, 46, INK, 'plain', { outlineT: 0.05 }); wall(-246, 3.4, 34, -244, 6, 38, '#e8dcf4'); lamp(-253, 5.95, 35, '#a8f0ff', 4); K.shutter({ face: 'x', c: -245, a0: 34, a1: 38, y0: 0, h: 3.4 }); K.neon(['DATA VAULT', 'OPENS ON 1 & 2'], -243.85, 5, 30, 6, 1.6, Math.PI / 2, { colors: ['#19d3ff', '#ffffff'] });
+  // the wall of dances: what the relays heard, one square per person
+  { const N = 26, M = 9, col = new THREE.Color(), im = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.5, 0.9), new THREE.MeshBasicMaterial({ color: 0xffffff }), N * M), m4 = new THREE.Matrix4(); let n = 0; const PH = []; for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { m4.makeTranslation(-206 + i * 1.72, 4 + j * 1.12, -59.88); im.setMatrixAt(n, m4); im.setColorAt(n, col.set('#1a4a7a')); PH.push(R() * 6); n++; } im.frustumCulled = false; scene.add(im); B.box(-207.4, 3, -59.98, -162, 14.2, -59.92, '#14102a', 'plain', { outlineT: 0.05, edges: false }); for (let i = 0; i < 4; i++) light(-200 + i * 11, -56, 9, '#5ad0ff', 0.6); let acc = 0; const C2 = ['#19d3ff', '#5ff0a0', '#ff5c9a', '#ffd23f'].map(c => new THREE.Color(c)), dk = new THREE.Color('#122a52');
+    W.dyn.push({ update(dt, bi) { acc += dt; if (acc < 0.1) return; acc = 0; for (let q = 0; q < n; q++) { const v = Math.max(0, Math.sin(bi.b * Math.PI * (q === 137 ? 0 : 1) + PH[q])); im.setColorAt(q, col.copy(dk).lerp(q === 137 ? C2[3] : C2[q % 3], q === 137 ? 0.35 : v * v * 0.9)); } im.instanceColor.needsUpdate = true; } }); }
+  K.poster(['EVERY DANCE', 'IS A DATA POINT'], -135, 10, -59.85, 22, 7.5, 0, { bg: PAL.mint }); K.poster(['THANK YOU', 'FOR YOUR SERVICE'], -180, 10, 59.85, 22, 7.5, Math.PI, { bg: PAL.pink });
 
   // =====================================================================
-  //  OLD GLEAM CENTRAL (far east): abandoned, overgrown, flooded
+  //  OLD GLEAM CENTRAL (far east): where the last party was. Abandoned, overgrown, flooded
   // =====================================================================
-  box(262, BEDY, -42, 300, 0, -14, '#7a8a6a', 'paving', { outlineT: 0.06 });
-  box(306, BEDY, -42, 372, 0, -14, '#7a8a6a', 'paving', { outlineT: 0.06 });
-  box(264, BEDY, -8, 288, 0, 8, '#7a8a6a', 'paving', { outlineT: 0.06 });
-  box(298, BEDY, -8, 316, 0, 8, '#7a8a6a', 'paving', { outlineT: 0.06 });
-  box(328, BEDY, -8, 350, 0, 8, '#7a8a6a', 'paving', { outlineT: 0.06 });
-  box(262, BEDY, 14, 372, 0, 42, '#7a8a6a', 'paving', { outlineT: 0.06 });
-  K.water(288, 8, 372, 14, -0.5, '#3a8a6a', true);
-  wall(262, BEDY, -44, 374, 24, -42, '#a8b89a'); wall(262, BEDY, 42, 374, 24, 44, '#a8b89a'); wall(372, BEDY, -42, 374, 24, 42, '#a8b89a');
-  wall(262, BEDY, -42, 264, 24, -18, '#a8b89a'); wall(262, BEDY, 18, 264, 24, 42, '#a8b89a'); wall(262, 6, -18, 264, 24, 18, '#a8b89a');
-  // ceiling with two collapsed holes (light falls through)
-  box(264, 22, -42, 290, 24, 42, '#8a9a7a', 'tile', { outlineT: 0, nocam: true }); box(290, 22, -42, 300, 24, -36, '#8a9a7a', 'tile', { outlineT: 0, nocam: true });
-  box(290, 22, -24, 300, 24, 42, '#8a9a7a', 'tile', { outlineT: 0, nocam: true }); box(300, 22, -42, 336, 24, 42, '#8a9a7a', 'tile', { outlineT: 0, nocam: true });
-  box(336, 22, -42, 348, 24, 12, '#8a9a7a', 'tile', { outlineT: 0, nocam: true }); box(348, 22, -42, 372, 24, 42, '#8a9a7a', 'tile', { outlineT: 0, nocam: true });
-  box(336, 22, 24, 348, 24, 42, '#8a9a7a', 'tile', { outlineT: 0, nocam: true });
-  for (const [x, z] of [[295, -30], [342, 18]]) { const sh = new THREE.Mesh(new THREE.CylinderGeometry(4, 6, 23, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xd8ffb0, transparent: true, opacity: 0.12, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); sh.position.set(x, 10.5, z); scene.add(sh); }
-  for (let x = 270; x < 370; x += 14) lamp(x, 21.9, -28, '#9fffb0', 4);
-  // rubble and moss
-  for (const [x, z, s] of [[292, -30, 2.4], [318, -20, 1.6], [352, -36, 2], [276, 30, 1.8], [330, 34, 1.4]]) sphere(x, s * 0.5, z, s, '#6a6a5a', { outline: 0.06, seg: 8 });
-  for (let i = 0; i < 26; i++) { const x = 266 + (i * 37) % 104, z = -40 + (i * 53) % 80; if (Math.abs(z) < 16) continue; sphere(x, 0.15, z, 1.2 + (i % 3) * 0.4, '#4f9a5a', { kind: 'leaf', outline: 0.03, seg: 8, sy: 0.3 }); }
+  const OF = '#9aa888', OW = '#c4d0ac'; box(262, BEDY, -42, 300, 0, -14, OF, 'paving', { outlineT: 0.06 }); box(306, BEDY, -42, 372, 0, -14, OF, 'paving', { outlineT: 0.06 }); box(264, BEDY, -8, 288, 0, 8, OF, 'paving', { outlineT: 0.06 }); box(298, BEDY, -8, 316, 0, 8, OF, 'paving', { outlineT: 0.06 }); box(328, BEDY, -8, 350, 0, 8, OF, 'paving', { outlineT: 0.06 }); box(262, BEDY, 14, 372, 0, 42, OF, 'paving', { outlineT: 0.06 }); K.water(288, 8, 372, 14, -0.5, '#4ab09a', true);
+  wall(262, BEDY, -44, 374, 24, -42, OW); wall(262, BEDY, 42, 374, 24, 44, OW); wall(372, BEDY, -42, 374, 24, 42, OW); wall(262, BEDY, -42, 264, 24, -18, OW); wall(262, BEDY, 18, 264, 24, 42, OW); wall(262, 6, -18, 264, 24, 18, OW); dado(264, 372, -42, 2, 0, 2.2, '#4a9a7a', '#e8c85a'); dado(264, 338, 42, 0, 0, 2.2, '#4a9a7a', '#e8c85a'); dado(-42, 42, 372, 3, 0, 2.2, '#4a9a7a', '#e8c85a');
+  for (const a of [[264, 22, -42, 290, 24, 42], [290, 22, -42, 300, 24, -36], [290, 22, -24, 300, 24, 42], [300, 22, -42, 336, 24, 42], [336, 22, -42, 348, 24, 12], [348, 22, -42, 372, 24, 42], [336, 22, 24, 348, 24, 42]]) ceil(...a, '#9ab08a');
+  for (const [x, z] of [[295, -30], [342, 18]]) { const sh = new THREE.Mesh(new THREE.CylinderGeometry(4, 6.4, 24, 20, 1, true), new THREE.MeshBasicMaterial({ color: 0xe8ffc0, transparent: true, opacity: 0.14, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false })); sh.position.set(x, 11, z); scene.add(sh); light(x, z, 9, '#f0ffc8', 1); B.box(x - 5, 26, z - 6, x + 5, 26.1, z + 6, '#e8f4c8', 'glow', { dark: true, ...flat }); }
+  for (let x = 270; x < 370; x += 14) if (R() < 0.7) lamp(x, 21.9, -28, '#c8ffc0', 4); for (const [x, z] of [[280, -22], [304, -22], [328, -22], [352, -22], [276, 24], [300, 24]]) { cyl(x, 0, z, 1.1, 0.9, '#6a9a7a', { outline: 0.04, seg: 12 }); cyl(x, 0.9, z, 0.84, 18.6, '#dce4c4', { outline: 0.06, seg: 14 }); cyl(x, 2.6, z, 0.9, 0.24, '#e8c85a', { outline: 0, seg: 14 }); cyl(x, 19.5, z, 0.9, 2.5, '#b8c89a', { outline: 0.05, seg: 12, r2: 2 }); W.boxes.push({ x0: x - 0.85, y0: 0, z0: z - 0.85, x1: x + 0.85, y1: 22, z1: z + 0.85 }); }
+  for (const [x, z, s] of [[292, -30, 2.4], [318, -18.5, 1.4], [353, -37, 2], [276, 31, 1.8], [330, 36, 1.4]]) { for (let i = 0; i < 5; i++) { const a = i * 1.26; sphere(x + Math.cos(a) * s * 0.6, s * 0.3, z + Math.sin(a) * s * 0.6, s * (0.35 + (i % 3) * 0.14), i % 2 ? '#8a9078' : '#a0a488', { outline: 0.05, seg: 6 }); } W.boxes.push({ x0: x - s * 0.8, y0: 0, z0: z - s * 0.8, x1: x + s * 0.8, y1: s * 0.7, z1: z + s * 0.8, tag: 'rubble' }); K.bush(x + s, z - s * 0.4, 0, 0.7, '#5fae6a', { flowers: '#ffffff' }); }
+  for (let i = 0; i < 40; i++) { const x = 266 + (i * 37) % 104, z = -40 + (i * 53) % 80; if (Math.abs(z) < 16 || (x > 336 && z > 18)) continue; sphere(x, 0.05, z, 1.1 + (i % 3) * 0.5, i % 2 ? '#5fae6a' : '#74bc6a', { kind: 'leaf', outline: 0.02, seg: 8, sy: 0.18 }); } K.meadow([266, -40, 334, -16], 90, { seed: 4, flowers: ['#ffffff', '#ffd23f', '#b8a0ff'], green: ['#5fae6a', '#8ac46a'] }); K.meadow([266, 16, 334, 40], 70, { seed: 6, flowers: ['#ffffff', '#ffd23f', '#b8a0ff'], green: ['#5fae6a', '#8ac46a'] });
+  for (let i = 0; i < 22; i++) { const x = 268 + R() * 98, l = 3 + R() * 7; for (let k = 0; k < l; k += 0.8) K.dot(x + Math.sin(k) * 0.15, 21.6 - k, -41.5 + R() * 0.2, 0.3, i % 2 ? '#5fae6a' : '#4a9a62'); }
+  // the stage from the last night, just as it was left
+  { const x0 = 268, x1 = 286, z0 = -41.6, z1 = -33; box(x0, 0, z0, x1, 1.1, z1, '#6a4a52', 'wood', { outlineT: 0.06 }); B.box(x0, 1.1, z0, x1, 1.13, z1, WOOD, 'wood', flat); ramp(x1, -40, x1 + 4, -36, 'x', 1.1, 0, WOOD, false, 0, 'wood'); for (const [x, h] of [[269.4, 2.6], [284.6, 2.6]]) { box(x - 0.9, 1.1, -40.8, x + 0.9, 1.1 + h, -39.4, '#2a2440', 'plain', { outlineT: 0.05 }); for (const y of [0.7, 1.8]) K.quad('plain', [x - 0.6, 1.1 + y - 0.45, -39.37], [x + 0.6, 1.1 + y - 0.45, -39.37], [x + 0.6, 1.1 + y + 0.45, -39.37], [x - 0.6, 1.1 + y + 0.45, -39.37], [[0, 0], [0, 0], [0, 0], [0, 0]], '#5a5078'); }
+    cyl(277, 1.1, -39.2, 0.75, 0.9, '#c2506a', { outline: 0.04, seg: 14 }); for (const [dx, h] of [[-1.1, 1.0], [1.1, 1.1]]) { cyl(277 + dx, 1.1 + h * 0.4, -39, 0.36, 0.42, '#e8c85a', { outline: 0.03, seg: 12 }); rod(V3(277 + dx * 1.5, 1.1, -39.4), V3(277 + dx * 1.5, 2.6, -39.4), 0.03, INK, 0.01); cyl(277 + dx * 1.5, 2.6, -39.4, 0.5, 0.03, '#ffd98a', { outline: 0.01, seg: 14 }); } cyl(277, 1.1, -34.6, 0.25, 0.06, INK, { outline: 0.02, seg: 10 }); rod(V3(277, 1.1, -34.6), V3(277.15, 2.5, -34.5), 0.025, INK, 0.01); sphere(277.17, 2.6, -34.48, 0.1, INK, { outline: 0.02, seg: 7 });
+    for (const x of [x0 + 0.3, x1 - 0.3]) cyl(x, 1.1, -41, 0.1, 7.4, INK, { outline: 0.03, seg: 6 }); K.poster(['LAST TRAIN PARTY', 'LINE 88 · EVERYBODY WELCOME · 2009'], 277, 7.6, -41, 15, 2.6, 0, { bg: '#ff5c8a', fg: '#fff6e8', smiley: false, w: 768, h: 134 }); K.bunting([x0 + 0.3, 8.4, -41], [x1 - 0.3, 8.4, -41], { sag: -0.1 }); K.bunting([x0 + 0.3, 8.2, -41], [292, 12, -24], { sag: 1.4 }); K.bunting([x1 - 0.3, 8.2, -41], [270, 12, -23], { sag: 1.4 }); light(277, -36, 9, '#ff9ab8', 0.7); }
+  // thirty-one lamps on the stairs, one for everybody who was hurt. Somebody still lights them
+  { const X = 306.5, Z = -41.6; for (let s = 0; s < 4; s++) box(X, s * 0.45, Z, X + 13, (s + 1) * 0.45, Z + (4 - s) * 1.3, s % 2 ? '#d8dcc4' : '#c4cab0', 'paving', { outlineT: 0.04 }); rail([[X + 0.6, 1.2, Z + 5.6], [X + 0.6, 2.9, Z + 0.4]], { color: '#e8b84a', posts: false }); let n = 0; for (let s = 0; s < 4 && n < 31; s++) for (let i = 0; i < 8 && n < 31; i++, n++) { const x = X + 1.9 + i * 1.42 + (s % 2) * 0.35, z = Z + (4 - s) * 1.3 - 0.65, y = (s + 1) * 0.45; cyl(x, y, z, 0.1, 0.09, '#8a5a3c', { outline: 0.012, seg: 8 }); cyl(x, y + 0.09, z, 0.085, 0.2, '#ffe6a0', { kind: 'glow', outline: 0.01, seg: 8 }); K.dot(x, y + 0.37, z, 0.06, '#fff6d8', 'glow'); } light(X + 6.5, Z + 3.4, 9, '#ffcf80', 1); light(X + 3, Z + 3, 5, '#ffcf80', 0.8); light(X + 10, Z + 3, 5, '#ffcf80', 0.8);
+    // the main switch, behind a little rail
+    B.box(X + 15.2, 1.2, -42, X + 16.8, 3.4, -41.7, '#8a8fa8', 'plain', fine); rod(V3(X + 16, 2.1, -41.7), V3(X + 16.1, 1.6, -41.1), 0.07, '#ff3a5a', 0.02); K.poster(['MAIN SWITCH', 'DO NOT TOUCH'], X + 16, 3.9, -41.9, 2.4, 0.7, 0, { bg: '#ffe08a', smiley: false, w: 320, h: 92 }); }
   // giant roots growing through the station: grindable, up and down, over the flood
-  rail([[296, 20, -30], [300, 11, -23], [308, 3.6, -14], [320, 2.4, -3], [332, 4.6, 6], [342, 3.4, 15], [350, 1.4, 17.5]], { kind: 'pipe', color: '#5a4a3a', collar: '#4a3a2a', round: 5, radius: 0.5 });
-  rail([[268, 1.4, -34], [282, 4.2, -26], [296, 6.2, -12], [308, 4.4, 2], [318, 2.0, 16], [326, 1.4, 26]], { kind: 'pipe', color: '#5a4a3a', collar: '#4a3a2a', round: 5, radius: 0.45 });
-  rail([[358, 1.4, -36], [360, 6.5, -20], [352, 9.5, -6], [338, 7.5, 2]], { kind: 'pipe', color: '#5a4a3a', collar: '#4a3a2a', round: 4, radius: 0.4 });
-  K.poster(['OLD GLEAM CENTRAL', 'CLOSED FOR YOUR SAFETY · 2009'], 318, 6, -41.9, 18, 5, 0, { bg: '#b8c8a8', smiley: false });
-  // Static's "studio": the old station master's office
-  wall(338, 0, 22, 341, 6, 40, '#a8b89a'); wall(359, 0, 22, 362, 6, 40, '#a8b89a'); wall(338, 0, 40, 362, 6, 42, '#a8b89a');
-  wall(338, 0, 20, 346, 6, 22, '#a8b89a'); wall(352, 0, 20, 362, 6, 22, '#a8b89a'); wall(346, 4.2, 20, 352, 6, 22, '#a8b89a');
-  box(338, 6, 20, 362, 6.6, 42, '#5a6a4a', 'plain', { outlineT: 0.05 });
-  box(344, 0, 34, 356, 1.1, 38, '#6a4a3a', 'wood', { outlineT: 0.05 });
-  K.neon(['ON AIR'], 349, 5.2, 20.95, 3, 1, Math.PI, { colors: ['#ff2e88'], bg: '#200810' });
-  {
-    const crt = canvasTex(128, 96, (x, w, h, t = 0) => { drawDJ(x, w, h, t, { mini: true, talking: Math.sin(t * 3) > 0.6 }); });
-    const scr = new THREE.MeshBasicMaterial({ map: crt.tex });
-    for (const [x, y, z] of [[346, 1.6, 37], [349, 1.6, 37.4], [352, 1.6, 37], [347.5, 2.9, 37.4], [350.5, 2.9, 37.4]]) {
-      box(x - 1.1, y - 0.6, z - 0.7, x + 1.1, y + 0.6, z + 0.7, '#d9d2c3', 'plain', { outlineT: 0.04, collide: false });
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.95), scr); m.position.set(x, y, z - 0.72); m.rotation.y = Math.PI; scene.add(m);
-    }
-    let t = 0, acc = 0; W.dyn.push({ update(dt) { t += dt; acc += dt; if (acc > 0.12) { acc = 0; crt.redraw(t); } } });
-    for (const x of [341.6, 358.4]) for (const z of [24, 30]) { cyl(x, 0, z, 0.45, 0.2, '#14101f', { outline: 0.02 }); cyl(x, 0.2, z, 0.06, 1.2, '#5b6078', { outline: 0.01, seg: 6 }); sphere(x, 1.5, z, 0.32, '#3a3550', { outline: 0.02, seg: 8 }); }
-    W.studio = V3(349, 0, 30);
-    const ss = K.screen(V3(349, 4.62, 39.85), 4.2, 2.36, Math.PI, 'studio'); ss.st.mode = 'dj'; ss.st.mini = true;
-    box(346.6, 3.3, 39.9, 351.4, 5.94, 40, '#14101f', 'plain', { outlineT: 0.03, collide: false });
-  }
+  const ROOT = { kind: 'pipe', color: '#8a6a4a', collar: '#6a5038' }; rail([[296, 20, -30], [300, 11, -23], [308, 3.6, -14], [320, 2.4, -3], [332, 4.6, 6], [342, 3.4, 15], [350, 1.4, 17.5]], { ...ROOT, round: 5, radius: 0.5 }); rail([[268, 1.4, -31], [282, 4.2, -26], [296, 6.2, -12], [308, 4.4, 2], [318, 2.0, 16], [326, 1.4, 26]], { ...ROOT, round: 5, radius: 0.45 }); rail([[358, 1.4, -36], [360, 6.5, -20], [352, 9.5, -6], [338, 7.5, 2]], { ...ROOT, round: 4, radius: 0.4 });
+  K.poster(['OLD GLEAM CENTRAL', 'CLOSED FOR YOUR SAFETY · 2009'], 336, 6.4, -41.85, 16, 4.4, 0, { bg: '#c8d8b0', smiley: false });
+  // Static's "studio": the old station master's office, with a carpet
+  wall(338, 0, 22, 341, 6, 40, OW); wall(359, 0, 22, 362, 6, 40, OW); wall(338, 0, 40, 362, 6, 42, OW); wall(338, 0, 20, 346, 6, 22, OW); wall(352, 0, 20, 362, 6, 22, OW); wall(346, 4.2, 20, 352, 6, 22, OW); box(338, 6, 20, 362, 6.6, 42, '#8a9a7a', 'ceil', { outlineT: 0.05, nocam: true }); B.box(341.2, 0, 22.2, 358.8, 0.04, 39.8, '#a84a6a', 'plain', flat); for (const [a, b, c, d] of [[342, 23, 358, 23.3], [342, 38.7, 358, 39], [342, 23, 342.3, 39], [357.7, 23, 358, 39]]) B.box(a, 0.04, b, c, 0.055, d, '#ffd98a', 'plain', flat);
+  box(344, 0, 34.4, 356, 1.0, 38, '#8a5a4a', 'wood', { outlineT: 0.05 }); B.box(343.8, 1.0, 34.2, 356.2, 1.12, 38.2, WOOD, 'wood', fine); lamp(349, 5.9, 28, '#ffcf9a', 4); light(349, 28, 9, '#ffb0a0', 0.3); K.neon(['ON AIR'], 349, 5.2, 19.88, 3, 1, Math.PI, { colors: ['#ff2e88'], bg: '#200810' });
+  { const TT = (x) => { cyl(x, 1.12, 35.4, 0.62, 0.12, INK, { outline: 0.03, seg: 18 }); cyl(x, 1.24, 35.4, 0.54, 0.03, '#2a2440', { outline: 0, seg: 18 }); cyl(x, 1.27, 35.4, 0.17, 0.01, '#ff5c8a', { outline: 0, seg: 12 }); rod(V3(x + 0.7, 1.34, 35.0), V3(x + 0.2, 1.31, 35.3), 0.025, '#e9e4f5', 0.008); }; TT(345.8); TT(353.4); rod(V3(347.6, 1.12, 35.2), V3(348.2, 1.8, 34.8), 0.03, INK, 0.01); sphere(348.3, 1.86, 34.72, 0.13, '#5a5078', { outline: 0.02, seg: 8 });
+    for (let i = 0; i < 20; i++) { const h = 0.55 + R() * 0.1; B.box(341.05, 0.1 + (i / 10 | 0) * 0.95, 24 + (i % 10) * 0.3, 341.5, 0.1 + (i / 10 | 0) * 0.95 + h, 24.22 + (i % 10) * 0.3, ['#ff5c8a', '#ffd23f', '#5fc8e8', '#8fd05a', '#b07ae0', '#fff6e8'][i % 6], 'plain', flat); } for (let s = 0; s < 3; s++) B.box(341, 0.02 + s * 0.95, 23.8, 341.6, 0.1 + s * 0.95, 27.2, WOOD, 'wood', fine);
+    K.poster(['LAST TRAIN PARTY', '2009'], 358.9, 3, 27, 2.6, 1.8, -Math.PI / 2, { bg: '#ff5c8a', fg: '#fff6e8', smiley: false, w: 300, h: 208 }); K.poster(['HANG IN THERE'], 358.9, 3, 31, 1.8, 1.8, -Math.PI / 2, { bg: '#ffe08a', w: 256, h: 256 }); cyl(357.4, 0, 24, 0.4, 0.5, '#d9744a', { outline: 0.03, seg: 10 }); K.bush(357.4, 24, 0.5, 0.7, '#5fae6a'); }
+  { const crt = canvasTex(128, 96, (x, w, h, t = 0) => { drawDJ(x, w, h, t, { mini: true, talking: Math.sin(t * 3) > 0.6 }); }), scr = new THREE.MeshBasicMaterial({ map: crt.tex });
+    for (const [x, y, z] of [[343.4, 2.0, 38.9], [355, 2.0, 38.9], [343.4, 3.4, 39.1], [355, 3.4, 39.1]]) { box(x - 1.1, y - 0.62, z - 0.7, x + 1.1, y + 0.62, z + 0.7, '#d9d2c3', 'plain', { outlineT: 0.04, collide: false }); const m = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.95), scr); m.position.set(x, y, z - 0.72); m.rotation.y = Math.PI; scene.add(m); } let t = 0, acc = 0; W.dyn.push({ update(dt) { t += dt; acc += dt; if (acc > 0.12) { acc = 0; crt.redraw(t); } } }); W.studio = V3(349, 0, 30); const ss = K.screen(V3(349, 3.7, 39.85), 5.6, 3.15, Math.PI, 'studio'); ss.st.mode = 'dj'; ss.st.mini = true; B.box(345.9, 1.95, 39.86, 352.1, 5.45, 40, '#1a1230', 'plain', fine);
+    // his television, once he has taken it off
+    const tv = new THREE.Group(); tv.position.set(351.2, 1.5, 34.9); tv.rotation.y = Math.PI - 0.4; tv.add(part(new THREE.BoxGeometry(0.6, 0.48, 0.46), '#d9d2c3', 0.03), at(part(new THREE.BoxGeometry(0.48, 0.34, 0.02), '#0e2a3a', 0), 0, 0, 0.24)); tv.visible = false; scene.add(tv); (W.props ||= {}).tv = tv; }
 
   // ---------- the tracks: four long running rails (grind them... and watch for trains) ----------
-  for (const [z, x1] of [[TA - 0.7, 350], [TA + 0.7, 350], [TB - 0.7, 288], [TB + 0.7, 288]]) rail([[-258, BEDY + 0.18, z], [x1, BEDY + 0.18, z]], { color: '#c9c3dc', posts: false, radius: 0.07 });
-  // the data cable: a fat glowing pipe from the server hall to Static's studio. Follow it.
-  rail([[-250, 1.3, 58.4], [-102, 1.3, 58.4], [-101, 1.3, 17.4], [-58.6, 1.3, 17.4], [-58.6, 1.3, 41.4], [58.6, 1.3, 41.4], [58.6, 1.3, 17.4],
-        [262, 1.3, 17.4], [265.4, 1.3, 22], [265.4, 1.3, 41.4], [336.6, 1.3, 41.4], [336.6, 1.3, 19.2], [345, 1.3, 19.2]],
-       { kind: 'pipe', color: '#19d3ff', collar: '#0e6a8a', round: 3, radius: 0.42, mat: 'glow' });
+  for (const [z, x1] of [[TA - 0.7, 350], [TA + 0.7, 350], [TB - 0.7, 288], [TB + 0.7, 288]]) rail([[-258, BEDY + 0.18, z], [x1, BEDY + 0.18, z]], { color: '#d8d0ec', posts: false, radius: 0.07, dull: true });
+  // the data cable: a fat glowing pipe from the server hall to Static's studio. Follow it
+  rail([[-250, 1.3, 58.4], [-104, 1.3, 58.4], [-104, 1.3, 17.0], [-57.6, 1.3, 17.0], [-57.6, 1.3, 41.4], [58.6, 1.3, 41.4], [58.6, 1.3, 17.0], [264, 1.3, 17.0], [266.4, 1.3, 21], [266.4, 1.3, 41.4], [336.6, 1.3, 41.4], [336.6, 1.3, 19.2], [345, 1.3, 19.2]], { kind: 'pipe', color: '#19b8e8', collar: '#0e6a8a', round: 3, radius: 0.42, mat: 'glow' });
+  for (const [x0, z0, x1, z1] of [[-250, 57, -104, 57], [-56, 40, 56, 40], [64, 16.4, 258, 16.4], [268, 40, 334, 40], [-104, 24, -104, 52]]) { const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 6); for (let i = 0; i <= n; i++) light(U.lerp(x0, x1, i / n), U.lerp(z0, z1, i / n), 5, '#3ac8ff', 0.5); }
 
   // ---------- trains: ride on the roof, hop off before the platform ends ----------
-  const trainMesh = (c) => {
-    const g = new THREE.Group();
-    for (const zz of [-10, 0, 10]) {
-      g.add(at(part(new THREE.BoxGeometry(2.8, 3.1, 9.4), c, 0.06), 0, 1.75, zz));
-      g.add(at(part(new THREE.BoxGeometry(2.9, 0.9, 8.6), '#14101f', 0.02), 0, 2.2, zz));
-      g.add(at(part(new THREE.BoxGeometry(2.6, 0.25, 9), '#e9e4f5', 0.03), 0, 3.35, zz));
-    }
-    for (const s of [-1, 1]) { g.add(at(new THREE.Mesh(new THREE.CircleGeometry(0.32, 10), basic('#fff3c4')), 0.85 * s, 1.1, 14.72)); g.add(at(new THREE.Mesh(new THREE.CircleGeometry(0.25, 10), basic('#ff2244')), 0.85 * s, 1.1, -14.72)); }
-    const face = new THREE.Mesh(new THREE.CircleGeometry(0.7, 20), new THREE.MeshBasicMaterial({ map: droneFaces().happy })); face.position.set(0, 2.4, 14.73); g.add(face);
-    return g;
-  };
-  const warn = (M, x, z) => {
-    const p = Game.player; if (!p || Game.state !== 'play') return;
-    const onBed = p.pos.y < -0.3 && Math.abs(p.pos.z - z) < 3;
-    const ahead = (x - p.pos.x) * Math.sign(M.col.vx || 1) < 0, d = Math.abs(x - p.pos.x);
-    if (onBed && ahead && d < 70 && !(M.warned > 0)) { M.warned = 6; Sound.sfx.train(); Sound.sfx.rumble(0.8); pop('TRAIN COMING!', 'bad'); }
-    if (M.warned > 0) M.warned -= 1 / 60;
-  };
-  const msg = '<b>MIND THE GAP</b><span>You have been hit by the 88 Express. Please do not lick the third rail.</span>';
-  K.mover({ path: [[-240, TA], [344, TA]], size: [2.8, 3.4, 30], y: BEDY, speed: 15, loop: false, visual: trainMesh('#8ff0c8'), msg, phase: 0.15, onPass: warn });
-  K.mover({ path: [[-240, TB], [270, TB]], size: [2.8, 3.4, 30], y: BEDY, speed: 13, loop: false, visual: trainMesh('#ffd23f'), msg, phase: 0.65, onPass: warn });
+  const trainMesh = (c) => { const g = new THREE.Group(), P = (w, h, d, col, x, y, z, t = 0.04) => g.add(at(part(new THREE.BoxGeometry(w, h, d), col, t), x, y, z)); for (const zz of [-10, 0, 10]) { P(2.7, 1.3, 9.4, c, 0, 1.0, zz, 0.06); P(2.7, 0.55, 9.4, '#fff6e8', 0, 3.02, zz, 0.05); P(2.6, 1.1, 9.2, '#2a2348', 0, 2.2, zz, 0.02); for (const s of [-1, 1]) for (let i = 0; i < 5; i++) if (i !== 2) g.add(at(new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.8, 1.3), basic('#ffe0a0')), s * 1.32, 2.2, zz - 3.5 + i * 1.75)); P(2.4, 0.2, 9, '#c8bce4', 0, 3.36, zz, 0.03); P(2.74, 0.14, 9.44, '#ffd23f', 0, 1.66, zz, 0); for (const q of [-3, 3]) P(2.1, 0.45, 2, '#1a1230', 0, 0.3, zz + q, 0.02); } for (const s of [-1, 1]) { g.add(at(new THREE.Mesh(new THREE.CircleGeometry(0.3, 12), basic('#fff3c4')), 0.9 * s, 0.95, 14.76)); const r = new THREE.Mesh(new THREE.CircleGeometry(0.22, 12), basic('#ff2244')); r.rotation.y = Math.PI; r.position.set(0.9 * s, 0.95, -14.76); g.add(r); } const f = new THREE.Mesh(new THREE.CircleGeometry(0.62, 20), new THREE.MeshBasicMaterial({ map: droneFaces().happy })); f.position.set(0, 2.3, 14.75); g.add(f); Look.shadows(g); return g; };
+  const warn = (M, x, z) => { const p = Game.player; if (!p || Game.state !== 'play') return; const onBed = p.pos.y < -0.3 && Math.abs(p.pos.z - z) < 3, ahead = (x - p.pos.x) * Math.sign(M.col.vx || 1) < 0, d = Math.abs(x - p.pos.x); if (onBed && ahead && d < 70 && !(M.warned > 0)) { M.warned = 6; Sound.sfx.train(); Sound.sfx.rumble(0.8); pop('TRAIN COMING!', 'bad'); } if (M.warned > 0) M.warned -= 1 / 60; };
+  const msg = '<b>MIND THE GAP</b><span>That was the 88 Express. It’s on time. It’s always on time.</span>'; K.mover({ path: [[-240, TA], [344, TA]], size: [2.8, 3.4, 30], y: BEDY, speed: 15, loop: false, visual: trainMesh('#58c8b0'), msg, phase: 0.15, onPass: warn }); K.mover({ path: [[-240, TB], [270, TB]], size: [2.8, 3.4, 30], y: BEDY, speed: 13, loop: false, visual: trainMesh('#ff8a4a'), msg, phase: 0.65, onPass: warn });
 
-  // ---------- junctions, tapes, pads, drones ----------
-  K.relays([
-    { id: 1, pos: V3(0, 8, -38), hint: 'First junction box: up on the north mezzanine in Grand Central. The escalator handrails go all the way up.' },
-    { id: 2, pos: V3(162, 0, -25), hint: 'There’s one in the signal room, an alcove off the east tunnel. Ride the cable tray or the tracks. Mind the trains.' },
-    { id: 3, pos: V3(-172, 2.7, -38), hint: 'The Ministry server hall, west. One junction sits on top of a server rack. The cable trays drop you right onto them.' },
-    { id: 4, pos: V3(-254, 0, 35), hint: 'The data vault in the server hall. Its door opens on beats one and two.' },
-    { id: 5, pos: V3(349, 0, 28), hint: 'Follow the glowing cable east, past the flood in Old Gleam Central. It ends in a little office. Static’s office.' },
-  ].map(r => Object.assign(r, { style: 'junction' })));
-  K.tapes([
-    { id: 1, pos: V3(-44, 3.8, 37), text: 'TAPE — Platform announcement: “Smiling is now mandatory on platform two. Platform one remains smile-optional. For now.”' },
-    { id: 2, pos: V3(-256, 11, -27), text: 'TAPE — Server log: “Dance data from relay #4471: twelve thousand heads bobbing. Classifier says 97% rebellious. Excellent harvest.”' },
-    { id: 3, pos: V3(166, 1.2, -29), text: 'TAPE — A maintenance worker: “The pirate signal comes from down here. Always has. The Ministry built that studio in ’09.”' },
-    { id: 4, pos: V3(338, 8.4, 2), text: 'TAPE — Static, rehearsing: “Yo yo yo, it’s your pirate friend— no. Ugh. Again. Make it sound more… rebellious.”', dj: '…That was a bad take. Everybody has bad takes.' },
-    { id: 5, pos: V3(356, 1.6, 26), text: 'TAPE — Bolt’s voice, scared: “Juno, if you hear this — that wasn’t me on the radio earlier. Check the frequency. Don’t trust my voice.”' },
-  ]);
-  K.pads([
-    { pos: V3(312, 0, -2), aim: V3(2, 0, 16), vy: 17 },
-  ]);
-  K.drones([
-    { path: [[-50, 14, -28], [50, 14, -28], [50, 14, 28], [-50, 14, 28]], speed: 3.4, phase: 0 },
-    { path: [[70, 4.6, 0], [258, 4.6, 0]], speed: 4, phase: 0.3 },
-    { path: [[-240, 9, -26], [-110, 9, -26], [-110, 9, 26], [-240, 9, 26]], speed: 3.6, phase: 0.5 },
-    { path: [[-240, 9, -48], [-120, 9, -48]], speed: 3, phase: 0.2 },
-  ]);
+  // ---------- junctions, tapes, pads, drones, people ----------
+  K.relays([{ id: 1, pos: V3(0, 8, -38), hint: 'First junction box: up on the north mezzanine in Grand Central. The escalator handrails go all the way up.' }, { id: 2, pos: V3(162, 0, -25), hint: 'There’s one in the signal room, off the east tunnel. Ride the cable tray, *not* the tracks. Juno. Not the tracks.' }, { id: 3, pos: V3(-172, 2.7, -38), hint: 'The Ministry’s server hall, west. One junction’s on top of a server rack. The cable trays drop you right onto them.' }, { id: 4, pos: V3(-254, 0, 35), hint: 'The data vault in the server hall. Its door opens on beats one and two.' }, { id: 5, pos: V3(355.4, 0, 25.4), hint: 'Follow the glowing cable east, past the flood in Old Gleam Central. It ends in a little office with a light on.' }].map(r => Object.assign(r, { style: 'junction' })));
+  K.tapes([{ id: 1, pos: V3(-44, 3.8, 37) }, { id: 2, pos: V3(-256, 11, -27) }, { id: 3, pos: V3(166, 1.2, -29) }, { id: 4, pos: V3(338, 8.4, 2) }, { id: 5, pos: V3(322, 1.4, -37) }]); K.pads([{ pos: V3(312, 0, -2), aim: V3(2, 0, 16), vy: 17 }]);
+  K.drones([{ path: [[-50, 11, -28], [50, 11, -28], [50, 11, 28], [-50, 11, 28]], speed: 3.4, phase: 0 }, { path: [[70, 4.6, 0], [258, 4.6, 0]], speed: 4, phase: 0.3 }, { path: [[-240, 9, -26], [-110, 9, -26], [-110, 9, 26], [-240, 9, 26]], speed: 3.6, phase: 0.5 }, { path: [[-240, 9, -48], [-120, 9, -48]], speed: 3, phase: 0.2 }]);
+  W.citizens = [...[[[-54, -28], [-26, -28]], [[28, -28], [54, -28]], [[-52, 24.8], [-14, 28]], [[6, 26], [50, 26]], [[-46, 5.8], [-24, 5.8]], [[4, 5.8], [36, 5.8]], [[70, -5], [150, -5]], [[180, 5], [250, 5]]].map(path => ({ path })), ...[[-34, -5.6, 0], [-12, -5.8, 0.1], [-14, -5.6, 0], [8, -5.8, 0], [24, -5.6, 0], [46, -5.6, 0], [-28, 16.6, Math.PI], [-6, 16.4, Math.PI], [0, 16.6, Math.PI], [30, 16.6, Math.PI], [43, -31.8, Math.PI], [46, -31.6, Math.PI], [96, -5.6, 0], [130, 5.6, Math.PI], [-118, -22, 0], [-150, -50, 0], [-200, 50, 2]].map(([x, z, yaw]) => ({ x, z, yaw })), { x: -10, z: -37, y: 8.5 }, { x: 14, z: 37, y: 8.5 }];
+  W.talkers = [{ who: 'inspector', x: 4.4, z: -23, yaw: Math.PI, look: { top: '#3a4a9a', legs: '#2a2f5a', hat: true, hair: '#8a8f9a', style: 3 } }, { who: 'lost', x: -43, z: 31.6, yaw: Math.PI, look: { top: '#3fb0d8', legs: '#5a4a6a', hair: '#ff8a4a', hat: false, style: 0 } }, { who: 'busker', x: 16, z: 6, yaw: 0, look: { top: '#ff5c4a', legs: '#4a3a5a', hat: true, hair: '#d8d4e0', style: 1 } }, { who: 'cleaner', x: 303.6, z: -34.4, yaw: 0.8, look: { top: '#5fc8a8', legs: '#4a5a6a', hat: true, hair: '#e8e4f0', style: 1 } }, { who: 'labeller', x: -185, z: -56.4, yaw: 0.2, look: { top: '#f0f0ff', legs: '#3a4a7a', hair: '#2a2140', hat: false, style: 3 } }];
   K.finish();
-  W.sky = skyDome({ top: [0.02, 0.03, 0.06], mid: [0.05, 0.06, 0.1], hor: [0.1, 0.12, 0.16], low: [0.02, 0.02, 0.04], cloudAmt: 0, sun: [0.3, 0.9, 0.2], sunC: [0.9, 0.95, 1], stripes: false });
-  scene.add(W.sky);
-  // dust in the lamp light
-  {
-    const N = 200, g = new THREE.BufferGeometry(), arr = new Float32Array(N * 3), ds = [];
-    for (let i = 0; i < N; i++) ds.push({ x: (Math.random() - 0.5) * 40, y: Math.random() * 10, z: (Math.random() - 0.5) * 40, s: Math.random() });
-    g.setAttribute('position', new THREE.BufferAttribute(arr, 3));
-    const pts = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xfff3c4, size: 0.08, transparent: true, opacity: 0.6 })); pts.frustumCulled = false; scene.add(pts);
-    W.dyn.push({ update(dt) { const c = G.camera.position; for (let i = 0; i < N; i++) { const d = ds[i]; d.y -= dt * 0.2 * (0.5 + d.s); if (d.y < -1) d.y = 10; arr[i * 3] = c.x + d.x; arr[i * 3 + 1] = c.y - 3 + d.y; arr[i * 3 + 2] = c.z + d.z; } g.attributes.position.needsUpdate = true; } });
-  }
+  W.sky = skyDome({ top: [0.05, 0.04, 0.12], mid: [0.08, 0.07, 0.17], hor: [0.13, 0.12, 0.24], low: [0.05, 0.04, 0.1], cloudAmt: 0, sun: [0.3, 0.9, 0.2], sunC: [0.9, 0.95, 1], stars: 0 }); scene.add(W.sky);
+  { const N = 200, g = new THREE.BufferGeometry(), arr = new Float32Array(N * 3), ds = []; for (let i = 0; i < N; i++) ds.push({ x: (Math.random() - 0.5) * 40, y: Math.random() * 10, z: (Math.random() - 0.5) * 40, s: Math.random() }); g.setAttribute('position', new THREE.BufferAttribute(arr, 3)); const pts = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xfff3c4, size: 0.07, transparent: true, opacity: 0.5 })); pts.frustumCulled = false; scene.add(pts); W.dyn.push({ update(dt) { const c = G.camera.position; for (let i = 0; i < N; i++) { const d = ds[i]; d.y -= dt * 0.2 * (0.5 + d.s); if (d.y < -1) d.y = 10; arr[i * 3] = c.x + d.x; arr[i * 3 + 1] = c.y - 3 + d.y; arr[i * 3 + 2] = c.z + d.z; } g.attributes.position.needsUpdate = true; } }); }
   return W;
 }

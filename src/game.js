@@ -5,66 +5,27 @@ const $ = (id) => document.getElementById(id);
 const Game = {
   state: 'boot', score: 0, combo: { pts: 0, mult: 1, idle: 0, best: 0 }, t: 0, playT: 0,
   hint: { i: 0, t: 0, shown: false }, firsts: {}, sus: 0, lastRelayT: 0, idleHintT: 0, outroPending: -1,
-  freeRoam: false, dprAcc: 0, dprN: 0, tapeLog: {}, hintsDone: false, worldKey: null, inWater: false
+  freeRoam: false, dprAcc: 0, dprN: 0, tapeLog: {}, hintsDone: false, worldKey: null, inWater: false, met: new Set(), finished: false
 };
 const HINTS = [
   { touch: 'Put your thumb on the SKATE circle and point where you want to go. Let go to coast.', key: 'W to skate · A / D to steer · S to brake. Q / E or mouse-drag turns the camera.', done: g => g.firsts.moved && Game.hint.t > 3 },
-  { touch: 'Drag on the right side of the screen to look around.', key: 'Tip: release A / D to roll straight. Hold W to keep your speed.', done: g => Game.hint.t > 6 },
-  { touch: 'JUMP — tap it exactly ON THE BEAT to jump higher. Try hopping into the fountain!', key: 'JUMP — SPACE. Jump ON THE BEAT to jump higher. Try hopping into the fountain!', done: g => g.firsts.beatJump },
-  { touch: 'TRICK on the ground = a PUSH. Hit it on the beat for a speed boost!', key: 'TRICK (K / SHIFT) on the ground = a PUSH. On the beat = speed boost!', done: g => g.firsts.beatPush },
-  { touch: 'In the air or on a rail, TRICK does a trick. Watch the ring close in — that’s the beat.', key: 'In the air or on a rail, TRICK does a trick. Watch the ring — that’s the beat.', done: g => g.firsts.trick },
-  { touch: 'Jump onto a rail, a bench or the fountain rim to GRIND. The music follows you.', key: 'Jump onto a rail, a bench or the fountain rim to GRIND. The music follows you.', done: g => g.firsts.grind },
-  { touch: 'Find DJ Static’s 5 relays (the pale light beams). Secrets hide everywhere.', key: 'Find DJ Static’s 5 relays (the pale light beams). Secrets hide everywhere.', done: g => Game.hint.t > 7 },
+  { touch: 'Drag on the right side of the screen to look around.', key: 'Let go of A / D to roll straight. Hold W to keep your speed.', done: g => Game.hint.t > 6 },
+  { touch: 'JUMP exactly ON THE BEAT and you go higher. Try it into the fountain!', key: 'JUMP with SPACE. Exactly ON THE BEAT you go higher. Try it into the fountain!', done: g => g.firsts.beatJump },
+  { touch: 'TRICK on the ground is a PUSH. On the beat it’s a real one!', key: 'TRICK (K / SHIFT) on the ground is a PUSH. On the beat it’s a real one!', done: g => g.firsts.beatPush },
+  { touch: 'In the air or on a rail, TRICK does a trick. When the ring closes, that’s the beat.', key: 'In the air or on a rail, TRICK does a trick. When the ring closes, that’s the beat.', done: g => g.firsts.trick },
+  { touch: 'Rails never lose their colour. Jump onto one and you’ll GRIND.', key: 'Rails never lose their colour. Jump onto one and you’ll GRIND.', done: g => g.firsts.grind },
+  { touch: 'Five relays, under the pale beams. Each one brings the colour back. People with a bubble have something to say.', key: 'Five relays, under the pale beams. Each one brings the colour back. People with a bubble have something to say.', done: g => Game.hint.t > 9 },
 ];
 const WORLDS = {
-  park: { n: 1, build: () => buildPark(), song: 'park', next: 'roof', outro: (R, J) => parkOutroShots(R, J), hints: true,
-    lines: [
-      ['UNLOCKED: KEYS', 'Ohhh, there it is! Hear those keys? The Ministry calls that “unauthorized vibration.”'],
-      ['UNLOCKED: BONGOS', 'Bongos! The Ministry banned bongos in ’09 for being “too knock-knock.”'],
-      ['UNLOCKED: HORNS', 'HORNS! Real horns! The pigeons are losing their minds.'],
-      ['UNLOCKED: THE WHISTLE', 'The whistle is back! Man, I almost forgot how that tune went. One more!'],
-      ['', ''],
-    ] },
-  roof: { n: 2, build: () => buildRooftops(), song: 'roof', next: 'streets', outro: (R, J, W) => roofOutroShots(R, J, W), hints: false,
-    arrive: 'Welcome to the rooftops! Fall off and the Ministry’s “safety net” catches you. Somehow that’s worse.',
-    lines: [
-      ['UNLOCKED: KEYS', 'Keys up here too! The whole skyline just got a little jazzier.'],
-      ['UNLOCKED: PERCUSSION', 'Congas! Shakers! They banned percussion in ’09 for being “too knock-knock.”'],
-      ['UNLOCKED: HORNS', 'HORNS! Real horns! Three down. And smile at the drones — they love that.'],
-      ['UNLOCKED: LEAD MELODY', 'The hook is back! Man, I almost forgot how it went. One more, kid!'],
-      ['', ''],
-    ] },
-  streets: { n: 3, build: () => buildStreets(), song: 'streets', next: 'subway', intro: (W) => streetsIntroShots(W), outro: (R, J, W) => streetsOutroShots(R, J, W), hints: false,
-    done: 'THE MINISTRY NOW HEARS ONLY WHALES',
-    lines: [
-      ['MINISTRY NOW HEARS: WHALES', 'Scrambler’s in. The music still plays, but the Ministry just hears… whale noises. Nice.'],
-      ['MINISTRY NOW HEARS: MORE WHALES', 'Two down. Static’s been very quiet on the radio. Like, suspiciously quiet.'],
-      ['MINISTRY NOW HEARS: A WHALE CHOIR', 'Three! Somebody keeps pinging my phone with a single word: “WHY?” Probably spam.'],
-      ['MINISTRY NOW HEARS: WHALE JAZZ', 'Four. Juno… the scrambler code has a back door. I didn’t write it. Just… keep going.'],
-      ['', ''],
-    ] },
-  subway: { n: 4, build: () => buildSubway(), song: 'subway', next: 'sewers', intro: (W) => subwayIntroShots(W), outro: (R, J, W) => subwayOutroShots(R, J, W), hints: false,
-    done: 'SIGNAL TRACED TO OLD GLEAM CENTRAL',
-    lines: [
-      ['SIGNAL TRACED', 'Junction one. The signal goes east AND west. Somebody built this whole thing on purpose.'],
-      ['SIGNAL TRACED', 'Two. The cable gets fatter the further you go. Like it’s… feeding something.'],
-      ['SIGNAL TRACED', 'Three. Juno, these servers are full of dance videos. OUR dance videos. Labelled by face.'],
-      ['SIGNAL TRACED', 'Four. The cable leads to Old Gleam Central. That station’s been closed since 2009. Same year Static went on air.'],
-      ['', ''],
-    ] },
-  sewers: { n: 5, build: () => buildSewers(), song: 'sewers', next: null, intro: (W) => sewersIntroShots(W), outro: (R, J, W) => sewersFinaleShots(R, J, W), hints: false,
-    done: 'THE MOOD ENGINE IS SHAKING',
-    lines: [
-      ['ENGINE PRESSURE +20%', 'One valve open. Kid, the Engine’s getting cranky. You know what calms an engine down? A master tape. Just saying.'],
-      ['ENGINE PRESSURE +40%', 'Two. Hear that? The city’s heartbeat just skipped. Somewhere a Ministry accountant tapped his foot and hated it.'],
-      ['ENGINE PRESSURE +60%', 'Three. Real talk: the earmuff lady wants to break it so NOBODY controls the beat. Including you. Think about that.'],
-      ['ENGINE PRESSURE +80%', 'Four. Bolt still isn’t answering me either. If you find him, tell him I’m sorry about the… voice thing. Long story.'],
-      ['', ''],
-    ] },
+  park: { n: 1, build: () => buildPark(), song: 'park', next: 'roof', outro: (R, J, W) => parkOutroShots(R, J, W), hints: true, wake: 46 },
+  roof: { n: 2, build: () => buildRooftops(), song: 'roof', next: 'streets', intro: (W) => roofIntroShots(W), outro: (R, J, W) => roofOutroShots(R, J, W), wake: 46 },
+  streets: { n: 3, build: () => buildStreets(), song: 'streets', next: 'subway', intro: (W) => streetsIntroShots(W), outro: (R, J, W) => streetsOutroShots(R, J, W), wake: 64 },
+  subway: { n: 4, build: () => buildSubway(), song: 'subway', next: 'sewers', intro: (W) => subwayIntroShots(W), outro: (R, J, W) => subwayOutroShots(R, J, W), wake: 80 },
+  sewers: { n: 5, build: () => buildSewers(), song: 'sewers', next: null, intro: (W) => sewersIntroShots(W), outro: (R, J, W) => sewersFinaleShots(R, J, W), wake: 60 }
 };
+for (const k in WORLDS) Object.assign(WORLDS[k], { lines: SCRIPT[k].lines, done: SCRIPT[k].done, voice: SCRIPT[k].voice });
 const WORLD_ORDER = ['park', 'roof', 'streets', 'subway', 'sewers'];
 const WORLD_LABEL = { park: 'PARK', roof: 'ROOFTOPS', streets: 'STREETS', subway: 'SUBWAY', sewers: 'SEWERS' };
-const DRONE_LINES = ['LOITERING IS A PRIVILEGE.', 'HAVE YOU REPORTED A NEIGHBOR TODAY?', 'SMILE CHECK IN PROGRESS.', 'YOUR POSTURE HAS BEEN NOTED.', 'FUN DETECTED. ANALYZING…'];
 
 function fmt(n) { return Math.round(n).toLocaleString('en-US'); }
 function pop(text, cls = '') {
@@ -78,11 +39,10 @@ let toastTimer = 0;
 function toast(html, cls = '', dur = 3.6) {
   const t = $('toast'); t.className = 'toast show ' + cls; t.innerHTML = html; toastTimer = dur;
 }
-let radioTimer = 0, radioTalk = 0;
-function radio(text, who = 'DJ STATIC') {
-  $('radio').hidden = false; $('radioWho').textContent = who; $('radioText').textContent = text;
-  radioTimer = Math.max(4.5, text.length * 0.065); radioTalk = Math.min(3, text.length * 0.035);
-  $('radio').classList.remove('in'); void $('radio').offsetWidth; $('radio').classList.add('in');
+let radioTimer = 0, radioTalk = 0, radioWho = 'DJ STATIC';
+function radio(text, who = Game.W && Game.W.def ? Game.W.def.voice : 'DJ STATIC') {
+  radioWho = who; $('radio').hidden = false; $('radioWho').textContent = who; $('radio').className = who === 'BOLT' ? 'bolt' : who === 'GARY' ? 'gary' : ''; $('radioText').innerHTML = rich(text);
+  radioTimer = Math.max(4.5, text.length * 0.068); radioTalk = Math.min(4, text.length * 0.04); void $('radio').offsetWidth; $('radio').classList.add('in');
 }
 
 // ---------- combo / scoring ----------
@@ -105,7 +65,7 @@ function droneVibeCheck(q) {
     if (d.inLight && d.vibe <= 0) {
       d.vibe = 7; d.dr.setMood('vibe'); Sound.sfx.drone('vibe'); pop('DRONE VIBING ♪', 'vibe');
       addStyle(400, true); Game.sus = Math.max(0, Game.sus - 0.6);
-      if (!Game.firsts.vibe) { Game.firsts.vibe = true; radio('Ha! You made it dance. Drones can’t file reports while they’re grooving.'); }
+      if (!Game.firsts.vibe) { Game.firsts.vibe = true; radio(Game.W.def.voice === 'BOLT' ? 'You made it *dance*. It can’t file a report and dance. It’s only got the one screen.' : 'Ha! You made it dance! They can’t file a report while they’re *grooving*.'); }
     }
   }
 }
@@ -150,7 +110,7 @@ const hooks = {
     dropCombo('COMBO DROPPED');
     Game.player.respawn(false); Game.cam.snap(Game.player);
     Sound.sfx.drone('chime'); flash('#8ff0c8');
-    toast('<b>SAFETY NET DEPLOYED</b><span>Gravity is a privilege. Privilege restored. Smile!</span>', 'ministry');
+    { const [a, b] = pickOne(NOTICES.net); toast(`<b>${a}</b><span>${b}</span>`, 'ministry'); }
   },
   bonk() { Game.cam.shake = 0.35; Sound.sfx.land(0.8); },
   railHop() { Sound.sfx.hop(); pop('RAIL HOP', 'good'); addStyle(80, false); },
@@ -166,22 +126,19 @@ const hooks = {
 function beatRing() { const r = $('beatring'); r.classList.remove('go'); void r.offsetWidth; r.classList.add('go'); }
 
 // ---------- worlds ----------
-function applyEnv(env) {
-  G.scene.fog.color.set(env.fog[0]); G.scene.fog.near = env.fog[1]; G.scene.fog.far = env.fog[2];
-  G.renderer.setClearColor(env.clear);
-  G.hemi.color.set(env.hemi[0]); G.hemi.groundColor.set(env.hemi[1]); G.hemi.intensity = env.hemi[2];
-  G.sun.color.set(env.sun[0]); G.sun.intensity = env.sun[1]; G.sun.position.set(...env.sun[2]);
-}
-function loadWorld(key) {
-  const def = WORLDS[key];
+function loadWorld(key, opt = {}) {
+  const def = WORLDS[key]; Bubbles.clear();
   if (Game.W) {
     G.scene.remove(Game.W.group);
-    Game.W.group.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+    Game.W.group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.userData.ownMap && o.material.map) o.material.map.dispose(); });
+    if (Game.W.pool) Game.W.pool.tex.dispose();
   }
   const W = def.build(); W.def = def; W.song = def.song;
   G.scene.add(W.group);
   Game.W = W; Game.worldKey = key;
-  applyEnv(W.env);
+  Look.env(W.env); Look.use(W); Look.resetWake();
+  const T = SCRIPT[key].talk; W.crowd = new Crowd(W, W.citizens || [], (W.talkers || []).map(t => { const d = T[t.who]; if (!d) console.warn('no lines for', t.who); return Object.assign({ name: d[0], calm: d[1], awake: d[2] }, t); }));
+  if (W.props && W.props.epilogue) W.props.epilogue.visible = !!opt.epilogue;
   Game.player.W = W; Game.cam.W = W;
   const p = Game.player;
   p.pos.copy(W.spawn); p.vel.set(0, 0, 0); p.yaw = W.spawnYaw; p.mode = 'ground'; p.rail = null; p.ground = null;
@@ -196,14 +153,16 @@ function loadWorld(key) {
   updateWorldButtons();
   return W;
 }
+// remembered between visits: the world, its relays, every tape
+function saveGame() { if (Game.state !== 'play' || Game.freeRoam) return; try { const t = {}; for (const k in Game.tapeLog) t[k] = [...Game.tapeLog[k]]; localStorage.setItem('offbeat.save', JSON.stringify({ world: Game.worldKey, relays: Game.W.relays.filter(r => r.active).map(r => r.id), tapes: t, score: Game.score, playT: Game.playT, best: Game.combo.best, met: [...Game.met] })); } catch (e) {} }
+function readSave() { try { const d = JSON.parse(localStorage.getItem('offbeat.save') || 'null'); return d && WORLDS[d.world] && Array.isArray(d.relays) ? d : null; } catch (e) { return null; } }
+const NPCS = ['bolt', 'lull', 'okafor', 'kevin', 'nana', 'glee', 'gary'];
 function placeNpcs(W) {
-  const { bolt, lull, static: st } = Game.cast;
-  bolt.root.visible = !!W.bolt; if (W.bolt) { bolt.root.position.copy(W.bolt.pos); bolt.root.rotation.y = W.bolt.yaw; }
-  lull.root.visible = !!W.lull; if (W.lull) { lull.root.position.copy(W.lull.pos); lull.root.rotation.y = W.lull.yaw; lull.setSign(W.lull.sign || ''); }
-  st.root.visible = false; st.shadow.visible = false;
-  bolt.shadow.visible = bolt.root.visible; lull.shadow.visible = lull.root.visible;
-  for (const r of [bolt, lull]) if (r.root.visible) { const g = W.groundAt(r.root.position.x, r.root.position.z, r.root.position.y + 0.3, 0); r.shadow.position.set(r.root.position.x, g.y + 0.03, r.root.position.z); }
+  Game.cast.static.root.visible = Game.cast.static.shadow.visible = false;
+  for (const n of NPCS) { const r = Game.cast[n], d = W[n]; r.root.visible = r.shadow.visible = !!d; if (!d) continue; r.root.position.copy(d.pos); r.root.rotation.y = d.yaw; r._pose = d.pose || null; if (r.setSign) r.setSign(d.sign || ''); if (r.toaster) r.toaster.visible = !!d.toaster; r.setMood(d.mood || 'neutral');
+    const g = W.groundAt(d.pos.x, d.pos.z, d.pos.y + 0.3, 0); r.shadow.position.set(d.pos.x, g.y + 0.03, d.pos.z); }
 }
+function hideCast() { for (const n in Game.cast) { const r = Game.cast[n]; if (n === 'juno') continue; r.root.visible = false; if (r.shadow) r.shadow.visible = false; } }
 function maxWorld() { try { return +(localStorage.getItem('offbeat.maxWorld') || 1); } catch (e) { return 1; } }
 function updateWorldButtons() {
   const m = maxWorld();
@@ -231,21 +190,19 @@ function startScene(shots, state, onEnd, onShot) {
   $('hud').hidden = true; Input.enabled = false; Input.flush();
   toastTimer = 0; $('toast').className = 'toast'; radioTimer = 0; $('radio').hidden = true;
   const p = Game.player; p.vel.set(0, 0, 0); p.mode = 'ground'; p.rail = null;
-  const { juno, drone, lull, static: st, bolt } = Game.cast;
-  juno.spin.rotation.set(0, 0, 0); juno.root.visible = true;
-  drone.root.visible = false; lull.root.visible = false; st.root.visible = false; bolt.root.visible = false;
-  for (const r of [lull, st, bolt]) r.shadow.visible = false;
+  const { juno } = Game.cast; juno.spin.rotation.set(0, 0, 0); juno.root.visible = true; hideCast(); Bubbles.clear();
   $('csLayer').hidden = false;
   Game.cs = new Cutscene(shots, Game.cast, Game.W, { onEnd, onShot });
   Game.cs.start();
 }
-function newGame() { Game.score = 0; Game.playT = 0; Game.tapeLog = {}; Game.combo.best = 0; Game.freeRoam = false; Game.firsts = {}; Game.hint = { i: 0, t: 0, shown: false }; Game.hintsDone = false; }
+function newGame() { Game.score = 0; Game.playT = 0; Game.tapeLog = {}; Game.combo.best = 0; Game.freeRoam = false; Game.firsts = {}; Game.hint = { i: 0, t: 0, shown: false }; Game.hintsDone = false; Game.met = new Set(); }
 function titleTableau() {
   const { juno, bolt, drone } = Game.cast, W = Game.W, A = W.intro.A;
   juno.root.visible = bolt.root.visible = drone.root.visible = true;
   juno.root.position.set(A.x, A.y + W.intro.sitY, A.z); juno.root.rotation.y = Math.PI; juno._pose = 'sit'; juno.spin.rotation.set(0, 0, 0);
   bolt.root.position.set(A.x - 3.4, A.y, A.z + 2.65); bolt.root.rotation.y = 2.3;
   drone.root.position.set(A.x + 6, A.y + 6, A.z - 4);
+  Look.wakeAll(V3(0, 0, 0), true);
 }
 
 // ---------- no accidental zooming (pinch, double-tap, ctrl+wheel) ----------
@@ -268,24 +225,24 @@ preventZoom();
 // ---------- boot ----------
 async function boot(data = {}) {
   try { await Promise.race([Promise.all([document.fonts.load(`40px "Dela Gothic One"`), document.fonts.load(`20px "DotGothic16"`), document.fonts.load(`20px "M PLUS Rounded 1c"`)]), new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
-  initRenderer();
+  initRenderer(); Look.init();
   Input.init();
-  const juno = makeJuno(), bolt = makeBolt(), lull = makeLull(), stc = makeStatic();
-  const csDrone = new Drone(droneFaces());
-  G.scene.add(juno.root, juno.shadow, bolt.root, bolt.shadow, lull.root, lull.shadow, stc.root, stc.shadow, csDrone.root);
-  lull.root.visible = stc.root.visible = false;
-  Game.cast = { juno, bolt, drone: csDrone, lull, static: stc };
+  const cast = Look.pop(() => ({ juno: makeJuno(), bolt: makeBolt(), lull: makeLull(), static: makeStatic(), nana: makeNana(), gary: makeGary(), kevin: makeKevin(), okafor: makeOkafor(), glee: makeGlee() })), juno = cast.juno;
+  for (const n in cast) { const r = cast[n]; r.root.traverse(o => { if (o.isMesh && o.material.isMeshBasicMaterial && !o.material.defines) o.material.defines = { POP: '' }; }); Look.bakeAll(r.root, [r.antTip, ...(r.toaster ? [r.toaster.tip, r.toaster.lever] : [])].filter(Boolean)); Look.shadows(r.root); r.root.visible = r.shadow.visible = n === 'juno'; G.scene.add(r.root, r.shadow); }
+  const csDrone = Look.pop(() => new Drone(droneFaces())); Look.bakeAll(csDrone.root); G.scene.add(csDrone.root); csDrone.root.visible = false;
+  Portrait.shoot('BOLT', cast.bolt, '#6a3df0'); Portrait.shoot('GARY', cast.gary, '#ff7a2f'); Portrait.shoot('KEVIN', cast.kevin, '#8fc8b8');
+  Game.cast = Object.assign(cast, { drone: csDrone });
   Game.fx = new Particles(G.scene, 600);
   Game.player = new Player({ spawn: V3(), spawnYaw: 0, boxes: [], ramps: [], rails: [], pads: [], groundAt: () => ({ y: 0 }) }, juno, Game.fx, hooks);
   Game.cam = new CamRig(G.camera, null);
-  if (data.relays && data.world) Game.restore = data;
-  loadWorld(data.world && WORLDS[data.world] ? data.world : 'park');
+  Game.restore = data.relays && data.world ? data : readSave();
+  loadWorld('park');
   titleTableau();
   bindUI();
   Game.state = 'title';
   $('loading').hidden = true; $('title').hidden = false;
   try { if (localStorage.getItem('offbeat.introSeen')) $('btnSkipIntro').hidden = false; } catch (e) {}
-  if (Game.restore && Game.restore.state === 'play') { $('btnContinue').hidden = false; }
+  if (Game.restore) { $('btnContinue').hidden = false; $('btnContinue').textContent = `CONTINUE · WORLD ${WORLDS[Game.restore.world].n}`; }
   Game.last = performance.now();
   requestAnimationFrame(loop);
   window.claude?.hot?.snapshot?.(() => ({ world: Game.worldKey, state: Game.state === 'play' ? 'play' : 'title', relays: Game.W.relays.filter(r => r.active).map(r => r.id), tapes: Game.W.tapes.filter(t => t.got).map(t => t.id), score: Game.score, pos: Game.player.pos.toArray(), yaw: Game.player.yaw }));
@@ -295,7 +252,7 @@ function bindUI() {
   const go = (fn) => { Sound.init(); Sound.sfx.click(); $('title').hidden = true; fn(); };
   $('btnPlay').onclick = () => go(() => { newGame(); if (Game.worldKey !== 'park') loadWorld('park'); startIntro(); });
   $('btnSkipIntro').onclick = () => go(() => { newGame(); if (Game.worldKey !== 'park') loadWorld('park'); startPlay(true); });
-  $('btnContinue').onclick = () => go(() => { applyRestore(Game.restore); startPlay(true, true); });
+  $('btnContinue').onclick = () => go(() => { newGame(); applyRestore(Game.restore); startPlay(true, !!(Game.restore.pos || Game.restore.relays.length)); });
   $('csLayer').addEventListener('pointerdown', (e) => { if (e.target.id === 'skipBtn') return; Game.cs && Game.cs.advance(); });
   $('skipBtn').addEventListener('pointerdown', (e) => { e.stopPropagation(); Game.cs && Game.cs.skip(); });
   window.addEventListener('keydown', (e) => {
@@ -307,40 +264,33 @@ function bindUI() {
   $('btnRestart').onclick = () => { pause(false); enterWorld(Game.worldKey, false); };
   $('btnReplayIntro').onclick = () => { pause(false); newGame(); loadWorld('park'); startIntro(); };
   $('vol').oninput = (e) => Sound.setVolume(+e.target.value / 100, null);
-  $('btnKeep').onclick = () => { $('end').hidden = true; Game.freeRoam = true; startPlay(true, true); };
+  $('btnKeep').onclick = () => { $('end').hidden = true; Game.freeRoam = true; if (Game.worldKey !== 'park') loadWorld('park'); startPlay(true, false); };
+  $('btnLook').onclick = () => { Look.setQuality((Look.quality + 2) % 3); Game.lookChosen = true; lookLabel(); }; lookLabel();
   $('btnAgain').onclick = () => { $('end').hidden = true; newGame(); loadWorld('park'); startIntro(); };
   document.addEventListener('visibilitychange', () => { if (document.hidden && Game.state === 'play') pause(true); });
   if (U.isTouch) document.body.classList.add('touch');
 }
 
+function lookLabel() { $('btnLook').textContent = 'GRAPHICS: ' + ['PLAIN', 'LIGHT', 'FULL'][Look.quality]; }
 function applyRestore(d) {
-  if (!d) return;
-  if (d.world && d.world !== Game.worldKey) loadWorld(d.world);
-  for (const r of Game.W.relays) if (d.relays.includes(r.id)) activateRelay(r, true);
-  for (const t of Game.W.tapes) if (d.tapes.includes(t.id)) { t.got = true; t.g.visible = false; (Game.tapeLog[Game.worldKey] ||= new Set()).add(t.id); }
-  Game.score = d.score || 0;
-  if (d.pos) { Game.player.pos.fromArray(d.pos); Game.player.yaw = d.yaw || 0; Game.player.lastSafe.copy(Game.player.pos); }
+  if (!d) return; if (d.tapes && !Array.isArray(d.tapes)) for (const k in d.tapes) Game.tapeLog[k] = new Set(d.tapes[k]);
+  loadWorld(d.world); let last = null;
+  for (const r of Game.W.relays) if (d.relays.includes(r.id)) { activateRelay(r, true); last = r; }
+  if (Array.isArray(d.tapes)) for (const t of Game.W.tapes) if (d.tapes.includes(t.id)) { t.got = true; t.g.visible = false; (Game.tapeLog[Game.worldKey] ||= new Set()).add(t.id); }
+  Game.score = d.score || 0; Game.playT = d.playT || 0; Game.lastRelayT = Game.playT; if (d.best) Game.combo.best = d.best; for (const m of d.met || []) Game.met.add(m); const p = Game.player;
+  if (d.pos) { p.pos.fromArray(d.pos); p.yaw = d.yaw || 0; p.lastSafe.copy(p.pos); }
+  else if (last) { p.pos.copy(last.pos).add(V3(1.8, 0.2, 1.8)); const g = Game.W.groundAt(p.pos.x, p.pos.z, p.pos.y + 0.6, 0.2); if (Math.abs(g.y - last.pos.y) > 0.6) p.pos.copy(Game.W.spawn); else p.pos.y = g.y; p.lastSafe.copy(p.pos); p.setCheckpoint(p.pos, p.yaw); }
 }
 
 function startIntro() {
-  Game.state = 'intro'; document.body.classList.remove('playing');
-  $('hud').hidden = true; Input.enabled = false; Input.flush();
-  const { juno, bolt, drone, lull, static: st } = Game.cast;
-  bolt.root.visible = true; drone.root.visible = true; juno.root.visible = true;
-  lull.root.visible = st.root.visible = lull.shadow.visible = st.shadow.visible = false;
-  juno.spin.rotation.set(0, 0, 0);
-  $('csLayer').hidden = false;
-  Game.cs = new Cutscene(introShots(Game.W), Game.cast, Game.W, { onEnd: () => { try { localStorage.setItem('offbeat.introSeen', '1'); } catch (e) {} startPlay(false); } });
-  Game.cs.start();
+  Look.resetWake(); startScene(introShots(Game.W), 'intro', () => { try { localStorage.setItem('offbeat.introSeen', '1'); } catch (e) {} startPlay(false); });
 }
 
 function startPlay(skipped, keepState) {
-  const { juno, bolt, drone } = Game.cast, W = Game.W, def = W.def;
-  $('csLayer').hidden = true; $('dlg').hidden = true; Game.cs = null;
-  drone.root.visible = false;
-  bolt._pose = 'wave'; bolt.setMood('neutral'); juno.setMood('neutral');
-  if (!keepState) placeNpcs(W);
-  else { bolt.root.visible = bolt.shadow.visible = !!W.bolt; Game.cast.lull.root.visible = Game.cast.lull.shadow.visible = !!W.lull && !(Game.freeRoam && !def.next); Game.cast.static.root.visible = Game.cast.static.shadow.visible = false; if (W.lull) Game.cast.lull.setSign(W.lull.sign || ''); }
+  const { juno, drone } = Game.cast, W = Game.W, def = W.def;
+  $('csLayer').hidden = true; $('dlg').hidden = true; $('choice').hidden = true; Game.cs = null;
+  hideCast(); juno.setMood('neutral'); placeNpcs(W); W.engineStop = W.engineFree = false;
+  if (Game.freeRoam) { for (const r of W.relays) activateRelay(r, true); Look.resetWake(); Look.wakeAll(V3(0, 0, 0), true); } else if (!W.relaysOn()) Look.resetWake();
   const p = Game.player;
   if (!keepState) {
     if (!skipped) {
@@ -359,9 +309,8 @@ function startPlay(skipped, keepState) {
   else if (!Game.hintsDone && Game.hint.i >= HINTS.length) Game.hint = { i: 0, t: 0, shown: false };
   if (!keepState) {
     titleCard('WORLD ' + def.n, W.name);
-    if (def.arrive) setTimeout(() => { if (Game.state === 'play') radio(def.arrive); }, 3200);
   }
-  updateCounters();
+  updateCounters(); saveGame();
 }
 function titleCard(a, b) {
   const c = $('card'); c.hidden = false; $('cardA').textContent = a; $('cardB').textContent = b;
@@ -379,27 +328,29 @@ function activateRelay(r, silent = false) {
   const n = Game.W.relaysOn();
   Sound.R.unlocks = n;
   r.beam.material.color.set(0xff2e88); r.beam.material.opacity = 0.35;
+  const all = n === Game.W.relays.length; if (all) Look.wakeAll(r.pos, silent); else Look.wake(r.pos, (Game.W.def.wake || 50) * (r.wake || 1), silent);
   if (silent) return;
   Sound.sfx.relay();
   Game.fx.burst(V3().copy(r.pos).add(V3(0, 3.5, 0)), 40, ['#ff2e88', '#ffd23f', '#19d3ff', '#c6ff3d', '#ffffff'], 9, 1.2, 6);
   flash('#ffd23f');
   Game.player.setCheckpoint(V3().copy(r.pos).add(V3(1.8, 0, 1.8)), Game.player.yaw);
   addStyle(1000, true);
-  const def = Game.W.def, [inst, line] = def.lines[n - 1], one = (Game.W.objName || 'RELAYS').replace(/S$/, '');
+  const def = Game.W.def, [inst, line, by] = def.lines[n - 1], one = (Game.W.objName || 'RELAYS').replace(/S$/, '');
   toast(`<b>${one} ${n}/5 ONLINE</b><span>${n < 5 ? inst : (def.done || 'THE WHOLE CITY CAN HEAR IT')}</span>`, 'relay');
-  if (n < 5) setTimeout(() => radio(line), 1300);
+  if (n < 5) setTimeout(() => { if (Game.state === 'play') radio(line, by); }, 1300);
   Game.lastRelayT = Game.playT;
-  if (n === 5 && !Game.freeRoam) Game.outroPending = 2.6;
-  updateCounters();
+  if (n === 5 && !Game.freeRoam) Game.outroPending = 3.4;
+  updateCounters(); saveGame();
 }
 function collectTape(t) {
   t.got = true; t.g.visible = false;
   (Game.tapeLog[Game.worldKey] ||= new Set()).add(t.id);
   Sound.sfx.tape(); addStyle(500, true);
   Game.fx.burst(t.pos.clone(), 26, ['#ffd23f', '#fff6c8', '#ff7a2f'], 6, 0.9, 5);
-  toast(`<b>GOLDEN TAPE ${Game.W.tapesGot()}/5</b><span>${t.text}</span>`, 'tape', 6.5);
-  if (t.dj) setTimeout(() => { if (Game.state === 'play') radio(t.dj); }, 6000);
-  updateCounters();
+  const [name, text, reply, by] = SCRIPT[Game.worldKey].tapes[t.id - 1], dur = Math.max(6, 2.5 + text.length * 0.055);
+  toast(`<i>TAPE ${Game.W.tapesGot()}/5</i><b>${name}</b><span>${rich(text)}</span>`, 'tape', dur);
+  if (reply) setTimeout(() => { if (Game.state === 'play') radio(reply, by); }, dur * 800);
+  updateCounters(); saveGame();
 }
 function updateCounters() {
   const n = Game.W.relaysOn();
@@ -416,22 +367,14 @@ function startOutro() {
   const J = p.pos.clone();
   startScene(def.outro(R, J, W), 'outro', () => { if (def.next) nextWorld(def.next); else showEnd(); },
     (s) => { if (s.onEnter === 'wink' && Game.W.tower) Game.W.tower.winkT = 0; });
-  Game.cast.drone.setMood('proud');
 }
 function nextWorld(key) { enterWorld(key, true); }
 function showEnd() {
-  Game.state = 'end'; $('csLayer').hidden = true; $('dlg').hidden = true;
-  Sound.play('reveal');
-  for (const k of ['lull', 'static', 'bolt', 'drone']) Game.cast[k].root.visible = false;
-  const mins = Math.floor(Game.playT / 60), secs = Math.floor(Game.playT % 60);
-  bankCombo();
-  let tapes = 0; for (const k in Game.tapeLog) tapes += Game.tapeLog[k].size;
-  $('endStats').innerHTML = `
-    <div><dt>WORLDS</dt><dd>${WORLD_ORDER.indexOf(Game.worldKey) + 1}/5</dd></div>
-    <div><dt>GOLDEN TAPES</dt><dd>${tapes}/25</dd></div>
-    <div><dt>BEST MULTIPLIER</dt><dd>×${Game.combo.best}</dd></div>
-    <div><dt>STYLE</dt><dd>${fmt(Game.score)}</dd></div>
-    <div><dt>TIME</dt><dd>${mins}:${String(secs).padStart(2, '0')}</dd></div>`;
+  Game.state = 'end'; $('csLayer').hidden = true; $('dlg').hidden = true; hideCast(); Game.cast.juno.root.visible = false; placeNpcs(Game.W); Sound.play('park'); Sound.R.unlocks = 5;
+  const mins = Math.floor(Game.playT / 60), secs = Math.floor(Game.playT % 60); bankCombo(); try { localStorage.removeItem('offbeat.save'); } catch (e) {}
+  let tapes = 0; for (const k in Game.tapeLog) tapes += Game.tapeLog[k].size; let folk = 0; for (const k in SCRIPT) folk += Object.keys(SCRIPT[k].talk).length;
+  $('endStats').innerHTML = [['GOLDEN TAPES', `${tapes}/25`], ['PEOPLE MET', `${Math.min(folk, Game.met.size)}/${folk}`], ['STYLE', fmt(Game.score)], ['BEST MULTIPLIER', `×${Game.combo.best}`], ['TIME', `${mins}:${String(secs).padStart(2, '0')}`]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+  $('endNote').innerHTML = tapes >= 25 ? 'You found all twenty-five tapes. Nana has listened to them twice. She says the saxophone is *“not excessive”*.'.replace(/\*(.*?)\*/g, '<em>$1</em>') : `There ${25 - tapes === 1 ? 'is one tape' : `are ${25 - tapes} tapes`} still out there, and most of them know something you don’t.`;
   $('end').hidden = false;
 }
 
@@ -500,7 +443,7 @@ function updateWorld(dt, bi) {
         d.dr.setMood(Game.sus > 0.55 ? 'alert' : 'sus');
         d.spot.material.color.set(0xff6b7a); d.cone.material.color.set(0xff6b7a);
         d.talkT -= dt;
-        if (d.talkT <= 0) { d.talkT = 6; Sound.sfx.drone('alert'); if (!Game.firsts.spotted) { Game.firsts.spotted = true; radio('Spotted! Do an ON-BEAT trick (or push) in the light — drones can’t resist a groove.'); } else pop(DRONE_LINES[Math.floor(Math.random() * DRONE_LINES.length)], 'ministry'); }
+        if (d.talkT <= 0) { d.talkT = 6; Sound.sfx.drone('alert'); if (!Game.firsts.spotted) { Game.firsts.spotted = true; radio(Game.W.def.voice === 'BOLT' ? 'It’s seen you! Do something on the beat, in the light. They can’t *help* themselves.' : 'Spotted! Do a trick on the beat, right in its light. They can’t *help* themselves!'); } else pop(plain(pickOne(p.mode === 'grind' ? DRONE_GRIND : DRONE_LINES)), 'ministry'); }
       } else {
         d.dr.setMood('happy'); d.talkT = Math.min(d.talkT, 0.5);
         d.spot.material.color.set(0xbff4ff); d.cone.material.color.set(0xbff4ff);
@@ -512,7 +455,7 @@ function updateWorld(dt, bi) {
     if (Game.sus >= 1) {
       Game.sus = 0; dropCombo('COMBO CONFISCATED');
       p.respawn(true); Game.cam.snap(p); flash('#8ff0c8'); Sound.sfx.drone('chime');
-      toast('<b>RE-EDUCATION COMPLETE</b><span>You have been returned to an approved location. Have a compliant evening!</span>', 'ministry', 4.5);
+      { const [a, b] = pickOne(NOTICES.re); toast(`<b>${a}</b><span>${b}</span>`, 'ministry', 4.5); }
     }
   }
   // Smile Tower watches
@@ -546,7 +489,7 @@ function updateWorld(dt, bi) {
       if (w.deep && p.pos.y < w.y - 0.4) {
         Sound.sfx.splash(1.3); Game.fx.burst(V3(p.pos.x, w.y + 0.1, p.pos.z), 24, ['#bfe9ff', '#ffffff'], 6, 0.8, 10);
         dropCombo('COMBO SOAKED'); p.respawn(false); Game.cam.snap(p); flash('#8ff0c8');
-        toast(W.deepMsg || '<b>FISHED OUT BY THE MINISTRY</b><span>Swimming without a permit. This has been noted.</span>', 'ministry', 3.5);
+        toast(W.deepMsg || `<b>${NOTICES.soaked[0]}</b><span>${NOTICES.soaked[1]}</span>`, 'ministry', 3.5);
         break;
       }
       if (p.pos.y <= w.y + 0.05 && p.mode === 'ground') { wet = w; break; }
@@ -591,7 +534,7 @@ function updateHUD(dt, bi) {
   if (radioTimer > 0) {
     radioTimer -= dt; radioTalk -= dt;
     Game.radioAcc = (Game.radioAcc || 0) + dt;
-    if (Game.radioAcc > 1 / 12) { Game.radioAcc = 0; const cx = $('radioFace').getContext('2d'); drawDJ(cx, 160, 120, performance.now() / 1000, { talking: radioTalk > 0, mini: true }); }
+    if (Game.radioAcc > 1 / 12) { Game.radioAcc = 0; const cx = $('radioFace').getContext('2d'); Portrait.draw(cx, 160, 120, radioWho, performance.now() / 1000, radioTalk > 0); }
     if (radioTimer <= 0) $('radio').hidden = true;
   }
   // tutorial hints
@@ -632,11 +575,11 @@ function loop(now) {
     }
     if (Game.outroPending > 0) { Game.outroPending -= dt; if (Game.outroPending <= 0) { Game.outroPending = -1; bankCombo(); startOutro(); } }
     Sound.update(dt, { speed: p.speed, grinding: p.mode === 'grind', air: p.mode === 'air' && p.airTime > 0.25, airTime: p.airTime, combo: Game.combo.mult - 1, hype: Game.combo.mult >= 4 ? 1 : 0, grounded: p.mode === 'ground', muffle: 0 });
-    for (const [k, nearPose, farPose] of [['bolt', 'wave', 'armsCross'], ['lull', 'point', 'armsCross']]) {
-      const bo = Game.cast[k]; if (!bo.root.visible) continue;
-      const near = Math.hypot(p.pos.x - bo.root.position.x, p.pos.z - bo.root.position.z) < 7;
-      if (near) bo.root.rotation.y = U.angDamp(bo.root.rotation.y, Math.atan2(p.pos.x - bo.root.position.x, p.pos.z - bo.root.position.z), 3, dt);
-      bo.update(dt, bo.poseTarget(near ? nearPose : farPose), { rock: 0.03 });
+    for (const k of NPCS) {
+      const bo = Game.cast[k]; if (!bo.root.visible) continue; const d = Math.hypot(p.pos.x - bo.root.position.x, p.pos.z - bo.root.position.z), near = d < 7, up = Look.isAwake(bo.root.position);
+      if (d > 90) continue; const pose = bo._pose || (k === 'okafor' ? (up ? 'dance' : 'stand') : near ? { bolt: 'wave', lull: 'point' }[k] || 'wave' : 'armsCross'), sits = pose === 'sit'; if (k === 'okafor') bo.setMood(up ? 'mega' : 'neutral');
+      if (near && !sits && pose !== 'dance') bo.root.rotation.y = U.angDamp(bo.root.rotation.y, Math.atan2(p.pos.x - bo.root.position.x, p.pos.z - bo.root.position.z), 3, dt);
+      const t = bo.poseTarget(pose === 'hum' ? 'stand' : pose); if (pose === 'dance') { const q = Math.sin(bi.b * Math.PI); t.hipY -= 0.06 * Math.abs(q); t.twist = q * 0.35; t.aL[0] += q * 0.5; t.aR[0] -= q * 0.5; bo.root.rotation.y += dt * 0.5; } bo.update(dt, t, { rock: 0.03 });
     }
     updateHUD(dt, bi);
   } else if (Game.state === 'intro' || Game.state === 'outro') {
@@ -651,21 +594,24 @@ function loop(now) {
       G.camera.lookAt(cx, A.y + 3, cz);
     }
     const { juno, bolt, drone } = Game.cast;
+    if (Game.state === 'end') for (const k of NPCS) { const r = Game.cast[k]; if (r.root.visible) r.update(dt, r.poseTarget(k === 'okafor' ? 'dance' : r._pose || 'stand'), { rock: 0.03 }); }
     if (Game.state === 'title') { juno.update(dt, juno.poseTarget('sit'), { rock: 0.03 }); bolt.update(dt, bolt.poseTarget('armsCross'), { rock: 0.03 }); drone.update(dt); drone.root.position.y = Game.W.intro.A.y + 6 + Math.sin(Game.t) * 0.3; }
     if (Game.state === 'end') { Sound.update(dt, { speed: 16, grinding: false, air: false, airTime: 0, grounded: false, combo: 0, hype: 0 }); }
   }
   if (Game.state !== 'paused') {
     for (const d of Game.W.dyn) d.update(dt, bi);
     updateWorld(dt, bi);
+    if (Game.W.crowd) Game.W.crowd.update(dt, bi, p); Bubbles.update(dt);
     Game.fx.update(dt);
   }
   // keep the shadow + rig in sync while cutscene drives the player rig
-  G.renderer.render(G.scene, G.camera);
+  Look.update(dt, bi); Look.render();
   // adaptive resolution
   Game.dprAcc += dt; Game.dprN++;
   if (Game.dprN >= 90) {
     const avg = Game.dprAcc / Game.dprN; Game.dprAcc = 0; Game.dprN = 0;
-    if (avg > 0.024 && G.dpr > 1) { G.dpr = Math.max(1, G.dpr - 0.25); G.renderer.setPixelRatio(G.dpr); onResize(); }
+    if (avg > 0.034 && G.dpr <= 1.25 && !Game.lookChosen && Look.easeOff()) lookLabel();
+    else if (avg > 0.024 && G.dpr > 1) { G.dpr = Math.max(1, G.dpr - 0.25); G.renderer.setPixelRatio(G.dpr); onResize(); }
     else if (avg < 0.0135 && G.dpr < G.dprMax) { G.dpr = Math.min(G.dprMax, G.dpr + 0.25); G.renderer.setPixelRatio(G.dpr); onResize(); }
   }
 }

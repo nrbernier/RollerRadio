@@ -1,289 +1,158 @@
 // ============================================================
-//  WORLD 2 — UPPER GLEAM ROOFTOPS (sunset, long drops)
+//  WORLD 2 — UPPER GLEAM ROOFTOPS (sunset, long shadows, long drops)
+//  Bolt's workshop · the teal roof · the broadcast roof · laundry & pigeons ·
+//  the orange tower · Haru's noodle roof · the sealed courtyard ·
+//  the Ministry's antenna roof · Billboard Row
 // ============================================================
 function buildRooftops() {
   const K = makeKit({ key: 'roof', name: 'UPPER GLEAM ROOFTOPS', spawn: V3(3, 0, 3), spawnYaw: Math.PI, killY: -24,
-    env: { fog: [0xffa27a, 70, 330], clear: 0xff9d6b, hemi: [0xffe7d6, 0x6b4fa0, 0.62], sun: [0xffd7a8, 0.78, [-60, 45, 30]] },
+    env: { fog: [0xffb594, 90, 430], clear: 0xff9d6b, hemi: [0xffd8d0, 0x8a68b0, 0.56], sun: [0xffd09a, 0.6, [-62, 40, 34]], sunFog: '#ffe2a8', shade: '#6a4a9a', ao: 0.8, water: '#ffc0a0', calm: { k: 0.9, keep: 0.26, wash: 0.55, tint: [1.0, 0.95, 0.95] }, grade: { bloom: 0.36, con: 1.05, sat: 1.08, warm: 0.05, vig: 0.24 }, rim: '#ffd8a0' },
+    pool: { rect: [-60, -130, 116, 62], ground: -999 },
     intro: { A: V3(6, 0, -11.65), sitY: 0, wide: { cam: [24, 7.5, 18], look: [3, 10, -40] } },
-    bolt: { pos: V3(3.8, 0, -6.2), yaw: 2.2 } });
-  const { W, B, box, bld, ramp, cyl, rod, rail, ac } = K;
-  const scene = W.group;
+    bolt: { pos: V3(4.6, 0, -7.4), yaw: 2.2 } });
+  const { W, B, box, bld, ramp, cyl, rod, rail, ac, sphere, rbox } = K, scene = W.group, R = U.rng(22);
+  const flat = { outlineT: 0, edges: false }, fine = { outlineT: 0.04, edges: false }, INK = '#3a3058', WOOD = '#c9824a', G0 = { ground: STREET };
 
   // ---------- the rooftops ----------
-  bld(-12, -12, 12, 12, 0, '#ff8fab', '#b9a7d9', '#6a3df0');      // A — Bolt's roof (start)
-  bld(18, -10, 42, 14, 1, '#4fc9c0', '#9fc2c8', '#ffd23f');       // B — east
-  bld(-14, -50, 16, -22, 4, '#ffcf3a', '#c9b8a4', '#ff2e88');     // C — broadcast roof
-  bld(-46, -24, -20, 10, -2, '#9b8cff', '#a9a2c9', '#ff7a2f');    // D — laundry roof
-  bld(-38, -38, -28, -28, 14, '#ff7a2f', '#d6b3a0', '#14101f');   // E — the tall tower
-  bld(-10, 22, 30, 46, 1, '#7bd389', '#b7cfb3', '#ff2e88');       // F — noodle roof
-  bld(48, -36, 70, -8, 9, '#6a7bff', '#a7aee0', '#c6ff3d');       // H — ministry antenna roof
-  bld(46, 24, 64, 50, -5, '#ffb3d1', '#e3c2cf', '#6a3df0');       // G — hidden courtyard
-  bld(64, 18, 72, 56, 7, '#e86f9a', '#b3a0c6', '#14101f');
-  bld(40, 18, 64, 24, 7, '#f08bb0', '#b3a0c6', '#14101f');
-  bld(40, 50, 64, 56, 7, '#f08bb0', '#b3a0c6', '#14101f');
-  bld(40, 24, 46, 29.5, 7, '#e86f9a', '#b3a0c6', '#14101f');
-  bld(40, 34.5, 46, 50, 7, '#e86f9a', '#b3a0c6', '#14101f');
-  box(40, STREET, 29.5, 46, 0.7, 34.5, '#e86f9a', 'building');
-  box(40, 3.9, 29.5, 46, 7, 34.5, '#e86f9a', 'building', { roofColor: '#b3a0c6' });
+  bld(-12, -12, 12, 12, 0, '#ee8ba2', '#d8b8dc', '#7a4fd0', STREET, { style: 'flat', ...G0 });          // A: Bolt's roof (start)
+  bld(18, -10, 42, 14, 1, '#58bdb6', '#b4d4d2', '#ffcf5a', STREET, { style: 'strip', ...G0 });          // B: the teal roof
+  bld(-14, -50, 16, -22, 4, '#f0c452', '#e6d2ac', '#e85a8a', STREET, { style: 'pier', ...G0 });         // C: broadcast roof
+  bld(-46, -24, -20, 10, -2, '#9a8ce6', '#c4b8e2', '#ff8a4a', STREET, { style: 'brick', ...G0 });       // D: laundry & pigeons
+  bld(-38, -38, -28, -28, 14, '#f0854a', '#e8bc9c', '#3a2a5a', STREET, { style: 'brick', ...G0 });      // E: the orange tower
+  bld(-10, 22, 30, 46, 1, '#82c98a', '#c4dabc', '#e85a8a', STREET, { style: 'flat', ...G0 });           // F: noodle roof
+  bld(48, -36, 70, -8, 9, '#7486ea', '#b8c0ee', '#c6e84a', STREET, { style: 'pier', ...G0 });           // H: Ministry antenna roof
+  bld(46, 24, 64, 50, -5, '#f0aac4', '#ecc8d6', '#7a4fd0', STREET, { style: 'flat' });                  // G: the hidden courtyard
+  const wing = { plain: true, style: 'flat' };
+  bld(64, 18, 72, 56, 7, '#dc78a4', '#c8a8d0', '#3a2a5a', STREET, wing); bld(40, 18, 64, 24, 7, '#e588ac', '#c8a8d0', '#3a2a5a', STREET, wing); bld(40, 50, 64, 56, 7, '#e588ac', '#c8a8d0', '#3a2a5a', STREET, wing); bld(40, 24, 46, 29.5, 7, '#dc78a4', '#c8a8d0', '#3a2a5a', STREET, wing); bld(40, 34.5, 46, 50, 7, '#dc78a4', '#c8a8d0', '#3a2a5a', STREET, wing);
+  box(40, STREET, 29.5, 46, 0.7, 34.5, '#dc78a4', 'building'); box(40, 3.9, 29.5, 46, 7, 34.5, '#dc78a4', 'building', { roofColor: '#c8a8d0' });
   // B's secret balcony
-  box(42, STREET, 2, 46, -4, 10, '#4fc9c0', 'building', { roofColor: '#9fc2c8' });
-  box(46, -4, 1.5, 46.5, -2.8, 10.5, '#ffd23f', 'plain', { outlineT: 0.06 });
-  box(42, -4, 1.5, 46, -2.8, 2, '#ffd23f', 'plain', { outlineT: 0.06 });
-  box(42, -4, 10, 46, -2.8, 10.5, '#ffd23f', 'plain', { outlineT: 0.06 });
-  box(46.5, STREET, 1.5, 47, -4, 10.5, '#4fc9c0', 'building');
+  box(42, STREET, 2, 46, -4, 10, '#58bdb6', 'building', { roofColor: '#b4d4d2' }); box(46, -4, 1.5, 46.5, -2.8, 10.5, '#ffcf5a', 'plain', { outlineT: 0.06 }); box(42, -4, 1.5, 46, -2.8, 2, '#ffcf5a', 'plain', { outlineT: 0.06 }); box(42, -4, 10, 46, -2.8, 10.5, '#ffcf5a', 'plain', { outlineT: 0.06 }); box(46.5, STREET, 1.5, 47, -4, 10.5, '#58bdb6', 'building');
+  // the rest of the district: roofs a long way below, and neighbours too tall to reach
+  const low = [['#d98a9a', '#e4c0c0'], ['#7ab8b4', '#bcd6d2'], ['#d8b45c', '#e6d6b0'], ['#8f86d6', '#c4bee4'], ['#d8884e', '#e6c4a8'], ['#86b88a', '#c4d8bc']]; let li = 0;
+  for (const [x0, z0, x1, z1, t] of [[-46, 18, -16, 46, -27], [-84, -30, -54, 6, -26], [-84, 14, -54, 48, -31], [-84, -72, -46, -44, -28], [-40, -84, -8, -58, -26], [0, -92, 18, -58, -30], [22, -46, 42, -18, -28], [24, -76, 46, -54, -26], [36, 60, 72, 86, -29], [-12, 54, 28, 84, -26], [78, -40, 104, -6, -28], [80, 2, 108, 30, -26], [78, 36, 106, 66, -31], [-50, 54, -20, 84, -30], [90, -112, 118, -84, -27], [24, -150, 60, -128, -26], [118, -78, 140, -46, -28]]) { const c = low[li++ % 6]; bld(x0, z0, x1, z1, t, c[0], c[1], undefined, STREET, { roofKit: true, ...G0, shops: li % 2, balconies: false }); }
+  for (const [x0, z0, x1, z1, t] of [[-130, -40, -96, -4, 24], [-128, 6, -98, 38, 12], [-120, -90, -92, -54, 34], [-70, -128, -40, -98, 22], [-24, -140, 6, -112, 38], [128, -36, 158, 0, 26], [124, 10, 154, 44, 14], [100, 80, 134, 112, 22], [40, 100, 74, 130, 16], [-20, 100, 14, 130, 26], [-76, 98, -44, 128, 14], [-120, 54, -92, 86, 20], [132, -130, 166, -96, 30], [74, -160, 108, -130, 24]]) { const c = low[li++ % 6]; bld(x0, z0, x1, z1, t, c[0], c[1], undefined, STREET, { roofKit: true, balconies: false }); }
 
   // ---------- bridges & kickers ----------
-  ramp(7, -2, 11, 2, 'x', 0, 2.2, '#ffd23f', false, 0);
-  ramp(-2.5, -22, 2.5, -12, 'z', 4, 0, '#c9a46b', true);
-  ramp(3, 12, 8, 22, 'z', 0, 1, '#c9a46b', true);
-  ramp(-24, -6, -20, -2, 'x', -2, -0.2, '#ff7a2f', false, -2);
-  ramp(26, -6, 30, -1, 'x', 1, 2.4, '#ff2e88', false, 1);
-  ramp(-6, -36, -2, -32, 'z', 5.6, 4, '#ff2e88', false, 4);
-  for (const [x, z, y] of [[-2.2, -17, 2], [2.2, -17, 2], [3.3, 17, 0.5], [7.7, 17, 0.5]]) cyl(x, STREET + 30, z, 0.12, y - 0.4 - (STREET + 30), '#6b5a7a', { outline: 0.03 });
+  ramp(7, -2, 11, 2, 'x', 0, 2.2, '#ffd23f', false, 0); ramp(-2.5, -22, 2.5, -12, 'z', 4, 0, WOOD, true, 0, 'wood'); ramp(3, 12, 8, 22, 'z', 0, 1, WOOD, true, 0, 'wood'); ramp(-24, -6, -20, -2, 'x', -2, -0.2, '#ff8a4a', false, -2); ramp(26, -6, 30, -1, 'x', 1, 2.4, '#ff5c9a', false, 1); ramp(-6, -36, -2, -32, 'z', 5.6, 4, '#ff5c9a', false, 4);
+  for (const [x, z, y] of [[-2.2, -17, 2], [2.2, -17, 2], [3.3, 17, 0.5], [7.7, 17, 0.5]]) { rod(V3(x, y - 0.4, z), V3(x, y - 3, z + (z < 0 ? 5 : -5)), 0.12, INK, 0.03); rod(V3(x, y - 0.4, z), V3(x, y - 3, z + (z < 0 ? -5 : 5)), 0.12, INK, 0.03); }
 
-  // ---------- A: water tower, AC units ----------
-  const waterTower = (x, z, base, col) => {
-    for (const [dx, dz] of [[-1.4, -1.4], [1.4, -1.4], [-1.4, 1.4], [1.4, 1.4]]) cyl(x + dx, base, z + dz, 0.13, 3, '#5b4a6b', { outline: 0.03 });
-    cyl(x, base + 3, z, 2.2, 3, col, { seg: 16, outline: 0.1 });
-    cyl(x, base + 5.95, z, 2.3, 0.2, '#14101f', { seg: 16, outline: 0.02 });
-    for (let i = 0; i < 3; i++) cyl(x, base + 3.6 + i * 0.9, z, 2.24, 0.12, '#14101f', { seg: 16, outline: 0 });
-    W.boxes.push({ x0: x - 1.9, y0: base + 3, z0: z - 1.9, x1: x + 1.9, y1: base + 6.1, z1: z + 1.9 });
-  };
-  waterTower(-7, -7, 0, '#8ff0c8');
-  ac(5, -8, 0); ac(8, -8, 0); ac(-8, 6, 0, 3, 1.4, 2);
-  ac(24, 8, 1); ac(33, -7.5, 1, 2, 1.2, 2, '#ffd23f'); ac(36, 10, 1);
+  // ---------- roof furniture ----------
+  const tank = (x, z, y, col) => { for (const [dx, dz] of [[-1.4, -1.4], [1.4, -1.4], [-1.4, 1.4], [1.4, 1.4]]) cyl(x + dx, y, z + dz, 0.13, 3, INK, { outline: 0.03, seg: 6 }); for (const s of [-1, 1]) { rod(V3(x - 1.4, y + 0.3, z + s * 1.4), V3(x + 1.4, y + 2.7, z + s * 1.4), 0.05, INK, 0.015); rod(V3(x + s * 1.4, y + 0.3, z + 1.4), V3(x + s * 1.4, y + 2.7, z - 1.4), 0.05, INK, 0.015); } cyl(x, y + 3, z, 2.2, 2.8, col, { seg: 18, outline: 0.08, kind: 'wood' }); for (let i = 0; i < 3; i++) cyl(x, y + 3.4 + i * 0.95, z, 2.24, 0.1, INK, { seg: 18, outline: 0 }); cyl(x, y + 5.8, z, 2.45, 1.3, '#c2506a', { seg: 18, outline: 0.06, r2: 0.1 }); W.boxes.push({ x0: x - 1.9, y0: y + 3, z0: z - 1.9, x1: x + 1.9, y1: y + 6.1, z1: z + 1.9 }); };
+  const hut = (x, z, y, w, d, c, door = 2) => { box(x - w / 2, y, z - d / 2, x + w / 2, y + 2.7, z + d / 2, c, 'plain', { outlineT: 0.06 }); B.box(x - w / 2 - 0.2, y + 2.7, z - d / 2 - 0.2, x + w / 2 + 0.2, y + 2.95, z + d / 2 + 0.2, INK, 'plain', fine); const s = door === 2 ? 1 : -1; B.box(x - 0.55, y, z + s * d / 2 - 0.04, x + 0.55, y + 2.1, z + s * d / 2 + 0.05, '#4a3a6a', 'plain', fine); sphere(x + 0.35, y + 1.05, z + s * (d / 2 + 0.08), 0.07, '#ffd23f', { outline: 0.01, seg: 6 }); sphere(x, y + 2.4, z + s * (d / 2 + 0.12), 0.14, '#ffe9a0', { kind: 'glow', outline: 0.02, seg: 7 }); };
+  const sky = (x, z, y, w, d) => { box(x - w / 2, y, z - d / 2, x + w / 2, y + 0.45, z + d / 2, '#f0e6f4', 'plain', { outlineT: 0.05 }); const g = wedgeGeo(x - w / 2 + 0.1, z - d / 2 + 0.1, x + w / 2 - 0.1, z, 'z', 0.46, 1.1, 0.4); B.add(g, new THREE.Matrix4().makeTranslation(0, y, 0), '#9ad4ea', 'plain', { outlineT: 0.03 }); const g2 = wedgeGeo(x - w / 2 + 0.1, z, x + w / 2 - 0.1, z + d / 2 - 0.1, 'z', 1.1, 0.46, 0.4); B.add(g2, new THREE.Matrix4().makeTranslation(0, y, 0), '#7fc0de', 'plain', { outlineT: 0.03 }); W.ramps.push({ x0: x - w / 2, z0: z - d / 2, x1: x + w / 2, z1: z, axis: 'z', h0: y + 0.46, h1: y + 1.1, base: y }, { x0: x - w / 2, z0: z, x1: x + w / 2, z1: z + d / 2, axis: 'z', h0: y + 1.1, h1: y + 0.46, base: y }); };
+  const chim = (x, z, y, n = 3, c = '#c9705a') => { box(x - n * 0.42, y, z - 0.45, x + n * 0.42, y + 1.7, z + 0.45, c, 'brick', { outlineT: 0.05, uvScale: 4 }); B.box(x - n * 0.42 - 0.1, y + 1.7, z - 0.55, x + n * 0.42 + 0.1, y + 1.85, z + 0.55, '#f0e6f4', 'plain', fine); for (let i = 0; i < n; i++) cyl(x + (i - (n - 1) / 2) * 0.72, y + 1.85, z, 0.2, 0.6, '#e08a5a', { outline: 0.02, seg: 8, r2: 0.15 }); };
+  const pot = (x, z, y, r = 0.45, fl = null) => { cyl(x, y, z, r * 0.72, r * 1.1, '#d9744a', { outline: 0.03, seg: 10, r2: r * 0.95 }); K.bush(x, z, y + r * 0.9, r * 1.2, '#4aa564', { flowers: fl }); W.boxes.push({ x0: x - r, y0: y, z0: z - r, x1: x + r, y1: y + r * 2, z1: z + r, tag: 'prop' }); };
+  const deckchair = (x, z, y, yaw, c) => { const s = Math.sin(yaw), q = Math.cos(yaw), at2 = (f, u) => [x + s * f, y + u, z + q * f]; const [ax, ay, az] = at2(-0.7, 1.05), [bx, by, bz] = at2(0.15, 0.35), [cx, cy, cz] = at2(0.75, 0.42), w = 0.32, k = B.bucket('cloth', x, z), cc = [new THREE.Color(c), new THREE.Color('#fffaf0')]; for (let i = 0; i < 4; i++) { const u0 = -w + i * w / 2, u1 = u0 + w / 2, P = (p, u) => [p[0] + q * u, p[1], p[2] - s * u]; for (const [p1, p2] of [[[ax, ay, az], [bx, by, bz]], [[bx, by, bz], [cx, cy, cz]]]) for (const v of [P(p1, u0), P(p1, u1), P(p2, u1), P(p1, u0), P(p2, u1), P(p2, u0)]) { k.pos.push(...v); k.nor.push(0, 1, 0); const C = cc[i % 2]; k.col.push(C.r, C.g, C.b); k.uv.push(0, 0); } } for (const u of [-w, w]) { rod(V3(ax + q * u, ay, az - s * u), V3(cx + q * u, y, cz - s * u), 0.03, WOOD, 0.01); rod(V3(cx + q * u, cy, cz - s * u), V3(ax + q * u, y, az - s * u), 0.03, WOOD, 0.01); } };
+  const dish = (x, z, y, yaw, r = 0.8) => { cyl(x, y, z, 0.07, 1.1, INK, { outline: 0.02, seg: 6 }); const g = new THREE.SphereGeometry(r, 14, 7, 0, Math.PI * 2, 0, Math.PI * 0.34), m = new THREE.Matrix4().makeTranslation(x, y + 1.2, z).multiply(new THREE.Matrix4().makeRotationY(yaw)).multiply(new THREE.Matrix4().makeRotationX(-Math.PI / 2 - 0.55)).multiply(new THREE.Matrix4().makeTranslation(0, -r * 0.7, 0)); B.add(g, m, '#fff6fb', 'cloth', { outlineT: 0.03, edges: false }); };
+
+  // ---------- A: Bolt's workshop ----------
+  tank(-7.4, 7.4, 0, '#7fc8b4'); ac(8, -8, 0); ac(-9.4, -9.4, 0, 2.4, 1.3, 2); hut(-8.6, -0.4, 0, 2.6, 3.4, '#f0a8b8', 2);
+  { box(3.8, 0.78, -10.6, 7.0, 0.9, -9.7, WOOD, 'wood', { outlineT: 0.04 }); for (const x of [3.95, 6.85]) B.box(x - 0.08, 0, -10.5, x + 0.08, 0.78, -9.8, INK, 'plain', fine); W.boxes.push({ x0: 3.8, y0: 0, z0: -10.6, x1: 7, y1: 0.78, z1: -9.7, tag: 'bench' });
+    B.box(4.1, 0.9, -10.5, 4.9, 1.45, -10.2, '#4a4468', 'plain', fine); B.box(4.18, 0.98, -10.2, 4.82, 1.38, -10.17, '#8ff0c8', 'glow', { dark: true, ...flat }); for (let i = 0; i < 4; i++) B.box(6.1 + i * 0.2, 0.9, -10.35, 6.22 + i * 0.2, 1.0 + (i % 3) * 0.12, -10.1, ['#ff5c8a', '#ffd23f', '#5fc8e8', '#c6ff3d'][i], 'plain', { outlineT: 0.012, edges: false });
+    rod(V3(3.9, 0.9, -10.4), V3(4.0, 1.7, -10.3), 0.03, INK, 0.01); rod(V3(4.0, 1.7, -10.3), V3(4.6, 1.95, -10.0), 0.03, INK, 0.01); cyl(4.65, 1.8, -9.98, 0.05, 0.2, '#ffd23f', { outline: 0.02, seg: 10 }); 
+    // a sofa somebody carried up here, a rug, crates, records
+    box(-0.4, 0, -10.8, 2.6, 0.45, -9.8, '#5a78d8', 'plain', { outlineT: 0.04 }); B.box(-0.4, 0.45, -10.9, 2.6, 1.0, -10.55, '#4a66c0', 'plain', fine); for (const x of [-0.5, 2.4]) B.box(x, 0, -10.8, x + 0.3, 0.7, -9.8, '#4a66c0', 'plain', fine); B.box(0.0, 0.45, -10.5, 0.7, 0.72, -10.3, '#ffd23f', 'plain', fine);
+    for (let i = 0; i < 5; i++) K.inlay(1.1, -8.2, i * 0.32, (i + 1) * 0.32, ['#ff5c8a', '#fff6e8', '#ffb02e', '#fff6e8', '#7a4fd0'][i], 'plain', 0.03, 26);
+    box(8.9, 0, -4.6, 9.9, 0.7, -3.8, WOOD, 'wood', { outlineT: 0.04 }); box(9.0, 0.7, -4.5, 9.7, 1.2, -3.9, '#d8a05a', 'wood', { outlineT: 0.03 }); pot(-2.2, -10.6, 0, 0.5, '#ff5c8a'); pot(10.6, 9.8, 0, 0.55, '#ffd23f');
+    for (const [x, z] of [[-3.6, -11.2], [7.8, -5.4]]) cyl(x, 0, z, 0.06, 3.4, INK, { outline: 0.02, seg: 6 }); for (let i = 0; i < 11; i++) { const t = (i + 0.5) / 11, x = U.lerp(-3.6, 7.8, t), z = U.lerp(-11.2, -5.4, t), y = 3.4 - 4 * 0.55 * t * (1 - t); sphere(x, y - 0.12, z, 0.1, ['#ffe9a0', '#ffb0d0', '#a8f0ff'][i % 3], { kind: 'glow', outline: 0.015, seg: 7 }); } B.addOutline(tubeGeo(Array.from({ length: 13 }, (_, i) => { const t = i / 12; return V3(U.lerp(-3.6, 7.8, t), 3.42 - 2.2 * t * (1 - t), U.lerp(-11.2, -5.4, t)); }).reverse(), 0.02, 4));
+    // the toaster, plugged in, and its aerial
+    W.den = { toaster: V3(5.5, 0, -10.1) }; const ts = Look.pop(() => makeToaster(1.05)); ts.position.set(5.5, 1.05, -10.05); ts.rotation.y = 0.2; scene.add(ts); Look.shadows(ts); let k0 = 0; W.dyn.push({ update(dt) { const b = Game.t * 122 / 60, k = Math.exp(-(b % 1) * 5); ts.scale.set(1 + k * 0.03, 1 + k * 0.05, 1); ts.tip.material.color.setHSL(0.93, 1, 0.4 + k * 0.35); } });
+    cyl(10.6, 0, -10.2, 0.1, 26, INK, { outline: 0.03, seg: 6, r2: 0.04 }); for (let i = 0; i < 6; i++) rod(V3(9.4 + i * 0.12, 12 + i * 2.4, -10.2), V3(11.8 - i * 0.12, 12 + i * 2.4, -10.2), 0.04, INK, 0.015); sphere(10.6, 26.2, -10.2, 0.26, '#ff2e88', { kind: 'glow', outline: 0.03, seg: 8 }); rod(V3(6.0, 1.15, -10.2), V3(10.5, 5.4, -10.2), 0.025, '#1a1230', 0); for (const [dx, dz] of [[-3, 2.4], [1.1, 4]]) rod(V3(10.6, 11, -10.2), V3(10.6 + dx, 0, -10.2 + dz), 0.015, '#1a1230', 0); W.boxes.push({ x0: 10.45, y0: 0, z0: -10.35, x1: 10.75, y1: 20, z1: -10.05, tag: 'post' }); }
+
+  // ---------- B: deckchairs in rows, facing the approved direction ----------
+  ac(24, 8, 1); ac(33, -7.5, 1, 2, 1.2, 2, '#f0d890'); hut(38.4, 9.6, 1, 3, 3, '#7accc4', -1); sky(23, -5.6, 1, 4, 3.4); for (let i = 0; i < 4; i++) deckchair(28.6 + i * 1.5, 10.6, 1, -2.2, ['#ff5c8a', '#5fc8e8', '#ffd23f', '#8a62c8'][i]); K.parasol(35, 10.2, 1, '#ff8a4a', 1.5); K.sign(['SUNSET 18:50', 'PLEASE FACE THE APPROVED DIRECTION'], 30.4, 12.2, 5, 1.1, Math.PI, { base: 1, y: 1.0 }); pot(20.4, 11.6, 1, 0.5, '#ffffff'); chim(40, -6.4, 1, 2);
 
   // ---------- C: giant screen + the holographic kiosk ----------
-  for (const x of [-4, 12]) box(x - 0.5, 4, -49.6, x + 0.5, 9, -48.6, '#3a3550', 'plain', { outlineT: 0.06 });
-  box(-6.6, 8.6, -50.2, 14.6, 20.4, -49.4, '#14101f', 'plain', { outlineT: 0.1 });
-  box(-13, 4, -46, -12.5, 8, -38, '#ff2e88', 'plain', { outlineT: 0.07 });
-  box(-13, 4, -46, -7, 8, -45.5, '#ff2e88', 'plain', { outlineT: 0.07 });
-  box(-13, 4, -38.5, -7, 8, -38, '#ff2e88', 'plain', { outlineT: 0.07 });
-  box(-13.3, 8, -46.3, -6.7, 8.5, -37.7, '#14101f', 'plain', { outlineT: 0.06 });
-  ac(8, -30, 4, 3, 1.4, 2); ac(12, -40, 4); ac(-8, -26, 4, 2, 1, 2, '#ffd23f');
-  K.screen(V3(4, 14.5, -49.35), 20.4, 11.5);
+  for (const x of [-4, 12]) { box(x - 0.5, 4, -49.7, x + 0.5, 9, -48.6, INK, 'plain', { outlineT: 0.06 }); rod(V3(x, 4.2, -47), V3(x, 8.4, -49), 0.1, INK, 0.03); } box(-6.6, 8.6, -50.2, 14.6, 20.4, -49.4, '#1a1230', 'plain', { outlineT: 0.1 }); B.box(-6.9, 20.4, -50.4, 14.9, 20.9, -49.2, '#ff5c9a', 'plain', fine);
+  box(-13, 4, -46, -12.5, 8, -38, '#ff5c9a', 'plain', { outlineT: 0.07 }); box(-13, 4, -46, -7, 8, -45.5, '#ff5c9a', 'plain', { outlineT: 0.07 }); box(-13, 4, -38.5, -7, 8, -38, '#ff5c9a', 'plain', { outlineT: 0.07 }); box(-13.3, 8, -46.3, -6.7, 8.5, -37.7, INK, 'plain', { outlineT: 0.06 });
+  ac(8, -30, 4, 3, 1.4, 2); ac(12, -40, 4); ac(-8, -26, 4, 2, 1, 2, '#f0d890'); K.screen(V3(4, 14.5, -49.35), 20.4, 11.5); sky(2.4, -41, 4, 5, 3.6); dish(13, -27, 4, 0.6, 1.1); dish(11.6, -33.4, 4, 0.8, 0.8); dish(-11, -30.4, 4, -0.5, 0.9); chim(-2.4, -46.8, 4, 3, '#e0a04a');
 
-  // ---------- D: laundry + the storage shed (beat shutter) ----------
-  box(-42, -2, -6, -32, 2, -5.6, '#c6ff3d', 'plain', { outlineT: 0.07 });
-  box(-42, -2, 3.6, -32, 2, 4, '#c6ff3d', 'plain', { outlineT: 0.07 });
-  box(-42, -2, -6, -41.6, 2, 4, '#c6ff3d', 'plain', { outlineT: 0.07 });
-  box(-32.4, -2, -6, -32, 2, -2, '#c6ff3d', 'plain', { outlineT: 0.07 });
-  box(-32.4, -2, 1.5, -32, 2, 4, '#c6ff3d', 'plain', { outlineT: 0.07 });
-  box(-32.4, 1.15, -2, -32, 2, 1.5, '#c6ff3d', 'plain', { outlineT: 0.05 });
-  box(-42.3, 2, -6.3, -31.7, 2.4, 4.3, '#14101f', 'plain', { outlineT: 0.05 });
-  for (const [x, z] of [[-44, 8], [-22, 8], [-44, -12], [-36, -12]]) cyl(x, -2, z, 0.1, 1.6, '#5b4a6b', { outline: 0.03 });
-  ac(-26, 4, -2, 2, 1.2, 2.5);
-  K.shutter({ face: 'x', c: -32.2, a0: -2, a1: 1.5, y0: -2, h: 3.15 });
+  // ---------- D: laundry, the storage shed, the pigeon loft ----------
+  const SHD = '#a8c85a'; box(-42, -2, -6, -32, 2, -5.6, SHD, 'plain', { outlineT: 0.07 }); box(-42, -2, 3.6, -32, 2, 4, SHD, 'plain', { outlineT: 0.07 }); box(-42, -2, -6, -41.6, 2, 4, SHD, 'plain', { outlineT: 0.07 }); box(-32.4, -2, -6, -32, 2, -2, SHD, 'plain', { outlineT: 0.07 }); box(-32.4, -2, 1.5, -32, 2, 4, SHD, 'plain', { outlineT: 0.07 }); box(-32.4, 1.15, -2, -32, 2, 1.5, SHD, 'plain', { outlineT: 0.05 }); box(-42.3, 2, -6.3, -31.7, 2.4, 4.3, INK, 'roof', { outlineT: 0.05 });
+  for (let z = -5.2; z < 3.6; z += 0.8) if (z < -2.4 || z > 1.6) B.box(-32.02, -2, z, -31.96, 2, z + 0.07, '#7a9a3a', 'plain', flat);
+  for (const [x, z] of [[-44, 8], [-22, 8], [-44, -12], [-36, -12]]) cyl(x, -2, z, 0.1, 1.6, INK, { outline: 0.03 }); K.shutter({ face: 'x', c: -32.2, a0: -2, a1: 1.5, y0: -2, h: 3.15 });
+  { const x = -25, z = -16.6, y = -2; for (const [dx, dz] of [[-1.5, -1], [1.5, -1], [-1.5, 1], [1.5, 1]]) cyl(x + dx, y, z + dz, 0.09, 1.1, INK, { outline: 0.02, seg: 6 }); box(x - 1.8, y + 1.1, z - 1.2, x + 1.8, y + 3, z + 1.2, '#f0854a', 'wood', { outlineT: 0.05 }); for (let i = 0; i < 6; i++) B.box(x - 1.5 + (i % 3) * 1.1, y + 1.35 + (i / 3 | 0) * 0.8, z + 1.18, x - 0.8 + (i % 3) * 1.1, y + 1.85 + (i / 3 | 0) * 0.8, z + 1.26, '#2a1a3a', 'plain', flat); B.add(wedgeGeo(x - 2.1, z - 1.6, x + 2.1, z, 'z', 3.0, 3.9, 2.95), new THREE.Matrix4().makeTranslation(0, y, 0), '#c2506a', 'plain', fine); B.add(wedgeGeo(x - 2.1, z, x + 2.1, z + 1.6, 'z', 3.9, 3.0, 2.95), new THREE.Matrix4().makeTranslation(0, y, 0), '#c2506a', 'plain', fine); }
+  ac(-26, 4, -2, 2, 1.2, 2.5); chim(-29, -21, -2, 2, '#8a62a8'); pot(-22, -21.4, -2, 0.5, '#ffd23f'); hut(-41.6, -19.4, -2, 3, 3, '#b0a4ec', 2);
 
-  // ---------- E: antenna mast platform ----------
-  box(-31.5, 14, -36.5, -29.5, 16.5, -34.5, '#14101f', 'plain', { outlineT: 0.06 });
-  cyl(-30.5, 16.5, -35.5, 0.12, 6, '#d9d4ea', { outline: 0.03 });
-
-  // ---------- F: AC cluster hiding the vent; the duct into G ----------
+  // ---------- E: the mast platform ----------
+  box(-31.5, 14, -36.5, -29.5, 16.5, -34.5, INK, 'plain', { outlineT: 0.06 }); cyl(-30.5, 16.5, -35.5, 0.12, 6, '#efe6f4', { outline: 0.03 });
+  // ---------- F: Haru's noodle roof, the AC cluster hiding the vent, the duct into G ----------
   ac(17.5, 29, 1, 2, 1.6, 2.2); ac(17.5, 35.5, 1, 2, 1.6, 2.2); ac(19.7, 37.6, 1, 2.4, 1.2, 1.8);
-  ac(4, 30, 1, 3, 1.3, 2); ac(-4, 40, 1);
-  box(30, 0.7, 29.5, 40, 1, 34.5, '#b8b3c9', 'plain', { outlineT: 0.05 });
-  box(22, 1, 29.5, 40, 3.6, 30, '#b8b3c9', 'plain', { outlineT: 0.06 });
-  box(22, 1, 34, 40, 3.6, 34.5, '#b8b3c9', 'plain', { outlineT: 0.06 });
-  box(22, 3.6, 29.5, 40, 3.9, 34.5, '#b8b3c9', 'plain', { outlineT: 0.06 });
-  for (let x = 24; x < 40; x += 3) {
-    B.box(x, 3.9, 29.35, x + 0.3, 4.05, 34.65, '#7a7590', 'plain', { outlineT: 0, edges: false });
-    B.box(x, 1, 29.35, x + 0.3, 3.9, 29.5, '#7a7590', 'plain', { outlineT: 0, edges: false });
-    B.box(x, 1, 34.5, x + 0.3, 3.9, 34.65, '#7a7590', 'plain', { outlineT: 0, edges: false });
-  }
-  for (const x of [27, 33, 39]) B.box(x, 3.5, 31.4, x + 1.2, 3.6, 32.6, '#fff3c4', 'plain', { outlineT: 0, edges: false });
-  box(40, 0.7, 29.5, 46, 1, 34.5, '#b8b3c9', 'plain', { outlineT: 0 });
-  box(40, 1, 29.5, 46, 3.9, 30, '#b8b3c9', 'plain', { outlineT: 0 });
-  box(40, 1, 34, 46, 3.9, 34.5, '#b8b3c9', 'plain', { outlineT: 0 });
+  box(30, 0.7, 29.5, 40, 1, 34.5, '#c4bcd8', 'plain', { outlineT: 0.05 }); box(22, 1, 29.5, 40, 3.6, 30, '#c4bcd8', 'plain', { outlineT: 0.06 }); box(22, 1, 34, 40, 3.6, 34.5, '#c4bcd8', 'plain', { outlineT: 0.06 }); box(22, 3.6, 29.5, 40, 3.9, 34.5, '#c4bcd8', 'plain', { outlineT: 0.06 });
+  for (let x = 24; x < 40; x += 3) { B.box(x, 3.9, 29.35, x + 0.3, 4.05, 34.65, '#8a82a4', 'plain', flat); B.box(x, 1, 29.35, x + 0.3, 3.9, 29.5, '#8a82a4', 'plain', flat); B.box(x, 1, 34.5, x + 0.3, 3.9, 34.65, '#8a82a4', 'plain', flat); } for (const x of [27, 33, 39]) B.box(x, 3.5, 31.4, x + 1.2, 3.6, 32.6, '#fff3c4', 'plain', flat);
+  box(40, 0.7, 29.5, 46, 1, 34.5, '#c4bcd8', 'plain', { outlineT: 0 }); box(40, 1, 29.5, 46, 3.9, 30, '#c4bcd8', 'plain', { outlineT: 0 }); box(40, 1, 34, 46, 3.9, 34.5, '#c4bcd8', 'plain', { outlineT: 0 });
+  { const x = 8.6, z = 41.4, y = 1; box(x - 3, y, z - 0.6, x + 3, y + 1.05, z + 0.6, '#ff5c8a', 'plain', { outlineT: 0.05 }); B.box(x - 3.2, y + 1.05, z - 0.8, x + 3.2, y + 1.17, z + 0.8, WOOD, 'wood', fine); for (const s of [-1, 1]) cyl(x + s * 2.9, y + 1.17, z + 0.5, 0.06, 1.5, INK, { outline: 0.02, seg: 6 }); for (let i = 0; i < 9; i++) rbox(x - 2.9 + i * 0.725, y + 2.72, z - 0.1, 0.72, 0.08, 2.1, 0, i % 2 ? '#fffaf0' : '#ff5c8a'); for (const s of [-1.6, 0.2, 1.9]) { cyl(x + s, y + 1.17, z, 0.34, 0.34, '#6a6490', { outline: 0.03, seg: 12 }); } for (let i = 0; i < 4; i++) { cyl(x - 2.2 + i * 1.45, y, z - 1.7, 0.26, 0.62, '#ffd23f', { outline: 0.03, seg: 10 }); } for (let i = 0; i < 5; i++) { sphere(x - 2.4 + i * 1.2, y + 2.4, z - 1.05, 0.2, ['#ff5c4a', '#ffb02e'][i % 2], { kind: 'glow', outline: 0.02, seg: 8, sy: 1.25 }); }
+    W.dyn.push({ update() { if (Game.fx && Math.random() < 0.25) Game.fx.emit(_rv.set(x + 0.2 + (Math.random() - 0.5) * 0.4, y + 1.6, z), _rv2.set((Math.random() - 0.5) * 0.3, 1.1, (Math.random() - 0.5) * 0.3), '#fff6ee', 1.2, -0.3); } }); }
+  for (const [x, z] of [[-6, 27], [-6, 31], [-6, 35]]) { box(x - 2, 1, z - 0.8, x + 2, 1.5, z + 0.8, WOOD, 'wood', { outlineT: 0.04 }); B.box(x - 1.85, 1.5, z - 0.65, x + 1.85, 1.55, z + 0.65, '#6a4a44', 'plain', flat); for (let i = 0; i < 7; i++) K.bush(x - 1.6 + i * 0.53, z + (i % 2 ? 0.25 : -0.2), 1.5, 0.3, ['#5fb65a', '#3f9a62', '#9ad04e'][i % 3], { flowers: i % 3 === 0 ? '#ff5c4a' : null }); } hut(26.6, 40.8, 1, 3, 3, '#a4d8a4', -1); sky(1, 34.8, 1, 4.6, 3.4); pot(12.6, 26, 1, 0.5, '#ffffff'); chim(24, 26, 1, 2);
 
-  // ---------- H: water tank, AC, propaganda board ----------
-  for (const [dx, dz] of [[-1.5, -1.5], [1.5, -1.5], [-1.5, 1.5], [1.5, 1.5]]) cyl(54 + dx, 9, -30 + dz, 0.13, 2, '#5b4a6b', { outline: 0.03 });
-  cyl(54, 11, -30, 2.1, 1.8, '#ffd23f', { seg: 16, outline: 0.1 });
-  W.boxes.push({ x0: 52.1, y0: 11, z0: -31.9, x1: 55.9, y1: 12.8, z1: -28.1 });
-  ac(57.5, -30, 9, 2, 1.5, 2, '#e9e4f5'); ac(60, -14, 9, 3, 1.3, 2); ac(66, -20, 9);
-  box(50, 9, -35.6, 62, 15.5, -35, '#14101f', 'plain', { outlineT: 0.08 });
-
-  // ministry "jammer" antennas
-  for (const [x, y, z] of [[9, 0, 9], [-10, 4, -48], [40, 1, -8], [-44, -2, -22], [28, 1, 44], [68, 9, -10], [62, 7, 20], [-33, 14, -37]]) {
-    cyl(x, y, z, 0.25, 0.4, '#3a3550', { outline: 0.03 });
-    cyl(x, y + 0.4, z, 0.08, 4.5, '#d9d4ea', { outline: 0.025, r2: 0.05 });
-    for (let i = 0; i < 3; i++) rod(V3(x - 0.6 + i * 0.05, y + 2 + i * 0.9, z), V3(x + 0.6 - i * 0.05, y + 2 + i * 0.9, z), 0.03, '#d9d4ea', 0.02);
-  }
+  // ---------- H: the Ministry's antenna roof ----------
+  for (const [dx, dz] of [[-1.5, -1.5], [1.5, -1.5], [-1.5, 1.5], [1.5, 1.5]]) cyl(54 + dx, 9, -30 + dz, 0.13, 2, INK, { outline: 0.03 }); cyl(54, 11, -30, 2.1, 1.8, '#ffd23f', { seg: 16, outline: 0.1 }); W.boxes.push({ x0: 52.1, y0: 11, z0: -31.9, x1: 55.9, y1: 12.8, z1: -28.1 });
+  ac(57.5, -30, 9, 2, 1.5, 2, '#efe6f4'); ac(60, -14, 9, 3, 1.3, 2); ac(66, -20, 9); box(50, 9, -35.6, 62, 15.5, -35, '#1a1230', 'plain', { outlineT: 0.08 }); dish(64, -27.6, 9, 2.4, 1.6); dish(51.6, -20, 9, -1.2, 1.3); dish(65, -11.6, 9, 1.2, 1.1);
+  for (const [x, y, z] of [[9, 0, 9], [-10, 4, -48], [40, 1, 3.4], [-44, -2, -22], [28, 1, 44], [68, 9, -13], [62, 7, 20], [-33, 14, -37]]) { cyl(x, y, z, 0.25, 0.4, INK, { outline: 0.03 }); cyl(x, y + 0.4, z, 0.08, 4.5, '#efe6f4', { outline: 0.025, r2: 0.05 }); for (let i = 0; i < 3; i++) rod(V3(x - 0.6 + i * 0.05, y + 2 + i * 0.9, z), V3(x + 0.6 - i * 0.05, y + 2 + i * 0.9, z), 0.03, '#efe6f4', 0.02); sphere(x, y + 5, z, 0.1, '#ff4a6a', { kind: 'glow', outline: 0.02, seg: 6 }); }
 
   // ---------- rails: long ledge runs that wrap around building corners ----------
   const RL = { round: 2.2 };
-  // roof A: two runs around the edges (a gap at the kicker), the north one aims at the plank to C
-  rail([[-11.4, 0.9, -4], [-11.4, 0.9, 11.4], [11.4, 0.9, 11.4], [11.4, 0.9, 4]], { color: '#19d3ff', ...RL });
-  rail([[11.5, 1.15, 7], [18.5, 2.1, 7]], { kind: 'cable', color: '#14101f', sag: 0.4 });           // A → B power line
-  rail([[-11.5, 1.05, 2], [-20.5, -0.85, 2]], { kind: 'cable', color: '#14101f', sag: 0.4 });       // A → D
-  rail([[2.7, 0.95, 12.5], [2.7, 1.95, 21.5]], { color: '#ffd23f' });                                 // plank A → F
-  rail([[-2.85, 0.95, -12.5], [-2.85, 4.95, -21.5]], { color: '#ffd23f' });                           // plank A → C
-  // roof B: a U around three sides, then a bridge over the street onto A's north edge, aimed at the plank to C
+  rail([[-11.4, 0.9, -4], [-11.4, 0.9, 11.4], [11.4, 0.9, 11.4], [11.4, 0.9, 4]], { color: '#19d3ff', ...RL }); rail([[11.5, 1.15, 7], [18.5, 2.1, 7]], { kind: 'cable', color: '#14101f', sag: 0.4 }); rail([[-11.5, 1.05, 2], [-20.5, -0.85, 2]], { kind: 'cable', color: '#14101f', sag: 0.4 });
+  rail([[2.7, 0.95, 12.5], [2.7, 1.95, 21.5]], { color: '#ffd23f' }); rail([[-2.85, 0.95, -12.5], [-2.85, 4.95, -21.5]], { color: '#ffd23f' });
   rail([[19, 1.9, 13.4], [41.4, 1.9, 13.4], [41.4, 1.9, -9.4], [19, 1.9, -9.4], [11.4, 0.9, -11.4], [3.4, 0.9, -11.4]], { color: '#ff2e88', ...RL });
-  // roof C: along the south ledge, round the corner and up the east side, then in front of the screen
-  rail([[-13.4, 5.0, -22.6], [15.4, 5.0, -22.6], [15.4, 5.0, -46.6], [8, 5.0, -46.6]], { color: '#19d3ff', ...RL });
-  rail([[-13.5, 4.95, -28], [-24, -1.05, -18]], { kind: 'cable', color: '#14101f', sag: 0.5 });      // C → D long slide
-  // roof D: west edge, round the corner along the south edge; laundry lines in the middle
-  rail([[-21.6, -1, -23.4], [-45.4, -1, -23.4], [-45.4, -1, 9.4], [-30, -1, 9.4]], { color: '#ff7a2f', ...RL });
-  rail([[-44, -0.55, 5.5], [-24, -0.55, 5.5]], { kind: 'cable', color: '#f4f1ff', laundry: true, sag: 0.3 });
-  rail([[-44, -0.55, -12], [-36, -0.55, -12]], { kind: 'cable', color: '#f4f1ff', laundry: true, sag: 0.3 });
-  // tower E: a loop around the top, and the zipline down to A
-  rail([[-37.4, 14.9, -37.4], [-28.6, 14.9, -37.4], [-28.6, 14.9, -29.4], [-37.4, 14.9, -29.4]], { color: '#ffd23f', loop: true, round: 1.4 });
-  rail([[-28.6, 15.8, -28.2], [-2, 1.3, -4]], { kind: 'cable', color: '#14101f', sag: 0.25 });
-  // roof F: neon run along the south edge, round the corner, along the west and back east
-  rail([[26, 2.8, 45.4], [-9.4, 2.8, 45.4], [-9.4, 1.9, 22.6], [2, 1.9, 22.6]], { color: '#ff2e88', ...RL });
-  // the courtyard rim: a square loop on top of the walls
-  rail([[46.6, 7.9, 24.6], [63.4, 7.9, 24.6], [63.4, 7.9, 49.4], [46.6, 7.9, 49.4]], { color: '#ffd23f', loop: true, round: 2 });
-  // roof H: along the south and east edges, then the "dive" — a rail bridge down to Billboard Row
-  rail([[49, 10, -9.4], [69.4, 10, -9.4], [69.4, 10, -33], [70.2, 8.4, -42], [71, 6.9, -50.5]], { color: '#c6ff3d', round: 4 });
-  rail([[-37.5, 15, -29], [-37.5, 15, -37]], { hidden: true });
-
-  // ---------- the BEAT LIFT (B → H) ----------
-  K.lift({ x0: 42, z0: -13, x1: 48, z1: -7, y0: 1, y1: 9, postBase: STREET });
-  K.poster(['BEAT LIFT', 'HOP ON — IT RIDES THE BEAT'], 40, 3.2, -9.9, 4.2, 1.3, 0, { bg: PAL.yellow, smiley: false, w: 512, h: 160 });
-  cyl(38.4, 1, -10.1, 0.08, 2.6, '#5b4a6b', { outline: 0.02 }); cyl(41.6, 1, -10.1, 0.08, 2.6, '#5b4a6b', { outline: 0.02 });
+  rail([[-13.4, 5.0, -22.6], [15.4, 5.0, -22.6], [15.4, 5.0, -46.6], [8, 5.0, -46.6]], { color: '#19d3ff', ...RL }); rail([[-13.5, 4.95, -28], [-24, -1.05, -18]], { kind: 'cable', color: '#14101f', sag: 0.5 });
+  rail([[-21.6, -1, -23.4], [-45.4, -1, -23.4], [-45.4, -1, 9.4], [-30, -1, 9.4]], { color: '#ff7a2f', ...RL }); rail([[-44, -0.55, 5.5], [-24, -0.55, 5.5]], { kind: 'cable', color: '#f4f1ff', laundry: true, sag: 0.3 }); rail([[-44, -0.55, -12], [-36, -0.55, -12]], { kind: 'cable', color: '#f4f1ff', laundry: true, sag: 0.3 });
+  rail([[-37.4, 14.9, -37.4], [-28.6, 14.9, -37.4], [-28.6, 14.9, -29.4], [-37.4, 14.9, -29.4]], { color: '#ffd23f', loop: true, round: 1.4 }); rail([[-28.6, 15.8, -28.2], [-2, 1.3, -4]], { kind: 'cable', color: '#14101f', sag: 0.25 });
+  rail([[26, 2.8, 45.4], [-9.4, 2.8, 45.4], [-9.4, 1.9, 22.6], [2, 1.9, 22.6]], { color: '#ff2e88', ...RL }); rail([[46.6, 7.9, 24.6], [63.4, 7.9, 24.6], [63.4, 7.9, 49.4], [46.6, 7.9, 49.4]], { color: '#ffd23f', loop: true, round: 2 });
+  rail([[49, 10, -9.4], [69.4, 10, -9.4], [69.4, 10, -33], [70.2, 8.4, -42], [71, 6.9, -50.5]], { color: '#c6ff3d', round: 4 }); rail([[-37.5, 15, -29], [-37.5, 15, -37]], { hidden: true });
+  K.lift({ x0: 42, z0: -13, x1: 48, z1: -7, y0: 1, y1: 9, postBase: STREET }); K.sign(['BEAT LIFT', 'HOP ON. IT RIDES THE BEAT'], 38.6, -9.9, 4, 1.25, 0, { bg: PAL.yellow, base: 1, y: 1.6 });
 
   // =====================================================================
   //  BILLBOARD ROW (north-east): giant ads on scaffolds, reached by the dive from H
   // =====================================================================
-  bld(52, -66, 80, -48, 6, '#9b8cff', '#a9a2c9', '#ffd23f');        // BR1
-  bld(86, -78, 110, -52, 3, '#4fc9c0', '#9fc2c8', '#ff2e88');       // BR2 (lower)
-  bld(58, -106, 84, -82, 12, '#ff7a2f', '#d6b3a0', '#14101f');      // BR3 (tall, the antenna roof)
-  bld(22, -122, 50, -84, 8, '#ffcf3a', '#c9b8a4', '#6a3df0');       // BR4 (billboard alley)
-  // BR1: an east ledge rail that becomes a bridge down to BR2
-  rail([[53, 6.9, -48.6], [79.4, 6.9, -48.6], [79.4, 6.9, -64], [84.5, 5.0, -66], [88.5, 3.9, -66]], { color: '#ff2e88', round: 3 });
-  // BR2: a ring rail and the launch pad up to BR3
-  rail([[86.6, 3.9, -77.4], [109.4, 3.9, -77.4], [109.4, 3.9, -52.6], [92, 3.9, -52.6]], { color: '#19d3ff', ...RL });
-  ac(98, -60, 3); ac(104, -70, 3, 3, 1.4, 2, '#ffd23f');
-  // BR3: antenna mast, catwalk ring, and a long zipline home to H
-  box(68, 12, -96, 74, 14.5, -90, '#14101f', 'plain', { outlineT: 0.06 });
-  cyl(71, 14.5, -93, 0.3, 14, '#d9d4ea', { outline: 0.04, r2: 0.12 });
-  for (let i = 0; i < 4; i++) rod(V3(69 + i * 0.1, 18 + i * 3, -93), V3(73 - i * 0.1, 18 + i * 3, -93), 0.05, '#d9d4ea', 0.02);
-  rail([[58.6, 12.9, -82.6], [83.4, 12.9, -82.6], [83.4, 12.9, -105.4], [58.6, 12.9, -105.4]], { color: '#c6ff3d', loop: true, round: 2.5 });
-  rail([[71, 15.4, -89.4], [66, 10.9, -29]], { kind: 'cable', color: '#14101f', sag: 0.3 });   // zipline home to H
-  // BR4: three giant billboards on scaffolds with a catwalk running along their tops
-  for (const [x0, x1, lines, bg] of [[24, 30, ['YOUR FEED', 'LOVES YOU'], PAL.mint], [33, 39, ['DANCING IS', 'A GATEWAY'], PAL.pink], [42, 48, ['THE HUSH', 'WANTS YOUR EARS'], '#ffe08a']]) {
-    for (const x of [x0, x1]) for (const z of [-104, -102]) cyl(x, 8, z, 0.15, 10, '#5b4a6b', { outline: 0.03, seg: 6 });
-    box(x0 - 1, 12, -103.6, x1 + 1, 18, -103.2, '#14101f', 'plain', { outlineT: 0.06 });
-    K.poster(lines, (x0 + x1) / 2, 15, -103.15, x1 - x0 + 1.6, 5.6, 0, { bg, double: true });
-  }
-  box(23, 17.9, -103.8, 49, 18.2, -102.6, '#3a3550', 'plain', { outlineT: 0.04 });
-  rail([[23.2, 18.9, -103.2], [48.8, 18.9, -103.2]], { color: '#ffd23f', posts: false });
-  rail([[49.5, 18.6, -103.2], [58.6, 13.6, -95]], { kind: 'cable', color: '#14101f', sag: 0.3 });   // catwalk → BR3
-  rail([[58.4, 13.4, -105.2], [49, 8.9, -112]], { kind: 'cable', color: '#14101f', sag: 0.3 });        // BR3 → BR4 roof
-  ramp(24, -88, 34, -84, 'z', 8, 9.6, '#ff2e88', false, 8);
-  ac(30, -114, 8); ac(44, -116, 8, 3, 1.4, 2);
-  K.lift({ x0: 36, z0: -100, x1: 40, z1: -96, y0: 8, y1: 17.9, postBase: 8, phase: 4 });
+  bld(52, -66, 80, -48, 6, '#9a8ce6', '#c4b8e2', '#ffcf5a', STREET, { style: 'strip', ...G0 }); bld(86, -78, 110, -52, 3, '#58bdb6', '#b4d4d2', '#e85a8a', STREET, { style: 'flat', ...G0 }); bld(58, -106, 84, -82, 12, '#f0854a', '#e8bc9c', '#3a2a5a', STREET, { style: 'pier', ...G0 }); bld(22, -122, 50, -84, 8, '#f0c452', '#e6d2ac', '#7a4fd0', STREET, { style: 'brick', ...G0 });
+  rail([[53, 6.9, -48.6], [79.4, 6.9, -48.6], [79.4, 6.9, -64], [84.5, 5.0, -66], [88.5, 3.9, -66]], { color: '#ff2e88', round: 3 }); rail([[86.6, 3.9, -77.4], [109.4, 3.9, -77.4], [109.4, 3.9, -52.6], [92, 3.9, -52.6]], { color: '#19d3ff', ...RL }); ac(98, -60, 3); ac(104, -70, 3, 3, 1.4, 2, '#f0d890'); tank(103, -62, 3, '#e08aa8'); sky(97, -67.4, 3, 4, 3); hut(57, -60, 6, 3, 3, '#b0a4ec', 2); sky(66, -58, 6, 5, 3.6); chim(74, -62.4, 6, 3);
+  box(68, 12, -96, 74, 14.5, -90, INK, 'plain', { outlineT: 0.06 }); cyl(71, 14.5, -93, 0.3, 14, '#efe6f4', { outline: 0.04, r2: 0.12 }); for (let i = 0; i < 4; i++) rod(V3(69 + i * 0.1, 18 + i * 3, -93), V3(73 - i * 0.1, 18 + i * 3, -93), 0.05, '#efe6f4', 0.02); sphere(71, 28.7, -93, 0.3, '#ff4a6a', { kind: 'glow', outline: 0.03 }); dish(62, -88, 12, -0.6, 1.4); dish(80, -87, 12, 0.5, 1.2);
+  rail([[58.6, 12.9, -82.6], [83.4, 12.9, -82.6], [83.4, 12.9, -105.4], [58.6, 12.9, -105.4]], { color: '#c6ff3d', loop: true, round: 2.5 }); rail([[71, 15.4, -89.4], [66, 10.9, -29]], { kind: 'cable', color: '#14101f', sag: 0.3 });
+  for (const [x0, x1, lines, bg] of [[24, 30, ['YOUR FEED', 'LOVES YOU'], PAL.mint], [33, 39, ['DANCING IS', 'A GATEWAY'], PAL.pink], [42, 48, ['THE HUSH', 'WANT YOUR EARS'], '#ffe08a']]) { for (const x of [x0, x1]) { for (const z of [-104, -102]) cyl(x, 8, z, 0.15, 10, INK, { outline: 0.03, seg: 6 }); rod(V3(x, 8.4, -104), V3(x, 12, -102), 0.06, INK, 0.02); } box(x0 - 1, 12, -103.6, x1 + 1, 18, -103.2, '#1a1230', 'plain', { outlineT: 0.06 }); K.poster(lines, (x0 + x1) / 2, 15, -103.15, x1 - x0 + 1.6, 5.6, 0, { bg, double: true }); for (const q of [0.25, 0.75]) { const x = U.lerp(x0, x1, q); rod(V3(x, 12, -103.2), V3(x, 11.6, -102.0), 0.04, INK, 0.01); sphere(x, 11.6, -101.9, 0.14, '#fff3c4', { kind: 'glow', outline: 0.02, seg: 6 }); } }
+  box(23, 17.9, -103.8, 49, 18.2, -102.6, INK, 'plain', { outlineT: 0.04 }); rail([[23.2, 18.9, -103.2], [48.8, 18.9, -103.2]], { color: '#ffd23f', posts: false }); rail([[49.5, 18.6, -103.2], [58.6, 13.6, -95]], { kind: 'cable', color: '#14101f', sag: 0.3 }); rail([[58.4, 13.4, -105.2], [49, 8.9, -112]], { kind: 'cable', color: '#14101f', sag: 0.3 });
+  ramp(24, -88, 34, -84, 'z', 8, 9.6, '#ff5c9a', false, 8); ac(30, -114, 8); ac(44, -116, 8, 3, 1.4, 2); K.lift({ x0: 36, z0: -100, x1: 40, z1: -96, y0: 8, y1: 17.9, postBase: 8, phase: 4 }); hut(26, -118.6, 8, 3, 3, '#f0d080', 2); { const x = 45, z = -93; for (const s of [-1, 1]) { rod(V3(x + s * 0.9, 8, z), V3(x + s * 0.4, 10.6, z), 0.05, WOOD, 0.015); } rbox(x, 9.7, z + 0.1, 2.6, 1.7, 0.08, 0, '#fffaf0'); K.poster(['☹'], x, 9.7, z + 0.16, 2.4, 1.5, 0, { bg: '#ffe08a', smiley: false, w: 256, h: 160 }); for (let i = 0; i < 4; i++) cyl(x - 1.4 + i * 0.5, 8, z + 1.2, 0.17, 0.32, ['#ff5c8a', '#ffd23f', '#5fc8e8', '#fffaf0'][i], { outline: 0.02, seg: 9 }); }
 
   // ---------- relays, tapes, pads, drones ----------
   K.relays([
-    { id: 1, pos: V3(34, 1, 4), hint: 'One’s right out in the open on the teal roof east. Kick off the yellow ramp!' },
-    { id: 2, pos: V3(-37.5, -2, -1), hint: 'The Ministry locked one in their storage shed on the purple roof. That door moves to the beat. Count it…' },
-    { id: 3, pos: V3(-33, 14, -32.5), hint: 'Top of the orange tower. Those speaker pads launch you higher if you jump ON the beat.' },
-    { id: 4, pos: V3(57, -5, 43), hint: 'My signal says one is boxed in somewhere south-east. No doors. Maybe… a vent?' },
-    { id: 5, pos: V3(76, 12, -100), hint: 'The last one is way out on Billboard Row, on the antenna roof. Ride the beat lift up to the blue Ministry roof, then take the green dive rail off its corner.' },
+    { id: 1, pos: V3(34, 1, 4), hint: 'One’s right out in the open on the teal roof, east. Kick off the yellow ramp!' },
+    { id: 2, pos: V3(-37.5, -2, -1), hint: 'They’ve locked one in the storage shed on the purple roof. That door moves to the beat. Count it…' },
+    { id: 3, pos: V3(-33, 14, -32.5), hint: 'Top of the orange tower. The speaker pads throw you higher if you jump ON the beat.' },
+    { id: 4, pos: V3(57, -5, 43), hint: 'There’s one boxed in somewhere south-east. No doors. There’s a big air duct on the noodle roof, though…' },
+    { id: 5, pos: V3(76, 12, -100), hint: 'One’s way out on Billboard Row, on the antenna roof. Take the beat lift up to the blue Ministry roof, then the green rail off its corner.' }
   ]);
-  K.tapes([
-    { id: 1, pos: V3(-10, 4.9, -42), text: 'TAPE — “Grandma’s Jazz Hour, 1987.” Confiscated for excessive saxophone.' },
-    { id: 2, pos: V3(35, 1.9, 32), text: 'TAPE — Minister Glee singing in the shower. Classified. Extremely off-key.' },
-    { id: 3, pos: V3(-30.5, 17.4, -35.5), text: 'TAPE — Ministry memo: “Pirate broadcasts up 300%. Excellent. Proceed as planned.” …Excellent?', dj: 'Ministry memos? Pfft. They write those to confuse us. Don’t overthink it.' },
-    { id: 4, pos: V3(44, -3.1, 8.5), text: 'TAPE — A voice that sounds a LOT like DJ Static saying “Yes, Minister.” Probably a coincidence.', dj: 'Uh. Where’d you find THAT? That’s a… remix. Satire! Very edgy satire. Moving on.' },
-    { id: 5, pos: V3(54, 13.7, -30), text: 'TAPE — Bolt’s demo tape, labelled “DO NOT LISTEN”. It’s… actually really good.' },
-  ]);
-  K.pads([
-    { pos: V3(-33, -2, -19.5), aim: V3(0, 0, -6.6), vy: 30.5 },
-    { pos: V3(44, -4, 6), aim: V3(-5.2, 0, 0), vy: 20.5 },
-    { pos: V3(51, -5, 32), aim: V3(-5.4, 0, 0), vy: 26.8 },
-    { pos: V3(94, 3, -72), aim: V3(-10.2, 0, -10.2), vy: 25.5 },
-  ]);
-  K.drones([
-    { path: [[52, 13, -13], [66, 13, -13], [66, 13, -33], [52, 13, -33]], speed: 3.2, phase: 0 },
-    { path: [[66, 13, -24], [52, 13, -24], [52, 13, -16], [66, 13, -16]], speed: 2.6, phase: 0.5 },
-    { path: [[-4, 10, -27], [12, 10, -27], [12, 10, -44], [-4, 10, -44]], speed: 3, phase: 0.2 },
-    { path: [[-6, 5.5, 26], [24, 5.5, 26], [24, 5.5, 42], [-6, 5.5, 42]], speed: 2.6, phase: 0.7 },
-    { path: [[60, 17, -84], [82, 17, -84], [82, 17, -104], [60, 17, -104]], speed: 3.4, phase: 0.1 },
-  ]);
+  K.tapes([{ id: 1, pos: V3(-10, 4.9, -42) }, { id: 2, pos: V3(35, 1.9, 32) }, { id: 3, pos: V3(-30.5, 17.4, -35.5) }, { id: 4, pos: V3(44, -3.1, 8.5) }, { id: 5, pos: V3(54, 13.7, -30) }]);
+  K.pads([{ pos: V3(-33, -2, -19.5), aim: V3(0, 0, -6.6), vy: 30.5 }, { pos: V3(44, -4, 6), aim: V3(-5.2, 0, 0), vy: 20.5 }, { pos: V3(51, -5, 32), aim: V3(-5.4, 0, 0), vy: 26.8 }, { pos: V3(94, 3, -72), aim: V3(-10.2, 0, -10.2), vy: 25.5 }]);
+  K.drones([{ path: [[52, 13, -13], [66, 13, -13], [66, 13, -33], [52, 13, -33]], speed: 3.2, phase: 0 }, { path: [[66, 13, -24], [52, 13, -24], [52, 13, -16], [66, 13, -16]], speed: 2.6, phase: 0.5 }, { path: [[-4, 10, -27], [12, 10, -27], [12, 10, -44], [-4, 10, -44]], speed: 3, phase: 0.2 }, { path: [[-6, 5.5, 26], [24, 5.5, 26], [24, 5.5, 42], [-6, 5.5, 42]], speed: 2.6, phase: 0.7 }, { path: [[60, 17, -84], [82, 17, -84], [82, 17, -104], [60, 17, -104]], speed: 3.4, phase: 0.1 }]);
+  // the people
+  W.citizens = [{ x: 29.4, z: 8.6, y: 1.5, yaw: -2.2 }, { x: 31, z: 8.8, y: 1.5, yaw: -2.2 }, { x: 33, z: 8.4, y: 1.5, yaw: -2.2 }, { x: 36.4, z: 8.2, y: 1.5, yaw: -2.2 }, { x: 5.6, z: 39.4, y: 1.5, yaw: 0 }, { x: 10.2, z: 39.2, y: 1.5, yaw: 0 }, { x: 12.2, z: 39.6, y: 1.5, yaw: 0.1 }, { path: [[14, 32], [14, 42]], y: 1.5 }, { x: -3, z: 33, y: 1.5 }, { x: -28, z: -14, y: -1.5 }, { x: -24, z: -8, y: -1.5 }, { path: [[-28, 7.6], [-43, 7.6]], y: -1.5 }, { x: 5, z: -36, y: 4.5 }, { x: 9, z: -44, y: 4.5 }, { x: 56, z: -20, y: 9.5 }, { x: 62, z: -24, y: 9.5 }, { x: 60, z: -54, y: 6.5 }, { x: 72, z: -56, y: 6.5 }, { x: 92, z: -58, y: 3.5 }, { x: 36, z: -108, y: 8.5 }, { x: 40, z: -90, y: 8.5 }, { x: 76, z: -88, y: 12.5 }];
+  W.talkers = [{ who: 'pigeons', x: -25, z: -13.6, y: -1.5, yaw: 0.4, look: { top: '#8a62c8', legs: '#5a4a6a', hat: true, hair: '#e8e4f0', style: 2 } }, { who: 'haru', x: 8.8, z: 43, y: 1.5, yaw: Math.PI, look: { top: '#fffaf0', legs: '#c2415a', hat: true, hair: '#2a2140', style: 0 } }, { who: 'aerials', x: 58, z: -17.6, y: 9.5, yaw: 0.4, look: { top: '#c6e84a', legs: '#3a3f6a', hat: true, style: 3 } }, { who: 'sunset', x: 27.4, z: 9.4, y: 1.5, yaw: -2.2, look: { top: '#ff8fab', legs: '#5fc8e8', hair: '#e8b23c', hat: false, style: 1 } }, { who: 'painter', x: 43.2, z: -91.4, y: 8.5, yaw: 2.6, look: { top: '#5a78d8', legs: '#5a78d8', hair: '#b04a3a', hat: false, style: 0 } }, { who: 'nurse', x: 1.6, z: -29.8, y: 4.5, yaw: 0.2, look: { top: '#ffffff', legs: '#8fd0c8', hair: '#6a3f28', hat: true, style: 1 } }];
+
+  K.cityRing(30, -40, 190, 470, 170, STREET, 11, { palette: ['#e88a96', '#b48ad8', '#86b0c8', '#f0b46a', '#ee8e5a', '#8f8ae0', '#e282a8'], tall: 1.25 });
   K.finish();
 
   // ---------- environment ----------
-  W.sky = skyDome({}); scene.add(W.sky);
-  K.cityRing(30, -40, 150, 420, 260, STREET, 11);
-  K.smileTower(V3(220, STREET, -300));
-  K.blimp(15, -10, 95, 34);
-  {
-    const st = canvasTex(512, 512, (x, w, h) => {
-      x.fillStyle = '#3a2a55'; x.fillRect(0, 0, w, h);
-      x.fillStyle = '#2a1f40'; x.fillRect(0, 200, w, 112); x.fillRect(200, 0, 112, h);
-      x.fillStyle = '#ffd23f'; for (let i = 0; i < w; i += 40) { x.fillRect(i, 254, 22, 4); x.fillRect(254, i, 4, 22); }
-    }, { repeat: true }).tex;
-    st.repeat.set(12, 12);
-    const plane = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), new THREE.MeshBasicMaterial({ map: st }));
-    plane.rotation.x = -Math.PI / 2; plane.position.y = STREET; scene.add(plane);
-    const N = 60; const pg = new THREE.BufferGeometry(); const arr = new Float32Array(N * 3);
-    pg.setAttribute('position', new THREE.BufferAttribute(arr, 3));
-    scene.add(new THREE.Points(pg, new THREE.PointsMaterial({ color: 0xffe9a0, size: 1.6, sizeAttenuation: true })));
-    const cars = []; const rr = U.rng(5);
-    for (let i = 0; i < N; i++) cars.push({ lane: Math.floor(rr() * 6), t: rr() * 600, sp: 8 + rr() * 10, dir: rr() < 0.5 ? 1 : -1 });
-    W.dyn.push({ update(dt) {
-      for (let i = 0; i < N; i++) {
-        const c = cars[i]; c.t += c.sp * dt * c.dir;
-        const lane = (c.lane % 3) * 40 - 40 + 15, tt = ((c.t % 600) + 600) % 600 - 300;
-        if (c.lane < 3) { arr[i * 3] = tt; arr[i * 3 + 1] = STREET + 0.5; arr[i * 3 + 2] = lane; }
-        else { arr[i * 3] = lane - 10; arr[i * 3 + 1] = STREET + 0.5; arr[i * 3 + 2] = tt; }
-      }
-      pg.attributes.position.needsUpdate = true;
-    } });
-  }
+  W.sky = skyDome({ top: [0.27, 0.20, 0.62], mid: [0.95, 0.42, 0.60], hor: [1.0, 0.72, 0.46], low: [0.72, 0.42, 0.62], cloud: [1.0, 0.80, 0.62], cloudShade: [0.84, 0.42, 0.66], cloudAmt: 0.6, sun: [-0.62, 0.17, 0.30], sunC: [1.0, 0.93, 0.66], sunSize: 0.085 }); scene.add(W.sky);
+  K.smileTower(V3(220, STREET, -300), { haze: 0.36 }); K.blimp(15, -10, 120, 40);
+  { const st = canvasTex(512, 512, (x, w, h) => { x.fillStyle = '#5a4478'; x.fillRect(0, 0, w, h); x.fillStyle = '#6a5288'; for (const [a, b] of [[12, 12], [312, 12], [12, 312], [312, 312]]) x.fillRect(a, b, 188, 188); x.fillStyle = '#43305f'; x.fillRect(0, 212, w, 88); x.fillRect(212, 0, 88, h); x.fillStyle = '#ffd23f'; for (let i = 0; i < w; i += 40) { x.fillRect(i, 254, 22, 4); x.fillRect(254, i, 4, 22); } }, { repeat: true }).tex; st.repeat.set(12, 12);
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), new THREE.MeshToonMaterial({ map: st, gradientMap: G.grad })); plane.rotation.x = -Math.PI / 2; plane.position.y = STREET; plane.receiveShadow = true; scene.add(plane);
+    const N = 60, pg = new THREE.BufferGeometry(), arr = new Float32Array(N * 3), rr = U.rng(5), cars = []; pg.setAttribute('position', new THREE.BufferAttribute(arr, 3)); const pts = new THREE.Points(pg, new THREE.PointsMaterial({ color: 0xffe9a0, size: 1.6, sizeAttenuation: true })); pts.frustumCulled = false; scene.add(pts); for (let i = 0; i < N; i++) cars.push({ lane: Math.floor(rr() * 6), t: rr() * 600, sp: 8 + rr() * 10, dir: rr() < 0.5 ? 1 : -1 });
+    W.dyn.push({ update(dt) { for (let i = 0; i < N; i++) { const c = cars[i]; c.t += c.sp * dt * c.dir; const lane = (c.lane % 3) * 40 - 40 + 15, tt = ((c.t % 600) + 600) % 600 - 300; if (c.lane < 3) { arr[i * 3] = tt; arr[i * 3 + 1] = STREET + 0.5; arr[i * 3 + 2] = lane; } else { arr[i * 3] = lane - 10; arr[i * 3 + 1] = STREET + 0.5; arr[i * 3 + 2] = tt; } } pg.attributes.position.needsUpdate = true; } }); }
+  // pigeons over the laundry roof: in a square, until the colour is back
+  { const N = 9, m = new THREE.InstancedMesh(new THREE.ConeGeometry(0.16, 0.6, 4).rotateX(Math.PI / 2), new THREE.MeshToonMaterial({ color: 0xf4f0ff, gradientMap: G.grad }), N), M4 = new THREE.Matrix4(), q = new THREE.Quaternion(), P = V3(), Q = V3(); m.frustumCulled = false; scene.add(m); let t = 0, k = 0;
+    const sq = (s) => { s = ((s % 4) + 4) % 4; const e = s | 0, f = s - e; return e === 0 ? [f, 0] : e === 1 ? [1, f] : e === 2 ? [1 - f, 1] : [0, 1 - f]; };
+    W.dyn.push({ update(dt) { t += dt; k = U.damp(k, Look.isAwake(V3(-25, 0, -16)) ? 1 : 0, 1, dt); const at3 = (i, tt, out) => { const [a, b] = sq(tt * 0.35 - i * 0.05), u = tt * 0.9 - i * 0.22; return out.set(U.lerp(-34 + a * 16, -26 + Math.sin(u) * 14, k), U.lerp(7, 9 + Math.sin(u * 2) * 3.5 + i * 0.1, k), U.lerp(-22 + b * 16, -14 + Math.sin(u * 2) * 9, k)); }; for (let i = 0; i < N; i++) { at3(i, t, P); at3(i, t + 0.05, Q); Q.sub(P).normalize(); q.setFromUnitVectors(_rv.set(0, 0, 1), Q); M4.compose(P, q, _rv2.set(1 + 0.8 * Math.abs(Math.sin(t * 9 + i)), 1, 1)); m.setMatrixAt(i, M4); } m.instanceMatrix.needsUpdate = true; } }); }
   // posters & stickers
-  K.poster(['SMILE!', "IT'S THE LAW"], 9, 0, -21.9, 12, 6, 0, { bg: PAL.mint });
-  K.poster(['REPORT', 'UNSMILING NEIGHBORS'], 17.9, -4, 2, 12, 6, -Math.PI / 2, { bg: PAL.pink, accent: PAL.mint });
-  K.poster(['CURIOSITY:', 'NOT EVEN ONCE'], -19.9, -6, -6, 12, 6, Math.PI / 2, { bg: '#ffe08a' });
-  K.poster(['NAP FOR', 'THE NATION'], 10, -3, 21.9, 12, 6, Math.PI, { bg: PAL.mint });
-  K.poster(['TRUST THE NEWS.', 'THE NEWS TRUSTS YOU.'], 47.9, 4, -22, 14, 7, -Math.PI / 2, { bg: PAL.pink });
-  K.poster(['DECREE 88', 'KEEP IT SLOW ♪=60'], 56, 12.4, -34.9, 11.4, 6, 0, { bg: '#ffe08a', accent: PAL.mint });
+  K.poster(['SMILE!', "IT'S THE LAW"], 9, -4.5, -21.85, 11, 5.5, 0, { bg: PAL.mint }); K.poster(['REPORT', 'UNSMILING NEIGHBOURS'], 17.85, -6, 2, 11, 5.5, -Math.PI / 2, { bg: PAL.pink, accent: PAL.mint }); K.poster(['CURIOSITY:', 'NOT EVEN ONCE'], -19.85, -8, -6, 11, 5.5, Math.PI / 2, { bg: '#ffe08a' }); K.poster(['ONE STEP, ONE SECOND', 'HAND ON THE RAIL'], 10, -5, 21.85, 11, 5.5, Math.PI, { bg: PAL.mint }); K.poster(['KEVIN IS FEELING', 'MUCH BETTER NOW'], 47.85, 2.6, -22, 13, 6.5, -Math.PI / 2, { bg: PAL.pink }); K.poster(['DECREE 88', 'KEEP IT SLOW ♪=60'], 56, 12.4, -34.9, 11.4, 6, 0, { bg: '#ffe08a', accent: PAL.mint });
   K.poster(['MINISTRY STORAGE', 'ABSOLUTELY NO DANCING'], -31.95, 1.55, -0.25, 3.4, 0.75, Math.PI / 2, { bg: PAL.mint, smiley: false, w: 512, h: 112 });
-  K.sticker('DROP IN', 41.9, 0.2, 6, Math.PI / 2, 2.2);
-  K.sticker('1-2!', -31.9, 0.5, 2.6, Math.PI / 2, 1.4);
-  K.sticker('PSST!', 16.45, 1.9, 29, -Math.PI / 2, 1.5);
-  K.sticker('LOOK!', -6.9, 7.2, -37.4, Math.PI / 2 + 0.4, 1.4);
-  K.floorArrow(39, 1, 6, -Math.PI / 2);
-  K.floorArrow(14, 1, 32, -Math.PI / 2, PAL.cyan);
-  K.floorArrow(-28, -2, -12, Math.PI, PAL.yellow);
+  Look.pop(() => { K.sticker('DROP IN', 41.9, 0.2, 6, Math.PI / 2, 2.2); K.sticker('1-2!', -31.9, 0.5, 2.6, Math.PI / 2, 1.4); K.sticker('PSST!', 16.45, 1.9, 29, -Math.PI / 2, 1.5); K.sticker('LOOK!', -6.9, 7.2, -37.4, Math.PI / 2 + 0.4, 1.4); K.floorArrow(39, 1, 6, -Math.PI / 2); K.floorArrow(14, 1, 32, -Math.PI / 2, PAL.cyan); K.floorArrow(-28, -2, -12, Math.PI, PAL.yellow); });
   // the kiosk front is a hologram
-  {
-    const hc = canvasTex(512, 384, (x, w, h, t = 0) => {
-      x.clearRect(0, 0, w, h);
-      x.fillStyle = 'rgba(25,211,255,.55)'; x.fillRect(0, 0, w, h);
-      drawSmiley(x, w / 2, h * 0.36, 80, 'rgba(255,210,63,.95)');
-      x.fillStyle = '#fff'; x.font = `44px ${FONT.display}`; x.textAlign = 'center'; x.fillText('NOTHING TO SEE', w / 2, h * 0.74); x.fillText('HERE. MOVE ALONG.', w / 2, h * 0.88);
-      x.fillStyle = 'rgba(255,255,255,.22)'; for (let y = (t * 60) % 8; y < h; y += 8) x.fillRect(0, y, w, 3);
-    });
-    const holo = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 3.8), new THREE.MeshBasicMaterial({ map: hc.tex, transparent: true, opacity: 0.92, side: THREE.DoubleSide, depthWrite: false }));
-    holo.position.set(-7, 6, -42); holo.rotation.y = Math.PI / 2; scene.add(holo);
-    let t = 0, acc = 0;
-    W.dyn.push({ update(dt) {
-      t += dt; acc += dt;
-      if (acc > 0.08) { acc = 0; hc.redraw(t); }
-      const glitch = Math.sin(t * 3.1) > 0.97 || Math.random() < 0.01;
-      holo.material.opacity = glitch ? 0.25 : 0.82 + Math.sin(t * 40) * 0.06;
-      holo.position.z = -42 + (glitch ? (Math.random() - 0.5) * 0.4 : 0);
-    } });
-  }
-  // neon noodle sign
-  {
-    const nc = canvasTex(512, 160, (x, w, h, on = 1) => {
-      x.fillStyle = '#1b0f2e'; x.fillRect(0, 0, w, h);
-      x.font = `62px ${FONT.display}`; x.textBaseline = 'middle';
-      x.shadowColor = on ? PAL.magenta : 'transparent'; x.shadowBlur = 24;
-      x.fillStyle = on ? '#ffb3d1' : '#5a3a55'; x.fillText('GLEAM', 24, 80);
-      x.shadowColor = on ? PAL.cyan : 'transparent'; x.fillStyle = on ? '#bff4ff' : '#3a5560'; x.fillText('NOODLES', 236, 80);
-      x.shadowBlur = 0; x.fillStyle = PAL.yellow; x.font = `18px ${FONT.dot}`; x.fillText('APPROVED FLAVOR™ — MILD ONLY', 120, 140);
-    });
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(12, 3.75), new THREE.MeshBasicMaterial({ map: nc.tex }));
-    sign.position.set(9, 4.2, 45.95); sign.rotation.y = Math.PI; scene.add(sign);
-    const back = part(new THREE.BoxGeometry(12.4, 4.1, 0.3), '#14101f', 0.05); back.position.set(9, 4.2, 46.15); scene.add(back);
-    let lastOn = 1;
-    W.dyn.push({ update(dt, bi) { const on = (bi.inBar === 0 && bi.phase < 0.12) ? 0 : 1; if (on !== lastOn) { lastOn = on; nc.redraw(on); } } });
-  }
+  { const hc = canvasTex(512, 384, (x, w, h, t = 0) => { x.clearRect(0, 0, w, h); x.fillStyle = 'rgba(25,211,255,.55)'; x.fillRect(0, 0, w, h); drawSmiley(x, w / 2, h * 0.36, 80, 'rgba(255,210,63,.95)'); x.fillStyle = '#fff'; x.font = `44px ${FONT.display}`; x.textAlign = 'center'; x.fillText('NOTHING TO SEE', w / 2, h * 0.74); x.fillText('HERE. MOVE ALONG.', w / 2, h * 0.88); x.fillStyle = 'rgba(255,255,255,.22)'; for (let y = (t * 60) % 8; y < h; y += 8) x.fillRect(0, y, w, 3); });
+    const holo = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 3.8), new THREE.MeshBasicMaterial({ map: hc.tex, transparent: true, opacity: 0.92, side: THREE.DoubleSide, depthWrite: false })); holo.position.set(-7, 6, -42); holo.rotation.y = Math.PI / 2; scene.add(holo); let t = 0, acc = 0;
+    W.dyn.push({ update(dt) { t += dt; acc += dt; if (acc > 0.08) { acc = 0; hc.redraw(t); } const glitch = Math.sin(t * 3.1) > 0.97 || Math.random() < 0.01; holo.material.opacity = glitch ? 0.25 : 0.82 + Math.sin(t * 40) * 0.06; holo.position.z = -42 + (glitch ? (Math.random() - 0.5) * 0.4 : 0); } }); }
+  { const nc = canvasTex(512, 160, (x, w, h, on = 1) => { x.fillStyle = '#1b0f2e'; x.fillRect(0, 0, w, h); x.font = `62px ${FONT.display}`; x.textBaseline = 'middle'; x.shadowColor = on ? PAL.magenta : 'transparent'; x.shadowBlur = 24; x.fillStyle = on ? '#ffb3d1' : '#5a3a55'; x.fillText('HARU’S', 24, 80); x.shadowColor = on ? PAL.cyan : 'transparent'; x.fillStyle = on ? '#bff4ff' : '#3a5560'; x.font = `50px ${FONT.display}`; x.fillText('NOODLES', 262, 82); x.shadowBlur = 0; x.fillStyle = PAL.yellow; x.font = `18px ${FONT.dot}`; x.fillText('APPROVED FLAVOUR™: MILD', 150, 142); });
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(12, 3.75), new THREE.MeshBasicMaterial({ map: nc.tex })); sign.position.set(9, 4.9, 45.95); sign.rotation.y = Math.PI; scene.add(sign); const back = part(new THREE.BoxGeometry(12.4, 4.1, 0.3), '#1a1230', 0.05); back.position.set(9, 4.9, 46.15); scene.add(back); for (const x of [4, 14]) { const p = part(new THREE.CylinderGeometry(0.12, 0.12, 2.2, 6), INK, 0.02); p.position.set(x, 2, 46.1); scene.add(p); } let lastOn = 1;
+    W.dyn.push({ update(dt, bi) { const on = (bi.inBar === 0 && bi.phase < 0.12) ? 0 : 1; if (on !== lastOn) { lastOn = on; nc.redraw(on); } } }); }
   return W;
 }
+const _rv = V3(), _rv2 = V3();
