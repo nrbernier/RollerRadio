@@ -46,7 +46,7 @@ async def main():
             for s in range(seeds):
                 print(await pg.evaluate(f"runBot('{k}',{s*97+13},{secs})"), flush=True)
         log = await pg.evaluate("JSON.stringify(LOG)")
-        open('bot_log.json','w').write(log)
+        open(str(__import__('pathlib').Path(__file__).resolve().parent/'bot_log.json'),'w').write(log)
         L=json.loads(log); print('frames',L['frames'],'knocks',L['knocks'],'grinds',L['grinds'],'modes',L['modes'])
         import collections
         print(collections.Counter(i[0] for i in L['issues']))

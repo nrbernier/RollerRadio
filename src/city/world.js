@@ -310,6 +310,13 @@ async function buildCity(step = async () => {}) {
   };
   { const fg = F.build(mats.far); W.group.add(fg); W.farPairs = fg.children.filter(m => m.userData.cell); }
   console.log('city built in ' + Math.round(performance.now() - T0) + ' ms');
+  // a line that runs a third of its way inside a wall is no line: you slid along with half of you in the bricks
+  { const g = makeGrid(16), q = []; let n = 0; for (const b of W.boxes) if (!b.dyn && b.tag !== 'canopy' && b.tag !== 'edge') g.add(b, b.x0, b.z0, b.x1, b.z1);
+    for (const r of W.rails) { let e = 0, t = 0; for (const s of r.segs) for (let d = 0; d < s.len; d += 0.8) { const x = s.a.x + s.dir.x * d, y = s.a.y + s.dir.y * d + 1, z = s.a.z + s.dir.z * d; t++; for (const b of g.query(x, z, x, z, q)) if (y > b.y0 && y < b.y1 - 0.1 && Math.min(x - b.x0, b.x1 - x, z - b.z0, b.z1 - z) > 0.12) { e++; break; } } if (e > t * 0.3) { r.off = true; n++; } }
+    console.log(`rails: ${W.rails.length}, ${n} inside walls left out`); }
+  // one step on, the hillside can be higher than you were (fast, uphill, few frames a second): how high to look for the ground
+  // there. Without it you went into the slope and fell through the world
+  W.rise = (x, z, ox, oz, y) => { const t = terrainAt(x, z); if (t <= y || y < terrainAt(ox, oz) - 0.35 || inHole(x, z) || inCanal(x, z) || t - y > Math.max(1.0, 1.7 * Math.hypot(x - ox, z - oz))) return -1e9; return t + 0.02; };
   W.trainsys = makeTrains(W, M, W.group);
   W.dyn.push({ update: (dt) => W.trainsys.update(dt) });
   // visibility of the detailed cells

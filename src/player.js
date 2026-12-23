@@ -216,7 +216,7 @@ class Player {
     let best = null, bd = 1e9, near = null, nd = 1e9;
     const segs = this.W.railGrid.query(p.x - 2.3, p.z - 2.3, p.x + 2.3, p.z + 2.3, this._ns || (this._ns = []));
     for (const s of segs) {
-      if (s.r === this.lastRail && this.lastRailT < 0.45) continue;
+      if (s.r.off || s.r === this.lastRail && this.lastRailT < 0.45) continue;
       const t = U.clamp(_v1.subVectors(p, s.a).dot(s.dir), 0, s.len);
       _v2.copy(s.a).addScaledVector(s.dir, t);
       const dxz = Math.hypot(p.x - _v2.x, p.z - _v2.z), dy = p.y - _v2.y;
@@ -401,7 +401,7 @@ class Player {
       const ox = p.x, oz = p.z;
       p.x += v.x * dt; p.z += v.z * dt;
       this.pushWalls(); this.guardRails(); if (W.edgeWall) W.edgeWall(this, ox, oz);
-      const g = W.groundAt(p.x, p.z, p.y + PH.STEP);
+      const g = W.groundAt(p.x, p.z, Math.max(p.y + PH.STEP, W.rise ? W.rise(p.x, p.z, ox, oz, p.y) : -1e9));
       if (g.y >= p.y - PH.SNAP && g.y > -1e8) {
         p.y = g.y; this.ground = g.hit;
         if (g.hit && g.hit.vx !== undefined) { p.x += g.hit.vx * dt; p.z += g.hit.vz * dt; }   // ride moving platforms
@@ -436,7 +436,7 @@ class Player {
       this.pushWalls(); this.ceiling(); if (W.edgeWall) W.edgeWall(this, ox, oz);
       if (this.tryGrind(dt)) return;
       if (v.y <= 0) {
-        const g = W.groundAt(p.x, p.z, oy + 0.05);
+        const g = W.groundAt(p.x, p.z, Math.max(oy + 0.05, W.rise ? W.rise(p.x, p.z, ox, oz, oy) : -1e9));
         if (g.y > -1e8 && p.y <= g.y) {
           p.y = g.y; this.ground = g.hit;
           const impact = -v.y; v.y = 0;

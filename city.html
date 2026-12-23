@@ -2192,7 +2192,7 @@ class Player {
     let best = null, bd = 1e9, near = null, nd = 1e9;
     const segs = this.W.railGrid.query(p.x - 2.3, p.z - 2.3, p.x + 2.3, p.z + 2.3, this._ns || (this._ns = []));
     for (const s of segs) {
-      if (s.r === this.lastRail && this.lastRailT < 0.45) continue;
+      if (s.r.off || s.r === this.lastRail && this.lastRailT < 0.45) continue;
       const t = U.clamp(_v1.subVectors(p, s.a).dot(s.dir), 0, s.len);
       _v2.copy(s.a).addScaledVector(s.dir, t);
       const dxz = Math.hypot(p.x - _v2.x, p.z - _v2.z), dy = p.y - _v2.y;
@@ -2377,7 +2377,7 @@ class Player {
       const ox = p.x, oz = p.z;
       p.x += v.x * dt; p.z += v.z * dt;
       this.pushWalls(); this.guardRails(); if (W.edgeWall) W.edgeWall(this, ox, oz);
-      const g = W.groundAt(p.x, p.z, p.y + PH.STEP);
+      const g = W.groundAt(p.x, p.z, Math.max(p.y + PH.STEP, W.rise ? W.rise(p.x, p.z, ox, oz, p.y) : -1e9));
       if (g.y >= p.y - PH.SNAP && g.y > -1e8) {
         p.y = g.y; this.ground = g.hit;
         if (g.hit && g.hit.vx !== undefined) { p.x += g.hit.vx * dt; p.z += g.hit.vz * dt; }   // ride moving platforms
@@ -2412,7 +2412,7 @@ class Player {
       this.pushWalls(); this.ceiling(); if (W.edgeWall) W.edgeWall(this, ox, oz);
       if (this.tryGrind(dt)) return;
       if (v.y <= 0) {
-        const g = W.groundAt(p.x, p.z, oy + 0.05);
+        const g = W.groundAt(p.x, p.z, Math.max(oy + 0.05, W.rise ? W.rise(p.x, p.z, ox, oz, oy) : -1e9));
         if (g.y > -1e8 && p.y <= g.y) {
           p.y = g.y; this.ground = g.hit;
           const impact = -v.y; v.y = 0;
@@ -8002,6 +8002,13 @@ async function buildCity(step = async () => {}) {
   };
   { const fg = F.build(mats.far); W.group.add(fg); W.farPairs = fg.children.filter(m => m.userData.cell); }
   console.log('city built in ' + Math.round(performance.now() - T0) + ' ms');
+  // a line that runs a third of its way inside a wall is no line: you slid along with half of you in the bricks
+  { const g = makeGrid(16), q = []; let n = 0; for (const b of W.boxes) if (!b.dyn && b.tag !== 'canopy' && b.tag !== 'edge') g.add(b, b.x0, b.z0, b.x1, b.z1);
+    for (const r of W.rails) { let e = 0, t = 0; for (const s of r.segs) for (let d = 0; d < s.len; d += 0.8) { const x = s.a.x + s.dir.x * d, y = s.a.y + s.dir.y * d + 1, z = s.a.z + s.dir.z * d; t++; for (const b of g.query(x, z, x, z, q)) if (y > b.y0 && y < b.y1 - 0.1 && Math.min(x - b.x0, b.x1 - x, z - b.z0, b.z1 - z) > 0.12) { e++; break; } } if (e > t * 0.3) { r.off = true; n++; } }
+    console.log(`rails: ${W.rails.length}, ${n} inside walls left out`); }
+  // one step on, the hillside can be higher than you were (fast, uphill, few frames a second): how high to look for the ground
+  // there. Without it you went into the slope and fell through the world
+  W.rise = (x, z, ox, oz, y) => { const t = terrainAt(x, z); if (t <= y || y < terrainAt(ox, oz) - 0.35 || inHole(x, z) || inCanal(x, z) || t - y > Math.max(1.0, 1.7 * Math.hypot(x - ox, z - oz))) return -1e9; return t + 0.02; };
   W.trainsys = makeTrains(W, M, W.group);
   W.dyn.push({ update: (dt) => W.trainsys.update(dt) });
   // visibility of the detailed cells
@@ -8503,7 +8510,8 @@ function districtKit(K, S, F) {
       _tm.compose(_tv.set(x, y + h, z), _tq.setFromEuler(_te.set(0, rot * 2, 0)), _ts.set(r * k, r * (o.squash ?? 0.85) * 1.12 * k, r * k)); B.addShape(Trees.SH[v], _tm, c, 'plain');
       _tm.compose(_tv.set(x, y - 0.3, z), _tq, _ts.set(0.38 * s, h + 0.5, 0.38 * s)); B.addShape(Trees.SH.trunk, _tm, o.trunk || '#6b4a35', 'plain');
       _tm.compose(_tv.set(x, y - 0.3 + (h + 0.6) / 2, z), _tq.identity(), _ts.set(0.4 * s, h + 0.6, 0.4 * s)); B.addShape(HID(TRUNK), _tm, col, 'bark');
-      _tq.setFromEuler(_te.set(rot, rot * 2, 0)); for (const [bx, by, bz, br] of blobs) { _tm.compose(_tv.set(bx, by, bz), _tq, _ts.set(br, br * (o.squash ?? 0.85), br)); B.addShape(HID(ICO), _tm, col, 'leafy'); }
+      if (h - r * 0.45 > 1.7) for (const [bx, by, bz, br] of (_tq.setFromEuler(_te.set(rot, rot * 2, 0)), blobs))      // (a crown too low to stand under would shut you in against the trunk)
+        { _tm.compose(_tv.set(bx, by, bz), _tq, _ts.set(br, br * (o.squash ?? 0.85), br)); B.addShape(HID(ICO), _tm, col, 'leafy'); }
     } else {
       _tm.compose(_tv.set(x, y - 0.3 + (h + 0.6) / 2, z), _tq.identity(), _ts.set(0.4 * s, h + 0.6, 0.4 * s));
       B.addShape(TRUNK, _tm, o.trunk || '#6b4a35', 'bark', 0.05 * s);
@@ -8512,7 +8520,7 @@ function districtKit(K, S, F) {
     }
     W.boxes.push({ x0: x - 0.4 * s, y0: y - 1, z0: z - 0.4 * s, x1: x + 0.4 * s, y1: y + h, z1: z + 0.4 * s, tag: 'tree' });
     (W.treeList || (W.treeList = [])).push([x, y, z, h]);
-    if (!o.tall) W.camBoxes.push({ x0: x - r, y0: y + h, z0: z - r, x1: x + r, y1: y + h + r * 1.4, z1: z + r });
+    { const q = r * (o.tall ? 0.82 : 0.95); W.camBoxes.push({ x0: x - q, y0: y + h - r * 0.16, z0: z - q, x1: x + q, y1: y + h + r * 1.4, z1: z + q }); }
     if (o.far !== false && !Paint.on) { _tm.compose(_tv.set(x, y + h + r * 0.55, z), _tq.identity(), _ts.set(r * 0.9, r * 0.72, r * 0.9)); F.addShape(ICOF, _tm, o.farColor || col); }
   };
   H.pine = (x, z, o = {}) => {
@@ -15805,7 +15813,7 @@ function updateGrindHint(dt, bi) {
   if (p.mode !== 'grind' && sp > 3 && !(Game.down > 0)) {
     const vx = p.vel.x / sp, vz = p.vel.z / sp;
     for (const sg of W.railGrid.query(pos.x - 7, pos.z - 7, pos.x + 7, pos.z + 7, _hq)) {
-      const a = sg.a, d = sg.dir, len = sg.len;
+      if (sg.r.off) continue; const a = sg.a, d = sg.dir, len = sg.len;
       let t = (pos.x - a.x) * d.x + (pos.y - a.y) * d.y + (pos.z - a.z) * d.z; t = U.clamp(t, 0, len);
       const cx = a.x + d.x * t, cy = a.y + d.y * t, cz = a.z + d.z * t, rx = cx - pos.x, rz = cz - pos.z, dh = Math.hypot(rx, rz), dy = cy - pos.y;
       if (dh > bd || dy < -1.5 || dy > 3.2 || dh < 0.4) continue;

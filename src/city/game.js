@@ -315,7 +315,7 @@ function updateGrindHint(dt, bi) {
   if (p.mode !== 'grind' && sp > 3 && !(Game.down > 0)) {
     const vx = p.vel.x / sp, vz = p.vel.z / sp;
     for (const sg of W.railGrid.query(pos.x - 7, pos.z - 7, pos.x + 7, pos.z + 7, _hq)) {
-      const a = sg.a, d = sg.dir, len = sg.len;
+      if (sg.r.off) continue; const a = sg.a, d = sg.dir, len = sg.len;
       let t = (pos.x - a.x) * d.x + (pos.y - a.y) * d.y + (pos.z - a.z) * d.z; t = U.clamp(t, 0, len);
       const cx = a.x + d.x * t, cy = a.y + d.y * t, cz = a.z + d.z * t, rx = cx - pos.x, rz = cz - pos.z, dh = Math.hypot(rx, rz), dy = cy - pos.y;
       if (dh > bd || dy < -1.5 || dy > 3.2 || dh < 0.4) continue;
