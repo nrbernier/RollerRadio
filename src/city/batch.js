@@ -40,9 +40,9 @@ if (Paint.on) Object.assign(BUCKET_ALIAS, { oldhouse: 'house', vine: 'hedge' });
 const facadeSeed = (x, z, X = Math.round(x * 4) / 4, Z = Math.round(z * 4) / 4) => Math.floor(Math.abs(Math.sin(X * 12.9 + Z * 78.2) * 43758.5) % 1 * 32);
 class CellBatch extends StaticBatch {
   constructor() { super(); this.ink = !Paint.on;       // (the painted look draws its lines from depth: no shells, no edges)
-    this.cellLines = {}; this.solids = []; this.noSolid = 0; this.split = { house: ['roof', 'house'], oldhouse: ['roof', 'oldhouse'], shed: ['roof', 'brick'], tower: ['roof', 'tower'], grid: ['roof', 'grid'], deco: ['roof', 'deco'] }; }
+    this.fine = 0; this.cellLines = {}; this.solids = []; this.noSolid = 0; this.split = { house: ['roof', 'house'], oldhouse: ['roof', 'oldhouse'], shed: ['roof', 'brick'], tower: ['roof', 'tower'], grid: ['roof', 'grid'], deco: ['roof', 'deco'] }; }
   bucket(name, x, z) {
-    name = BUCKET_ALIAS[name] || name;
+    name = BUCKET_ALIAS[name] || name; if (this.fine) name += '~';      // (fine: small things, drawn only from near by)
     const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL);
     if (name === this._ln && cx === this._lx && cz === this._lz) return this._lb;     // most calls repeat the last one
     const key = name + '|' + cx + ',' + cz;
@@ -197,7 +197,7 @@ class CellBatch extends StaticBatch {
     const cells = new Map();
     const cellOf = (key) => { let g = cells.get(key); if (!g) { g = new THREE.Group(); const [cx, cz] = key.split(',').map(Number); g.userData = { cx: (cx + 0.5) * CELL, cz: (cz + 0.5) * CELL }; cells.set(key, g); } return g; };
     for (const key in this.buckets) {
-      const b = this.buckets[key], name = b.name;
+      const b = this.buckets[key], fine = b.name.endsWith('~'), name = fine ? b.name.slice(0, -1) : b.name;
       if (!b.pos.length) continue;
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3));
@@ -214,7 +214,7 @@ class CellBatch extends StaticBatch {
       b.pos = b.nor = b.col = b.uv = null;
       const mesh = new THREE.Mesh(g, materials[name] || materials.plain);
       if (name === 'water' || name === 'glow' || name === 'lamp' || name === 'pool') mesh.renderOrder = 3;
-      cellOf(ck).add(mesh);
+      const cell = cellOf(ck); cell.add(mesh); if (fine) (cell.userData.fine || (cell.userData.fine = [])).push(mesh);
     }
     for (const key in this.cellLines) {
       const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(this.cellLines[key], 3));

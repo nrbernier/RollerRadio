@@ -326,6 +326,7 @@ async function buildCity(step = async () => {}) {
     for (const g of W.cells.values()) {
       const d = Math.hypot(g.userData.cx - cx, g.userData.cz - cz);
       g.visible = g.visible ? d < R + 40 : d < R;
+      const F = g.userData.fine; if (F && g.visible) { const e = Math.hypot(Math.max(0, Math.abs(g.userData.cx - cx) - CELL / 2), Math.max(0, Math.abs(g.userData.cz - cz) - CELL / 2)), on = e < (F.on ? 95 : 80) * (R > 1000 ? 99 : 1); if (on !== F.on) { F.on = on; for (const m of F) m.visible = on; } }
     }
     for (const m of W.farPairs || []) { const g = W.cells.get(m.userData.cell); m.visible = !(g && g.visible); }
   };
