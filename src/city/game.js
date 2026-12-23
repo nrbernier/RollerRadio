@@ -167,7 +167,7 @@ async function boot() {
   Game.cam = new CamRig(G.camera, W);
   Game.cam.snap(Game.player);
   Sky.init(W, 0.6);
-  Fauna.init(W); Life.init(W);
+  Fauna.init(W); Rides.init(W); Life.init(W);
   // crowds are drawn as instances of a few merged shapes: their parts' own colours (boots, belts, beaks, brass…) sit on the
   // vertices, and an instance that was given no tint is white, not black
   G.scene.traverse(o => { if (!o.isInstancedMesh || !o.geometry.attributes.color || !o.material.isMeshToonMaterial) return; o.material.vertexColors = true; const c = o.instanceColor && o.instanceColor.array; if (c) for (let i = 0; i < c.length; i += 3) if (c[i] === 0 && c[i + 1] === 0 && c[i + 2] === 0) c[i] = c[i + 1] = c[i + 2] = 1; });
@@ -489,7 +489,7 @@ function loop(now) {
   }
   if (Game.state !== 'paused' && Game.state !== 'photo') {
     for (const d of W.dyn) d.update(dt, bi);
-    Life.update(dt, bi, Game.state === 'play' ? p.pos : G.camera.position); Fauna.update(dt, bi, Game.state === 'play' ? p.pos : G.camera.position);
+    Life.update(dt, bi, Game.state === 'play' ? p.pos : G.camera.position); Fauna.update(dt, bi, Game.state === 'play' ? p.pos : G.camera.position); Rides.update(dt);
     if (Game.state === 'play') { updateWorld(dt, bi); updateGrindHint(dt, bi); }
     Game.fx.update(dt);
     WX.update(dt, Game.state === 'play' ? p.pos : null); EV.update(dt); Sky.update(dt, G.camera.position); if (Game.state === 'play') Ambience.update(dt, p.pos);

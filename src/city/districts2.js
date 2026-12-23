@@ -294,7 +294,7 @@ function buildLakeshore(H) {
   W.boxes.push({ x0: lx - 3.2, y0: py, z0: lz - 3.2, x1: lx + 3.2, y1: py + 18, z1: lz + 3.2, tag: 'lighthouse' });
   B.box(lx - 2.2, py + 18, lz - 2.2, lx + 2.2, py + 21, lz + 2.2, '#ffe9b0', 'lamp', { outlineT: 0.05 });
   B.add(new THREE.ConeGeometry(3, 3, 12), new THREE.Matrix4().makeTranslation(lx, py + 22.5, lz), '#2a2a32', 'plain', { outlineT: 0.06 });
-  F.add(new THREE.CylinderGeometry(3, 3.4, 18, 10), new THREE.Matrix4().makeTranslation(lx, py + 9, lz), '#f2efe6');
+  for (let k = 0; k < 6; k++) F.add(new THREE.CylinderGeometry(3.3 - k * 0.2, 3.5 - k * 0.2, 3, 14), new THREE.Matrix4().makeTranslation(lx, py + k * 3 + 1.5, lz), k % 2 ? '#c4523a' : '#f2efe6');      // (inside the near one, banded like it: a plain one stood round it and hid the red)
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 9, 120, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff1c0, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }));
   beam.rotation.z = Math.PI / 2; beam.position.x = 60; const piv = new THREE.Group(); piv.position.set(lx, py + 19.5, lz); piv.add(beam); W.group.add(piv);
   W.lighthouse = { piv, beam };

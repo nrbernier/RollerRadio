@@ -106,5 +106,12 @@ void main(){ float z = texture2D(tD,gl_FragCoord.xy/uRes).r; if ((uNear*uFarP)/(
     if (q === 0) I.tamb(c.t, w * 0.22);
     if (!SONGS.TH.on) for (const [at, d] of SONGS.THEME[bar % 8]) if (Math.abs(at - q / 4) < 0.1) { const m = E.nearest(E.deg(d, 1), E.chord(4, 1).concat(E.chord(4, 2))); I.musicbox(c.t, m, w * 0.85); if (bar % 16 > 7) I.glock(c.t, m + 12, w * 0.25); }
   }
-  return { S, update, step, draw, march, rink, shell };
+  // on board the steamer: piano, fiddle and a harp in the saloon, the city's tune as a slow tea dance
+  function salon(c, w) {
+    const E = Sound._E, I = E.I, q = c.idx % 16, bar = Math.floor(c.idx / 16); if (!I.piano) return; w *= 1.5;
+    const sx = c.dsd; if (q % 8 === 0) I.piano(c.t, [E.chord(1, -1)[0] - (q ? 5 : 0)], sx * 5, w * 0.55); if (q % 8 === 4) I.piano(c.t, E.chord(3, 0), sx * 3, w * 0.42); if (q % 8 === 6 && bar % 2) I.piano(c.t, E.chord(3, 0), sx * 1.5, w * 0.26);
+    if (!SONGS.TH.on) for (const [at, d, len] of SONGS.THEME[bar % 8]) if (Math.abs(at - q / 4) < 0.1) { const m = E.nearest(E.deg(d, 1), E.chord(4, 1).concat(E.chord(4, 2))); if (bar % 16 < 8) I.fiddle(c.t, m, len * sx * 4 * 0.92, w * 0.6); else I.piano(c.t, [m, m + 12], len * sx * 4 * 0.95, w * 0.5); }
+    if (bar % 8 === 7 && q >= 8) I.harp(c.t, E.chord(4, 1)[(q - 8) % 4] + (q >= 12 ? 12 : 0), w * 0.35);
+  }
+  return { S, update, step, draw, march, rink, salon, shell };
 })();

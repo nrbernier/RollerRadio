@@ -326,8 +326,8 @@ void main() {
 #endif
   col += col*uFlash*.55*vec3(.85,.95,1.2);
 #ifdef OPAQUE
-  #if KIND==7 || KIND==16
-  gl_FragColor = vec4(col, 1.);
+  #if KIND==7 || KIND==16 || defined(SOFT)
+  gl_FragColor = vec4(col, 1.);                                    // (soft things: an outline round the whole, not round every lump)
 #elif KIND==1 || KIND==13
   gl_FragColor = vec4(col, .475);                                  // (lawn and grass share one number: no ink between them, nor along the terrain's own triangles)
 #else

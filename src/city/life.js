@@ -2,6 +2,7 @@
 //  LIFE — people, cars, boats, birds
 // ============================================================
 const Life = (() => {
+  const aboard = [];
   let W, cars = [], buses = [], boats = [], flocks = [], pigeons = [], ducks = [], gulls = [];
   let birdIM, duckIM, dogIM;
   const walkers = [], standers = [], all = [], dogs = [], actors = [];
@@ -278,6 +279,7 @@ const Life = (() => {
         const lead = mk({ s: s0, off: 0, flag: '#d9a63a', drum: true });
         ['horn', 'horn', 'horn', 'slide', 'slide', 'tuba', 'tuba', 'snare', 'bass', 'snare'].forEach((k, i) => mk({ s: s0 - 1.7 - Math.floor(i / 2) * 1.5, off: (i % 2 ? 0.75 : -0.75), inst: k }));
         const sp = { key: 'march', x: 0, y: 0, z: 0, r: 62, w: 0, tall: true }; W.spots.push(sp); L.band = { lead, sp }; } }
+    for (let i = 0; i < Rides.seats.length; i++) { const p = person(pick(r, ['lake', 'oldtown', 'lake', 'market']), r, { seat: i, sit: !!Rides.seats[i][4] }); p.phone = p.umb = false; aboard.push(p); }
     // skaters on the frozen pond, round and round (they stay home when it is water)
     if (W.pond) { const P = W.pond, n = 40, segs = []; let len = 0; for (let k = 0; k < n; k++) { const q = (j) => { const a = -j / n * 6.2832; return [P.x + 3 + Math.cos(a) * 27, P.z + 32 + Math.sin(a) * 17]; }, a = q(k), b = q(k + 1), l = Math.hypot(b[0] - a[0], b[1] - a[1]); segs.push({ a, b, l, s0: len }); len += l; }
       for (let k = 0; k < 11; k++) { const p = person(pick(r, ['park', 'lake', 'oldtown']), r, { segs, len, s: len * k / 11 + r() * 5, dir: 1, sp: 2.6 + r() * 2.2, off: (r() - 0.5) * 8, dodge: 0, loop: true, skate: true, y0: P.y + 0.1, when: () => W.ice && W.ice.solid }); p.umb = p.phone = false; if (!p.acc.includes('scarf') && p.torso !== 'dress') { p.acc = p.acc.concat('scarf'); p.accC = p.accC.concat([[0xc4523a, 0xe8c84a, 0x3e8f86, 0xf2efe6][k % 4]]); } if (!p.hat) { p.hat = 'beanie'; p.hatC = [0x2f5f8a, 0xc4523a, 0xe8c84a][k % 3]; } walkers.push(p); }
@@ -324,7 +326,8 @@ const Life = (() => {
       boats.push({ g, route, len, s: (i * 0.37 % 1) * len, dir: i % 2 ? 1 : -1, v: 2.2, wait: 0, x: 0, z: 0, fx: 1, fz: 0, vx: 0, vz: 0, y: C.waterY + 0.75, hit: { tag: 'boat', vx: 0, vz: 0, boat: true } });
     }
     // sailboats on the lake, drifting
-    for (let i = 0; i < 9; i++) { const g = sailMesh(r()); g.position.set(-560 + r() * 560, 0, 680 + r() * 160); Object.assign(g.userData, { a: r() * 6, sp: 0.05 + r() * 0.08, cx: g.position.x, cz: g.position.z, r: 30 + r() * 80 }); boats.push({ sail: g }); }
+    for (let i = 0; i < 9; i++) { const g = sailMesh(r()); { const inn = i < 6; g.position.set(inn ? -500 + r() * 300 : -30 + r() * 90, 0, inn ? 795 + r() * 85 : 730 + r() * 150); }      // (clear of the steamer's round: rides.js)
+      Object.assign(g.userData, { a: r() * 6, sp: 0.05 + r() * 0.08, cx: g.position.x, cz: g.position.z, r: 18 + r() * 30 }); boats.push({ sail: g }); }
     // birds: flocks circling high, gulls gliding over the water, pigeons on the plazas that scatter
     const birdG = new THREE.BufferGeometry(); birdG.setAttribute('position', new THREE.Float32BufferAttribute([-0.6, 0, -0.2, 0, 0, 0.2, 0, 0.05, -0.1, 0, 0.05, -0.1, 0, 0, 0.2, 0.6, 0, -0.2], 3)); birdG.computeVertexNormals();
     const flockDefs = [[-600, -400, 70, 12], [300, -440, 110, 9], [-300, 620, 30, 14], [480, 380, 50, 10], [0, -40, 110, 8], [-560, -720, 60, 10], [100, 330, 45, 9], [560, -200, 60, 8], [-420, 120, 40, 10]];
@@ -503,6 +506,8 @@ const Life = (() => {
       const ph = a.t * (run > 0.6 ? 9 : 4);
       emit(a, run > 0 ? Math.sin(ph) * (run > 0.6 ? 0.75 : 0.4) : 0, run > 0 ? Math.abs(Math.cos(ph)) * 0.08 * run : 0, run > 0 ? 'walk' : 'stand');
     }
+    // the steamer's passengers: they go where it goes
+    for (const s of aboard) { const q = Rides.seat(s.seat); if (Math.abs(q[0] - fx) > R || Math.abs(q[2] - fz) > R || slot >= cap) continue; s.x = q[0]; s.y = q[1]; s.z = q[2]; s.t += dt; s.yaw = q[3] + Math.sin(s.t * 0.23 + s.ph) * 0.3; emit(s, 0, 0, q[4] ? 'sit' : 'stand'); }
     for (const s of standers) {
       if (Math.abs(s.x - fx) > R || Math.abs(s.z - fz) > R || slot >= cap) continue;
       if (s.when && !s.when()) continue;
