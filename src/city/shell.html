@@ -88,7 +88,7 @@ body.photo #btnPause, body.photo #touch, body.photo #buttons, body.photo #stickb
   #pause .card > *:not(#map) { grid-column: 2; }
   #pause .card h2 { margin-bottom: 6px; font-size: 24px; }
   #pause .card label { margin: 3px 0; padding: 0; min-height: 0; } #pause .card label select, #pause .card label button { padding-top: 5px; padding-bottom: 5px; min-height: 0; } #pause .card .row { margin: 8px 0 4px; } #pause .card .row button { padding-top: 9px; padding-bottom: 9px; }
-  #pause #map { grid-column: 1; grid-row: 1 / span 9; width: min(80vh, 42vw); margin: 0; align-self: start; }
+  #pause #map { grid-column: 1; grid-row: 1 / span 10; width: min(80vh, 42vw); margin: 0; align-self: start; }
 }
 </style>
 <div id="loading"><div><span>building the city…</span><b><i></i></b></div></div>
@@ -124,6 +124,7 @@ body.photo #btnPause, body.photo #touch, body.photo #buttons, body.photo #stickb
     <label>Time of day <input id="tod" type="range" min="0" max="100" value="60"></label>
     <label>Weather <select id="wx"><option value="auto">as it comes</option><option value="clear">clear</option><option value="cloud">clouds</option><option value="rain">rain</option><option value="storm">thunderstorm</option><option value="fog">fog</option><option value="snow">snow</option></select></label>
     <label id="yrow">Season <select id="yr"><option value="auto">as it comes</option><option value="spring">spring</option><option value="summer">summer</option><option value="autumn">autumn</option><option value="winter">winter</option></select></label>
+    <label>Outfit <select id="fit"></select></label>
     <label>Graphics <button id="btnLook" type="button"></button></label>
     <div class="row"><button class="main" id="btnResume">Carry on</button><button id="btnPhoto" type="button">Take a photo</button></div>
     <ul class="howto" id="howto"></ul>

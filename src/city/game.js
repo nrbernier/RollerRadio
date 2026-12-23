@@ -163,7 +163,7 @@ async function boot() {
   // jumping out over the coping is fine
   W.edgeWall = (pl, ox, oz) => { const p = pl.pos; if (inCanal(ox, oz) && !inCanal(p.x, p.z) && p.y < terrainAt(p.x, p.z) - 0.4) { p.x = ox; p.z = oz; pl.vel.x *= -0.25; pl.vel.z *= -0.25; } };
   Game.W = W;
-  const rig = makeNao(); G.scene.add(rig.root, rig.shadow); Game.rig = rig;
+  const rig = Skater.make(); G.scene.add(rig.root, rig.shadow, ...rig.tails.map(t => t.mesh)); Game.rig = rig;
   Game.fx = new Particles(G.scene, 500);
   Game.player = new Player(W, rig, Game.fx, hooks);
   Game.cam = new CamRig(G.camera, W);
@@ -220,6 +220,7 @@ function bindUI() {
   $('volMusic').oninput = (e) => Sound.setVolume(+e.target.value / 100, null);
   $('volFx').oninput = (e) => Sound.setVolume(null, +e.target.value / 100);
   { const w = $('wx'); w.value = WX.S.mode; w.onchange = () => WX.set(w.value, true); const y = $('yr'); y.onchange = () => WX.year(y.value); if (!Paint.on) $('yrow').hidden = true; }
+  { const o = $('fit'); for (const l of Skater.LOOKS) o.add(new Option(l.name, l.id)); o.value = Skater.look().id; o.onchange = () => Skater.wear(o.value); Glide.dress(Skater.look().wing); }
   $('tod').oninput = (e) => { Sky.phase = (+e.target.value / 100 + 0.0) % 1; Sky.update(0, G.camera.position); };
   document.addEventListener('visibilitychange', () => { if (document.hidden && Game.state === 'play') pause(true); });
 }
@@ -504,7 +505,7 @@ function loop(now) {
   }
   if (Game.state !== 'paused' && Game.state !== 'photo') {
     for (const d of W.dyn) d.update(dt, bi);
-    Life.update(dt, bi, Game.state === 'play' ? p.pos : G.camera.position); Fauna.update(dt, bi, Game.state === 'play' ? p.pos : G.camera.position); Rides.update(dt); Isle.update(dt); Glide.update(dt); Fair.update(dt);
+    Life.update(dt, bi, Game.state === 'play' ? p.pos : G.camera.position); Fauna.update(dt, bi, Game.state === 'play' ? p.pos : G.camera.position); Rides.update(dt); Isle.update(dt); Glide.update(dt); Skater.update(dt); Fair.update(dt);
     if (Game.state === 'play') { updateWorld(dt, bi); updateGrindHint(dt, bi); }
     Game.fx.update(dt);
     WX.update(dt, Game.state === 'play' ? p.pos : null); EV.update(dt); Sky.update(dt, G.camera.position); if (Game.state === 'play') Ambience.update(dt, p.pos);

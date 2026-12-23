@@ -1700,6 +1700,7 @@ function crtFaces() {
   const out = {}; for (const m of ['neutral', 'talk', 'grin', 'mega', 'shock', 'smug', 'worried', 'blink']) out[m] = draw(m).tex; return out;
 }
 
+const POSE_X = ['hipX', 'hy', 'hr', 'fpL', 'fpR', 'fyL', 'fyR'];
 class Rig {
   constructor(spec) {
     this.spec = spec;
@@ -1891,17 +1892,20 @@ class Rig {
     const d = (a, b2) => U.damp(a, b2, k, dt);
     p.hipY = d(p.hipY, target.hipY); p.hipZ = d(p.hipZ, target.hipZ || 0); p.lean = d(p.lean, target.lean); p.twist = d(p.twist, target.twist || 0); p.roll = d(p.roll, target.roll || 0);
     for (const key of ['fL', 'fR', 'aL', 'aR', 'head']) for (let i = 0; i < p[key].length; i++) p[key][i] = d(p[key][i], target[key][i]);
+    for (const key of POSE_X) p[key] = d(p[key] || 0, target[key] || 0);      // (extras, 0 unless a pose sets them: hips aside, turned, tipped; each foot's pitch and turn)
     // gentle rocking while reading dialogue
     const rk = rock ? Math.sin(this.t * 1.7 + this.rockPhase) * rock : 0;
-    this.hips.position.set(0, p.hipY - this.piv + (rock ? Math.abs(Math.sin(this.t * 1.7 + this.rockPhase)) * rock * 0.4 : 0), p.hipZ);
+    this.hips.position.set(p.hipX, p.hipY - this.piv + (rock ? Math.abs(Math.sin(this.t * 1.7 + this.rockPhase)) * rock * 0.4 : 0), p.hipZ);
+    this.hips.rotation.set(0, p.hy, p.hr); const chy = Math.cos(p.hy), shy = Math.sin(p.hy);
     this.torso.rotation.set(p.lean, p.twist, p.roll + rk);
     this.head.rotation.set(p.head[0] - p.lean * 0.6, p.head[1], p.head[2] - rk * 0.5);
     const arm = (A, a, side) => { A.g.rotation.set(a[0], a[1], a[2]); A.fore.rotation.set(-a[3], 0, 0); };
     arm(this.armL, p.aL, 1); arm(this.armR, p.aR, -1);
     // IK legs: foot targets in root space → hip-local
-    const leg = (Lg, f, side) => {
+    const leg = (Lg, f, side, fp, fy) => {
       const hx = side * this.hipW, hy = p.hipY - 0.05 * (this.spec.scale || 1);
-      let tx = f[0] - hx, ty = (f[1] + this.ankle) - hy, tz = f[2] - p.hipZ;
+      const rx = f[0] - p.hipX, rz = f[2] - p.hipZ;      // (from the hips' middle, turned into their frame)
+      let tx = rx * chy - rz * shy - hx, ty = (f[1] + this.ankle) - hy, tz = rx * shy + rz * chy;
       // rotate target into the torso-free hip frame (hips don't rotate, fine)
       const splay = Math.atan2(tx, -ty);
       const dy = Math.hypot(tx, ty) * Math.sign(-ty || 1);
@@ -1913,9 +1917,9 @@ class Rig {
       const bend = Math.PI - beta;
       Lg.g.rotation.set(-(phi + alpha), 0, splay, 'ZXY');
       Lg.shin.rotation.set(bend, 0, 0);
-      Lg.skate.rotation.set((phi + alpha) - bend, 0, -splay);
+      Lg.skate.rotation.set((phi + alpha) - bend + fp, fy - p.hy, -splay, 'YXZ');
     };
-    leg(this.legL, p.fL, 1); leg(this.legR, p.fR, -1);
+    leg(this.legL, p.fL, 1, p.fpL, p.fyL); leg(this.legR, p.fR, -1, p.fpR, p.fyR);
     // face
     this.blinkT -= dt;
     let m = this.mood;
