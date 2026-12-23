@@ -58,6 +58,8 @@ function districtKit(K, S, F) {
       const P = g.attributes.position.array, part = (a, b, c2) => { const h2 = new THREE.BufferGeometry(); h2.setAttribute('position', new THREE.Float32BufferAttribute(P.slice(a, b), 3)); F.add(h2, new THREE.Matrix4().makeTranslation((x0 + x1) / 2, y, (z0 + z1) / 2), c2); };
       part(0, 18, wall); part(18, P.length, col);
     } else F.add(g, new THREE.Matrix4().makeTranslation((x0 + x1) / 2, y, (z0 + z1) / 2), col);
+    // (closed underneath too: from the street you saw the sky between a wall and its own gable)
+    if (Paint.on) { const e = 0.4, X = (x1 - x0) / 2 + e, Z = (z1 - z0) / 2 + e, so = new THREE.BufferGeometry(); so.setAttribute('position', new THREE.Float32BufferAttribute([-X, 0, -Z, X, 0, -Z, X, 0, Z, -X, 0, -Z, X, 0, Z, -X, 0, Z], 3)); F.add(so, new THREE.Matrix4().makeTranslation((x0 + x1) / 2, y + 0.01, (z0 + z1) / 2), '#c9b290'); }
     // the painted look: the ends are wall, not roof, with the tiles' edge showing all round
     if (wall && Paint.on) { const hw = (ax ? x1 - x0 : z1 - z0) / 2 + 0.4 - 0.32, hh = rise * hw / (hw + 0.32), L = (ax ? z1 - z0 : x1 - x0) / 2 + 0.58;
       for (const s of [-1, 1]) { const g = new THREE.BufferGeometry(), t = ax ? [[s * hw, 0, 0], [0, hh, 0], [-s * hw, 0, 0]] : [[0, 0, -s * hw], [0, hh, 0], [0, 0, s * hw]]; g.setAttribute('position', new THREE.Float32BufferAttribute(t.flat(), 3));
@@ -100,7 +102,7 @@ function districtKit(K, S, F) {
         H.put(H.SH.BOX, cx, fy, z, w, 0.15, 1.2, '#e6dfd2', 'plain', 0.03);
         H.put(H.SH.BOX, cx, fy + 0.55, zf + out * 1.17, w, 0.06, 0.06, '#2a2838', 'plain', 0);
         for (let k = 0; k <= 4; k++) H.put(H.SH.BOX, cx - w / 2 + k * w / 4, fy + 0.3, zf + out * 1.17, 0.04, 0.5, 0.04, '#2a2838', 'plain', 0);
-        if (r() < 0.5) H.put(H.SH.ICO, cx + w / 2 - 0.4, fy + 0.35, z, 0.35, 0.3, 0.35, pick(r, H.FLOWERS), 'flat', 0);
+        if (r() < 0.5) H.flower(cx + w / 2 - 0.4, fy + 0.35, z, 0.35, 0.3, pick(r, H.FLOWERS));
         K.rail([[cx - w / 2 + 0.1, fy + 0.6, zf + out * 1.17], [cx + w / 2 - 0.1, fy + 0.6, zf + out * 1.17]], { hidden: true, voice: 'balcony' });
       }
     }

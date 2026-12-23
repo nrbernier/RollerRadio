@@ -46,6 +46,11 @@ function fillKit(H) {
     K.cyl(x, y + h, z, rad * 0.92, 0.03, '#c9a878', { outline: 0, seg: 8 });
     W.boxes.push({ x0: x - rad * 0.8, y0: y - 1, z0: z - rad * 0.8, x1: x + rad * 0.8, y1: y + h, z1: z + rad * 0.8, tag: 'stump' });
   };
+  // one flower: a coloured blob in the plain look, a tuft of leaves with a head of blossoms in the painted one
+  const flower = H.flower = (x, y, z, s, sy, col) => {
+    if (!Paint.on) { put(ICO, x, y, z, s, sy, s, col, 'flat', 0); return; }
+    put(ICO, x, y - sy * 0.35, z, s * 1.3, sy * 1.05, s * 1.3, '#4c8a45', 'vine', 0, x * 7 % 6.28); put(BLOOM, x, y - sy * 0.3, z, s * 1.3, sy * 1.25, s * 1.3, col, 'flat', 0, z * 5 % 6.28);
+  };
   // a raised planter: a ledge to land on and grind along its long edges
   H.planter = (x, z, w, d, o = {}) => {
     { const rx = x + (XF.g ? XF.dx : 0), rz = z + (XF.g ? XF.dz : 0), m = Math.max(w, d) / 2 + 0.3;      // (never on a road: squares laid out before the ring road crossed a corner of one)
@@ -55,7 +60,7 @@ function fillKit(H) {
     K.box(x0, lo - 0.3, z0, x1, top, z1, o.color || '#b9b0a0', 'paving', { outlineT: 0.05 });
     B.box(x0 + 0.18, top, z0 + 0.18, x1 - 0.18, top + 0.06, z1 - 0.18, '#5a4a3a', 'plain', { outlineT: 0, edges: false });
     const r = U.rng((x * 7 + z * 13) | 0);
-    if (o.flowers) for (let i = 0; i < w * d * 1.5; i++) put(ICO, U.lerp(x0 + 0.35, x1 - 0.35, r()), top + 0.18, U.lerp(z0 + 0.35, z1 - 0.35, r()), 0.22, 0.2, 0.22, pick(r, FLOWERS), 'flat', 0);
+    if (o.flowers) for (let i = 0; i < w * d * 1.5; i++) flower(U.lerp(x0 + 0.35, x1 - 0.35, r()), top + 0.18, U.lerp(z0 + 0.35, z1 - 0.35, r()), 0.22, 0.2, pick(r, FLOWERS));
     else { const n = Math.max(1, Math.round(Math.max(w, d) / 1.6)); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; put(ICO, w > d ? U.lerp(x0, x1, t) : x, top + 0.45, w > d ? z : U.lerp(z0, z1, t), 0.75, 0.6, 0.75, pick(r, ['#5a9a52', '#4f8a4a', '#6fa85a']), 'flat', 0.06); } }
     if (o.tree) H.tree(x, z, { y: top, s: 0.7, h: 3, color: o.tree, far: false });
     const e = 0.14, along = w >= d;
@@ -174,8 +179,8 @@ function fillKit(H) {
   // flower bed: low mound of colour
   H.flowerBed = (x, z, rad, r, y) => {
     const n = Math.round(rad * rad * 2.4);
-    for (let i = 0; i < n; i++) { const a = r() * Math.PI * 2, d = Math.sqrt(r()) * rad, fx = x + Math.cos(a) * d, fz = z + Math.sin(a) * d; put(ICO, fx, (y ?? terrainAt(fx, fz)) + 0.15, fz, 0.28, 0.22, 0.28, pick(r, FLOWERS), 'flat', 0); }
-    for (let i = 0; i < n / 3; i++) { const a = r() * Math.PI * 2, d = Math.sqrt(r()) * rad, fx = x + Math.cos(a) * d, fz = z + Math.sin(a) * d; put(ICO, fx, (y ?? terrainAt(fx, fz)) + 0.1, fz, 0.4, 0.25, 0.4, '#4f8a4a', 'flat', 0); }
+    for (let i = 0; i < n; i++) { const a = r() * Math.PI * 2, d = Math.sqrt(r()) * rad, fx = x + Math.cos(a) * d, fz = z + Math.sin(a) * d; flower(fx, (y ?? terrainAt(fx, fz)) + 0.15, fz, 0.28, 0.22, pick(r, FLOWERS)); }
+    for (let i = 0; i < n / 3; i++) { const a = r() * Math.PI * 2, d = Math.sqrt(r()) * rad, fx = x + Math.cos(a) * d, fz = z + Math.sin(a) * d; put(ICO, fx, (y ?? terrainAt(fx, fz)) + 0.1, fz, 0.4, 0.25, 0.4, '#4f8a4a', Paint.on ? 'vine' : 'flat', 0); }
   };
   // a statue on a plinth (the plinth is a ledge)
   H.statue = (x, z, col = '#6a8a7a') => {
@@ -919,6 +924,12 @@ function carousel(H, x, z, r) {
 // grinds), rows of vines between, a winemaker's house with a tower, people at work
 // the painted look's vines: a length of leaves that bulges here and there and narrows to its top (three of them, by turns),
 // and a bunch of grapes made of grapes
+// a head of blossoms: seven little five-petalled cups on a dome, each tipped outwards
+const BLOOM = (() => { const pos = [], P = (a, t) => new THREE.Vector3(Math.sin(t) * Math.cos(a), Math.cos(t), Math.sin(t) * Math.sin(a));
+  for (let k = 0; k < 7; k++) { const n = k ? P(k / 6 * Math.PI * 2, 0.8) : new THREE.Vector3(0, 1, 0), c = n.clone().multiplyScalar(0.92), u = new THREE.Vector3(0, k ? 1 : 0, k ? 0 : 1).cross(n).normalize(), v = n.clone().cross(u), R = k ? 0.27 : 0.3;
+    const rim = []; for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, q = i % 2 ? 0.74 : 1; rim.push(c.clone().addScaledVector(u, Math.cos(a) * R * q).addScaledVector(v, Math.sin(a) * R * q).addScaledVector(n, 0.07)); }
+    for (let i = 0; i < 10; i++) { const A = c, Bq = rim[i], C = rim[(i + 1) % 10]; pos.push(...A.toArray(), ...Bq.toArray(), ...C.toArray()); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); const s = prepShape(g); s.solid = solidInfo(new THREE.IcosahedronGeometry(1, 0), true); return s; })();
 const VINES = [0, 1, 2].map(v => { const g = new THREE.BoxGeometry(1, 1, 1, 4, 2, 1), P = g.attributes.position, r = U.rng(91 + v), n = new Map();
   for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), k = [x, y, z].map(q => q.toFixed(2)).join(); if (!n.has(k)) n.set(k, [r(), r(), r()]); const [a, b, c] = n.get(k); P.setXYZ(i, Math.abs(x) > 0.49 ? x : x + (a - 0.5) * 0.08, y > 0.4 ? y - b * 0.16 : y < -0.4 ? y + b * 0.10 : y, z * (y > 0.4 ? 0.66 + c * 0.2 : y < -0.4 ? 0.7 + c * 0.2 : 1.0 + c * 0.22)); }
   const f = g.toNonIndexed(); f.computeVertexNormals(); const s = prepShape(f); s.solid = UNIT_SOLID; return s; });
