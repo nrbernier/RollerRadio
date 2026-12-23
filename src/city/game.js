@@ -487,6 +487,7 @@ function loop(now) {
     updateListening(dt);
     if (Game.sit) { p.vel.set(0, 0, 0); p.pos.set(Game.sit.x, Game.sit.y, Game.sit.z); }
     Game.cam.update(dt, p);
+    { const hid = Game.cam.near < 1.05 && Game.state === 'play'; if (hid !== !!Game.rigHid) { Game.rigHid = hid; Game.rig.root.visible = !hid; for (const t of Game.rig.tails) t.mesh.visible = !hid && !!Skater.look().scarf; } }
     if (Game.sit) { Game.rig.root.position.set(Game.sit.x, Game.sit.y + 0.12, Game.sit.z); Game.rig.root.rotation.y = p.yaw; Game.rig.update(dt, Game.rig.poseTarget('sit'), { rock: 0.02 }); }
     else p.syncRig(dt, bi.phase);
     // what the music needs to know
