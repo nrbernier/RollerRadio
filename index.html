@@ -4847,11 +4847,12 @@ class Player {
       p.x += v.x * dt; p.y += v.y * dt; p.z += v.z * dt;
       this.pushWalls(); this.ceiling(); if (W.edgeWall) W.edgeWall(this, ox, oz);
       if (this.tryGrind(dt)) return;
-      if (v.y <= 0) {
-        const g = W.groundAt(p.x, p.z, Math.max(oy + 0.05, W.rise ? W.rise(p.x, p.z, ox, oz, oy) : -1e9));
+      const hill = W.rise ? W.rise(p.x, p.z, ox, oz, oy) : -1e9;      // (a slope that climbs faster than you do)
+      if (v.y <= 0 || hill > p.y) {
+        const g = W.groundAt(p.x, p.z, Math.max(oy + 0.05, hill));
         if (g.y > -1e8 && p.y <= g.y) {
           p.y = g.y; this.ground = g.hit;
-          const impact = -v.y; v.y = 0;
+          const impact = Math.max(0, -v.y); v.y = 0;
           if (impact > 14) { const k = U.clamp(1 - (impact - 14) / 40, 0.6, 1); v.x *= k; v.z *= k; }
           if (this.padLand) { v.x *= 0.25; v.z *= 0.25; this.padLand = false; }   // stick the landing after a launch
           this.mode = 'ground'; this.landT = U.clamp(impact / 25, 0.2, 1); this.jumpHold = false;
