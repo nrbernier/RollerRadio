@@ -301,6 +301,7 @@ function buildCity() {
     let y = inCanal(x, z) ? PLAN.canal.bedY : inHole(x, z) ? -1e9 : terrainAt(x, z), hit = TERRAIN_HIT;
     if (y > yMax) { y = -1e9; hit = null; }
     const s = S.query(x, z, yMax, Math.min(r, 0.2)); if (s && s.y > y) { y = s.y; hit = s.hit; }
+    if (W.ice && W.ice.solid && W.ice.y <= yMax && W.ice.y > y && WX.onIce(x, z)) { y = W.ice.y; hit = W.ice.hit; }
     if (W.trainsys) { const t = W.trainsys.ground(x, z, yMax); if (t && t.y > y) { y = t.y; hit = t.hit; } }
     return hit ? { y, hit } : null;
   };

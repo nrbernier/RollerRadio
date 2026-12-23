@@ -40,6 +40,7 @@ async def main():
         await pg.goto(URL)
         await pg.wait_for_function("typeof Game !== 'undefined' && (Game.state === 'title' || Game.state === 'play')", timeout=240000, polling=1000)
         print(await pg.evaluate(SETUP), flush=True)
+        if __import__('os').environ.get('BOTJS'): print(await pg.evaluate(__import__('os').environ['BOTJS']), flush=True)      # (e.g. BOTJS="WX.set('storm',true)")
         await pg.wait_for_timeout(1000)
         for k in (sys.argv[3].split(',') if len(sys.argv) > 3 else ['business','market','oldtown','obs','park','canals','lake','docks']):
             for s in range(seeds):

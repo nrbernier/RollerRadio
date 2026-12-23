@@ -278,6 +278,10 @@ const Life = (() => {
         const lead = mk({ s: s0, off: 0, flag: '#d9a63a', drum: true });
         ['horn', 'horn', 'horn', 'slide', 'slide', 'tuba', 'tuba', 'snare', 'bass', 'snare'].forEach((k, i) => mk({ s: s0 - 1.7 - Math.floor(i / 2) * 1.5, off: (i % 2 ? 0.75 : -0.75), inst: k }));
         const sp = { key: 'march', x: 0, y: 0, z: 0, r: 62, w: 0, tall: true }; W.spots.push(sp); L.band = { lead, sp }; } }
+    // skaters on the frozen pond, round and round (they stay home when it is water)
+    if (W.pond) { const P = W.pond, n = 40, segs = []; let len = 0; for (let k = 0; k < n; k++) { const q = (j) => { const a = -j / n * 6.2832; return [P.x + 3 + Math.cos(a) * 27, P.z + 32 + Math.sin(a) * 17]; }, a = q(k), b = q(k + 1), l = Math.hypot(b[0] - a[0], b[1] - a[1]); segs.push({ a, b, l, s0: len }); len += l; }
+      for (let k = 0; k < 11; k++) { const p = person(pick(r, ['park', 'lake', 'oldtown']), r, { segs, len, s: len * k / 11 + r() * 5, dir: 1, sp: 2.6 + r() * 2.2, off: (r() - 0.5) * 8, dodge: 0, loop: true, skate: true, y0: P.y + 0.1, when: () => W.ice && W.ice.solid }); p.umb = p.phone = false; if (!p.acc.includes('scarf') && p.torso !== 'dress') { p.acc = p.acc.concat('scarf'); p.accC = p.accC.concat([[0xc4523a, 0xe8c84a, 0x3e8f86, 0xf2efe6][k % 4]]); } if (!p.hat) { p.hat = 'beanie'; p.hatC = [0x2f5f8a, 0xc4523a, 0xe8c84a][k % 3]; } walkers.push(p); }
+      W.spots.push({ key: 'rink', x: P.x + 3, y: P.y, z: P.z + 32, r: 95, w: 0, when: () => W.ice && W.ice.solid }); }
     // tai chi at dawn in the park clearing
     for (let k = 0; k < 8; k++) { const x = -604 + (k % 4) * 2.6, z = -300 + Math.floor(k / 4) * 2.8; const s = person('park', r, { x, z, y: terrainAt(x, z), yaw0: 0.2, gest: { kind: 'taichi', t0: -1, until: 1e9 }, when: () => Sky.phase > 0.2 && Sky.phase < 0.42 }); s.yaw = s.yaw0; standers.push(s); }
     // a man whose hat blew off, chasing it down the promenade
@@ -467,7 +471,8 @@ const Life = (() => {
     let crowd = 0; slot = 0; flagN = 0; feet.length = 0;
     const R = Math.min(230, (Game.cellR || 360) * 0.64), cap = PM.cap;
     for (const w of walkers) {
-      w.s += w.sp * dt * w.dir; if (w.s > w.len) { w.s = w.len; w.dir = -1; } else if (w.s < 0) { w.s = 0; w.dir = 1; }
+      if (w.when && !w.when()) continue;
+      w.s += w.sp * dt * w.dir; if (w.loop && w.s > w.len) w.s -= w.len; if (w.s > w.len) { w.s = w.len; w.dir = -1; } else if (w.s < 0) { w.s = 0; w.dir = 1; }
       if (Math.abs(w.x - fx) > R || Math.abs(w.z - fz) > R) { if (!w.y || Math.random() < 0.02) { pathPos(w.segs, w.s, _pp); w.x = _pp.x; w.z = _pp.z; w.y = w.y0 ?? walkY(w.x, w.z); } continue; }
       w.t += dt;
       pathPos(w.segs, w.s, _pp);
@@ -486,6 +491,7 @@ const Life = (() => {
       w.yaw = Math.atan2(_pp.fx * w.dir, _pp.fz * w.dir);
       if (slot >= cap) continue;
       if (w.inst || w.drum) { const b = bi && bi.playing ? bi.b : w.t * 1.7, sw = Math.sin(b * Math.PI); w.beatK = Math.max(0, Math.sin(b * Math.PI * 2)); emit(w, sw * 0.5, Math.abs(Math.cos(b * Math.PI)) * 0.05, 'walk'); if (dp < 12) crowd++; continue; }      // (in step)
+      if (w.skate) { const a = Math.sin(w.t * 2.3 + w.ph); w.yaw += a * 0.3; emit(w, a * 0.55, Math.abs(Math.cos(w.t * 2.3 + w.ph)) * 0.05, 'walk'); if (dp < 12) crowd++; continue; }      // (long strokes, left and right)
       const f = w.sp * (w.jog ? 2.4 : 3.6) / w.sc, ph = w.t * f;
       emit(w, Math.sin(ph) * (w.jog ? 0.7 : 0.42), Math.abs(Math.cos(ph)) * (w.jog ? 0.09 : 0.035), 'walk');
       if (dp < 12) crowd++;

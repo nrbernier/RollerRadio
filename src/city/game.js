@@ -101,7 +101,7 @@ function wetAt(x, y, z) {
   const W = Game.W;
   for (const w of W.waters) {
     if (!(x > w.x0 && x < w.x1 && z > w.z0 && z < w.z1) || y > w.y + 0.25) continue;
-    if (w.pond && Math.hypot(x - W.pond.x, z - W.pond.z) > W.pond.r * 0.72) continue;
+    if (w.pond && (W.ice && W.ice.solid || Math.hypot(x - W.pond.x, z - W.pond.z) > W.pond.r * 0.72)) continue;
     if (w.canal && !inCanal(x, z)) continue;
     return true;
   }
@@ -348,7 +348,7 @@ function updateWorld(dt, bi) {
   const spots = {};
   for (const sp of W.spots) {
     const d = Math.hypot(sp.x - pos.x, sp.z - pos.z), dy = Math.abs(sp.y - pos.y);
-    let w = U.clamp(1 - d / sp.r, 0, 1); if (dy > 6 && !sp.tall) w *= U.clamp(1 - (dy - 6) / 6, 0, 1);
+    let w = sp.when && !sp.when() ? 0 : U.clamp(1 - d / sp.r, 0, 1); if (dy > 6 && !sp.tall) w *= U.clamp(1 - (dy - 6) / 6, 0, 1);
     sp.w = U.damp(sp.w, U.smooth(w), 2, dt);
     if (sp.w > 0.01) spots[sp.key] = sp.w;
   }
@@ -386,7 +386,7 @@ function updateWorld(dt, bi) {
   let wet = null, deep = null;
   for (const w of W.waters) {
     if (!(pos.x > w.x0 && pos.x < w.x1 && pos.z > w.z0 && pos.z < w.z1)) continue;
-    if (w.pond && Math.hypot(pos.x - W.pond.x, pos.z - W.pond.z) > W.pond.r * 0.72) continue;
+    if (w.pond && (W.ice && W.ice.solid && pos.y > W.ice.y - 0.6 || Math.hypot(pos.x - W.pond.x, pos.z - W.pond.z) > W.pond.r * 0.72)) continue;
     if (w.lake && pos.z < shoreZ(pos.x)) continue;
     if (w.canal && !inCanal(pos.x, pos.z)) continue;
     if (pos.y < w.y - 0.6) { deep = w; break; }

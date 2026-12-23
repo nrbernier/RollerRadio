@@ -31,9 +31,22 @@ const WX = (() => {
     S.flash = Math.max(0, S.flash - dt * 4.5); if (S.rain > 1.2 && Game.state === 'play') { S.next -= dt; if (S.next < 0) { S.next = 9 + rr() * 16; S.flash = 1; S.boom = 0.6 + rr() * 2.6; setTimeout(() => { S.flash = Math.max(S.flash, 0.7); }, 110); } }
     if (S.boom > 0 && (S.boom -= dt) <= 0) Ambience.thunder(0.6 + rr() * 0.6);
     const W = Game.W; if (W && pos && ((S.ct = (S.ct || 0) - dt) < 0)) { S.ct = 0.3; const g = W.groundAt(pos.x, pos.z, pos.y + 70); S.under = g.y > pos.y + 2 ? 1 : 0; } S.cover = ease(S.cover, S.under || (Game.cam && Game.cam.indoor) ? 1 : 0, 0.4, dt);
+    freeze(dt, pos);
     if (!Paint.on) return; const X = Paint.X; X.uWet.value = S.wet; X.uSnow.value = S.white; X.uRain.value = S.rain * (1 - 0) ; X.uOver.value = S.cloud; X.uMist.value = 0.075 * S.fog * S.fog + 0.0012 * S.rain + 0.0016 * S.snow; X.uBow.value = S.bow * 0.5; X.uFlash.value = S.flash;
     Paint.skyOn = S.wet > 0.01 || S.white > 0.01 || S.rain > 0.02 || S.snow > 0.02;
   }
+  // the forest pond freezes over once the snow lies deep; it holds for as long as anyone stands on it
+  function freeze(dt, pos) {
+    const W = Game.W; if (!W || !W.pond || !W.pondMesh) return; const P = W.pond, I = W.ice || (W.ice = { x: P.x, z: P.z, r: P.r * 0.7, y: P.y + 0.1, k: 0, solid: false, hit: { ice: true } });
+    const me = pos && Math.hypot(pos.x - I.x, pos.z - I.z) < I.r + 1 && Math.abs(pos.y - I.y) < 14, want = S.white > (I.solid ? 0.35 : 0.72) || (me && I.solid) ? 1 : 0;
+    if (I.k !== want) { I.k = U.clamp(I.k + (want ? dt / 7 : -dt / 14), 0, 1); W.pondMesh.position.y = P.y + 0.1 * I.k; if (Paint.on) Paint.X.uIce.value.set(I.x, I.z, I.r, I.k); }
+    // lanterns round the rink, put out once the ice holds
+    if (I.solid && !I.lan) { const n = 22, g = new THREE.Group(), f = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.17, 0.17, 0.42, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }), n), b = new THREE.InstancedMesh(mergeParts([[new THREE.CylinderGeometry(0.22, 0.24, 0.08, 8), new THREE.Matrix4().makeTranslation(0, -0.25, 0), '#3a3550'], [new THREE.ConeGeometry(0.26, 0.2, 8), new THREE.Matrix4().makeTranslation(0, 0.31, 0), '#3a3550']]), new THREE.MeshToonMaterial({ color: 0xffffff, vertexColors: true }), n), m = new THREE.Matrix4();
+      for (let i = 0; i < n; i++) { const a = i / n * 6.28319; m.makeTranslation(I.x + 3 + Math.cos(a) * 33.5, I.y + 0.29, I.z + 32 + Math.sin(a) * 23.5); f.setMatrixAt(i, m); b.setMatrixAt(i, m); } f.frustumCulled = b.frustumCulled = false; g.add(f, b); W.group.add(g); I.lan = g; I.glow = f.material.color; }
+    if (I.lan) { I.lan.visible = I.solid; const k = Paint.on ? Paint.X.uLampK.value : Sky.night; I.glow.setRGB(0.86 + 0.5 * k, 0.74 + 0.22 * k, 0.60 - 0.12 * k); }
+    I.solid = I.k > 0.98 || (I.solid && I.k > 0.9 && me);
+  }
+  const onIce = (x, z) => { const I = Game.W && Game.W.ice; return !!(I && I.solid && (x - I.x) * (x - I.x) + (z - I.z) * (z - I.z) < I.r * I.r); };
   // the sky's colours go grey (called by sky.js on its keyframe colours)
   const _g = new THREE.Color(), TINT = { top: '#a9b9d2', mid: '#bccadb', hor: '#d5dce2', low: '#a8b2c0', cloud: '#e6eaee', fog: '#ccd5dd', hemiC: '#e8eef6', hemiG: '#a0a0a0', sunC: '#e6eaf0' };
   function grey(k) { const c = S.cloud * 0.86; if (c < 0.01 && S.white < 0.01) return; for (const n in TINT) { const q = k[n], l = q.r * 0.3 + q.g * 0.59 + q.b * 0.11; _g.set(TINT[n]).multiplyScalar(l * (n === 'top' ? 1.35 : n === 'cloud' ? 0.86 : 1.02)); if (S.rain > 0) _g.multiplyScalar(1 - 0.14 * Math.min(1, S.rain)); q.lerp(_g, c); } }
@@ -93,7 +106,7 @@ void main(){ float z = texture2D(tD, gl_FragCoord.xy/uRes).r, d = (uNear*uFarP)/
     // fog: a foghorn down on the lake, slow glass
     if (f > 0.4) { if (c.ds === 0 && c.di % 128 === 32) I.foghorn(c.t, 0.4 * f); if (c.ds === 0 && Math.random() < 0.12 * f) I.bell(c.t, E.deg([0, 4, 7, 9][Math.floor(Math.random() * 4)], 1), 0.22, undefined, 3.2); }
   } };
-  return { S, KINDS, set, update, grey, draw, tracks, music, WINTER, get list() { return Object.keys(KINDS); } };
+  return { S, KINDS, onIce, set, update, grey, draw, tracks, music, WINTER, get list() { return Object.keys(KINDS); } };
 })();
 
 // ---------- the sounds around you: rain, wind, the shore, crickets keeping time, gulls ----------

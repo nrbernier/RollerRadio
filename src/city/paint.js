@@ -18,7 +18,7 @@ const Paint = (() => {
     uSh: V(null), uSh2: V(null), uShM: V(new THREE.Matrix4()), uSh2M: V(new THREE.Matrix4()), uShPx: V(1 / 2048),
     uLamps: V(Array.from({ length: 8 }, () => new THREE.Vector4(0, -999, 0, 1))),
     uRef: V(null), uRes: V(new THREE.Vector2(1, 1)), uRefY: V(-999), uTop: V(new THREE.Color()), uHor: V(new THREE.Color()),
-    uWet: V(0), uSnow: V(0), uRain: V(0), uOver: V(0), uMist: V(0), uBow: V(0), uFlash: V(0), uAurora: V(0), uSkyT: V(null), uSkyM: V(new THREE.Matrix4()), uTrail: V(null)      // (weather.js)
+    uWet: V(0), uSnow: V(0), uRain: V(0), uOver: V(0), uMist: V(0), uBow: V(0), uFlash: V(0), uAurora: V(0), uSkyT: V(null), uSkyM: V(new THREE.Matrix4()), uTrail: V(null), uIce: V(new THREE.Vector4(0, 0, 1, 0))      // (weather.js; uIce: the frozen pond's middle, radius, how frozen)
   };
   // what each material is, for the patterns below
   const KIND = { ground: 1, hills: 1, walk: 2, paving: 2, cobble: 3, road: 4, brick: 5, far: 6, house: 8, oldhouse: 8, office: 9, hedge: 10, tile: 11, concrete: 12, wild: 13, bark: 14, mover: 15, leafcore: 7, farleaf: 7, water: 20 };
@@ -26,7 +26,7 @@ const Paint = (() => {
   const LIGHT = `
 uniform vec3 uSunD, uSunC, uShadeC, uTop, uHor; uniform float uSunK, uNight, uLampK, uT, uShPx, uCellR, uRefY; uniform vec2 uRes;
 uniform highp sampler2D uSh, uSh2; uniform sampler2D uRef; uniform mat4 uShM, uSh2M; uniform vec4 uLamps[8];
-uniform float uWet, uSnow, uRain, uFlash; uniform highp sampler2D uSkyT; uniform mat4 uSkyM; uniform sampler2D uTrail;
+uniform float uWet, uSnow, uRain, uFlash; uniform highp sampler2D uSkyT; uniform mat4 uSkyM; uniform sampler2D uTrail; uniform vec4 uIce;
 float h1(vec2 p){ p = fract(p*vec2(.1031,.1030)); p += dot(p, p.yx+33.33); return fract((p.x+p.y)*p.x); }
 float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y); }
 float shadow(vec3 w, vec3 n){
@@ -311,10 +311,18 @@ ${LEAFY}
 #endif
 #if KIND==20                                                      // water: the mirrored town, broken into flat ripples
 vec3 water(vec3 base, vec3 W){
-  vec3 v=W-uCam; float d=length(v); v/=d; vec2 p=W.xz; float a=vn(p*vec2(.55,1.9)+vec2(uT*.22,uT*.30)), b=vn(p*vec2(1.3,3.7)-vec2(uT*.35,-uT*.2)); vec2 r=vec2(a-.5,b-.5); float k=clamp(1.-d/220.,.12,1.), rf=fine(p*vec2(1.3,3.7));
+  vec3 v=W-uCam; float d=length(v); v/=d; vec2 p=W.xz; float a=vn(p*vec2(.55,1.9)+vec2(uT*.22,uT*.30)), b=vn(p*vec2(1.3,3.7)-vec2(uT*.35,-uT*.2)); float ic=0.; if (uIce.w > 0.) { float id=distance(p,uIce.xy), q=uIce.z*1.1*(1.-uIce.w); ic=smoothstep(q-7.,q-1.,id+vn(p*.16)*7.*(1.-uIce.w))*step(id,uIce.z*1.03); } vec2 r=vec2(a-.5,b-.5)*(1.-ic*.93); float k=clamp(1.-d/220.,.12,1.), rf=fine(p*vec2(1.3,3.7));
   vec3 rv=reflect(v,vec3(0.,1.,0.)), ref=mix(uHor,uTop,smoothstep(.0,.7,rv.y+r.x*.3)); if (abs(W.y-uRefY)<.4) ref=texture2D(uRef, gl_FragCoord.xy/uRes+vec2(r.x*.020,(r.x+r.y)*.050)*k).rgb;
   float s=uSunK > 0. ? mix(1.,shadow(W,vec3(0.,1.,0.)),uSunK) : 1., fr=.26+.62*pow(1.-max(0.,-v.y),3.); vec3 c=base*mix(.80,1.08,smoothstep(.45,.55,a))*mix(vec3(.70,.74,.86),vec3(1.),s); c=mix(c,ref,fr);
-  c+=uSunC*.24*smoothstep(.80,.85,a*.55+b*.55)*s*(1.-uNight*.7)*k*rf*mix(.5,1.,uSunK); if (uRain > .02 && d < 60.) c += (rings(p*.9)+rings(p*1.6+3.))*.13*uHor; vec3 h=normalize(uSunD-v+vec3(r.x,0.,r.y)*.55); c+=uSunC*smoothstep(.978,.994,h.y)*s*.9*mix(.35,1.,rf)*uSunK; return c; }
+  c+=uSunC*.24*smoothstep(.80,.85,a*.55+b*.55)*s*(1.-uNight*.7)*k*rf*mix(.5,1.,uSunK); if (uRain > .02 && d < 60.) c += (rings(p*.9)+rings(p*1.6+3.))*.13*uHor; vec3 h=normalize(uSunD-v+vec3(r.x,0.,r.y)*.55); c+=uSunC*smoothstep(.978,.994,h.y)*s*.9*mix(.35,1.,rf)*uSunK*(1.-ic*.6);
+  if (ic > .01) {      // ice: milky in patches, cracked, scratched by the skates, snow blown over it
+    float w1=vn(p*.09+3.), w2=vn(p*.31), fw=length(fwidth(p)), q1=abs(vn(p*.13+w2*.5)-.5), q2=abs(vn(p.yx*.21+9.+w1)-.5); float cr=(1.-smoothstep(.0,.006+fw*.09,q1))*.8+(1.-smoothstep(.0,.005+fw*.12,q2))*.45; cr*=1.-smoothstep(.35,1.4,fw);
+    vec3 li=mix(uShadeC*.92, mix(uShadeC,uSunC,.85), s*uSunK); vec3 g=mix(vec3(.50,.66,.74), vec3(.74,.85,.90), smoothstep(.35,.65,w1*.6+w2*.4))*li; g=mix(g, ref, .16+.50*pow(1.-max(0.,-v.y),3.)); g+=vec3(.9,.97,1.)*li*cr*.22;
+    float tr=distance(p,uCam.xz) < 76. ? texture2D(uTrail,p/160.).r : 0.; g=mix(g, vec3(.93,.97,1.)*li, min(.75,tr*.9));
+    float sn=smoothstep(.60,.66,vn(p*.12+20.)*.62+vn(p*.45)*.38+(distance(p,uIce.xy)/uIce.z-.6)*.30)*(1.-min(1.,tr*2.)); g=mix(g, vec3(1.02,1.05,1.09)*li, sn);
+    if (uLampK > .02) { float L=0.; for (int i=0;i<8;i++) { float kk=max(0.,1.-distance(uLamps[i].xyz,W)/uLamps[i].w); L+=kk*kk; } vec2 o=p-uIce.xy-vec2(3.,32.); float an=floor(atan(o.y/23.5,o.x/33.5)*3.5014), a0=an/3.5014, a1=(an+1.)/3.5014, ld=min(distance(o,vec2(cos(a0)*33.5,sin(a0)*23.5)), distance(o,vec2(cos(a1)*33.5,sin(a1)*23.5))); L+=pow(max(0.,1.-ld/9.),2.)*1.1+.35*exp(-ld*.16); g+=vec3(.62,.38,.15)*min(L,1.3)*uLampK; }      // (and the lanterns round the rink: 22 on an oval)
+    c=mix(c,g,ic); }
+  return c; }
 #endif`;
   const FOG_F = `
 #if KIND==20

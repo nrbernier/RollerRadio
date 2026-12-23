@@ -59,7 +59,10 @@ void main(){ vec3 q = position*2.-1.; float t = uT - position.x*2.6; vec3 c = mi
 
   // ---------- each frame ----------
   function update(dt) {
-    const ph = Sky.phase, clear = 1 - WX.S.cloud, sh = Math.sin(ph * Math.PI * 2 - Math.PI / 2), X = Paint.X; if (ph < S.last - 0.5) S.day++; S.last = ph;
+    const ph = Sky.phase, clear = 1 - WX.S.cloud, sh = Math.sin(ph * Math.PI * 2 - Math.PI / 2), X = Paint.X; if (ph < S.last - 0.5) S.day++;
+    // the city's theme, the big way, as the sun comes up and as the light turns gold
+    if (Game.state === 'play' && Math.abs(ph - S.last) < 0.02) for (const [q, why] of [[0.245, 'dawn'], [0.70, 'gold']]) if (S.last < q && ph >= q) SONGS.theme(why);
+    S.last = ph;
     // midnight (the clock's 0): seventy seconds of fireworks, once a night, unless it's pouring
     if (Paint.on && Game.state === 'play' && sh < -0.93 && S.fireDay !== S.day + (ph > 0.5 ? 1 : 0) && WX.S.rain < 0.3 && WX.S.fog < 0.5) { S.fireDay = S.day + (ph > 0.5 ? 1 : 0); S.fireLeft = 70; SONGS.theme('gold'); }
     if (S.fireLeft > 0) S.fireLeft -= dt; S.fire = S.fireLeft > 0 ? 1 : 0;
@@ -91,5 +94,13 @@ void main(){ vec3 q = position*2.-1.; float t = uT - position.x*2.6; vec3 c = mi
     if (b === 0) I.ebass(c.t, E.chord(1, -2)[0] < 36 ? E.chord(1, -1)[0] : E.chord(1, -2)[0], c.dsd * 2.4, w * 0.6); if (b === 4) I.ebass(c.t, E.deg(E.H.deg + 4, -2), c.dsd * 2.4, w * 0.5); if (b === 2 || b === 6) I.brass(c.t, E.chord(3, 0), c.dsd * 0.9, w * 0.4);
     if (!SONGS.TH.on) { const p = TH[bar % 8], q = (c.idx % 16) / 4; for (const [at, d, l] of p) if (Math.abs(at - q) < 0.1) { const m = E.nearest(E.deg(d, 0), E.chord(4, 0).concat(E.chord(4, 1))); I.trumpet(c.t, m, l * 4 * c.dsd * 0.8, w * 1.0, undefined, false); if (bar % 16 > 7) I.trumpet(c.t, E.nearest(m - 4, E.chord(4, 0)), l * 4 * c.dsd * 0.8, w * 0.6, undefined, false); } }
   }
-  return { S, update, step, draw, march, shell };
+  // the frozen pond: the city's theme on a music box, a harp and plucked strings turning underneath
+  function rink(c, w) {
+    const E = Sound._E, I = E.I, q = c.idx % 16, bar = Math.floor(c.idx / 16); if (!I.harp) return;
+    if (c.idx % 4 === 0) { const ch = E.chord(4, 0), k = q / 4; if (k === 0) I.pluck(c.t, E.chord(1, -1)[0], w * 0.7); else I.harp(c.t, ch[k], w * 0.42); }
+    if (c.idx % 4 === 2) I.harp(c.t, E.chord(4, 1)[(q >> 2) % 4], w * 0.26);
+    if (q === 0) I.tamb(c.t, w * 0.22);
+    if (!SONGS.TH.on) for (const [at, d] of SONGS.THEME[bar % 8]) if (Math.abs(at - q / 4) < 0.1) { const m = E.nearest(E.deg(d, 1), E.chord(4, 1).concat(E.chord(4, 2))); I.musicbox(c.t, m, w * 0.85); if (bar % 16 > 7) I.glock(c.t, m + 12, w * 0.25); }
+  }
+  return { S, update, step, draw, march, rink, shell };
 })();

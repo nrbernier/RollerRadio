@@ -116,6 +116,7 @@ const _pc = new THREE.Color(), _pv = V3();
 // ---------- player ----------
 const PH = { GRAV: 26, JUMP: 9, BEATJUMP: 10.6, HOLD: 0.24, HOLDG: 0.36, RUN: 13, MAXSP: 25, ACC: 13, AIRACC: 8, STEP: 0.45, R: 0.42, H: 1.7, SNAP: 0.4 };
 // rolling physics a world can tune (W.phys); these defaults are the RollerRadio feel
+const PHYS_ICE = { friction: 0.5, fastFriction: 1.1, overDecay: 0.8, slopeK: 0.32, drag: 0, climb: 0 };      // (a hit with .ice: you glide)
 const PHYS_DEFAULT = { friction: 2.6, fastFriction: 6, overDecay: 4, slopeK: 0.32, drag: 0, climb: 0 };
 // slope of whatever you're standing on, as [dy/dx, dy/dz]: axis ramps, or anything with a slope(x, z) (terrain)
 function groundSlope(h, x, z, out) {
@@ -364,7 +365,7 @@ class Player {
     }
   }
   step(dt, ctl) {
-    const W = this.W, p = this.pos, v = this.vel, F = W.phys || PHYS_DEFAULT;
+    const W = this.W, p = this.pos, v = this.vel, F = this.ground && this.ground.ice ? PHYS_ICE : W.phys || PHYS_DEFAULT;
     const { dx = 0, dz = 0, im = 0 } = ctl;
     if (this.mode === 'ground') {
       let sp = Math.hypot(v.x, v.z);

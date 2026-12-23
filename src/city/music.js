@@ -490,7 +490,7 @@ const Sound = (() => {
       if (b === 0 && c.idx % 16 === 12) I.snare(c.t, w * 0.3);
     },
     // frogs in the reeds: little croaks on the offbeats, a chorus at night
-    frogs: (c, w) => { if (c.ds % 2 === 1 && Math.random() < 0.2 + R.night * 0.45) I.croak(c.t, deg([0, 4, 2][c.idx % 3], -1), w * (0.5 + R.night * 0.5)); },
+    frogs: (c, w) => { if (WX.S.white > 0.3) return; if (c.ds % 2 === 1 && Math.random() < 0.2 + R.night * 0.45) I.croak(c.t, deg([0, 4, 2][c.idx % 3], -1), w * (0.5 + R.night * 0.5)); },
     // the carousel's fairground organ: oom-pah-pah and a glockenspiel tune
     carousel: (c, w) => {
       const st = SPOTS.st; if (!st.organ || c.newPhrase) st.organ = motif(U.rng(c.dbar + 7), 12, 6, 2, 0.15);
@@ -509,6 +509,7 @@ const Sound = (() => {
     radio: (c, w) => { I.crackle(c.t, w * 1.2); if (Math.random() < 0.3) I.crackle(c.t + c.dsd / 2, w); },
     // the crag: wind on the rock, an alphorn's slow call somewhere below, a cowbell now and then
     march: (c, w) => EV.march(c, w),
+    rink: (c, w) => EV.rink(c, w),
     crag: (c, w) => {
       const st = SPOTS.st;
       if (c.ds === 0 && c.idx % 16 === 0) I.waves(c.t, c.dsd * 18, w * 0.55);

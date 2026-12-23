@@ -224,7 +224,7 @@ const SONGS = (() => {
   }
 
   // ---------- which section, which chord ----------
-  const LEN = { docks: 32, obs: 32 };
+  const LEN = { docks: 32, obs: 32 }, NG = { business: 1.25, park: 1.5, market: 1.5, oldtown: 1.7, canals: 0.75, lake: 1.35, lido: 1.35 };      // (NG: how loud the night versions are)
   function where(rc, bar) {      // → { part, bar (within the part), prog }
     const night = rc.isNight && N[rc.key]; if (night) return { part: 'N', bar, sec: night, prog: night.prog };
     const a = LEN[rc.key] || 16, b = B[rc.key]; if (!b) return { part: 'A', bar, prog: rc.prog };
@@ -235,7 +235,7 @@ const SONGS = (() => {
   function barline(rc, night) { rc.isNight = rc.isNight ? night > 0.45 : night > 0.65; }
   function play(rc, c) {
     const w = where(rc, c.bar); c.part = w.part; c.theme = TH.on && rc === E.dom; c.bar = w.bar; c.newPhrase = c.s === 0 && w.bar % 8 === 0;
-    if (w.part === 'N') { rc.st.sec = 'late at night'; return w.sec.play(c); }
+    if (w.part === 'N') { rc.st.sec = 'late at night'; c.v *= NG[rc.key] / U.lerp(1, rc.nightGain ?? 1, c.night); return w.sec.play(c); }
     c.tune = w.part === 'A' && !c.theme;      // (in a second section the first one's rhythm goes on, its tune rests)
     rc.play(c); if (w.part === 'B') { rc.st.sec = 'second tune' + (w.bar >= 8 ? ', full band' : ''); w.sec.play(c); } else if (c.theme) rc.st.sec = 'the city’s theme';
   }

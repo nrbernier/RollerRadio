@@ -2082,6 +2082,7 @@ const _pc = new THREE.Color(), _pv = V3();
 // ---------- player ----------
 const PH = { GRAV: 26, JUMP: 9, BEATJUMP: 10.6, HOLD: 0.24, HOLDG: 0.36, RUN: 13, MAXSP: 25, ACC: 13, AIRACC: 8, STEP: 0.45, R: 0.42, H: 1.7, SNAP: 0.4 };
 // rolling physics a world can tune (W.phys); these defaults are the RollerRadio feel
+const PHYS_ICE = { friction: 0.5, fastFriction: 1.1, overDecay: 0.8, slopeK: 0.32, drag: 0, climb: 0 };      // (a hit with .ice: you glide)
 const PHYS_DEFAULT = { friction: 2.6, fastFriction: 6, overDecay: 4, slopeK: 0.32, drag: 0, climb: 0 };
 // slope of whatever you're standing on, as [dy/dx, dy/dz]: axis ramps, or anything with a slope(x, z) (terrain)
 function groundSlope(h, x, z, out) {
@@ -2330,7 +2331,7 @@ class Player {
     }
   }
   step(dt, ctl) {
-    const W = this.W, p = this.pos, v = this.vel, F = W.phys || PHYS_DEFAULT;
+    const W = this.W, p = this.pos, v = this.vel, F = this.ground && this.ground.ice ? PHYS_ICE : W.phys || PHYS_DEFAULT;
     const { dx = 0, dz = 0, im = 0 } = ctl;
     if (this.mode === 'ground') {
       let sp = Math.hypot(v.x, v.z);
@@ -3666,7 +3667,7 @@ const Paint = (() => {
     uSh: V(null), uSh2: V(null), uShM: V(new THREE.Matrix4()), uSh2M: V(new THREE.Matrix4()), uShPx: V(1 / 2048),
     uLamps: V(Array.from({ length: 8 }, () => new THREE.Vector4(0, -999, 0, 1))),
     uRef: V(null), uRes: V(new THREE.Vector2(1, 1)), uRefY: V(-999), uTop: V(new THREE.Color()), uHor: V(new THREE.Color()),
-    uWet: V(0), uSnow: V(0), uRain: V(0), uOver: V(0), uMist: V(0), uBow: V(0), uFlash: V(0), uAurora: V(0), uSkyT: V(null), uSkyM: V(new THREE.Matrix4()), uTrail: V(null)      // (weather.js)
+    uWet: V(0), uSnow: V(0), uRain: V(0), uOver: V(0), uMist: V(0), uBow: V(0), uFlash: V(0), uAurora: V(0), uSkyT: V(null), uSkyM: V(new THREE.Matrix4()), uTrail: V(null), uIce: V(new THREE.Vector4(0, 0, 1, 0))      // (weather.js; uIce: the frozen pond's middle, radius, how frozen)
   };
   // what each material is, for the patterns below
   const KIND = { ground: 1, hills: 1, walk: 2, paving: 2, cobble: 3, road: 4, brick: 5, far: 6, house: 8, oldhouse: 8, office: 9, hedge: 10, tile: 11, concrete: 12, wild: 13, bark: 14, mover: 15, leafcore: 7, farleaf: 7, water: 20 };
@@ -3674,7 +3675,7 @@ const Paint = (() => {
   const LIGHT = `
 uniform vec3 uSunD, uSunC, uShadeC, uTop, uHor; uniform float uSunK, uNight, uLampK, uT, uShPx, uCellR, uRefY; uniform vec2 uRes;
 uniform highp sampler2D uSh, uSh2; uniform sampler2D uRef; uniform mat4 uShM, uSh2M; uniform vec4 uLamps[8];
-uniform float uWet, uSnow, uRain, uFlash; uniform highp sampler2D uSkyT; uniform mat4 uSkyM; uniform sampler2D uTrail;
+uniform float uWet, uSnow, uRain, uFlash; uniform highp sampler2D uSkyT; uniform mat4 uSkyM; uniform sampler2D uTrail; uniform vec4 uIce;
 float h1(vec2 p){ p = fract(p*vec2(.1031,.1030)); p += dot(p, p.yx+33.33); return fract((p.x+p.y)*p.x); }
 float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y); }
 float shadow(vec3 w, vec3 n){
@@ -3959,10 +3960,18 @@ ${LEAFY}
 #endif
 #if KIND==20                                                      // water: the mirrored town, broken into flat ripples
 vec3 water(vec3 base, vec3 W){
-  vec3 v=W-uCam; float d=length(v); v/=d; vec2 p=W.xz; float a=vn(p*vec2(.55,1.9)+vec2(uT*.22,uT*.30)), b=vn(p*vec2(1.3,3.7)-vec2(uT*.35,-uT*.2)); vec2 r=vec2(a-.5,b-.5); float k=clamp(1.-d/220.,.12,1.), rf=fine(p*vec2(1.3,3.7));
+  vec3 v=W-uCam; float d=length(v); v/=d; vec2 p=W.xz; float a=vn(p*vec2(.55,1.9)+vec2(uT*.22,uT*.30)), b=vn(p*vec2(1.3,3.7)-vec2(uT*.35,-uT*.2)); float ic=0.; if (uIce.w > 0.) { float id=distance(p,uIce.xy), q=uIce.z*1.1*(1.-uIce.w); ic=smoothstep(q-7.,q-1.,id+vn(p*.16)*7.*(1.-uIce.w))*step(id,uIce.z*1.03); } vec2 r=vec2(a-.5,b-.5)*(1.-ic*.93); float k=clamp(1.-d/220.,.12,1.), rf=fine(p*vec2(1.3,3.7));
   vec3 rv=reflect(v,vec3(0.,1.,0.)), ref=mix(uHor,uTop,smoothstep(.0,.7,rv.y+r.x*.3)); if (abs(W.y-uRefY)<.4) ref=texture2D(uRef, gl_FragCoord.xy/uRes+vec2(r.x*.020,(r.x+r.y)*.050)*k).rgb;
   float s=uSunK > 0. ? mix(1.,shadow(W,vec3(0.,1.,0.)),uSunK) : 1., fr=.26+.62*pow(1.-max(0.,-v.y),3.); vec3 c=base*mix(.80,1.08,smoothstep(.45,.55,a))*mix(vec3(.70,.74,.86),vec3(1.),s); c=mix(c,ref,fr);
-  c+=uSunC*.24*smoothstep(.80,.85,a*.55+b*.55)*s*(1.-uNight*.7)*k*rf*mix(.5,1.,uSunK); if (uRain > .02 && d < 60.) c += (rings(p*.9)+rings(p*1.6+3.))*.13*uHor; vec3 h=normalize(uSunD-v+vec3(r.x,0.,r.y)*.55); c+=uSunC*smoothstep(.978,.994,h.y)*s*.9*mix(.35,1.,rf)*uSunK; return c; }
+  c+=uSunC*.24*smoothstep(.80,.85,a*.55+b*.55)*s*(1.-uNight*.7)*k*rf*mix(.5,1.,uSunK); if (uRain > .02 && d < 60.) c += (rings(p*.9)+rings(p*1.6+3.))*.13*uHor; vec3 h=normalize(uSunD-v+vec3(r.x,0.,r.y)*.55); c+=uSunC*smoothstep(.978,.994,h.y)*s*.9*mix(.35,1.,rf)*uSunK*(1.-ic*.6);
+  if (ic > .01) {      // ice: milky in patches, cracked, scratched by the skates, snow blown over it
+    float w1=vn(p*.09+3.), w2=vn(p*.31), fw=length(fwidth(p)), q1=abs(vn(p*.13+w2*.5)-.5), q2=abs(vn(p.yx*.21+9.+w1)-.5); float cr=(1.-smoothstep(.0,.006+fw*.09,q1))*.8+(1.-smoothstep(.0,.005+fw*.12,q2))*.45; cr*=1.-smoothstep(.35,1.4,fw);
+    vec3 li=mix(uShadeC*.92, mix(uShadeC,uSunC,.85), s*uSunK); vec3 g=mix(vec3(.50,.66,.74), vec3(.74,.85,.90), smoothstep(.35,.65,w1*.6+w2*.4))*li; g=mix(g, ref, .16+.50*pow(1.-max(0.,-v.y),3.)); g+=vec3(.9,.97,1.)*li*cr*.22;
+    float tr=distance(p,uCam.xz) < 76. ? texture2D(uTrail,p/160.).r : 0.; g=mix(g, vec3(.93,.97,1.)*li, min(.75,tr*.9));
+    float sn=smoothstep(.60,.66,vn(p*.12+20.)*.62+vn(p*.45)*.38+(distance(p,uIce.xy)/uIce.z-.6)*.30)*(1.-min(1.,tr*2.)); g=mix(g, vec3(1.02,1.05,1.09)*li, sn);
+    if (uLampK > .02) { float L=0.; for (int i=0;i<8;i++) { float kk=max(0.,1.-distance(uLamps[i].xyz,W)/uLamps[i].w); L+=kk*kk; } vec2 o=p-uIce.xy-vec2(3.,32.); float an=floor(atan(o.y/23.5,o.x/33.5)*3.5014), a0=an/3.5014, a1=(an+1.)/3.5014, ld=min(distance(o,vec2(cos(a0)*33.5,sin(a0)*23.5)), distance(o,vec2(cos(a1)*33.5,sin(a1)*23.5))); L+=pow(max(0.,1.-ld/9.),2.)*1.1+.35*exp(-ld*.16); g+=vec3(.62,.38,.15)*min(L,1.3)*uLampK; }      // (and the lanterns round the rink: 22 on an oval)
+    c=mix(c,g,ic); }
+  return c; }
 #endif`;
   const FOG_F = `
 #if KIND==20
@@ -5358,7 +5367,7 @@ const SONGS = (() => {
   }
 
   // ---------- which section, which chord ----------
-  const LEN = { docks: 32, obs: 32 };
+  const LEN = { docks: 32, obs: 32 }, NG = { business: 1.25, park: 1.5, market: 1.5, oldtown: 1.7, canals: 0.75, lake: 1.35, lido: 1.35 };      // (NG: how loud the night versions are)
   function where(rc, bar) {      // → { part, bar (within the part), prog }
     const night = rc.isNight && N[rc.key]; if (night) return { part: 'N', bar, sec: night, prog: night.prog };
     const a = LEN[rc.key] || 16, b = B[rc.key]; if (!b) return { part: 'A', bar, prog: rc.prog };
@@ -5369,7 +5378,7 @@ const SONGS = (() => {
   function barline(rc, night) { rc.isNight = rc.isNight ? night > 0.45 : night > 0.65; }
   function play(rc, c) {
     const w = where(rc, c.bar); c.part = w.part; c.theme = TH.on && rc === E.dom; c.bar = w.bar; c.newPhrase = c.s === 0 && w.bar % 8 === 0;
-    if (w.part === 'N') { rc.st.sec = 'late at night'; return w.sec.play(c); }
+    if (w.part === 'N') { rc.st.sec = 'late at night'; c.v *= NG[rc.key] / U.lerp(1, rc.nightGain ?? 1, c.night); return w.sec.play(c); }
     c.tune = w.part === 'A' && !c.theme;      // (in a second section the first one's rhythm goes on, its tune rests)
     rc.play(c); if (w.part === 'B') { rc.st.sec = 'second tune' + (w.bar >= 8 ? ', full band' : ''); w.sec.play(c); } else if (c.theme) rc.st.sec = 'the city’s theme';
   }
@@ -5872,7 +5881,7 @@ const Sound = (() => {
       if (b === 0 && c.idx % 16 === 12) I.snare(c.t, w * 0.3);
     },
     // frogs in the reeds: little croaks on the offbeats, a chorus at night
-    frogs: (c, w) => { if (c.ds % 2 === 1 && Math.random() < 0.2 + R.night * 0.45) I.croak(c.t, deg([0, 4, 2][c.idx % 3], -1), w * (0.5 + R.night * 0.5)); },
+    frogs: (c, w) => { if (WX.S.white > 0.3) return; if (c.ds % 2 === 1 && Math.random() < 0.2 + R.night * 0.45) I.croak(c.t, deg([0, 4, 2][c.idx % 3], -1), w * (0.5 + R.night * 0.5)); },
     // the carousel's fairground organ: oom-pah-pah and a glockenspiel tune
     carousel: (c, w) => {
       const st = SPOTS.st; if (!st.organ || c.newPhrase) st.organ = motif(U.rng(c.dbar + 7), 12, 6, 2, 0.15);
@@ -5891,6 +5900,7 @@ const Sound = (() => {
     radio: (c, w) => { I.crackle(c.t, w * 1.2); if (Math.random() < 0.3) I.crackle(c.t + c.dsd / 2, w); },
     // the crag: wind on the rock, an alphorn's slow call somewhere below, a cowbell now and then
     march: (c, w) => EV.march(c, w),
+    rink: (c, w) => EV.rink(c, w),
     crag: (c, w) => {
       const st = SPOTS.st;
       if (c.ds === 0 && c.idx % 16 === 0) I.waves(c.t, c.dsd * 18, w * 0.55);
@@ -7837,6 +7847,7 @@ function buildCity() {
     let y = inCanal(x, z) ? PLAN.canal.bedY : inHole(x, z) ? -1e9 : terrainAt(x, z), hit = TERRAIN_HIT;
     if (y > yMax) { y = -1e9; hit = null; }
     const s = S.query(x, z, yMax, Math.min(r, 0.2)); if (s && s.y > y) { y = s.y; hit = s.hit; }
+    if (W.ice && W.ice.solid && W.ice.y <= yMax && W.ice.y > y && WX.onIce(x, z)) { y = W.ice.y; hit = W.ice.hit; }
     if (W.trainsys) { const t = W.trainsys.ground(x, z, yMax); if (t && t.y > y) { y = t.y; hit = t.hit; } }
     return hit ? { y, hit } : null;
   };
@@ -9014,7 +9025,7 @@ function buildPark(H) {
   }
   // the pond: water, reeds, a boardwalk across
   const pm = new THREE.Mesh(new THREE.CircleGeometry(pond.r * 0.7, 72), new THREE.MeshBasicMaterial({ color: 0x3f6f5a, map: W.mats.waterTex, transparent: true, opacity: 0.85, depthWrite: false })); if (Paint.on) Paint.water(pm.material);
-  pm.rotation.x = -Math.PI / 2; pm.position.set(pond.x, pond.y, pond.z); pm.renderOrder = 3; W.group.add(pm);
+  pm.rotation.x = -Math.PI / 2; pm.position.set(pond.x, pond.y, pond.z); pm.renderOrder = 3; W.group.add(pm); W.pondMesh = pm;
   const puv = pm.geometry.attributes.uv; for (let i = 0; i < puv.count; i++) puv.setXY(i, puv.getX(i) * 13, puv.getY(i) * 13); puv.needsUpdate = true;
   pm.material.color.set(0x4a8070);      // (lighter: from above it read as a flat dark disc)
   // shallows: a paler ring along the edge, then lily pads (the pond had no depth to it)
@@ -13538,9 +13549,22 @@ const WX = (() => {
     S.flash = Math.max(0, S.flash - dt * 4.5); if (S.rain > 1.2 && Game.state === 'play') { S.next -= dt; if (S.next < 0) { S.next = 9 + rr() * 16; S.flash = 1; S.boom = 0.6 + rr() * 2.6; setTimeout(() => { S.flash = Math.max(S.flash, 0.7); }, 110); } }
     if (S.boom > 0 && (S.boom -= dt) <= 0) Ambience.thunder(0.6 + rr() * 0.6);
     const W = Game.W; if (W && pos && ((S.ct = (S.ct || 0) - dt) < 0)) { S.ct = 0.3; const g = W.groundAt(pos.x, pos.z, pos.y + 70); S.under = g.y > pos.y + 2 ? 1 : 0; } S.cover = ease(S.cover, S.under || (Game.cam && Game.cam.indoor) ? 1 : 0, 0.4, dt);
+    freeze(dt, pos);
     if (!Paint.on) return; const X = Paint.X; X.uWet.value = S.wet; X.uSnow.value = S.white; X.uRain.value = S.rain * (1 - 0) ; X.uOver.value = S.cloud; X.uMist.value = 0.075 * S.fog * S.fog + 0.0012 * S.rain + 0.0016 * S.snow; X.uBow.value = S.bow * 0.5; X.uFlash.value = S.flash;
     Paint.skyOn = S.wet > 0.01 || S.white > 0.01 || S.rain > 0.02 || S.snow > 0.02;
   }
+  // the forest pond freezes over once the snow lies deep; it holds for as long as anyone stands on it
+  function freeze(dt, pos) {
+    const W = Game.W; if (!W || !W.pond || !W.pondMesh) return; const P = W.pond, I = W.ice || (W.ice = { x: P.x, z: P.z, r: P.r * 0.7, y: P.y + 0.1, k: 0, solid: false, hit: { ice: true } });
+    const me = pos && Math.hypot(pos.x - I.x, pos.z - I.z) < I.r + 1 && Math.abs(pos.y - I.y) < 14, want = S.white > (I.solid ? 0.35 : 0.72) || (me && I.solid) ? 1 : 0;
+    if (I.k !== want) { I.k = U.clamp(I.k + (want ? dt / 7 : -dt / 14), 0, 1); W.pondMesh.position.y = P.y + 0.1 * I.k; if (Paint.on) Paint.X.uIce.value.set(I.x, I.z, I.r, I.k); }
+    // lanterns round the rink, put out once the ice holds
+    if (I.solid && !I.lan) { const n = 22, g = new THREE.Group(), f = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.17, 0.17, 0.42, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }), n), b = new THREE.InstancedMesh(mergeParts([[new THREE.CylinderGeometry(0.22, 0.24, 0.08, 8), new THREE.Matrix4().makeTranslation(0, -0.25, 0), '#3a3550'], [new THREE.ConeGeometry(0.26, 0.2, 8), new THREE.Matrix4().makeTranslation(0, 0.31, 0), '#3a3550']]), new THREE.MeshToonMaterial({ color: 0xffffff, vertexColors: true }), n), m = new THREE.Matrix4();
+      for (let i = 0; i < n; i++) { const a = i / n * 6.28319; m.makeTranslation(I.x + 3 + Math.cos(a) * 33.5, I.y + 0.29, I.z + 32 + Math.sin(a) * 23.5); f.setMatrixAt(i, m); b.setMatrixAt(i, m); } f.frustumCulled = b.frustumCulled = false; g.add(f, b); W.group.add(g); I.lan = g; I.glow = f.material.color; }
+    if (I.lan) { I.lan.visible = I.solid; const k = Paint.on ? Paint.X.uLampK.value : Sky.night; I.glow.setRGB(0.86 + 0.5 * k, 0.74 + 0.22 * k, 0.60 - 0.12 * k); }
+    I.solid = I.k > 0.98 || (I.solid && I.k > 0.9 && me);
+  }
+  const onIce = (x, z) => { const I = Game.W && Game.W.ice; return !!(I && I.solid && (x - I.x) * (x - I.x) + (z - I.z) * (z - I.z) < I.r * I.r); };
   // the sky's colours go grey (called by sky.js on its keyframe colours)
   const _g = new THREE.Color(), TINT = { top: '#a9b9d2', mid: '#bccadb', hor: '#d5dce2', low: '#a8b2c0', cloud: '#e6eaee', fog: '#ccd5dd', hemiC: '#e8eef6', hemiG: '#a0a0a0', sunC: '#e6eaf0' };
   function grey(k) { const c = S.cloud * 0.86; if (c < 0.01 && S.white < 0.01) return; for (const n in TINT) { const q = k[n], l = q.r * 0.3 + q.g * 0.59 + q.b * 0.11; _g.set(TINT[n]).multiplyScalar(l * (n === 'top' ? 1.35 : n === 'cloud' ? 0.86 : 1.02)); if (S.rain > 0) _g.multiplyScalar(1 - 0.14 * Math.min(1, S.rain)); q.lerp(_g, c); } }
@@ -13600,7 +13624,7 @@ void main(){ float z = texture2D(tD, gl_FragCoord.xy/uRes).r, d = (uNear*uFarP)/
     // fog: a foghorn down on the lake, slow glass
     if (f > 0.4) { if (c.ds === 0 && c.di % 128 === 32) I.foghorn(c.t, 0.4 * f); if (c.ds === 0 && Math.random() < 0.12 * f) I.bell(c.t, E.deg([0, 4, 7, 9][Math.floor(Math.random() * 4)], 1), 0.22, undefined, 3.2); }
   } };
-  return { S, KINDS, set, update, grey, draw, tracks, music, WINTER, get list() { return Object.keys(KINDS); } };
+  return { S, KINDS, onIce, set, update, grey, draw, tracks, music, WINTER, get list() { return Object.keys(KINDS); } };
 })();
 
 // ---------- the sounds around you: rain, wind, the shore, crickets keeping time, gulls ----------
@@ -13688,7 +13712,10 @@ void main(){ vec3 q = position*2.-1.; float t = uT - position.x*2.6; vec3 c = mi
 
   // ---------- each frame ----------
   function update(dt) {
-    const ph = Sky.phase, clear = 1 - WX.S.cloud, sh = Math.sin(ph * Math.PI * 2 - Math.PI / 2), X = Paint.X; if (ph < S.last - 0.5) S.day++; S.last = ph;
+    const ph = Sky.phase, clear = 1 - WX.S.cloud, sh = Math.sin(ph * Math.PI * 2 - Math.PI / 2), X = Paint.X; if (ph < S.last - 0.5) S.day++;
+    // the city's theme, the big way, as the sun comes up and as the light turns gold
+    if (Game.state === 'play' && Math.abs(ph - S.last) < 0.02) for (const [q, why] of [[0.245, 'dawn'], [0.70, 'gold']]) if (S.last < q && ph >= q) SONGS.theme(why);
+    S.last = ph;
     // midnight (the clock's 0): seventy seconds of fireworks, once a night, unless it's pouring
     if (Paint.on && Game.state === 'play' && sh < -0.93 && S.fireDay !== S.day + (ph > 0.5 ? 1 : 0) && WX.S.rain < 0.3 && WX.S.fog < 0.5) { S.fireDay = S.day + (ph > 0.5 ? 1 : 0); S.fireLeft = 70; SONGS.theme('gold'); }
     if (S.fireLeft > 0) S.fireLeft -= dt; S.fire = S.fireLeft > 0 ? 1 : 0;
@@ -13720,7 +13747,15 @@ void main(){ vec3 q = position*2.-1.; float t = uT - position.x*2.6; vec3 c = mi
     if (b === 0) I.ebass(c.t, E.chord(1, -2)[0] < 36 ? E.chord(1, -1)[0] : E.chord(1, -2)[0], c.dsd * 2.4, w * 0.6); if (b === 4) I.ebass(c.t, E.deg(E.H.deg + 4, -2), c.dsd * 2.4, w * 0.5); if (b === 2 || b === 6) I.brass(c.t, E.chord(3, 0), c.dsd * 0.9, w * 0.4);
     if (!SONGS.TH.on) { const p = TH[bar % 8], q = (c.idx % 16) / 4; for (const [at, d, l] of p) if (Math.abs(at - q) < 0.1) { const m = E.nearest(E.deg(d, 0), E.chord(4, 0).concat(E.chord(4, 1))); I.trumpet(c.t, m, l * 4 * c.dsd * 0.8, w * 1.0, undefined, false); if (bar % 16 > 7) I.trumpet(c.t, E.nearest(m - 4, E.chord(4, 0)), l * 4 * c.dsd * 0.8, w * 0.6, undefined, false); } }
   }
-  return { S, update, step, draw, march, shell };
+  // the frozen pond: the city's theme on a music box, a harp and plucked strings turning underneath
+  function rink(c, w) {
+    const E = Sound._E, I = E.I, q = c.idx % 16, bar = Math.floor(c.idx / 16); if (!I.harp) return;
+    if (c.idx % 4 === 0) { const ch = E.chord(4, 0), k = q / 4; if (k === 0) I.pluck(c.t, E.chord(1, -1)[0], w * 0.7); else I.harp(c.t, ch[k], w * 0.42); }
+    if (c.idx % 4 === 2) I.harp(c.t, E.chord(4, 1)[(q >> 2) % 4], w * 0.26);
+    if (q === 0) I.tamb(c.t, w * 0.22);
+    if (!SONGS.TH.on) for (const [at, d] of SONGS.THEME[bar % 8]) if (Math.abs(at - q / 4) < 0.1) { const m = E.nearest(E.deg(d, 1), E.chord(4, 1).concat(E.chord(4, 2))); I.musicbox(c.t, m, w * 0.85); if (bar % 16 > 7) I.glock(c.t, m + 12, w * 0.25); }
+  }
+  return { S, update, step, draw, march, rink, shell };
 })();
 
 // ============================================================
@@ -14199,6 +14234,10 @@ const Life = (() => {
         const lead = mk({ s: s0, off: 0, flag: '#d9a63a', drum: true });
         ['horn', 'horn', 'horn', 'slide', 'slide', 'tuba', 'tuba', 'snare', 'bass', 'snare'].forEach((k, i) => mk({ s: s0 - 1.7 - Math.floor(i / 2) * 1.5, off: (i % 2 ? 0.75 : -0.75), inst: k }));
         const sp = { key: 'march', x: 0, y: 0, z: 0, r: 62, w: 0, tall: true }; W.spots.push(sp); L.band = { lead, sp }; } }
+    // skaters on the frozen pond, round and round (they stay home when it is water)
+    if (W.pond) { const P = W.pond, n = 40, segs = []; let len = 0; for (let k = 0; k < n; k++) { const q = (j) => { const a = -j / n * 6.2832; return [P.x + 3 + Math.cos(a) * 27, P.z + 32 + Math.sin(a) * 17]; }, a = q(k), b = q(k + 1), l = Math.hypot(b[0] - a[0], b[1] - a[1]); segs.push({ a, b, l, s0: len }); len += l; }
+      for (let k = 0; k < 11; k++) { const p = person(pick(r, ['park', 'lake', 'oldtown']), r, { segs, len, s: len * k / 11 + r() * 5, dir: 1, sp: 2.6 + r() * 2.2, off: (r() - 0.5) * 8, dodge: 0, loop: true, skate: true, y0: P.y + 0.1, when: () => W.ice && W.ice.solid }); p.umb = p.phone = false; if (!p.acc.includes('scarf') && p.torso !== 'dress') { p.acc = p.acc.concat('scarf'); p.accC = p.accC.concat([[0xc4523a, 0xe8c84a, 0x3e8f86, 0xf2efe6][k % 4]]); } if (!p.hat) { p.hat = 'beanie'; p.hatC = [0x2f5f8a, 0xc4523a, 0xe8c84a][k % 3]; } walkers.push(p); }
+      W.spots.push({ key: 'rink', x: P.x + 3, y: P.y, z: P.z + 32, r: 95, w: 0, when: () => W.ice && W.ice.solid }); }
     // tai chi at dawn in the park clearing
     for (let k = 0; k < 8; k++) { const x = -604 + (k % 4) * 2.6, z = -300 + Math.floor(k / 4) * 2.8; const s = person('park', r, { x, z, y: terrainAt(x, z), yaw0: 0.2, gest: { kind: 'taichi', t0: -1, until: 1e9 }, when: () => Sky.phase > 0.2 && Sky.phase < 0.42 }); s.yaw = s.yaw0; standers.push(s); }
     // a man whose hat blew off, chasing it down the promenade
@@ -14388,7 +14427,8 @@ const Life = (() => {
     let crowd = 0; slot = 0; flagN = 0; feet.length = 0;
     const R = Math.min(230, (Game.cellR || 360) * 0.64), cap = PM.cap;
     for (const w of walkers) {
-      w.s += w.sp * dt * w.dir; if (w.s > w.len) { w.s = w.len; w.dir = -1; } else if (w.s < 0) { w.s = 0; w.dir = 1; }
+      if (w.when && !w.when()) continue;
+      w.s += w.sp * dt * w.dir; if (w.loop && w.s > w.len) w.s -= w.len; if (w.s > w.len) { w.s = w.len; w.dir = -1; } else if (w.s < 0) { w.s = 0; w.dir = 1; }
       if (Math.abs(w.x - fx) > R || Math.abs(w.z - fz) > R) { if (!w.y || Math.random() < 0.02) { pathPos(w.segs, w.s, _pp); w.x = _pp.x; w.z = _pp.z; w.y = w.y0 ?? walkY(w.x, w.z); } continue; }
       w.t += dt;
       pathPos(w.segs, w.s, _pp);
@@ -14407,6 +14447,7 @@ const Life = (() => {
       w.yaw = Math.atan2(_pp.fx * w.dir, _pp.fz * w.dir);
       if (slot >= cap) continue;
       if (w.inst || w.drum) { const b = bi && bi.playing ? bi.b : w.t * 1.7, sw = Math.sin(b * Math.PI); w.beatK = Math.max(0, Math.sin(b * Math.PI * 2)); emit(w, sw * 0.5, Math.abs(Math.cos(b * Math.PI)) * 0.05, 'walk'); if (dp < 12) crowd++; continue; }      // (in step)
+      if (w.skate) { const a = Math.sin(w.t * 2.3 + w.ph); w.yaw += a * 0.3; emit(w, a * 0.55, Math.abs(Math.cos(w.t * 2.3 + w.ph)) * 0.05, 'walk'); if (dp < 12) crowd++; continue; }      // (long strokes, left and right)
       const f = w.sp * (w.jog ? 2.4 : 3.6) / w.sc, ph = w.t * f;
       emit(w, Math.sin(ph) * (w.jog ? 0.7 : 0.42), Math.abs(Math.cos(ph)) * (w.jog ? 0.09 : 0.035), 'walk');
       if (dp < 12) crowd++;
@@ -15089,7 +15130,7 @@ function wetAt(x, y, z) {
   const W = Game.W;
   for (const w of W.waters) {
     if (!(x > w.x0 && x < w.x1 && z > w.z0 && z < w.z1) || y > w.y + 0.25) continue;
-    if (w.pond && Math.hypot(x - W.pond.x, z - W.pond.z) > W.pond.r * 0.72) continue;
+    if (w.pond && (W.ice && W.ice.solid || Math.hypot(x - W.pond.x, z - W.pond.z) > W.pond.r * 0.72)) continue;
     if (w.canal && !inCanal(x, z)) continue;
     return true;
   }
@@ -15336,7 +15377,7 @@ function updateWorld(dt, bi) {
   const spots = {};
   for (const sp of W.spots) {
     const d = Math.hypot(sp.x - pos.x, sp.z - pos.z), dy = Math.abs(sp.y - pos.y);
-    let w = U.clamp(1 - d / sp.r, 0, 1); if (dy > 6 && !sp.tall) w *= U.clamp(1 - (dy - 6) / 6, 0, 1);
+    let w = sp.when && !sp.when() ? 0 : U.clamp(1 - d / sp.r, 0, 1); if (dy > 6 && !sp.tall) w *= U.clamp(1 - (dy - 6) / 6, 0, 1);
     sp.w = U.damp(sp.w, U.smooth(w), 2, dt);
     if (sp.w > 0.01) spots[sp.key] = sp.w;
   }
@@ -15374,7 +15415,7 @@ function updateWorld(dt, bi) {
   let wet = null, deep = null;
   for (const w of W.waters) {
     if (!(pos.x > w.x0 && pos.x < w.x1 && pos.z > w.z0 && pos.z < w.z1)) continue;
-    if (w.pond && Math.hypot(pos.x - W.pond.x, pos.z - W.pond.z) > W.pond.r * 0.72) continue;
+    if (w.pond && (W.ice && W.ice.solid && pos.y > W.ice.y - 0.6 || Math.hypot(pos.x - W.pond.x, pos.z - W.pond.z) > W.pond.r * 0.72)) continue;
     if (w.lake && pos.z < shoreZ(pos.x)) continue;
     if (w.canal && !inCanal(pos.x, pos.z)) continue;
     if (pos.y < w.y - 0.6) { deep = w; break; }
