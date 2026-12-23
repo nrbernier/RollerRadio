@@ -12,7 +12,7 @@ const WX = (() => {
   // (what follows what, and how likely)
   const NEXT = { clear: [['cloud', 3], ['rain', 3], ['fog', 2], ['snow', 4]], cloud: [['rain', 4], ['storm', 1.5], ['clear', 3], ['snow', 3]], rain: [['clear', 5], ['storm', 1.5], ['cloud', 1], ['fog', 1]], storm: [['rain', 3], ['clear', 3]], fog: [['clear', 4], ['cloud', 1], ['snow', 1]], snow: [['clear', 4], ['cloud', 2]] };
   const WINTER = [11, 0, 1].includes(new Date().getMonth());
-  const S = { kind: 'clear', mode: 'auto', left: 200, cloud: 0, rain: 0, snow: 0, fog: 0, wind: 0.25, wet: 0, white: 0, bow: 0, flash: 0, cover: 0, boom: 0, next: 9 };
+  const S = { kind: 'clear', mode: 'auto', left: 200, cloud: 0, rain: 0, snow: 0, fog: 0, wind: 0.25, wet: 0, white: 0, bow: 0, flash: 0, cover: 0, boom: 0, next: 9, blown: 0 };
   let rr = Math.random, fall = null, over = null, trail = null, tq = null;
   const ease = (a, b, s, dt) => a + (b - a) * (1 - Math.exp(-dt / s));
   function to(kind, snap) { S.kind = kind; S.left = 130 + rr() * 150 + (kind === 'clear' ? 60 : 0); if (snap) { const K = KINDS[kind]; for (const k of ['cloud', 'rain', 'snow', 'fog', 'wind']) S[k] = K[k]; S.wet = K.rain ? 1 : 0; S.white = K.snow; } }
@@ -22,7 +22,7 @@ const WX = (() => {
   // ---------- each frame ----------
   function update(dt, pos) {
     if (S.mode === 'auto' && Game.state === 'play') { S.left -= dt; if (S.left <= 0) next(); }
-    const K = KINDS[S.kind]; for (const k of ['cloud', 'rain', 'snow', 'fog', 'wind']) S[k] = ease(S[k], K[k], k === 'cloud' ? 9 : k === 'rain' ? 12 : 14, dt);
+    const K = KINDS[S.kind]; for (const k of ['cloud', 'rain', 'snow', 'fog', 'wind']) S[k] = ease(S[k], K[k], k === 'cloud' ? 9 : k === 'rain' ? 12 : 14, dt); S.blown += S.wind * dt;
     // the ground is wet a while after the rain; snow settles slowly and melts slowly (rain takes it away)
     S.wet = U.clamp(S.wet + dt * (S.rain > 0.15 ? 0.03 + S.rain * 0.05 : -0.011 * (1 + (1 - S.cloud))), 0, 1); S.white = U.clamp(S.white + dt * (S.snow > 0.3 ? 0.013 * S.snow : -0.006 - S.rain * 0.05), 0, 1);
     // rain stops, sun comes out: a rainbow for a minute or two
@@ -55,11 +55,11 @@ const WX = (() => {
   function build() {
     const n = U.isTouch ? 1500 : 2600, P = new Float32Array(n * 4); for (let i = 0; i < n * 4; i++) P[i] = rr();
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); g.setAttribute('iP', new THREE.InstancedBufferAttribute(P, 4)); g.instanceCount = n;
-    const X = Paint.X, u = { uT: X.uT, uCam: X.uCam, uSkyT: X.uSkyT, uSkyM: X.uSkyM, uShadeC: X.uShadeC, uSunC: X.uSunC, uRes: X.uRes, uNight: X.uNight, uLampK: X.uLampK, uLamps: X.uLamps, tD: { value: null }, uNear: { value: 0.25 }, uFarP: { value: 9000 }, uR: { value: 0 }, uS: { value: 0 }, uW: { value: 0 }, uFlash: X.uFlash };
+    const X = Paint.X, u = { uT: X.uT, uCam: X.uCam, uSkyT: X.uSkyT, uSkyM: X.uSkyM, uShadeC: X.uShadeC, uSunC: X.uSunC, uRes: X.uRes, uNight: X.uNight, uLampK: X.uLampK, uLamps: X.uLamps, tD: { value: null }, uNear: { value: 0.25 }, uFarP: { value: 9000 }, uR: { value: 0 }, uS: { value: 0 }, uW: { value: 0 }, uBlown: { value: 0 }, uFlash: X.uFlash };
     fall = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide,
-      vertexShader: `attribute vec4 iP; uniform float uT, uR, uS, uW; uniform vec3 uCam; uniform highp sampler2D uSkyT; uniform mat4 uSkyM; varying float vA, vZ, vSnow; varying vec2 vQ; varying vec3 vP;
-void main(){ float sn = step(iP.w, uS/(uS+uR+.0001)); vSnow = sn; float amt = max(uR/1.5, uS); vec3 B = sn > .5 ? vec3(26.,16.,26.) : vec3(34.,24.,34.); float sp = sn > .5 ? 1.2+iP.w*.9 : 19.+iP.x*5.; vec3 wind = vec3(uW*(sn > .5 ? 1.6 : 3.4),0.,uW*(sn > .5 ? .8 : 1.2));
- vec3 q = iP.xyz*B + vec3(0.,-sp*uT,0.) + wind*uT; if (sn > .5) q += vec3(sin(uT*.9+iP.x*40.)*.5,0.,cos(uT*.7+iP.z*40.)*.5);
+      vertexShader: `attribute vec4 iP; uniform float uT, uR, uS, uW, uBlown; uniform vec3 uCam; uniform highp sampler2D uSkyT; uniform mat4 uSkyM; varying float vA, vZ, vSnow; varying vec2 vQ; varying vec3 vP;
+void main(){ float sn = step(iP.w, uS/(uS+uR+.0001)); vSnow = sn; float amt = max(uR/1.5, uS); vec3 B = sn > .5 ? vec3(26.,16.,26.) : vec3(34.,24.,34.); float sp = sn > .5 ? 1.2+iP.w*.9 : 19.+iP.x*5.; vec3 way = sn > .5 ? vec3(1.6,0.,.8) : vec3(3.4,0.,1.2), wind = way*uW;      // (uBlown: how far the wind has carried things so far, added up frame by frame, so a change of wind never makes them jump)
+ vec3 q = iP.xyz*B + vec3(0.,-sp*uT,0.) + way*uBlown; if (sn > .5) q += vec3(sin(uT*.9+iP.x*40.)*.5,0.,cos(uT*.7+iP.z*40.)*.5);
  q = mod(q-uCam, B)-B*.5; q.y += B.y*.18; vec3 p = uCam+q; float keep = step(fract(iP.w*17.3+iP.x), amt);
  vec4 s = uSkyM*vec4(p,1.); vec3 c = s.xyz*.5+.5; if (max(abs(s.x),abs(s.y)) < .99 && c.z > texture2D(uSkyT,c.xy).r+.0004) keep = 0.;
  vec3 v = normalize(q), d = sn > .5 ? normalize(cross(v, vec3(.31,.2,.9))) : normalize(vec3(0.,sp,0.)-wind), sd = normalize(cross(d, v)); float D = length(q), w = sn > .5 ? .021+.018*iP.z : .0065+D*.00055, l = sn > .5 ? w*2. : .55+.35*iP.z;
@@ -73,7 +73,7 @@ void main(){ float z = texture2D(tD, gl_FragCoord.xy/uRes).r, d = (uNear*uFarP)/
   // (cam: the unshaken camera; z: the picture's depth)
   function draw(R, cam, z) {
     if (S.rain < 0.02 && S.snow < 0.02 || Game.state === 'title' && Game.W && cam.position.y > 150) return; if (!fall) build();
-    const u = fall.material.uniforms; u.tD.value = z; u.uNear.value = cam.near; u.uFarP.value = cam.far; u.uR.value = S.rain; u.uS.value = S.snow; u.uW.value = S.wind; const ac = R.autoClear; R.autoClear = false; R.render(over, cam); R.autoClear = ac;
+    const u = fall.material.uniforms; u.tD.value = z; u.uNear.value = cam.near; u.uFarP.value = cam.far; u.uR.value = S.rain; u.uS.value = S.snow; u.uW.value = S.wind; u.uBlown.value = S.blown; const ac = R.autoClear; R.autoClear = false; R.render(over, cam); R.autoClear = ac;
   }
 
   // ---------- tracks in the snow: a 160 m tile of the ground that repeats; what you and the others press down fills in again ----------

@@ -124,7 +124,7 @@ const Sky = (() => {
     const k = sample(sh); WX.grey(k);
     const u = S.dome.material.uniforms;
     u.uTop.value.copy(k.top); u.uMid.value.copy(k.mid); u.uHor.value.copy(k.hor); u.uLow.value.copy(k.low);
-    u.uCloud.value.copy(k.cloud); u.uT.value += dt;
+    u.uCloud.value.copy(k.cloud); u.uT.value += dt; Paint.X.uT.value = u.uT.value;      // (one clock for all that moves by itself: rain, snow, ripples, grass, birds)
     const sun = sh > -0.15 ? S.sun : V3(-S.sun.x, Math.max(0.2, -S.sun.y), S.sun.z).normalize();   // the moon takes over at night
     u.uSun.value.copy(sun); u.uSunC.value.setRGB(sh > -0.15 ? 1 : 0.85, sh > -0.15 ? 0.95 : 0.88, sh > -0.15 ? 0.78 : 0.95);
     u.uNight.value = S.night || 0; u.uDisk.value = sh > -0.15 ? 0.035 : 0.022;
