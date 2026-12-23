@@ -144,7 +144,7 @@ function getUp() {
     p.pos.set(best.p.x - best.p.dz * o * sd, best.platY, best.p.z + best.p.dx * o * sd); p.yaw = best.yaw;
   } else { safeSpot(); p.respawn(false); }
   p.vel.set(0, 0, 0); p.mode = 'ground'; p.spinX = p.spinY = p.spinZ = 0;
-  Game.cam.snap(p); Game.hitByTrain = false;
+  Game.cam.snap(p); Game.hitByTrain = false; Game.cellT = 0;
 }
 
 // ---------- boot ----------
@@ -174,11 +174,28 @@ async function boot() {
   if (Paint.on) { Paint.world(W); rig.shadow.visible = false; rig.shadow = Object.assign(new THREE.Object3D(), { material: rig.shadow.material }); }       // (she casts a real one)
   bindUI();
   if (U.isTouch) document.body.classList.add('touch');
+  await warmUp(W);
   $('loading').hidden = true; $('title').hidden = false; Game.state = 'title';
   Game.last = performance.now();
   requestAnimationFrame(loop);
 }
 
+// Behind the loading screen: draw where you start, all the way round, then the title's first view. A mesh goes to the
+// graphics card, and a shader is compiled, only when first drawn; left to the first frames of play, you stood on grass
+// for a while before the terrace came.
+async function warmUp(W) {
+  const cam = G.camera, gl = G.renderer.getContext(), px = new Uint8Array(4), at = W.spawn, rest = () => Promise.race([new Promise(requestAnimationFrame), new Promise(r => setTimeout(r, 60))]);
+  const draw = async () => { Sky.update(0, cam.position); if (Paint.on) Paint.render(G.scene, cam); else G.renderer.render(G.scene, cam); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); await rest(); };      // (reading a pixel back waits for the card)
+  Game.cam.snap(Game.player); W.updateCells(at.x, at.z, 360); Life.update(0.016, null, at); Fauna.update(0.016, null, at);
+  for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; cam.position.set(at.x, at.y + 3, at.z); cam.lookAt(at.x + Math.sin(a) * 50, at.y - 2, at.z + Math.cos(a) * 50); cam.updateMatrixWorld(); await draw(); }
+  titleView(); W.updateCells(cam.position.x, cam.position.z, 360); await draw();
+}
+// a slow glide high above the old town and the observatory, looking down the slope to the lake
+function titleView() {
+  const a = Game.t * 0.025;
+  G.camera.position.set(Math.sin(a) * 520 + 120, 230 + Math.sin(Game.t * 0.1) * 8, -1250 + Math.cos(a * 0.7) * 120);
+  G.camera.lookAt(Math.sin(a) * 200, 20, 700); G.camera.updateMatrixWorld();
+}
 function bindUI() {
   const begin = () => {
     if (Game.state !== 'title') return;
@@ -186,7 +203,7 @@ function bindUI() {
     $('title').hidden = true; Game.state = 'play'; Input.enabled = true; Input.flush();
     document.body.classList.add('playing');
     const p = Game.player; p.pos.copy(Game.W.spawn); p.yaw = Game.W.spawnYaw; p.vel.set(0, 0, 0); p.lastSafe.copy(p.pos);
-    Game.cam.snap(p); Game.cam.yaw = p.yaw; Game.hintT = 0;
+    Game.cam.snap(p); Game.cam.yaw = p.yaw; Game.hintT = 0; Game.cellT = 0; Game.dprAcc = Game.dprN = 0;      // (the detail for here on the very first frame)
   };
   $('title').addEventListener('pointerdown', begin);
   window.addEventListener('keydown', (e) => { if (Game.state === 'title' && (e.code === 'Space' || e.code === 'Enter')) begin(); if (e.code === 'Escape' || e.code === 'KeyP') pause(Game.state === 'play'); });
@@ -463,11 +480,7 @@ function loop(now) {
     Sound.update(dt, { alt: p.pos.y - terrainAt(p.pos.x, p.pos.z), combo: Game.combo || 0, grindH: p.mode === 'grind' ? p.pos.y - terrainAt(p.pos.x, p.pos.z) : 0, zone: zoneAt(p.pos.x, p.pos.z), dawn: Math.max(0, 1 - Math.abs(Sky.phase - 0.27) / 0.07), speed: p.speed, grinding: p.mode === 'grind', air: p.mode === 'air' && p.airTime > 0.25, airTime: p.airTime, grounded: p.mode === 'ground', listen: Game.listen, night: Sky.night, train: ground && ground.train ? 1 : 0, under: (W.metro && p.ground && p.ground.slab && isCovered(p.pos)) ? 1 : 0, water: Game.swim > 0 ? 1 : 0, spots: Game.spots || {}, crowd: Life.crowdNear });
     updateHints(dt);
   } else if (Game.state === 'title') {
-    // a slow flight over the city
-    // a slow glide high above the old town and the observatory, looking down the slope to the lake
-    const a = Game.t * 0.025;
-    G.camera.position.set(Math.sin(a) * 520 + 120, 230 + Math.sin(Game.t * 0.1) * 8, -1250 + Math.cos(a * 0.7) * 120);
-    G.camera.lookAt(Math.sin(a) * 200, 20, 700);
+    titleView();
   }
   if (Game.state !== 'paused') {
     for (const d of W.dyn) d.update(dt, bi);

@@ -981,11 +981,20 @@ function buildObservatory(H) {
   for (const bx of [-18, -6, 6, 18]) H.bench(tx + bx, tz + 2, true, { y: ty + 0.02, view: true });
   // the terrace was a bare 60 m sheet of paving (and it's where you start): a compass rose set in the stone at its
   // heart (its red arm to the north), long planters along its back with a tree at each end, globe lamps at its corners
-  { const rose = '#a8977a', ink = '#8a7a60', cz = tz - 6;
-    K.cyl(tx, ty - 0.02, cz, 4.4, 0.05, rose, { seg: 32, outline: 0.03, kind: 'paint' });
-    K.cyl(tx, ty - 0.01, cz, 3.7, 0.05, '#d6c8aa', { seg: 32, outline: 0.02, kind: 'paint' });
-    for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, L = k % 2 ? 2.4 : 3.6, wd = k % 2 ? 0.35 : 0.55;
-      B.add(new THREE.BoxGeometry(wd, 0.05, L), new THREE.Matrix4().makeRotationY(a).setPosition(tx - Math.sin(a) * L / 2, ty + 0.055, cz - Math.cos(a) * L / 2), k ? ink : '#8a3a2a', 'paint', { outlineT: 0, edges: false }); }
+  { const cz = tz - 6, flat = (src, col, up) => { const tris = src.slice(); for (let i = 0; i < tris.length; i += 9) if ((tris[i + 5] - tris[i + 2]) * (tris[i + 6] - tris[i]) - (tris[i + 3] - tris[i]) * (tris[i + 8] - tris[i + 2]) < 0) for (let k = 3; k < 6; k++) { const v = tris[i + k]; tris[i + k] = tris[i + k + 3]; tris[i + k + 3] = v; }      // (every piece face up)
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(tris, 3)); g.computeVertexNormals(); B.add(g, new THREE.Matrix4().makeTranslation(tx, ty + 0.03 + up, cz), col, 'paint', { outlineT: 0, edges: false }); };
+    // (an inlay in the paving itself, no disc under it. at(a, r): a = 0 is north)
+    const at = (a, r) => [-Math.sin(a) * r, 0, -Math.cos(a) * r], ring = (r0, r1, a0 = 0, a1 = Math.PI * 2, n = 72) => { const o = []; for (let i = 0; i < n; i++) { const a = U.lerp(a0, a1, i / n), b = U.lerp(a0, a1, (i + 1) / n); o.push(...at(a, r0), ...at(b, r1), ...at(a, r1), ...at(a, r0), ...at(b, r0), ...at(b, r1)); } return o; };
+    const DARK = '#6f6256', STONE = '#8d7d69', PALE = '#efe3c8', CLAY = '#b0523a', DEEP = '#86392a', BRASS = '#c9a24a';
+    flat([...ring(4.75, 4.95), ...ring(3.95, 4.03)], DARK, 0);
+    { const o = [], p = []; for (let k = 0; k < 72; k++) if (k % 9) { const a = k * Math.PI / 36, big = k % 3 === 0; (big ? o : p).push(...ring(big ? 4.2 : 4.45, 4.75, a - (big ? 0.012 : 0.006), a + (big ? 0.012 : 0.006), 1)); } flat([...o, ...p], STONE, 0); }
+    // the star: each point in two halves, one light and one dark, as if it caught the sun
+    const star = (n, off, L, w, l, d, up) => { const A = [], C = []; for (let k = 0; k < n; k++) { const a = off + k * Math.PI * 2 / n, t = at(a, L), h = Math.PI / n; A.push(0, 0, 0, ...at(a + h, w), ...t); C.push(0, 0, 0, ...t, ...at(a - h, w)); } flat(A, l, up); flat(C, d, up); };
+    star(8, Math.PI / 8, 2.3, 1.0, PALE, STONE, 0.006); star(4, Math.PI / 4, 3.1, 0.95, PALE, DARK, 0.012); star(4, 0, 4.65, 0.95, PALE, DARK, 0.018);
+    { const h = Math.PI / 4, t = at(0, 4.65); flat([0, 0, 0, ...at(h, 0.95), ...t], CLAY, 0.024); flat([0, 0, 0, ...t, ...at(-h, 0.95)], DEEP, 0.024); }      // (north)
+    flat(ring(0, 0.34, 0, Math.PI * 2, 24), BRASS, 0.03); flat(ring(0.34, 0.42, 0, Math.PI * 2, 24), DARK, 0.03);
+    // an N beyond the ring, to be read coming from the north
+    { const q = (x0, z0, x1, z1, w) => [x0, 0, z0, x1, 0, z1, x1 + w, 0, z1, x0, 0, z0, x1 + w, 0, z1, x0 + w, 0, z0], b = -5.25, t = -6.05; const o = [...q(-0.33, b, -0.33, t, 0.15), ...q(0.18, b, 0.18, t, 0.15), ...q(0.15, b, -0.33, t, 0.18)]; flat(o, CLAY, 0); }
     for (const sx of [-1, 1]) { H.planter(tx + sx * 17, tz - 15.6, 14, 2.2, { y: ty, h: 0.55, flowers: true });
       H.planter(tx + sx * 26.5, tz - 15.6, 2.6, 2.6, { y: ty, h: 0.55, tree: '#4f7f45' });
       H.lamp(tx + sx * 9, tz - 15.6, { style: 'globe', h: 3.6, color: '#2a2a32', y: ty }); } }

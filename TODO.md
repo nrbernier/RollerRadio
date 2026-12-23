@@ -38,6 +38,8 @@ In `src/city/paint.js`, on by default; the pause menu's Graphics button (or `cit
   blossoms (`H.flower`), reeds at the pond (`H.reed`), trunks under the hill trees, closed roof undersides.
 - [x] 10. Bark on trunks, ferns, potted plants with leaves; the market: striped canvas with scalloped flaps (`canvasSheet`,
   `canvasShade` in fronts.js), fruit in crates, folded cloth, spice bowls, flower buckets.
+- [x] 11. The start: `warmUp` (game.js) draws the terrace behind the loading screen, so nothing arrives late after the tap;
+  the terrace's compass is an inlay in the paving (a split star, a ring of ticks, an N).
 - [x] The metro met its platforms with a step (2.2 m at Old Town): the difference is spread over the last 70 m.
 
 ## Feedback 22 Dec 2026
