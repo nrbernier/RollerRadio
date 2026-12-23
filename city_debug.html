@@ -14432,6 +14432,80 @@ const Models = (() => {
 })();
 
 // ============================================================
+//  PEOPLE, CLOSE UP — the crowd's bodies within about thirty metres: soft shapes with knees and elbows, faces, hands and
+//  shoes (further off life.js draws the simple ones). Geometry only; life.js wears and moves it. White and grey parts
+//  take the colour of what is worn. Sizes for a grown-up of 1.86 m: hips at 0.84, shoulders at 1.38, head at 1.68.
+// ============================================================
+const Folk = (() => {
+  const g = (v) => { const h = Math.round(v * 255).toString(16).padStart(2, '0'); return '#' + h + h + h; }, W = '#ffffff';
+  const SH = 0.2;      // (half the shoulders' width: where the arms hang)
+  function build() {
+    const C = Skater.clay, P = { torso: {}, hair: {}, hat: {}, acc: {} }, one = (f) => { const K = C(); f(K); return K.geo(); }, two = (t, f) => ({ t: t && one(t), f: f && one(f) });
+    // ---------- tops ----------
+    P.torso.jacket = two(K => { K.loft([[0.80, 0.03, 0.03], [0.805, 0.175, 0.135], [0.86, 0.186, 0.142], [0.865, 0.182, 0.138], [1.0, 0.178, 0.136], [1.15, 0.196, 0.144], [1.30, 0.212, 0.146], [1.39, 0.196, 0.134], [1.45, 0.135, 0.108], [1.48, 0.09, 0.09]], [g(0.72), g(0.72), g(0.72), W], 14); K.loft([[1.44, 0.108, 0.104, 0, -0.004], [1.505, 0.09, 0.092, 0, -0.012], [1.50, 0.076, 0.078, 0, -0.01]], g(0.74), 12); K.lock([0, 0.86, 0.139], [0, 1.15, 0.152], [0, 1.43, 0.112], 0.010, 0.010, g(0.55), 0.5, [0, 1.1, 0]); for (const s of [-1, 1]) K.lock([s * 0.07, 0.94, 0.128], [s * 0.11, 0.965, 0.115], [s * 0.145, 1.0, 0.086], 0.009, 0.008, g(0.62), 0.5, [0, 1, 0]); });
+    P.torso.hoodie = two(K => { K.loft([[0.79, 0.03, 0.03], [0.795, 0.18, 0.14], [0.85, 0.188, 0.146], [0.88, 0.2, 0.156], [1.0, 0.196, 0.152], [1.15, 0.206, 0.152], [1.30, 0.216, 0.15], [1.39, 0.198, 0.136], [1.45, 0.14, 0.112], [1.48, 0.09, 0.09]], [g(0.8), g(0.8), g(0.92), W], 14); K.loft([[1.40, 0.13, 0.115, 0, -0.03], [1.46, 0.14, 0.13, 0, -0.045], [1.53, 0.122, 0.12, 0, -0.045], [1.53, 0.09, 0.09, 0, -0.03]], [W, g(0.88), g(0.7)], 12); K.ball(0, 1.42, -0.14, 0.12, 0.1, 0.06, g(0.9), 10); K.loftZ([[0.12, 0.10, 0.055, 0.96, 1], [0.162, 0.10, 0.055, 0.96, 1], [0.168, 0.08, 0.04, 0.96, 1], [0.169, 0.002, 0.002, 0.96, 1]], g(0.84), 10); for (const s of [-1, 1]) K.lock([s * 0.035, 1.42, 0.122], [s * 0.04, 1.33, 0.155], [s * 0.036, 1.25, 0.155], 0.006, 0.006, g(0.5), 0.8, [0, 1.3, 0]); });
+    P.torso.coat = two(K => { K.loft([[0.44, 0.05, 0.05], [0.445, 0.232, 0.2], [0.5, 0.234, 0.2], [0.75, 0.206, 0.168], [1.0, 0.182, 0.142], [1.15, 0.2, 0.15], [1.30, 0.216, 0.152], [1.39, 0.2, 0.138], [1.45, 0.14, 0.112], [1.48, 0.09, 0.09]], [g(0.6), g(0.85), W], 16); K.loft([[0.985, 0.19, 0.15], [1.03, 0.19, 0.15]], g(0.55), 14); K.loft([[1.40, 0.145, 0.125, 0, -0.006], [1.52, 0.118, 0.116, 0, -0.018], [1.50, 0.09, 0.09, 0, -0.012]], [g(0.82), g(0.6)], 12); K.lock([0, 0.46, 0.2], [0, 0.95, 0.142], [0, 1.4, 0.138], 0.012, 0.012, g(0.6), 0.5, [0, 1, 0]); for (const y of [0.86, 1.12, 1.26]) K.disc(0.045, y, y < 0.9 ? 0.163 : 0.152, 0.014, [0.1, 0, 1], g(0.35), 8); for (const s of [-1, 1]) K.lock([s * 0.02, 1.2, 0.152], [s * 0.07, 1.34, 0.146], [s * 0.1, 1.44, 0.09], 0.028, 0.03, g(0.88), 0.35, [0, 1.3, 0]); });
+    P.torso.dress = two(K => { K.loft([[0.34, 0.04, 0.04], [0.345, 0.33, 0.29], [0.38, 0.33, 0.288], [0.6, 0.262, 0.226], [0.82, 0.196, 0.166], [0.99, 0.148, 0.118], [1.03, 0.150, 0.12], [1.15, 0.166, 0.13], [1.27, 0.178, 0.142], [1.36, 0.16, 0.12], [1.41, 0.12, 0.092], [1.43, 0.085, 0.075]], [g(0.6), g(0.82), W, W, W, g(0.66), W], 18); for (const s of [-1, 1]) K.ball(s * 0.158, 1.38, -0.004, 0.066, 0.06, 0.066, W, 9); });
+    P.torso.tee = two(K => { K.loft([[0.80, 0.03, 0.03], [0.805, 0.178, 0.138], [0.9, 0.176, 0.137], [1.0, 0.174, 0.134], [1.15, 0.19, 0.14], [1.16, 0.191, 0.141], [1.22, 0.197, 0.142], [1.30, 0.206, 0.142], [1.39, 0.192, 0.13], [1.445, 0.13, 0.104], [1.468, 0.086, 0.084]], [g(0.8), W, W, W, W, g(0.72), W], 14); });
+    // ---------- limbs: a thigh hangs from the hip, a shin from the knee (−0.40); an upper arm from the shoulder, a forearm from the elbow (−0.27) ----------
+    P.thigh = two(K => { K.loft([[0.055, 0.02, 0.02], [0.04, 0.07, 0.08], [-0.02, 0.092, 0.102], [-0.14, 0.088, 0.098], [-0.28, 0.079, 0.086], [-0.40, 0.07, 0.076], [-0.44, 0.05, 0.054], [-0.45, 0.015, 0.015]], W, 12); });
+    P.shin = two(K => { K.loft([[0.045, 0.02, 0.02], [0.02, 0.062, 0.068], [-0.06, 0.066, 0.073, 0, -0.004], [-0.18, 0.064, 0.072, 0, -0.008], [-0.30, 0.066, 0.076], [-0.365, 0.069, 0.08], [-0.367, 0.03, 0.03]], [W, W, W, W, g(0.86), g(0.5)], 12); shoe(K, g(0.26), g(0.6)); });
+    P.shorts = two(K => { K.loft([[0.055, 0.02, 0.02], [0.04, 0.075, 0.085], [-0.02, 0.098, 0.108], [-0.18, 0.102, 0.112], [-0.26, 0.105, 0.115], [-0.262, 0.06, 0.06]], [W, W, W, g(0.86), g(0.5)], 12); });
+    P.bareThigh = two(K => { K.loft([[0.02, 0.05, 0.05], [-0.14, 0.07, 0.076], [-0.28, 0.06, 0.066], [-0.40, 0.05, 0.055], [-0.44, 0.03, 0.03]], W, 10); });
+    P.bareShin = two(K => { K.loft([[0.03, 0.025, 0.025], [0.0, 0.05, 0.053], [-0.10, 0.05, 0.06, 0, -0.008], [-0.22, 0.042, 0.05, 0, -0.005], [-0.33, 0.034, 0.038], [-0.38, 0.034, 0.038]], W, 10); }, K => shoe(K, '#f0ebe0', '#c98a5a'));
+    function shoe(K, c, sole) { K.loftZ([[-0.075, 0.012, 0.02, -0.40, 0.3], [-0.066, 0.036, 0.042, -0.395, 0.3], [-0.02, 0.046, 0.05, -0.388, 0.3], [0.05, 0.047, 0.038, -0.40, 0.3], [0.12, 0.048, 0.03, -0.408, 0.3], [0.165, 0.032, 0.02, -0.416, 0.3], [0.175, 0.008, 0.008, -0.42, 0.3]], c, 10); K.loftZ([[-0.08, 0.03, 0.009, -0.431, 1], [-0.07, 0.048, 0.009, -0.431, 1], [0.13, 0.051, 0.009, -0.431, 1], [0.178, 0.028, 0.009, -0.431, 1]], sole, 8); }
+    P.upper = two(K => { K.loft([[0.05, 0.015, 0.015], [0.038, 0.036, 0.042], [0.0, 0.058, 0.063], [-0.10, 0.06, 0.063], [-0.21, 0.056, 0.058], [-0.28, 0.052, 0.054], [-0.31, 0.03, 0.03]], W, 10); });
+    P.fore = two(K => { K.loft([[0.03, 0.02, 0.02], [0.015, 0.045, 0.047], [-0.06, 0.054, 0.056], [-0.16, 0.053, 0.055], [-0.2, 0.048, 0.05], [-0.235, 0.046, 0.048], [-0.237, 0.02, 0.02]], [W, W, W, g(0.9), g(0.72), g(0.5)], 10); });
+    P.sleeve = two(K => { K.loft([[0.05, 0.015, 0.015], [0.038, 0.038, 0.044], [0.0, 0.062, 0.067], [-0.10, 0.068, 0.071], [-0.145, 0.07, 0.073], [-0.147, 0.04, 0.04]], [W, W, W, g(0.85), g(0.5)], 10); });      // (a T-shirt's)
+    P.bareUpper = two(K => { K.loft([[0.03, 0.03, 0.034], [-0.03, 0.044, 0.048], [-0.12, 0.042, 0.045], [-0.24, 0.037, 0.039], [-0.29, 0.028, 0.03]], W, 9); });
+    P.bareFore = two(K => { K.loft([[0.02, 0.022, 0.022], [0.0, 0.036, 0.038], [-0.07, 0.038, 0.04], [-0.19, 0.027, 0.03], [-0.25, 0.024, 0.028]], W, 9); });
+    P.hand = two(K => { K.loft([[-0.225, 0.020, 0.026], [-0.25, 0.024, 0.036], [-0.285, 0.024, 0.040], [-0.315, 0.021, 0.036, 0.004], [-0.342, 0.016, 0.028, 0.010], [-0.352, 0.004, 0.008, 0.012]], W, 9); K.lock([0.002, -0.24, 0.028], [0.008, -0.262, 0.058], [0.016, -0.292, 0.052], 0.014, 0.010, W, 0.9, [0, -0.28, 0]); });
+    // ---------- sitting: both thighs forwards, shins down ----------
+    { const tr = (o) => { const K = C(), L = (s) => { const Q = C(); Q.loft([[0.04, 0.02, 0.02], [0.03, o.a * 0.8, o.a * 0.8], [-0.04, o.a, o.a], [-0.24, o.a * 0.92, o.a * 0.92], [-0.42, o.b * 1.05, o.b * 1.05], [-0.455, 0.02, 0.02]], W, 10); K.join(Q, T4(s * 0.1, 0.0, 0.02, -Math.PI / 2 + 0.03, 0, 0)); const R = C(); R.loft([[0.05, 0.02, 0.02], [0.03, o.b, o.b], [-0.1, o.b, o.b * 1.05], [-0.36, o.c, o.c * 1.1], [-0.367, 0.02, 0.02]], W, 10); if (o.shoe) shoe(R, g(0.26), g(0.6)); K.join(R, T4(s * 0.1, -0.012, 0.42)); }; L(1); L(-1); return K.geo(); }; P.sit = { t: tr({ a: 0.092, b: 0.07, c: 0.068, shoe: true }) }; P.sitBare = { t: tr({ a: 0.07, b: 0.05, c: 0.036, shoe: true }) }; }
+    P.torso.dressSit = two(K => { K.loft([[0.70, 0.04, 0.04], [0.705, 0.185, 0.16], [0.82, 0.188, 0.162], [0.99, 0.148, 0.118], [1.03, 0.150, 0.12], [1.15, 0.166, 0.13], [1.27, 0.178, 0.142], [1.36, 0.16, 0.12], [1.41, 0.12, 0.092], [1.43, 0.085, 0.075]], [g(0.7), W, W, g(0.66), W], 16); K.loftZ([[0.0, 0.17, 0.09, 0.80, 0.5], [0.12, 0.195, 0.098, 0.80, 0.5], [0.34, 0.205, 0.092, 0.80, 0.5], [0.42, 0.2, 0.09, 0.79, 0.5], [0.425, 0.1, 0.04, 0.79, 0.5]], [W, W, g(0.82), g(0.6)], 14); for (const s of [-1, 1]) K.ball(s * 0.158, 1.38, -0.004, 0.066, 0.06, 0.066, W, 9); });
+    // ---------- what they carry, cut to these bodies ----------
+    const strap = (K, s, c) => { K.lock([s * 0.10, 1.445, -0.085], [s * 0.118, 1.52, 0.02], [s * 0.115, 1.34, 0.148], 0.021, 0.021, c, 0.3, [0, 1.35, 0]); K.lock([s * 0.115, 1.35, 0.148], [s * 0.14, 1.18, 0.168], [s * 0.172, 1.0, 0.07], 0.021, 0.018, c, 0.3, [0, 1.15, 0]); };
+    P.acc.backpack = two(K => { K.loft([[1.0, 0.05, 0.03, 0, -0.215], [1.005, 0.13, 0.07, 0, -0.215, 0.7], [1.15, 0.145, 0.082, 0, -0.22, 0.7], [1.34, 0.14, 0.076, 0, -0.215, 0.7], [1.42, 0.115, 0.055, 0, -0.2, 0.7], [1.44, 0.04, 0.02, 0, -0.195, 0.7]], W, 14); K.loft([[1.04, 0.05, 0.02, 0, -0.3], [1.045, 0.10, 0.028, 0, -0.295, 0.8], [1.2, 0.10, 0.028, 0, -0.298, 0.8], [1.205, 0.04, 0.01, 0, -0.295, 0.8]], g(0.8), 12); for (const s of [-1, 1]) strap(K, s, g(0.68)); });
+    P.acc.bag = two(K => { K.loft([[0.80, 0.02, 0.05, 0.255, 0.0], [0.805, 0.045, 0.125, 0.255, 0, 0.8], [1.0, 0.045, 0.13, 0.252, 0, 0.8], [1.005, 0.02, 0.06, 0.252, 0, 0.8]], W, 12); K.lock([0.232, 1.0, 0.075], [0.09, 1.24, 0.215], [-0.125, 1.45, 0.045], 0.016, 0.016, g(0.66), 0.35, [0, 1.2, 0]); K.lock([0.232, 1.0, -0.075], [0.08, 1.24, -0.21], [-0.125, 1.45, -0.03], 0.016, 0.016, g(0.66), 0.35, [0, 1.2, 0]); });
+    P.acc.apron = two(K => { const N = 10, sh = (y, w, z) => Array.from({ length: N + 1 }, (_, j) => { const a = (j / N * 2 - 1) * w; return [Math.sin(a) * z[0], y, Math.cos(a) * z[1]]; }); K.sheet([sh(0.56, 1.15, [0.21, 0.185]), sh(0.8, 1.2, [0.198, 0.158]), sh(1.02, 1.2, [0.192, 0.15]), sh(1.04, 0.75, [0.193, 0.151]), sh(1.2, 0.72, [0.21, 0.158]), sh(1.36, 0.55, [0.216, 0.152])], [W, W, g(0.8), W]); K.loft([[1.015, 0.193, 0.151], [1.045, 0.194, 0.152]], g(0.84), 14); });
+    P.acc.scarf = two(K => { for (const [y, R0, r0, c] of [[1.455, 0.09, 0.04, W], [1.492, 0.08, 0.034, g(0.86)]]) { const L = []; for (let i = 0; i <= 6; i++) { const a = i / 6 * 2 * Math.PI; L.push([y + Math.sin(a) * r0, R0 + Math.cos(a) * r0, R0 + Math.cos(a) * r0 + 0.012]); } K.loft(L, c, 14); } K.lock([0.05, 1.46, 0.105], [0.075, 1.36, 0.185], [0.07, 1.18, 0.172], 0.036, 0.034, g(0.93), 0.35, [0, 1.3, 0]); });
+    P.acc.headphones = two(K => { for (let i = 0; i < 10; i++) { const a = -0.1 + i / 10 * 3.34, b = -0.1 + (i + 1) / 10 * 3.34, q = (t) => [Math.cos(t) * 0.186, 1.70 + Math.sin(t) * 0.198, -0.004]; K.lock(q(a), q((a + b) / 2), q(b), 0.016, 0.1, g(0.5), 0.6, [0, 1.7, 0]); } for (const s of [-1, 1]) K.ball(s * 0.176, 1.675, -0.003, 0.026, 0.06, 0.052, W, 10); });
+    P.acc.vest = two(K => { K.loft([[0.84, 0.19, 0.147], [1.0, 0.187, 0.146], [1.15, 0.204, 0.153], [1.30, 0.221, 0.155], [1.38, 0.205, 0.143]], W, 14); }, K => { for (const y of [0.96, 1.14]) K.loft([[y, y < 1 ? 0.191 : 0.206, y < 1 ? 0.149 : 0.156], [y + 0.05, y < 1 ? 0.193 : 0.211, y < 1 ? 0.151 : 0.158]], '#e9e4f5', 14); });
+    // ---------- the head: a chin, a nose, ears; eyes and mouth in their own colours ----------
+    const HD = [[-0.19, 0.01, 0.01, 0, 0.045], [-0.184, 0.042, 0.042, 0, 0.045], [-0.165, 0.08, 0.082, 0, 0.034], [-0.13, 0.112, 0.118, 0, 0.018], [-0.085, 0.134, 0.144, 0, 0.007], [-0.03, 0.148, 0.158], [0.03, 0.154, 0.162], [0.085, 0.148, 0.156], [0.13, 0.124, 0.132, 0, -0.004], [0.162, 0.085, 0.09, 0, -0.008], [0.178, 0.01, 0.01, 0, -0.01]], Y = 1.69;
+    const at = (y) => { for (let i = 0; i < HD.length - 1; i++) if (y <= HD[i + 1][0]) { const a = HD[i], b = HD[i + 1], t = U.clamp((y - a[0]) / (b[0] - a[0]), 0, 1); return [U.lerp(a[1], b[1], t), U.lerp(a[2], b[2], t), U.lerp(a[4] || 0, b[4] || 0, t)]; } return [0.01, 0.01, 0]; };
+    const face = (x, y, k = 1.01) => { const [rx, rz, oz] = at(y), a = Math.asin(U.clamp(x / rx, -0.99, 0.99)); return [[Math.sin(a) * rx * k, Y + y, oz + Math.cos(a) * rz * k], [Math.sin(a), 0, Math.cos(a)]]; };
+    const spot = (K, x, y, rx, ry, col, k) => { const [p, n] = face(x, y, k); K.oval(p, n, rx, ry, col); };
+    P.head = two(K => { K.loft(HD.map(([y, a, b, x, z]) => [Y + y, a, b, 0, z || 0]), W, 16); K.loft([[1.42, 0.056, 0.058], [1.5, 0.05, 0.053, 0, 0.004], [1.56, 0.052, 0.056, 0, 0.008]], g(0.93), 10); for (const s of [-1, 1]) K.ball(s * 0.152, Y - 0.015, -0.004, 0.018, 0.034, 0.024, g(0.95), 7); K.ball(0, Y - 0.045, 0.162, 0.016, 0.017, 0.022, g(0.93), 7); spot(K, 0, -0.112, 0.03, 0.008, g(0.52), 1.012); for (const s of [-1, 1]) spot(K, s * 0.082, -0.066, 0.022, 0.014, '#ffd6cc', 1.006); },
+      K => { for (const s of [-1, 1]) { spot(K, s * 0.057, 0.005, 0.020, 0.027, '#fffdf8', 1.008); spot(K, s * 0.055, 0.002, 0.0145, 0.0215, '#2a1c18', 1.016); spot(K, s * 0.055 + 0.006, 0.011, 0.005, 0.0056, '#ffffff', 1.024); } });
+    // (the brows go with the hair)
+    const brow = (K) => { for (const s of [-1, 1]) { const [p] = face(s * 0.034, 0.047, 1.012), [q] = face(s * 0.056, 0.056, 1.016), [e] = face(s * 0.082, 0.045, 1.012); K.lock(p, q, e, 0.0065, 0.004, g(0.8), 0.4, [0, Y, 0]); } };
+    const row = (y, half, k = 1.08, dy = 0) => { const [rx, rz, oz] = at(y); return [Y + y * (y > 0 ? 1.07 : 1) + dy, rx * k, rz * k, half, oz]; }, PI = Math.PI;
+    const shell = (K, low, flare = 0) => { const R = [[Y + 0.198, 0.01, 0.01, PI, -0.01], [Y + 0.19, 0.06, 0.063, PI, -0.01], row(0.15, PI), row(0.115, 2.45), row(0.07, 2.12), row(0.02, 1.92), row(-0.03, 1.82)]; for (let y = -0.065; y >= low; y -= 0.045) { const [rx, rz, oz] = at(Math.max(y, -0.09)), f = (-0.03 - y) / 0.2; R.push([Y + y, rx * (1.08 + f * flare), rz * (1.08 + f * flare * 0.8), 1.75 - f * 0.2, oz]); } K.shell(R, W, 16); };
+    const bang = (K, L) => { for (const [x0, x1, y1, r] of L) { const [p] = face(x1, y1, 1.07); K.lock([x0, Y + 0.18, 0.05], [(x0 + x1) * 0.55, Y + 0.165, 0.17], p, r, 0.008, x0 < 0 ? W : g(0.88), 0.5, [0, Y, 0]); } };
+    P.hair.short = two(K => { shell(K, -0.07); bang(K, [[-0.04, -0.11, 0.075, 0.045], [0.0, -0.03, 0.095, 0.045], [0.04, 0.07, 0.085, 0.045], [0.06, 0.12, 0.06, 0.04]]); brow(K); });
+    P.hair.long = two(K => { shell(K, -0.15, 0.3); bang(K, [[-0.03, -0.12, 0.035, 0.05], [0.03, 0.12, 0.035, 0.05]]); for (const s of [-1, 1]) K.lock([s * 0.14, Y + 0.02, 0.04], [s * 0.2, Y - 0.14, 0.05], [s * 0.15, Y - 0.32, 0.06], 0.044, 0.012, g(0.92), 0.5, [0, Y - 0.1, 0]); for (let i = -2; i <= 2; i++) K.lock([i * 0.055, Y - 0.04, -0.15], [i * 0.075, Y - 0.2, -0.2], [i * 0.07, Y - 0.38 + Math.abs(i) * 0.03, -0.17], 0.052, 0.014, i % 2 ? g(0.88) : W, 0.55, [0, Y - 0.15, 0]); brow(K); });
+    P.hair.bun = two(K => { shell(K, -0.10); bang(K, [[-0.03, -0.125, 0.045, 0.045], [0.02, 0.05, 0.09, 0.04], [0.05, 0.13, 0.035, 0.045]]); K.ball(0, Y + 0.185, -0.105, 0.072, 0.066, 0.07, g(0.9), 10); brow(K); });
+    P.hair.bob = two(K => { shell(K, -0.19, 0.9); bang(K, [[-0.05, -0.115, 0.05, 0.05], [-0.015, -0.04, 0.055, 0.045], [0.02, 0.04, 0.055, 0.045], [0.05, 0.115, 0.05, 0.05]]); for (const s of [-1, 1]) K.lock([s * 0.14, Y + 0.05, 0.05], [s * 0.19, Y - 0.06, 0.07], [s * 0.16, Y - 0.19, 0.085], 0.045, 0.014, g(0.9), 0.5, [0, Y - 0.05, 0]); brow(K); });
+    P.hair.curls = two(K => { shell(K, -0.06); const r = U.rng(31); for (let i = 0; i < 34; i++) { const t = Math.acos(1 - 1.3 * (i + 0.5) / 34), a = i * 2.39996, x = Math.sin(t) * Math.sin(a), y = Math.cos(t), z = Math.sin(t) * Math.cos(a); if (z > 0.5 && y < 0.6) continue; const q = 0.045 + r() * 0.02; K.ball(x * 0.17, Y + y * 0.185 + 0.012, z * 0.175 - 0.01, q, q, q, g(0.84 + r() * 0.16), 7); } brow(K); });
+    P.hair.bald = two(K => { const R = []; for (const [y, a] of [[0.045, 1.55], [0.01, 1.72], [-0.03, 1.74], [-0.07, 1.6], [-0.10, 1.4]]) R.push(row(y, a, 1.05)); K.shell(R, W, 14); brow(K); });
+    // what shows of it under a hat: from the ears down, and the brows
+    const under = (K, low, flare = 0) => { const R = [row(0.075, 2.2, 1.05), row(0.03, 1.95, 1.06), row(-0.03, 1.82, 1.07)]; for (let y = -0.065; y >= low; y -= 0.045) { const [rx, rz, oz] = at(Math.max(y, -0.09)), f = (-0.03 - y) / 0.2; R.push([Y + y, rx * (1.07 + f * flare), rz * (1.07 + f * flare * 0.8), 1.75 - f * 0.2, oz]); } K.shell(R, W, 16); brow(K); };
+    P.hair.shortH = two(K => under(K, -0.07)); P.hair.bobH = two(K => { under(K, -0.19, 0.9); for (const s of [-1, 1]) K.lock([s * 0.145, Y + 0.05, 0.05], [s * 0.18, Y - 0.06, 0.07], [s * 0.155, Y - 0.19, 0.085], 0.036, 0.012, g(0.9), 0.5, [0, Y - 0.05, 0]); });
+    P.hair.longH = two(K => { under(K, -0.15, 0.3); for (const s of [-1, 1]) K.lock([s * 0.145, Y + 0.02, 0.03], [s * 0.19, Y - 0.14, 0.05], [s * 0.15, Y - 0.32, 0.06], 0.038, 0.012, g(0.92), 0.5, [0, Y - 0.1, 0]); for (let i = -2; i <= 2; i++) K.lock([i * 0.055, Y - 0.04, -0.15], [i * 0.075, Y - 0.2, -0.2], [i * 0.07, Y - 0.38 + Math.abs(i) * 0.03, -0.17], 0.052, 0.014, i % 2 ? g(0.88) : W, 0.55, [0, Y - 0.15, 0]); });
+    P.beard = two(K => { const R = []; for (const [y, a, k] of [[-0.05, 1.32, 1.02], [-0.08, 1.28, 1.05], [-0.12, 1.3, 1.08], [-0.16, 1.4, 1.12], [-0.195, 1.6, 1.25]]) { const [rx, rz, oz] = at(Math.max(y, -0.18)); R.push([y, rx * k, rz * k, a, oz]); } const N = 14, pos = R.map(([y, rx, rz, half, oz]) => Array.from({ length: N + 1 }, (_, j) => { const u = (j / N * 2 - 1), a = u * half, gap = Math.abs(u) < 0.32 && y > -0.13 ? 0.93 : 1; return [Math.sin(a) * rx * gap, Y + y, oz + Math.cos(a) * rz * gap]; })); K.sheet(pos, W); const [p] = face(-0.045, -0.088, 1.02), [q] = face(0, -0.074, 1.05), [e] = face(0.045, -0.088, 1.02); K.lock(q, [(q[0] + p[0]) / 2, q[1] - 0.002, q[2]], p, 0.013, 0.006, W, 0.6, [0, Y, 0]); K.lock(q, [(q[0] + e[0]) / 2, q[1] - 0.002, q[2]], e, 0.013, 0.006, W, 0.6, [0, Y, 0]); });
+    // ---------- hats ----------
+    P.hat.cap = two(K => { K.loft([[Y + 0.055, 0.162, 0.170], [Y + 0.09, 0.164, 0.172], [Y + 0.14, 0.146, 0.152], [Y + 0.185, 0.095, 0.1], [Y + 0.203, 0.01, 0.01]], [g(0.85), W], 16); K.loftZ([[0.13, 0.12, 0.012, Y + 0.068, 0.2], [0.2, 0.115, 0.010, Y + 0.062, 0.2], [0.26, 0.085, 0.009, Y + 0.052, 0.2], [0.285, 0.03, 0.007, Y + 0.047, 0.2]], g(0.8), 10); K.ball(0, Y + 0.205, 0, 0.015, 0.01, 0.015, g(0.7), 6); });
+    P.hat.beanie = two(K => { K.loft([[Y + 0.045, 0.158, 0.166], [Y + 0.05, 0.17, 0.178], [Y + 0.095, 0.169, 0.177], [Y + 0.10, 0.161, 0.168], [Y + 0.155, 0.14, 0.146, 0, -0.006], [Y + 0.205, 0.085, 0.09, 0, -0.014], [Y + 0.226, 0.01, 0.01, 0, -0.016]], [g(0.78), g(0.78), g(0.78), W], 16); K.ball(0, Y + 0.25, -0.016, 0.045, 0.042, 0.045, g(0.9), 8); });
+    P.hat.sunhat = two(K => { K.loft([[Y + 0.055, 0.155, 0.163], [Y + 0.058, 0.33, 0.34], [Y + 0.07, 0.335, 0.345], [Y + 0.085, 0.17, 0.177], [Y + 0.12, 0.158, 0.164], [Y + 0.125, 0.155, 0.16], [Y + 0.18, 0.125, 0.13], [Y + 0.21, 0.07, 0.074], [Y + 0.216, 0.01, 0.01]], [g(0.75), g(0.9), W, g(0.42), W], 20); });
+    P.hat.hardhat = two(K => { K.loft([[Y + 0.05, 0.166, 0.174], [Y + 0.055, 0.196, 0.215, 0, 0.012], [Y + 0.068, 0.196, 0.215, 0, 0.012], [Y + 0.075, 0.172, 0.18], [Y + 0.13, 0.158, 0.166], [Y + 0.185, 0.105, 0.112], [Y + 0.21, 0.01, 0.01]], [g(0.7), g(0.85), W], 16); K.loftZ([[-0.16, 0.022, 0.012, Y + 0.13, 0.6], [-0.08, 0.022, 0.014, Y + 0.195, 0.6], [0, 0.022, 0.014, Y + 0.218, 0.6], [0.08, 0.022, 0.014, Y + 0.198, 0.6], [0.16, 0.022, 0.012, Y + 0.135, 0.6]], g(0.88), 8); });
+    P.glasses = { f: one(K => { for (const s of [-1, 1]) { const [p, n] = face(s * 0.057, 0.004, 1.09); K.ring(p, n, 0.031, 0.027, 0.0045, '#1d1a22'); const [e] = face(s * 0.149, 0.012, 1.03); K.lock([p[0] + s * 0.028, p[1] + 0.006, p[2] - 0.012], [(p[0] + e[0]) / 2 + s * 0.03, p[1] + 0.008, 0.08], [s * 0.156, Y + 0.004, 0.0], 0.004, 0.02, '#1d1a22', 0.8, [0, Y, 0]); } }) };
+    return P;
+  }
+  return { build, SH };
+})();
+
+// ============================================================
 //  LIFE — people, cars, boats, birds
 // ============================================================
 const Life = (() => {
@@ -14499,13 +14573,19 @@ const Life = (() => {
     };
     PM.inst = {}; for (const k in inst) { PM.inst[k] = { t: mk(mergeParts(inst[k]), 6) }; PM.inst[k].t.material.side = THREE.DoubleSide; PV.push(PM.inst[k]); }
     PM.cap = n;
+    // close up: the soft bodies of people.js, for a hundred or so
+    const F = Folk.build(), nn = Math.min(n, 80), im = (g, c) => { const q = mk(g, c); q.material.side = THREE.DoubleSide; return q; }, V = (q, c = nn) => { const v = {}; if (q.t) v.t = im(q.t, c); if (q.f) v.f = im(q.f, c); PV.push(v); return v; }, all = (o, c) => { const r = {}; for (const k in o) r[k] = V(o[k], c); return r; };
+    NM.torso = all(F.torso); NM.hair = all(F.hair); NM.hat = all(F.hat); for (const k of ['thigh', 'shin', 'shorts', 'bareThigh', 'bareShin', 'upper', 'fore', 'sleeve', 'bareUpper', 'bareFore', 'hand']) NM[k] = V(F[k], nn * 2); for (const k of ['sit', 'sitBare', 'head', 'beard', 'glasses']) NM[k] = V(F[k]); NM.acc = all(F.acc); NM.cap = nn;
   }
+  const NM = {}; let nearN = 0;
   // one instance of a variant: matrix, and the colour of its tinted part
   function put(v, m, col) {
     if (v.t) { const k = v.t.userData.n++; if (k < v.t.instanceMatrix.count) { v.t.setMatrixAt(k, m); v.t.setColorAt(k, _c.setHex(col)); } }
     if (v.f) { const k = v.f.userData.n++; if (k < v.f.instanceMatrix.count) v.f.setMatrixAt(k, m); }
   }
   // what people wear, by district (and by chance)
+  // (close up only: spectacles, a beard, other hair, a T-shirt or shorts on a warm day — all from the number each person is born with)
+  function detail(p) { const q = (k) => (p.ph * k) % 1, man = p.torso !== 'dress' && (p.hairV === 'short' || p.hairV === 'curls'), kid = p.sc < 0.8, warm = ['lake', 'park', 'market', 'canals'].includes(p.style); p.dt = { spec: !kid && q(53.7) < 0.2, beard: man && !kid && q(71.3) < 0.3, hair: p.hairV === 'short' && q(31.9) < 0.3 ? 'curls' : p.hairV === 'short' && !kid && !p.hat && q(17.3) < 0.12 ? 'bald' : p.hairV, tee: p.torso === 'jacket' && warm && !(p.acc || []).includes('vest') && q(23.1) < 0.6, shorts: p.leg === 'trousers' && p.torso !== 'coat' && warm && q(41.7) < (kid ? 0.6 : 0.3) }; return p.dt; }
   const HATC = ['#c4523a', '#2f5f8a', '#e8c84a', '#3e8f86', '#f2efe6', '#e8dcc0', '#1f1f28'];
   const ACCC = ['#8a5a4a', '#2f8f9d', '#b8743a', '#1b1a24', '#e8d4a0', '#c4523a', '#5a6a4a', '#3a4a6a'];
   function dress(p, style, r, kid) {
@@ -14557,7 +14637,49 @@ const Life = (() => {
   const pickStyle = (x, z) => { const d = districtAt(x, z); return d ? d.key : 'business'; };
   let slot = 0, flagN = 0;
   // arm angles (about x: negative is forward/up; about z: out to the side) for a pose or a gesture
-  const _arm = { lx: 0, lz: 0, rx: 0, rz: 0, prop: false };
+  const _arm = { lx: 0, lz: 0, rx: 0, rz: 0, le: 0, re: 0, prop: false };
+  // the same for the bodies with elbows (le, re: how far each is bent)
+  function bend(p, swing, pose) {
+    const a = _arm; a.prop = false; a.inn = 0; const t = Game.t, br = Math.sin(t * 1.3 + p.ph) * 0.03;
+    if (pose === 'walk') { const j = p.jog || p.skate ? 1 : 0; a.lx = -swing * 0.85; a.rx = swing * 0.85; a.lz = -0.07; a.rz = 0.07; a.le = 0.28 + j * 1.1 + Math.max(0, swing) * 0.6; a.re = 0.28 + j * 1.1 + Math.max(0, -swing) * 0.6; }
+    else if (pose === 'sit') { a.lx = a.rx = -0.38; a.lz = -0.06; a.rz = 0.06; a.le = a.re = 0.85; }
+    else if (pose === 'ground') { a.lx = 0.35; a.rx = -0.4; a.lz = -0.4; a.rz = 0.2; a.le = 0.1; a.re = 0.9; }
+    else { const st = Math.floor(p.ph * 7) % 4; a.lz = -0.09; a.rz = 0.09; a.lx = 0.02 + br; a.rx = 0.02 - br; a.le = a.re = 0.22; if (st === 1) { a.lz = -0.42; a.lx = 0.32; a.le = 1.5; } else if (st === 2) { a.lx = a.rx = -0.30; a.lz = -0.10; a.rz = 0.10; a.le = 1.5; a.re = 1.62; a.inn = 1.15; } else if (st === 3) { a.rx = 0.25; a.lx = 0.25; a.le = a.re = 0.75; a.lz = -0.2; a.rz = 0.2; } }
+    if (p.flag) { a.rx = -2.6; a.rz = 0.12; a.re = 0.2; }
+    if (p.brolly) { a.rx = -0.42; a.rz = -0.2; a.re = 1.35; }
+    if (p.inst) { const d = p.inst === 'snare' || p.inst === 'bass'; if (d) { const k = p.beatK || 0; a.lx = a.rx = -0.35; a.lz = 0.1; a.rz = -0.1; a.re = 1.0 + 0.4 * k; a.le = 1.0 + (p.inst === 'snare' ? 0.4 * (1 - k) : 0); } else { a.lx = a.rx = -0.75; a.lz = 0.22; a.rz = -0.22; a.le = a.re = 1.2; } }
+    if (p.phone && pose !== 'walk') { a.prop = true; if (pose === 'sit') { a.rx = -0.55; a.re = 1.35; a.rz = -0.1; } else { a.rx = -0.5; a.re = 1.5; a.rz = -0.12; } }
+    const q = p.gest; if (q && t < q.until) { const k = Math.min(1, (t - q.t0) * 5, (q.until - t) * 5), s = (o) => { for (const n in o) a[n] = U.lerp(a[n], o[n], k); };
+      if (q.kind === 'wave') s({ rx: -2.55, rz: 0.35, re: 0.45 + Math.sin(t * 12) * 0.35 }); else if (q.kind === 'point') s({ rx: -1.5, rz: 0.05, re: 0.05 }); else if (q.kind === 'clap') { const c = Math.abs(Math.sin(t * 9)) * 0.22; s({ lx: -0.7, rx: -0.7, lz: 0.42 - c, rz: -0.42 + c, le: 1.0, re: 1.0 }); } else if (q.kind === 'cheer') { const c = Math.sin(t * 8) * 0.12; s({ lx: -2.75 + c, rx: -2.75 - c, lz: -0.3, rz: 0.3, le: 0.25, re: 0.25 }); }
+      else if (q.kind === 'taichi') { const u = Math.sin(t * 0.8 + p.ph * 0.1); a.lx = a.rx = -0.4 - (u * 0.5 + 0.5) * 1.0; a.lz = -0.3 - u * 0.3; a.rz = 0.3 + u * 0.3; a.le = a.re = 0.6 - u * 0.4; } }
+    return a;
+  }
+  // one person close up. Knees: the leg on its way forward folds and lifts, the one behind pushes off straight
+  const _h = new THREE.Matrix4(), _t1 = new THREE.Matrix4(), _t2 = new THREE.Matrix4();
+  function close(p, m, swing, pose) {
+    const N = NM, d = p.dt || detail(p), kid = p.sc < 0.8, tee = d.tee && WX.S.snow < 0.3 && WX.S.rain < 0.3, short = d.shorts && WX.S.snow < 0.3, bare = p.leg === 'bare', top = tee ? 'tee' : p.torso === 'dress' && pose === 'sit' ? 'dressSit' : p.torso, lean = pose === 'walk' ? (p.jog || p.skate ? 0.14 : 0.03) : 0; nearN++;
+    if (lean) { _t1.makeRotationX(lean); _t1.setPosition(0, 0, 0); _t2.makeTranslation(0, -0.84, 0); _h.makeTranslation(0, 0.84, 0).multiply(_t1).multiply(_t2); _h.premultiply(m); } else _h.copy(m); const b = _t3.copy(_h);
+    put(N.torso[top], b, p.top);
+    // the head: a little turn of its own; children's are bigger
+    const lk = pose === 'walk' ? 0 : Math.sin(Game.t * 0.4 + p.ph * 5) * Math.sin(Game.t * 0.23 + p.ph) * 0.5, nod = p.phone && pose !== 'walk' ? 0.42 : -lean * 0.7; _e.set(nod, lk, 0, 'YXZ'); _t1.makeRotationFromEuler(_e); const ks = kid ? 1.24 : 1.03; _t1.scale(_s.set(ks, ks, ks)); _t1.setPosition(0, 1.5, 0); _t2.makeTranslation(0, -1.5, 0); _e.order = 'XYZ'; _h.copy(b).multiply(_t1).multiply(_t2);
+    put(N.head, _h, p.skin); put(N.hair[p.hat ? (d.hair === 'long' || d.hair === 'bob' ? d.hair + 'H' : 'shortH') : d.hair] || N.hair.short, _h, p.hair); if (d.beard) put(N.beard, _h, p.hair); if (d.spec) put(N.glasses, _h, 0xffffff); if (p.hat) put(N.hat[p.hat], _h, p.hatC);
+    if (pose === 'sit') { _m2.makeTranslation(0, 0.8, 0.02); put(bare ? N.sitBare : N.sit, _m3.multiplyMatrices(m, _m2), bare ? p.skin : p.pants); }
+    else for (const [sx, sw, ot] of [[-0.09, swing, -1], [0.09, -swing, 1]]) {
+      // (sw > 0: the leg is behind)
+      const g = pose === 'ground', v = p.stepV === undefined ? 0 : p.stepV * ot; let hip = g ? -Math.PI / 2 + 0.12 : sw * (top === 'coat' ? 0.72 : 1.05), knee = g ? 0.35 : 0;
+      if (pose === 'walk') { const run = p.jog ? 1.6 : 1; knee = 0.12 + Math.max(0, v) * 0.85 * run + Math.max(0, sw) * 0.25; hip -= knee * 0.32; } else if (!g && ot > 0) { hip = -0.05; knee = 0.08; }
+      _m2.makeRotationX(hip).setPosition(sx, 0.84, 0); _t1.multiplyMatrices(m, _m2); _m2.makeRotationX(knee).setPosition(0, -0.40, 0); _t2.multiplyMatrices(_t1, _m2);
+      if (bare) { put(N.bareThigh, _t1, p.skin); put(N.bareShin, _t2, p.skin); } else if (short) { put(N.shorts, _t1, p.pants); put(N.bareThigh, _t1, p.skin); put(N.bareShin, _t2, p.skin); } else { put(N.thigh, _t1, p.pants); put(N.shin, _t2, p.pants); }
+    }
+    const a = bend(p, swing, pose), nude = p.torso === 'dress', X = 0.2;
+    for (const [s, ax, az, el, M] of [[-1, a.lx, a.lz, a.le, _mL], [1, a.rx, a.rz, a.re, _mR]]) {
+      _e.set(ax, 0, az); _m2.makeRotationFromEuler(_e).setPosition(s * X, 1.365, 0); _t1.multiplyMatrices(b, _m2); _e.set(-el, 0, s * a.inn, 'ZXY'); _m2.makeRotationFromEuler(_e).setPosition(0, -0.27, 0); _e.order = 'XYZ'; _t2.multiplyMatrices(_t1, _m2); if (s < 0) _t2.scale(_s.set(-1, 1, 1));
+      if (nude) put(N.bareUpper, _t1, p.skin); else if (tee) { put(N.sleeve, _t1, p.top); put(N.bareUpper, _t1, p.skin); } else put(N.upper, _t1, p.top); put(nude || tee ? N.bareFore : N.fore, _t2, nude || tee ? p.skin : p.top); put(N.hand, _t2, p.skin);
+      if (s < 0) _t2.scale(_s.set(-1, 1, 1)); M.copy(_t2).multiply(_m2.makeTranslation(0, 0.27, 0));      // (what they carry hangs from the hand)
+    }
+    return a;
+  }
+  const _t3 = new THREE.Matrix4();
   function arms(p, swing, pose) {
     const a = _arm; a.prop = false;
     if (pose === 'walk') { a.lx = -swing * 0.9; a.rx = swing * 0.9; a.lz = -0.1; a.rz = 0.1; }
@@ -14589,6 +14711,8 @@ const Life = (() => {
     if (WX.S.white > 0.04 && pose === 'walk' && feet.length < 60) feet.push([p, p.x, p.z, 0.05]);
     _q.setFromAxisAngle(Y, p.yaw);
     _m.compose(_v.set(p.x, p.y + bob, p.z), _q, _s.set(p.sc * p.wide, p.sc, p.sc * p.wide));
+    const cp = G.camera.position, dc = (p.x - cp.x) ** 2 + (p.y + 1 - cp.y) ** 2 + (p.z - cp.z) ** 2, far = !NM.cap || nearN >= NM.cap || dc > (p.nr ? 900 : 730); p.nr = !far; let a;
+    if (!far) a = close(p, _m, swing, pose); else {
     put(PM.torso[p.torso], _m, p.top); put(PM.head, _m, p.skin); put(PM.hair[p.hairV], _m, p.hair);
     if (p.hat) put(PM.hat[p.hat], _m, p.hatC);
     const legC = p.leg === 'bare' ? p.skin : p.pants;
@@ -14598,12 +14722,12 @@ const Life = (() => {
       for (const [sx, sw] of [[-0.1, swing], [0.1, -swing]]) { _m2.makeRotationX(sw + lift).setPosition(sx, 0.84, 0); put(PM.leg[p.leg], _m3.multiplyMatrices(_m, _m2), legC); }
     }
     // arms from the shoulders (a dress has bare arms)
-    const a = arms(p, swing, pose), armC = p.torso === 'dress' ? p.skin : p.top;
+    a = arms(p, swing, pose); const armC = p.torso === 'dress' ? p.skin : p.top;
     _e.set(a.lx, 0, a.lz); _m2.makeRotationFromEuler(_e).setPosition(-0.27, 1.38, 0); const mL = _mL.multiplyMatrices(_m, _m2);
     _e.set(a.rx, 0, a.rz); _m2.makeRotationFromEuler(_e).setPosition(0.27, 1.38, 0); const mR = _mR.multiplyMatrices(_m, _m2);
-    put(PM.arm, mL, armC); put(PM.arm, mR, armC); put(PM.hand, mL, p.skin); put(PM.hand, mR, p.skin);
-    const acc = p.acc || [];
-    for (let i = 0; i < acc.length; i++) { const at = KIT.BODY.acc[acc[i]].at; put(PM.acc[acc[i]], at === 'armL' ? mL : at === 'armR' ? mR : _m, p.accC[i]); }
+    put(PM.arm, mL, armC); put(PM.arm, mR, armC); put(PM.hand, mL, p.skin); put(PM.hand, mR, p.skin); }
+    const mL = _mL, mR = _mR, acc = p.acc || [];
+    for (let i = 0; i < acc.length; i++) { const at = KIT.BODY.acc[acc[i]].at; put(p.nr && NM.acc[acc[i]] || PM.acc[acc[i]], at === 'armL' ? mL : at === 'armR' ? mR : _m, p.accC[i]); }
     if (a.prop) put(PM.acc.phone, mR, 0x1b1a24);
     if (p.brolly) { _m2.makeRotationX(-0.2).setPosition(0.13, 1.0 + (pose === 'sit' ? 0.0 : 0.02), 0.42); put(PM.umb, _m3.multiplyMatrices(_m, _m2), _c.set(UMB[Math.floor(p.ph * 91) % UMB.length]).getHex()); }
     if (p.inst) { _m2.makeTranslation(0, p.inst === 'horn' || p.inst === 'slide' ? 1.5 : 1.45, 0.08); put(PM.inst[p.inst], _m3.multiplyMatrices(_m, _m2), 0xffffff); }
@@ -14927,10 +15051,10 @@ const Life = (() => {
       w.x = _pp.x + ox; w.z = _pp.z + oz; w.y = w.y0 ?? walkY(w.x, w.z);
       w.yaw = Math.atan2(_pp.fx * w.dir, _pp.fz * w.dir);
       if (slot >= cap) continue;
-      if (w.inst || w.drum) { const b = bi && bi.playing ? bi.b : w.t * 1.7, sw = Math.sin(b * Math.PI); w.beatK = Math.max(0, Math.sin(b * Math.PI * 2)); emit(w, sw * 0.5, Math.abs(Math.cos(b * Math.PI)) * 0.05, 'walk'); if (dp < 12) crowd++; continue; }      // (in step)
-      if (w.skate) { const a = Math.sin(w.t * 2.3 + w.ph); w.yaw += a * 0.3; emit(w, a * 0.55, Math.abs(Math.cos(w.t * 2.3 + w.ph)) * 0.05, 'walk'); if (dp < 12) crowd++; continue; }      // (long strokes, left and right)
+      if (w.inst || w.drum) { const b = bi && bi.playing ? bi.b : w.t * 1.7, sw = Math.sin(b * Math.PI); w.stepV = Math.cos(b * Math.PI); w.beatK = Math.max(0, Math.sin(b * Math.PI * 2)); emit(w, sw * 0.5, Math.abs(Math.cos(b * Math.PI)) * 0.05, 'walk'); if (dp < 12) crowd++; continue; }      // (in step)
+      if (w.skate) { const a = Math.sin(w.t * 2.3 + w.ph); w.yaw += a * 0.3; w.stepV = Math.cos(w.t * 2.3 + w.ph) * 0.6; emit(w, a * 0.55, Math.abs(Math.cos(w.t * 2.3 + w.ph)) * 0.05, 'walk'); if (dp < 12) crowd++; continue; }      // (long strokes, left and right)
       const f = w.sp * (w.jog ? 2.4 : 3.6) / w.sc, ph = w.t * f;
-      emit(w, Math.sin(ph) * (w.jog ? 0.7 : 0.42), Math.abs(Math.cos(ph)) * (w.jog ? 0.09 : 0.035), 'walk');
+      w.stepV = Math.cos(ph); emit(w, Math.sin(ph) * (w.jog ? 0.7 : 0.42), Math.abs(Math.cos(ph)) * (w.jog ? 0.09 : 0.035), 'walk');
       if (dp < 12) crowd++;
     }
     if (L.band) { const { lead, sp } = L.band; sp.x = lead.x; sp.y = lead.y; sp.z = lead.z; }
@@ -14938,7 +15062,7 @@ const Life = (() => {
       const run = a.script(a, dt);
       if (Math.abs(a.x - fx) > R || Math.abs(a.z - fz) > R || slot >= cap) continue;
       const ph = a.t * (run > 0.6 ? 9 : 4);
-      emit(a, run > 0 ? Math.sin(ph) * (run > 0.6 ? 0.75 : 0.4) : 0, run > 0 ? Math.abs(Math.cos(ph)) * 0.08 * run : 0, run > 0 ? 'walk' : 'stand');
+      a.stepV = Math.cos(ph); emit(a, run > 0 ? Math.sin(ph) * (run > 0.6 ? 0.75 : 0.4) : 0, run > 0 ? Math.abs(Math.cos(ph)) * 0.08 * run : 0, run > 0 ? 'walk' : 'stand');
     }
     // the steamer's passengers: they go where it goes
     for (const s of aboard) { const q = Rides.seat(s.seat); if (Math.abs(q[0] - fx) > R || Math.abs(q[2] - fz) > R || slot >= cap) continue; s.x = q[0]; s.y = q[1]; s.z = q[2]; s.t += dt; s.yaw = q[3] + Math.sin(s.t * 0.23 + s.ph) * 0.3; emit(s, 0, 0, q[4] ? 'sit' : 'stand'); }
@@ -14964,7 +15088,7 @@ const Life = (() => {
       emit(s, s.nearBusk && !s.sit && bi ? Math.sin(bi.phase * Math.PI * 2) * 0.15 : 0, bob, s.pose === 'sit' ? 'sit' : s.pose === 'ground' ? 'ground' : 'stand');
       if (ds < 12) crowd++;
     }
-    for (const v of PV) for (const im of [v.t, v.f]) if (im) { im.count = Math.min(im.userData.n, im.instanceMatrix.count); im.userData.n = 0; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
+    nearN = 0; for (const v of PV) for (const im of [v.t, v.f]) if (im) { im.count = Math.min(im.userData.n, im.instanceMatrix.count); im.userData.n = 0; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
     L.crowdNear = U.damp(L.crowdNear, Math.min(1, crowd / 8), 2, dt);
     // dogs trot beside their people
     let nd = 0;
@@ -15818,7 +15942,14 @@ const Skater = (() => {
       shell(rows, colour, seg = 16) { grid(rows.map(([y, rx, rz, half, oz = 0]) => Array.from({ length: seg + 1 }, (_, j) => { const a = PI + (j / seg * 2 - 1) * half; return [Math.sin(a) * rx, y, oz + Math.cos(a) * rz]; })), colour, false, false); return K; },
       // a band round an axle along x, at (y, z): from [x, radius] to [x, radius]
       axle([x0, r0], [x1, r1], y, z, colour, seg = 14) { const P = [[x0, r0], [x1, r1]].map(([x, r]) => Array.from({ length: seg }, (_, j) => { const a = j / seg * 2 * PI; return [x, y + Math.cos(a) * r, z + Math.sin(a) * r]; })); const k = pos.length; grid(P, colour, true, false); const dx = x1 - x0, dr = r1 - r0, l = Math.hypot(dx, dr) || 1; for (let i = k; i < pos.length; i += 3) { const c = (pos[i + 1] - y), s = (pos[i + 2] - z), q = Math.hypot(c, s) || 1; nor[i] = -dr / l; nor[i + 1] = c / q * dx / l; nor[i + 2] = s / q * dx / l; } return K; },
-      mesh() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); const m = new THREE.Mesh(g, M()); m.layers.enable(2); return m; },
+      // an open sheet of points; an oval lying on a surface at p with normal n; a ring the same way (spectacles)
+      sheet(P, colour) { grid(P, colour, false, false); return K; },
+      oval(p, n, rx, ry, colour, seg = 10) { const N = _n.fromArray(n).normalize(), X = [N.z, 0, -N.x], c = _c.set(colour), P = (a) => [p[0] + X[0] * Math.cos(a) * rx, p[1] + Math.sin(a) * ry, p[2] + X[2] * Math.cos(a) * rx]; for (let i = 0; i < seg; i++) { const a = i / seg * 2 * PI, b = (i + 1) / seg * 2 * PI; pos.push(...p, ...P(a), ...P(b)); for (let k = 0; k < 3; k++) { nor.push(N.x, N.y, N.z); col.push(c.r, c.g, c.b); } } return K; },
+      ring(p, n, rx, ry, w, colour, seg = 14) { const N = _n.fromArray(n).normalize(), X = [N.z, 0, -N.x], c = _c.set(colour), P = (a, k) => [p[0] + X[0] * Math.cos(a) * (rx + k), p[1] + Math.sin(a) * (ry + k), p[2] + X[2] * Math.cos(a) * (rx + k)]; for (let i = 0; i < seg; i++) { const a = i / seg * 2 * PI, b = (i + 1) / seg * 2 * PI; pos.push(...P(a, -w), ...P(a, w), ...P(b, w), ...P(a, -w), ...P(b, w), ...P(b, -w)); for (let k = 0; k < 6; k++) { nor.push(N.x, N.y, N.z); col.push(c.r, c.g, c.b); } } return K; },
+      join(o, m) { const q = o.raw(), nm = new THREE.Matrix3().getNormalMatrix(m); for (let i = 0; i < q.pos.length; i += 3) { _v.set(q.pos[i], q.pos[i + 1], q.pos[i + 2]).applyMatrix4(m); pos.push(_v.x, _v.y, _v.z); _v.set(q.nor[i], q.nor[i + 1], q.nor[i + 2]).applyMatrix3(nm).normalize(); nor.push(_v.x, _v.y, _v.z); col.push(q.col[i], q.col[i + 1], q.col[i + 2]); } return K; },
+      raw: () => ({ pos, nor, col }),
+      geo() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); return g; },
+      mesh() { const m = new THREE.Mesh(K.geo(), M()); m.layers.enable(2); return m; },
     };
     return K;
   }

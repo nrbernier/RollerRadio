@@ -66,13 +66,19 @@ const Life = (() => {
     };
     PM.inst = {}; for (const k in inst) { PM.inst[k] = { t: mk(mergeParts(inst[k]), 6) }; PM.inst[k].t.material.side = THREE.DoubleSide; PV.push(PM.inst[k]); }
     PM.cap = n;
+    // close up: the soft bodies of people.js, for a hundred or so
+    const F = Folk.build(), nn = Math.min(n, 80), im = (g, c) => { const q = mk(g, c); q.material.side = THREE.DoubleSide; return q; }, V = (q, c = nn) => { const v = {}; if (q.t) v.t = im(q.t, c); if (q.f) v.f = im(q.f, c); PV.push(v); return v; }, all = (o, c) => { const r = {}; for (const k in o) r[k] = V(o[k], c); return r; };
+    NM.torso = all(F.torso); NM.hair = all(F.hair); NM.hat = all(F.hat); for (const k of ['thigh', 'shin', 'shorts', 'bareThigh', 'bareShin', 'upper', 'fore', 'sleeve', 'bareUpper', 'bareFore', 'hand']) NM[k] = V(F[k], nn * 2); for (const k of ['sit', 'sitBare', 'head', 'beard', 'glasses']) NM[k] = V(F[k]); NM.acc = all(F.acc); NM.cap = nn;
   }
+  const NM = {}; let nearN = 0;
   // one instance of a variant: matrix, and the colour of its tinted part
   function put(v, m, col) {
     if (v.t) { const k = v.t.userData.n++; if (k < v.t.instanceMatrix.count) { v.t.setMatrixAt(k, m); v.t.setColorAt(k, _c.setHex(col)); } }
     if (v.f) { const k = v.f.userData.n++; if (k < v.f.instanceMatrix.count) v.f.setMatrixAt(k, m); }
   }
   // what people wear, by district (and by chance)
+  // (close up only: spectacles, a beard, other hair, a T-shirt or shorts on a warm day — all from the number each person is born with)
+  function detail(p) { const q = (k) => (p.ph * k) % 1, man = p.torso !== 'dress' && (p.hairV === 'short' || p.hairV === 'curls'), kid = p.sc < 0.8, warm = ['lake', 'park', 'market', 'canals'].includes(p.style); p.dt = { spec: !kid && q(53.7) < 0.2, beard: man && !kid && q(71.3) < 0.3, hair: p.hairV === 'short' && q(31.9) < 0.3 ? 'curls' : p.hairV === 'short' && !kid && !p.hat && q(17.3) < 0.12 ? 'bald' : p.hairV, tee: p.torso === 'jacket' && warm && !(p.acc || []).includes('vest') && q(23.1) < 0.6, shorts: p.leg === 'trousers' && p.torso !== 'coat' && warm && q(41.7) < (kid ? 0.6 : 0.3) }; return p.dt; }
   const HATC = ['#c4523a', '#2f5f8a', '#e8c84a', '#3e8f86', '#f2efe6', '#e8dcc0', '#1f1f28'];
   const ACCC = ['#8a5a4a', '#2f8f9d', '#b8743a', '#1b1a24', '#e8d4a0', '#c4523a', '#5a6a4a', '#3a4a6a'];
   function dress(p, style, r, kid) {
@@ -124,7 +130,49 @@ const Life = (() => {
   const pickStyle = (x, z) => { const d = districtAt(x, z); return d ? d.key : 'business'; };
   let slot = 0, flagN = 0;
   // arm angles (about x: negative is forward/up; about z: out to the side) for a pose or a gesture
-  const _arm = { lx: 0, lz: 0, rx: 0, rz: 0, prop: false };
+  const _arm = { lx: 0, lz: 0, rx: 0, rz: 0, le: 0, re: 0, prop: false };
+  // the same for the bodies with elbows (le, re: how far each is bent)
+  function bend(p, swing, pose) {
+    const a = _arm; a.prop = false; a.inn = 0; const t = Game.t, br = Math.sin(t * 1.3 + p.ph) * 0.03;
+    if (pose === 'walk') { const j = p.jog || p.skate ? 1 : 0; a.lx = -swing * 0.85; a.rx = swing * 0.85; a.lz = -0.07; a.rz = 0.07; a.le = 0.28 + j * 1.1 + Math.max(0, swing) * 0.6; a.re = 0.28 + j * 1.1 + Math.max(0, -swing) * 0.6; }
+    else if (pose === 'sit') { a.lx = a.rx = -0.38; a.lz = -0.06; a.rz = 0.06; a.le = a.re = 0.85; }
+    else if (pose === 'ground') { a.lx = 0.35; a.rx = -0.4; a.lz = -0.4; a.rz = 0.2; a.le = 0.1; a.re = 0.9; }
+    else { const st = Math.floor(p.ph * 7) % 4; a.lz = -0.09; a.rz = 0.09; a.lx = 0.02 + br; a.rx = 0.02 - br; a.le = a.re = 0.22; if (st === 1) { a.lz = -0.42; a.lx = 0.32; a.le = 1.5; } else if (st === 2) { a.lx = a.rx = -0.30; a.lz = -0.10; a.rz = 0.10; a.le = 1.5; a.re = 1.62; a.inn = 1.15; } else if (st === 3) { a.rx = 0.25; a.lx = 0.25; a.le = a.re = 0.75; a.lz = -0.2; a.rz = 0.2; } }
+    if (p.flag) { a.rx = -2.6; a.rz = 0.12; a.re = 0.2; }
+    if (p.brolly) { a.rx = -0.42; a.rz = -0.2; a.re = 1.35; }
+    if (p.inst) { const d = p.inst === 'snare' || p.inst === 'bass'; if (d) { const k = p.beatK || 0; a.lx = a.rx = -0.35; a.lz = 0.1; a.rz = -0.1; a.re = 1.0 + 0.4 * k; a.le = 1.0 + (p.inst === 'snare' ? 0.4 * (1 - k) : 0); } else { a.lx = a.rx = -0.75; a.lz = 0.22; a.rz = -0.22; a.le = a.re = 1.2; } }
+    if (p.phone && pose !== 'walk') { a.prop = true; if (pose === 'sit') { a.rx = -0.55; a.re = 1.35; a.rz = -0.1; } else { a.rx = -0.5; a.re = 1.5; a.rz = -0.12; } }
+    const q = p.gest; if (q && t < q.until) { const k = Math.min(1, (t - q.t0) * 5, (q.until - t) * 5), s = (o) => { for (const n in o) a[n] = U.lerp(a[n], o[n], k); };
+      if (q.kind === 'wave') s({ rx: -2.55, rz: 0.35, re: 0.45 + Math.sin(t * 12) * 0.35 }); else if (q.kind === 'point') s({ rx: -1.5, rz: 0.05, re: 0.05 }); else if (q.kind === 'clap') { const c = Math.abs(Math.sin(t * 9)) * 0.22; s({ lx: -0.7, rx: -0.7, lz: 0.42 - c, rz: -0.42 + c, le: 1.0, re: 1.0 }); } else if (q.kind === 'cheer') { const c = Math.sin(t * 8) * 0.12; s({ lx: -2.75 + c, rx: -2.75 - c, lz: -0.3, rz: 0.3, le: 0.25, re: 0.25 }); }
+      else if (q.kind === 'taichi') { const u = Math.sin(t * 0.8 + p.ph * 0.1); a.lx = a.rx = -0.4 - (u * 0.5 + 0.5) * 1.0; a.lz = -0.3 - u * 0.3; a.rz = 0.3 + u * 0.3; a.le = a.re = 0.6 - u * 0.4; } }
+    return a;
+  }
+  // one person close up. Knees: the leg on its way forward folds and lifts, the one behind pushes off straight
+  const _h = new THREE.Matrix4(), _t1 = new THREE.Matrix4(), _t2 = new THREE.Matrix4();
+  function close(p, m, swing, pose) {
+    const N = NM, d = p.dt || detail(p), kid = p.sc < 0.8, tee = d.tee && WX.S.snow < 0.3 && WX.S.rain < 0.3, short = d.shorts && WX.S.snow < 0.3, bare = p.leg === 'bare', top = tee ? 'tee' : p.torso === 'dress' && pose === 'sit' ? 'dressSit' : p.torso, lean = pose === 'walk' ? (p.jog || p.skate ? 0.14 : 0.03) : 0; nearN++;
+    if (lean) { _t1.makeRotationX(lean); _t1.setPosition(0, 0, 0); _t2.makeTranslation(0, -0.84, 0); _h.makeTranslation(0, 0.84, 0).multiply(_t1).multiply(_t2); _h.premultiply(m); } else _h.copy(m); const b = _t3.copy(_h);
+    put(N.torso[top], b, p.top);
+    // the head: a little turn of its own; children's are bigger
+    const lk = pose === 'walk' ? 0 : Math.sin(Game.t * 0.4 + p.ph * 5) * Math.sin(Game.t * 0.23 + p.ph) * 0.5, nod = p.phone && pose !== 'walk' ? 0.42 : -lean * 0.7; _e.set(nod, lk, 0, 'YXZ'); _t1.makeRotationFromEuler(_e); const ks = kid ? 1.24 : 1.03; _t1.scale(_s.set(ks, ks, ks)); _t1.setPosition(0, 1.5, 0); _t2.makeTranslation(0, -1.5, 0); _e.order = 'XYZ'; _h.copy(b).multiply(_t1).multiply(_t2);
+    put(N.head, _h, p.skin); put(N.hair[p.hat ? (d.hair === 'long' || d.hair === 'bob' ? d.hair + 'H' : 'shortH') : d.hair] || N.hair.short, _h, p.hair); if (d.beard) put(N.beard, _h, p.hair); if (d.spec) put(N.glasses, _h, 0xffffff); if (p.hat) put(N.hat[p.hat], _h, p.hatC);
+    if (pose === 'sit') { _m2.makeTranslation(0, 0.8, 0.02); put(bare ? N.sitBare : N.sit, _m3.multiplyMatrices(m, _m2), bare ? p.skin : p.pants); }
+    else for (const [sx, sw, ot] of [[-0.09, swing, -1], [0.09, -swing, 1]]) {
+      // (sw > 0: the leg is behind)
+      const g = pose === 'ground', v = p.stepV === undefined ? 0 : p.stepV * ot; let hip = g ? -Math.PI / 2 + 0.12 : sw * (top === 'coat' ? 0.72 : 1.05), knee = g ? 0.35 : 0;
+      if (pose === 'walk') { const run = p.jog ? 1.6 : 1; knee = 0.12 + Math.max(0, v) * 0.85 * run + Math.max(0, sw) * 0.25; hip -= knee * 0.32; } else if (!g && ot > 0) { hip = -0.05; knee = 0.08; }
+      _m2.makeRotationX(hip).setPosition(sx, 0.84, 0); _t1.multiplyMatrices(m, _m2); _m2.makeRotationX(knee).setPosition(0, -0.40, 0); _t2.multiplyMatrices(_t1, _m2);
+      if (bare) { put(N.bareThigh, _t1, p.skin); put(N.bareShin, _t2, p.skin); } else if (short) { put(N.shorts, _t1, p.pants); put(N.bareThigh, _t1, p.skin); put(N.bareShin, _t2, p.skin); } else { put(N.thigh, _t1, p.pants); put(N.shin, _t2, p.pants); }
+    }
+    const a = bend(p, swing, pose), nude = p.torso === 'dress', X = 0.2;
+    for (const [s, ax, az, el, M] of [[-1, a.lx, a.lz, a.le, _mL], [1, a.rx, a.rz, a.re, _mR]]) {
+      _e.set(ax, 0, az); _m2.makeRotationFromEuler(_e).setPosition(s * X, 1.365, 0); _t1.multiplyMatrices(b, _m2); _e.set(-el, 0, s * a.inn, 'ZXY'); _m2.makeRotationFromEuler(_e).setPosition(0, -0.27, 0); _e.order = 'XYZ'; _t2.multiplyMatrices(_t1, _m2); if (s < 0) _t2.scale(_s.set(-1, 1, 1));
+      if (nude) put(N.bareUpper, _t1, p.skin); else if (tee) { put(N.sleeve, _t1, p.top); put(N.bareUpper, _t1, p.skin); } else put(N.upper, _t1, p.top); put(nude || tee ? N.bareFore : N.fore, _t2, nude || tee ? p.skin : p.top); put(N.hand, _t2, p.skin);
+      if (s < 0) _t2.scale(_s.set(-1, 1, 1)); M.copy(_t2).multiply(_m2.makeTranslation(0, 0.27, 0));      // (what they carry hangs from the hand)
+    }
+    return a;
+  }
+  const _t3 = new THREE.Matrix4();
   function arms(p, swing, pose) {
     const a = _arm; a.prop = false;
     if (pose === 'walk') { a.lx = -swing * 0.9; a.rx = swing * 0.9; a.lz = -0.1; a.rz = 0.1; }
@@ -156,6 +204,8 @@ const Life = (() => {
     if (WX.S.white > 0.04 && pose === 'walk' && feet.length < 60) feet.push([p, p.x, p.z, 0.05]);
     _q.setFromAxisAngle(Y, p.yaw);
     _m.compose(_v.set(p.x, p.y + bob, p.z), _q, _s.set(p.sc * p.wide, p.sc, p.sc * p.wide));
+    const cp = G.camera.position, dc = (p.x - cp.x) ** 2 + (p.y + 1 - cp.y) ** 2 + (p.z - cp.z) ** 2, far = !NM.cap || nearN >= NM.cap || dc > (p.nr ? 900 : 730); p.nr = !far; let a;
+    if (!far) a = close(p, _m, swing, pose); else {
     put(PM.torso[p.torso], _m, p.top); put(PM.head, _m, p.skin); put(PM.hair[p.hairV], _m, p.hair);
     if (p.hat) put(PM.hat[p.hat], _m, p.hatC);
     const legC = p.leg === 'bare' ? p.skin : p.pants;
@@ -165,12 +215,12 @@ const Life = (() => {
       for (const [sx, sw] of [[-0.1, swing], [0.1, -swing]]) { _m2.makeRotationX(sw + lift).setPosition(sx, 0.84, 0); put(PM.leg[p.leg], _m3.multiplyMatrices(_m, _m2), legC); }
     }
     // arms from the shoulders (a dress has bare arms)
-    const a = arms(p, swing, pose), armC = p.torso === 'dress' ? p.skin : p.top;
+    a = arms(p, swing, pose); const armC = p.torso === 'dress' ? p.skin : p.top;
     _e.set(a.lx, 0, a.lz); _m2.makeRotationFromEuler(_e).setPosition(-0.27, 1.38, 0); const mL = _mL.multiplyMatrices(_m, _m2);
     _e.set(a.rx, 0, a.rz); _m2.makeRotationFromEuler(_e).setPosition(0.27, 1.38, 0); const mR = _mR.multiplyMatrices(_m, _m2);
-    put(PM.arm, mL, armC); put(PM.arm, mR, armC); put(PM.hand, mL, p.skin); put(PM.hand, mR, p.skin);
-    const acc = p.acc || [];
-    for (let i = 0; i < acc.length; i++) { const at = KIT.BODY.acc[acc[i]].at; put(PM.acc[acc[i]], at === 'armL' ? mL : at === 'armR' ? mR : _m, p.accC[i]); }
+    put(PM.arm, mL, armC); put(PM.arm, mR, armC); put(PM.hand, mL, p.skin); put(PM.hand, mR, p.skin); }
+    const mL = _mL, mR = _mR, acc = p.acc || [];
+    for (let i = 0; i < acc.length; i++) { const at = KIT.BODY.acc[acc[i]].at; put(p.nr && NM.acc[acc[i]] || PM.acc[acc[i]], at === 'armL' ? mL : at === 'armR' ? mR : _m, p.accC[i]); }
     if (a.prop) put(PM.acc.phone, mR, 0x1b1a24);
     if (p.brolly) { _m2.makeRotationX(-0.2).setPosition(0.13, 1.0 + (pose === 'sit' ? 0.0 : 0.02), 0.42); put(PM.umb, _m3.multiplyMatrices(_m, _m2), _c.set(UMB[Math.floor(p.ph * 91) % UMB.length]).getHex()); }
     if (p.inst) { _m2.makeTranslation(0, p.inst === 'horn' || p.inst === 'slide' ? 1.5 : 1.45, 0.08); put(PM.inst[p.inst], _m3.multiplyMatrices(_m, _m2), 0xffffff); }
@@ -494,10 +544,10 @@ const Life = (() => {
       w.x = _pp.x + ox; w.z = _pp.z + oz; w.y = w.y0 ?? walkY(w.x, w.z);
       w.yaw = Math.atan2(_pp.fx * w.dir, _pp.fz * w.dir);
       if (slot >= cap) continue;
-      if (w.inst || w.drum) { const b = bi && bi.playing ? bi.b : w.t * 1.7, sw = Math.sin(b * Math.PI); w.beatK = Math.max(0, Math.sin(b * Math.PI * 2)); emit(w, sw * 0.5, Math.abs(Math.cos(b * Math.PI)) * 0.05, 'walk'); if (dp < 12) crowd++; continue; }      // (in step)
-      if (w.skate) { const a = Math.sin(w.t * 2.3 + w.ph); w.yaw += a * 0.3; emit(w, a * 0.55, Math.abs(Math.cos(w.t * 2.3 + w.ph)) * 0.05, 'walk'); if (dp < 12) crowd++; continue; }      // (long strokes, left and right)
+      if (w.inst || w.drum) { const b = bi && bi.playing ? bi.b : w.t * 1.7, sw = Math.sin(b * Math.PI); w.stepV = Math.cos(b * Math.PI); w.beatK = Math.max(0, Math.sin(b * Math.PI * 2)); emit(w, sw * 0.5, Math.abs(Math.cos(b * Math.PI)) * 0.05, 'walk'); if (dp < 12) crowd++; continue; }      // (in step)
+      if (w.skate) { const a = Math.sin(w.t * 2.3 + w.ph); w.yaw += a * 0.3; w.stepV = Math.cos(w.t * 2.3 + w.ph) * 0.6; emit(w, a * 0.55, Math.abs(Math.cos(w.t * 2.3 + w.ph)) * 0.05, 'walk'); if (dp < 12) crowd++; continue; }      // (long strokes, left and right)
       const f = w.sp * (w.jog ? 2.4 : 3.6) / w.sc, ph = w.t * f;
-      emit(w, Math.sin(ph) * (w.jog ? 0.7 : 0.42), Math.abs(Math.cos(ph)) * (w.jog ? 0.09 : 0.035), 'walk');
+      w.stepV = Math.cos(ph); emit(w, Math.sin(ph) * (w.jog ? 0.7 : 0.42), Math.abs(Math.cos(ph)) * (w.jog ? 0.09 : 0.035), 'walk');
       if (dp < 12) crowd++;
     }
     if (L.band) { const { lead, sp } = L.band; sp.x = lead.x; sp.y = lead.y; sp.z = lead.z; }
@@ -505,7 +555,7 @@ const Life = (() => {
       const run = a.script(a, dt);
       if (Math.abs(a.x - fx) > R || Math.abs(a.z - fz) > R || slot >= cap) continue;
       const ph = a.t * (run > 0.6 ? 9 : 4);
-      emit(a, run > 0 ? Math.sin(ph) * (run > 0.6 ? 0.75 : 0.4) : 0, run > 0 ? Math.abs(Math.cos(ph)) * 0.08 * run : 0, run > 0 ? 'walk' : 'stand');
+      a.stepV = Math.cos(ph); emit(a, run > 0 ? Math.sin(ph) * (run > 0.6 ? 0.75 : 0.4) : 0, run > 0 ? Math.abs(Math.cos(ph)) * 0.08 * run : 0, run > 0 ? 'walk' : 'stand');
     }
     // the steamer's passengers: they go where it goes
     for (const s of aboard) { const q = Rides.seat(s.seat); if (Math.abs(q[0] - fx) > R || Math.abs(q[2] - fz) > R || slot >= cap) continue; s.x = q[0]; s.y = q[1]; s.z = q[2]; s.t += dt; s.yaw = q[3] + Math.sin(s.t * 0.23 + s.ph) * 0.3; emit(s, 0, 0, q[4] ? 'sit' : 'stand'); }
@@ -531,7 +581,7 @@ const Life = (() => {
       emit(s, s.nearBusk && !s.sit && bi ? Math.sin(bi.phase * Math.PI * 2) * 0.15 : 0, bob, s.pose === 'sit' ? 'sit' : s.pose === 'ground' ? 'ground' : 'stand');
       if (ds < 12) crowd++;
     }
-    for (const v of PV) for (const im of [v.t, v.f]) if (im) { im.count = Math.min(im.userData.n, im.instanceMatrix.count); im.userData.n = 0; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
+    nearN = 0; for (const v of PV) for (const im of [v.t, v.f]) if (im) { im.count = Math.min(im.userData.n, im.instanceMatrix.count); im.userData.n = 0; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
     L.crowdNear = U.damp(L.crowdNear, Math.min(1, crowd / 8), 2, dt);
     // dogs trot beside their people
     let nd = 0;
