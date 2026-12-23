@@ -161,7 +161,8 @@ class CellBatch extends StaticBatch {
   addShape(sh, m, color, kind, outlineT = 0, o) {
     if (!this.ink) outlineT = 0;
     this.solid(sh.solid, m, kind, o);
-    if (Paint.on && Leaves.takes(sh, m, color, kind)) { Leaves.add(this, sh, m, color, kind); return; }
+    if (sh.tree) { Trees.add(sh.tree, m, color); return; }
+    if (!sh.pos.length) return;      // (a collider and nothing to see)
     const e = m.elements, P = sh.pos, Nn = sh.nor, n = P.length / 3;
     const nm = _nm3.getNormalMatrix(m).elements, c = _sc.set(color);
     const tp = _tp.length >= P.length ? _tp : (_tp = new Float32Array(P.length)), tn = _tn.length >= P.length ? _tn : (_tn = new Float32Array(P.length));
@@ -273,15 +274,14 @@ class FarBatch {
       if (T.uv) { const ax = Math.abs(n[i]), ay = Math.abs(n[i + 1]), az = Math.abs(n[i + 2]), u = ay >= ax && ay >= az ? p[i] : ax >= az ? p[i + 2] * Math.sign(n[i] || 1) : -p[i] * Math.sign(n[i + 2] || 1), v = ay >= ax && ay >= az ? p[i + 2] : p[i + 1]; T.uv.push(u / 8, v / 8); } }      // (as in StaticBatch.add)
   }
   addShape(sh, m, color, pair) {
-    // (far crowns: round shading and tiles of their own, in the leaves' colours)
-    const leaf = Paint.on && Leaves.leafy && sh.pos.length === 180; if (leaf) sh = sh.far || (sh.far = { pos: sh.pos, nor: Float32Array.from(sh.pos) });
+    if (sh.tree) { Trees.add(sh.tree, m, color); return; }
     const e = m.elements, P = sh.pos, Nn = sh.nor, nm = _nm3.getNormalMatrix(m).elements, c = _sc.set(color);
-    const T = pair === true ? this.pairTile(e[12], e[14]) : this.tile(e[12], e[14], leaf);
+    const T = pair === true ? this.pairTile(e[12], e[14]) : this.tile(e[12], e[14]);
     for (let i = 0; i < P.length; i += 3) {
       const x = P[i], y = P[i + 1], z = P[i + 2], a = Nn[i], b = Nn[i + 1], cc = Nn[i + 2];
       T.pos.push(e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]);
       let nx = nm[0] * a + nm[3] * b + nm[6] * cc, ny = nm[1] * a + nm[4] * b + nm[7] * cc, nz = nm[2] * a + nm[5] * b + nm[8] * cc; const l = Math.hypot(nx, ny, nz) || 1;
-      T.nor.push(nx / l, ny / l, nz / l); const sh2 = !leaf && ny / l < -0.5 ? 0.6 : 1; T.col.push(c.r * sh2, c.g * sh2, c.b * sh2);
+      T.nor.push(nx / l, ny / l, nz / l); const sh2 = ny / l < -0.5 ? 0.6 : 1; T.col.push(c.r * sh2, c.g * sh2, c.b * sh2);
     }
   }
   box(x0, y0, z0, x1, y1, z1, color, inset = 0.35, o = null) {
@@ -299,7 +299,7 @@ class FarBatch {
       g.setAttribute('normal', new THREE.Float32BufferAttribute(T.nor, 3));
       g.setAttribute('color', new THREE.Float32BufferAttribute(T.col, 3));
       if (T.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(T.uv, 2));
-      group.add(new THREE.Mesh(g, T.leaf ? G.cityMats.farleaf : T.fac ? G.cityMats[T.fac] : mat)); if (T.cell) group.children[group.children.length - 1].userData.cell = T.cell; if (T.fac) group.children[group.children.length - 1].renderOrder = 1;      // (after the near walls that hide them: then they cost nothing)
+      group.add(new THREE.Mesh(g, T.fac ? G.cityMats[T.fac] : mat)); if (T.cell) group.children[group.children.length - 1].userData.cell = T.cell; if (T.fac) group.children[group.children.length - 1].renderOrder = 1;      // (after the near walls that hide them: then they cost nothing)
       freeOnUpload(g);
     }
     this.tiles = {};
@@ -435,7 +435,6 @@ function cityMaterials() {
   M.road = decal(base.asphalt.map, -3); M.walk = decal(base.paving.map, -2); M.gravel = decal(base.sand.map, -2); M.tiles = decal(base.tile.map, -2);
   M.paint = new THREE[Paint.on ? 'MeshToonMaterial' : 'MeshBasicMaterial']({ vertexColors: true, ...(Paint.on ? { gradientMap: G.grad } : {}), polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
   M.flat = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: G.grad });
-  M.leafcore = M.flat.clone(); M.farleaf = M.flat.clone();
   if (Paint.on) Paint.materials(M);
   G.cityMats = M;
   return M;

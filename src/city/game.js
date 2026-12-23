@@ -215,7 +215,7 @@ function bindUI() {
   $('btnLook').textContent = Paint.on ? 'Painted' : 'Simple'; $('btnLook').onclick = () => Paint.set(Paint.on ? 'classic' : 'painted');       // (reloads the page)
   $('volMusic').oninput = (e) => Sound.setVolume(+e.target.value / 100, null);
   $('volFx').oninput = (e) => Sound.setVolume(null, +e.target.value / 100);
-  { const w = $('wx'); w.value = WX.S.mode; w.onchange = () => WX.set(w.value, true); }
+  { const w = $('wx'); w.value = WX.S.mode; w.onchange = () => WX.set(w.value, true); const y = $('yr'); y.onchange = () => WX.year(y.value); if (!Paint.on) $('yrow').hidden = true; }
   $('tod').oninput = (e) => { Sky.phase = (+e.target.value / 100 + 0.0) % 1; Sky.update(0, G.camera.position); };
   document.addEventListener('visibilitychange', () => { if (document.hidden && Game.state === 'play') pause(true); });
 }

@@ -56,6 +56,31 @@ const Sky = (() => {
     return tmp;
   }
   let mountains, stars, starMat, mtnMat, W;
+  // the painted look's mountains across the lake: wooded hills on the far shore, a blue range, the snowy Alps behind. Each is
+  // a curtain; the ribs and gullies, one side lit and one in shade, the snow and the woods are painted on it
+  function alps(taper) {
+    const rib = (x, p = 1.25) => Math.pow(1 - Math.abs(Math.sin(x)), p), R0 = 5200;
+    const far = (a) => (330 + rib(a * 4.6 + 0.5) * 620 + rib(a * 9.7 + 2.2) * 300 + rib(a * 23 + 0.7) * 150 + rib(a * 57 + 1.9) * 60 + rib(a * 131) * 24) * taper(a);
+    const mid = (a) => (110 + rib(a * 6.3 + 1.7, 1.1) * 300 + rib(a * 15 + 0.3) * 130 + rib(a * 37 + 2.6) * 55 + rib(a * 90) * 18) * taper(a);
+    const near = (a) => (34 + 70 * (0.5 + 0.5 * Math.sin(a * 9 + 2)) + 34 * (0.5 + 0.5 * Math.sin(a * 23 + 0.4)) + 9 * Math.sin(a * 61)) * taper(a);
+    const ranges = [[7000, far, 0], [5200, mid, 1], [3900, near, 2]], pos = [], q = [], idx = [], n = 640;
+    S.ridge = (a) => Math.max(...ranges.map(([R, f]) => f(a) * R0 / R)) + 2;      // (the skyline, as if it all stood at R0: when the sun goes behind it)
+    for (const [R, f, k] of ranges) { const at = pos.length / 3;
+      for (let i = 0; i <= n; i++) { const a = Math.PI * 0.08 + i / n * Math.PI * 0.84, x = Math.cos(a) * R, z = 500 + Math.sin(a) * R * 0.75, h = f(a); pos.push(x, -40, z, x, h, z); q.push(a * R, -40, h, k, a * R, h, h, k); if (i < n) { const o = at + i * 2; idx.push(o, o + 1, o + 2, o + 2, o + 1, o + 3); } } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('q', new THREE.Float32BufferAttribute(q, 4)); g.setIndex(idx);
+    const X = Paint.X, u = { uSunC: X.uSunC, uShadeC: X.uShadeC, uSunD: X.uSunD, uSunK: X.uSunK, uNight: X.uNight, uSnow: X.uSnow, uSeas: X.uSeas, uHaze: { value: new THREE.Color('#b0cce0') }, uK: { value: 0.45 } };
+    mtnMat = new THREE.ShaderMaterial({ uniforms: u, side: THREE.DoubleSide, vertexShader: 'attribute vec4 q; varying vec4 vQ; void main(){ vQ = q; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+      fragmentShader: `varying vec4 vQ; uniform vec3 uSunC,uShadeC,uSunD,uHaze; uniform float uSunK,uNight,uK,uSnow; uniform vec4 uSeas;
+float h1(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x); } float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y); }
+void main(){ float k = vQ.w, z = k < .5 ? 330. : k < 1.5 ? 210. : 90.; vec2 p = vec2(vQ.x, vQ.z-vQ.y)/z; float side = uSunD.x > 0. ? 1. : -1.;
+ float w = vn(p*vec2(.8,.9)+k*7.)*1.5+vn(p*vec2(2.1,2.3)+3.)*.55, r = fract(p.x*.62+w+p.y*.22), r2 = fract(p.x*1.9+w*1.7-p.y*.5), e = fwidth(p.x)*1.5+.03, lit = smoothstep(.5-e,.5+e,abs(r-.5)*2.), l2 = smoothstep(.5-e,.5+e,abs(r2-.5)*2.); if (side < 0.) lit = 1.-lit; lit = clamp(lit*.75+l2*.35-.05,0.,1.);
+ vec3 rock = k < .5 ? vec3(.58,.60,.70) : vec3(.42,.52,.58), wood = mix(mix(vec3(.30,.44,.36), vec3(.52,.44,.28), uSeas.y*.7), vec3(.42,.44,.42), uSeas.z*.6), a = mix(wood, rock, k > 1.5 ? 0. : smoothstep(-.12,.12,(vQ.y-(k < .5 ? 330. : 210.))/180.+(vn(p*3.)-.5)*.7));
+ if (k > 1.5) a = mix(vec3(.38,.52,.36), vec3(.52,.62,.40), smoothstep(.5,.56,vn(p*vec2(1.3,2.)))) * mix(vec3(1.), vec3(1.15,.95,.7), uSeas.y*.7);
+ float line = (k < .5 ? 520. : 430.)-(uSeas.z*170.+uSnow*300.)*(k > 1.5 ? .5 : 1.)+uSeas.x*-60., sn = smoothstep(-10.,10.,vQ.y-line-(vn(p*vec2(3.1,1.7))-.5)*210.-(lit-.5)*90.); a = mix(a, vec3(.95,.97,1.), sn);
+ vec3 sun = mix(uShadeC, uSunC, .9), sh = uShadeC*mix(vec3(.78,.84,1.), vec3(.92,.97,1.1), sn); vec3 c = a*mix(mix(sh,sun,.5), mix(sh,sun,lit), uSunK); float up = clamp(vQ.y/(k < .5 ? 700. : 320.),0.,1.);
+ float hz = uK*(k < .5 ? 1.12 : k < 1.5 ? 1. : .82)*mix(1.18,.80,up)+(1.-up)*.10; gl_FragColor = vec4(mix(c, uHaze, clamp(hz,0.,1.)), .2); }` });
+    mtnMat.userData.sh = { uniforms: u }; mountains = new THREE.Mesh(g, mtnMat); mountains.renderOrder = -5; mountains.frustumCulled = false; mountains.raycast = () => {}; G.scene.add(mountains);
+  }
   // each place has its own light: [light multiplier, tint of the light, tint of the air, how much]
   const AMB = {
     park: [0.72, '#cfe8b0', '#8fae86', 0.45], obs: [1.05, '#ffffff', '#c8dcf0', 0.1], oldtown: [1.0, '#ffe8c8', '#e8d0b0', 0.2],
@@ -72,6 +97,7 @@ const Sky = (() => {
     const pos = [], col = [], seg = 160, R0 = 5200;
     // (tapering to nothing at both ends of the arc: no cut-off cliff when seen from up high)
     const taper = (a) => U.smooth(U.clamp(Math.min(a - Math.PI * 0.08, Math.PI * 0.92 - a) / (Math.PI * 0.14), 0, 1));
+    if (Paint.on) alps(taper); else {
     const ridge = S.ridge = (a) => (260 + Math.sin(a * 7) * 120 + Math.sin(a * 17 + 1) * 90 + Math.sin(a * 41) * 40 + Math.max(0, Math.sin(a * 3 - 0.6)) * 380) * taper(a) + 2;
     const cS = c('#f2f4f8'), cR = c('#7a8aa8'), cB = c('#5a6a88');
     for (let i = 0; i < seg; i++) {
@@ -93,11 +119,13 @@ const Sky = (() => {
     mountains = new THREE.Mesh(mg, mtnMat); mountains.renderOrder = -5; mountains.frustumCulled = false; G.scene.add(mountains);
     mtnMat.onBeforeCompile = (sh) => { if (Paint.on) Paint.own(sh); sh.uniforms.uHaze = { value: new THREE.Color('#b0cce0') }; sh.uniforms.uK = { value: 0.55 }; mtnMat.userData.sh = sh;
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uHaze; uniform float uK;').replace('#include <dithering_fragment>', 'gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, uK);\n#include <dithering_fragment>'); };
+    }
     // stars
     const sp = []; const r = U.rng(77);
     for (let i = 0; i < 900; i++) { const a = r() * Math.PI * 2, e = Math.asin(0.05 + r() * 0.95), R = 880; sp.push(Math.cos(a) * Math.cos(e) * R, Math.sin(e) * R, Math.sin(a) * Math.cos(e) * R); }
     const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
     starMat = new THREE.PointsMaterial({ color: 0xffffff, size: 2.2, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false });
+    if (Paint.on) { starMat.onBeforeCompile = (sh) => { Paint.own(sh); sh.vertexShader = sh.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\n gl_Position.z = gl_Position.w*.99999;'); }; }      // (behind the mountains)
     stars = new THREE.Points(sg, starMat); stars.renderOrder = -9; stars.frustumCulled = false; G.scene.add(stars);
     G.scene.fog.near = 260; G.scene.fog.far = 2900;
     G.camera.far = 9000; G.camera.updateProjectionMatrix();

@@ -2,7 +2,8 @@
 //  WEATHER — clear, clouds, rain, fog and snow, drifting from one to the next every few minutes (or whatever the pause
 //  menu says). Rain and snow know what is over them: a map of the city from straight above (paint.js, `sky`) keeps the
 //  ground dry under roofs, awnings, bridges and trees. The band plays along (rain on a piano, a hush in the snow).
-//  Snow only comes by itself in December, January and February; from the menu, any time.
+//  The year turns too: every night the city's calendar moves on a season (or stays on the one the pause menu says). Trees,
+//  grass, mountains and what drifts down from the trees follow (uSeas in paint.js). Snow only comes by itself in winter.
 // ============================================================
 const WX = (() => {
   const KINDS = {
@@ -11,13 +12,18 @@ const WX = (() => {
   };
   // (what follows what, and how likely)
   const NEXT = { clear: [['cloud', 3], ['rain', 3], ['fog', 2], ['snow', 4]], cloud: [['rain', 4], ['storm', 1.5], ['clear', 3], ['snow', 3]], rain: [['clear', 5], ['storm', 1.5], ['cloud', 1], ['fog', 1]], storm: [['rain', 3], ['clear', 3]], fog: [['clear', 4], ['cloud', 1], ['snow', 1]], snow: [['clear', 4], ['cloud', 2]] };
-  const WINTER = [11, 0, 1].includes(new Date().getMonth());
   const S = { kind: 'clear', mode: 'auto', left: 200, cloud: 0, rain: 0, snow: 0, fog: 0, wind: 0.25, wet: 0, white: 0, bow: 0, flash: 0, cover: 0, boom: 0, next: 9, blown: 0 };
   let rr = Math.random, fall = null, over = null, trail = null, tq = null;
   const ease = (a, b, s, dt) => a + (b - a) * (1 - Math.exp(-dt / s));
   function to(kind, snap) { S.kind = kind; S.left = 130 + rr() * 150 + (kind === 'clear' ? 60 : 0); if (snap) { const K = KINDS[kind]; for (const k of ['cloud', 'rain', 'snow', 'fog', 'wind']) S[k] = K[k]; S.wet = K.rain ? 1 : 0; S.white = K.snow; } }
   function set(mode, snap = false) { S.mode = mode; if (mode !== 'auto') to(mode, snap); else S.left = Math.min(S.left, 60); }
-  function next() { const L = NEXT[S.kind].filter(([k]) => k !== 'snow' || WINTER); let q = rr() * L.reduce((a, l) => a + l[1], 0); for (const [k, w] of L) if ((q -= w) <= 0) return to(k); to('clear'); }
+  function next() { const L = NEXT[S.kind].filter(([k]) => k !== 'snow' || season() === 'winter'); let q = rr() * L.reduce((a, l) => a + l[1], 0); for (const [k, w] of L) if ((q -= w) <= 0) return to(k); to('clear'); }
+
+  // ---------- the year ----------
+  const YEAR = ['spring', 'summer', 'autumn', 'winter']; let yearMode = 'auto', yearFast = 0;
+  const season = () => yearMode !== 'auto' ? yearMode : YEAR[(1 + (EV.S.day || 0)) % 4];      // (the first day is a summer's day)
+  function year(mode) { yearMode = mode; yearFast = 6; }
+  function turn(dt) { const s = season(), v = Paint.X.uSeas.value, k = 1 - Math.exp(-dt / (yearFast > 0 ? 0.9 : 16)); yearFast -= dt; v.x += ((s === 'spring' ? 1 : 0) - v.x) * k; v.y += ((s === 'autumn' ? 1 : 0) - v.y) * k; v.z += ((s === 'winter' ? 1 : 0) - v.z) * k; for (const q of ['x', 'y', 'z']) if (v[q] < 0.002) v[q] = 0; else if (v[q] > 0.998) v[q] = 1; }
 
   // ---------- each frame ----------
   function update(dt, pos) {
@@ -32,7 +38,7 @@ const WX = (() => {
     if (S.boom > 0 && (S.boom -= dt) <= 0) Ambience.thunder(0.6 + rr() * 0.6);
     const W = Game.W; if (W && pos && ((S.ct = (S.ct || 0) - dt) < 0)) { S.ct = 0.3; const g = W.groundAt(pos.x, pos.z, pos.y + 70); S.under = g.y > pos.y + 2 ? 1 : 0; } S.cover = ease(S.cover, S.under || (Game.cam && Game.cam.indoor) ? 1 : 0, 0.4, dt);
     freeze(dt, pos);
-    if (!Paint.on) return; const X = Paint.X; X.uWet.value = S.wet; X.uSnow.value = S.white; X.uRain.value = S.rain * (1 - 0) ; X.uOver.value = S.cloud; X.uMist.value = 0.075 * S.fog * S.fog + 0.0012 * S.rain + 0.0016 * S.snow; X.uBow.value = S.bow * 0.5; X.uFlash.value = S.flash;
+    if (!Paint.on) return; turn(dt); drifting(dt, pos); const X = Paint.X; X.uWet.value = S.wet; X.uSnow.value = S.white; X.uRain.value = S.rain * (1 - 0) ; X.uOver.value = S.cloud; X.uMist.value = 0.075 * S.fog * S.fog + 0.0012 * S.rain + 0.0016 * S.snow; X.uBow.value = S.bow * 0.5; X.uFlash.value = S.flash;
     Paint.skyOn = S.wet > 0.01 || S.white > 0.01 || S.rain > 0.02 || S.snow > 0.02;
   }
   // the forest pond freezes over once the snow lies deep; it holds for as long as anyone stands on it
@@ -68,11 +74,30 @@ void main(){ float sn = step(iP.w, uS/(uS+uR+.0001)); vSnow = sn; float amt = ma
       fragmentShader: `uniform vec3 uShadeC, uSunC; uniform highp sampler2D tD; uniform vec2 uRes; uniform float uNear, uFarP, uNight, uLampK, uFlash; uniform vec4 uLamps[8]; varying float vA, vZ, vSnow; varying vec2 vQ; varying vec3 vP;
 void main(){ float z = texture2D(tD, gl_FragCoord.xy/uRes).r, d = (uNear*uFarP)/(uFarP-z*(uFarP-uNear)); if (d < vZ) discard; float a = vSnow > .5 ? 1.-smoothstep(.55,1.,length(vQ)) : (1.-abs(vQ.x))*smoothstep(-1.,.6,vQ.y)*.5; vec3 c = mix(uShadeC, uSunC, .5)*(vSnow > .5 ? 1.12 : 1.05)+uFlash*.4;
  if (uLampK > .02) { float L = 0.; for (int i=0;i<8;i++) { float k = max(0.,1.-distance(uLamps[i].xyz,vP)/uLamps[i].w); L += k*k; } c += vec3(1.5,1.,.5)*min(L,1.)*uLampK; a *= 1.+L; } gl_FragColor = vec4(c, a*vA*(vSnow > .5 ? .95 : .62)); }` }));
-    fall.frustumCulled = false; over = new THREE.Scene(); over.add(fall);
+    fall.frustumCulled = false; if (!over) over = new THREE.Scene(); over.add(fall);
+  }
+  // leaves and petals coming down near the trees, turning over as they go
+  let drift = null; const D = { k: 0, t: 0, near: 0 };
+  function buildDrift() {
+    const n = U.isTouch ? 150 : 260, P = new Float32Array(n * 4); for (let i = 0; i < n * 4; i++) P[i] = rr();
+    const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 0, 0.55, 0, 1, 0, 0, -1, 0, 0, 1, 0, 0, 0, -0.55, 0], 3)); g.setAttribute('iP', new THREE.InstancedBufferAttribute(P, 4)); g.instanceCount = n; const X = Paint.X;
+    drift = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, uniforms: { uT: X.uT, uCam: X.uCam, uSeas: X.uSeas, uShadeC: X.uShadeC, uSunC: X.uSunC, uRes: X.uRes, uK: { value: 0 }, uBlown: { value: 0 }, tD: { value: null }, uNear: { value: 0.25 }, uFarP: { value: 9000 } },
+      vertexShader: `attribute vec4 iP; uniform float uT, uK, uBlown; uniform vec3 uCam; uniform vec4 uSeas; varying float vZ, vA, vL; varying vec3 vC;
+void main(){ vec3 B = vec3(44.,17.,44.); float sp = .55+.5*iP.w, fa = step(uSeas.x,uSeas.y); vec3 q = iP.xyz*B + vec3(2.1*uBlown,-sp*uT*(.6+.6*fa),.9*uBlown) + vec3(sin(uT*.8+iP.x*40.)*.9,0.,cos(uT*.63+iP.z*50.)*.9); q = mod(q-uCam,B)-B*.5; q.y += 3.;
+ float an = uT*(1.1+2.*iP.x)+iP.w*30., bn = uT*(.8+1.6*iP.z)+iP.y*20., s = mix(.045,.075,fa)*(.8+.5*iP.w); vec3 l = position*s; l = vec3(l.x*cos(an)-l.y*sin(an), l.x*sin(an)+l.y*cos(an), 0.); l = vec3(l.x, l.y*cos(bn), l.y*sin(bn)); vec4 m = viewMatrix*vec4(uCam+q+l,1.); vZ = -m.z; float D = length(q);
+ vA = step(fract(iP.w*17.3+iP.x), uK*max(uSeas.x,uSeas.y))*smoothstep(.6,1.8,D)*(1.-smoothstep(15.,21.,length(q.xz))); vL = .5+.5*sin(bn); vC = fa > .5 ? (iP.x < .35 ? vec3(.90,.62,.18) : iP.x < .62 ? vec3(.85,.42,.15) : iP.x < .8 ? vec3(.70,.26,.15) : vec3(.60,.42,.22)) : (iP.x < .6 ? vec3(.99,.76,.84) : vec3(1.,.95,.95)); gl_Position = vA < .01 ? vec4(2.,2.,2.,1.) : projectionMatrix*m; }`,
+      fragmentShader: `uniform vec3 uShadeC, uSunC; uniform highp sampler2D tD; uniform vec2 uRes; uniform float uNear, uFarP; varying float vZ, vA, vL; varying vec3 vC; void main(){ float z = texture2D(tD, gl_FragCoord.xy/uRes).r; if ((uNear*uFarP)/(uFarP-z*(uFarP-uNear)) < vZ) discard; gl_FragColor = vec4(vC*mix(uShadeC,uSunC,.35+.65*vL), vA); }` }));
+    drift.frustumCulled = false; if (!over) over = new THREE.Scene(); over.add(drift);
+  }
+  function drifting(dt, pos) {
+    if ((D.t -= dt) < 0) { D.t = 0.7; let n = 0; if (pos && Game.W.treeList) for (const t of Game.W.treeList) if (Math.abs(t[0] - pos.x) < 32 && Math.abs(t[2] - pos.z) < 32 && ++n > 6) break; D.near = Math.min(1, n / 5) * (S.cover > 0.5 && Game.cam.indoor ? 0 : 1); }
+    D.k = ease(D.k, D.near * (0.35 + 0.65 * Math.min(1, S.wind * 1.4)), 2.5, dt);
   }
   // (cam: the unshaken camera; z: the picture's depth)
   function draw(R, cam, z) {
-    if (S.rain < 0.02 && S.snow < 0.02 || Game.state === 'title' && Game.W && cam.position.y > 150) return; if (!fall) build();
+    if (Game.state === 'title' && Game.W && cam.position.y > 150) return; const wet = S.rain > 0.02 || S.snow > 0.02, dr = D.k > 0.03 && Math.max(Paint.X.uSeas.value.x, Paint.X.uSeas.value.y) > 0.05; if (!wet && !dr) return;
+    if (dr && !drift) buildDrift(); if (drift) { drift.visible = dr; if (dr) { const u = drift.material.uniforms; u.tD.value = z; u.uNear.value = cam.near; u.uFarP.value = cam.far; u.uK.value = D.k; u.uBlown.value = S.blown; } }
+    if (!fall) build(); fall.visible = wet;
     const u = fall.material.uniforms; u.tD.value = z; u.uNear.value = cam.near; u.uFarP.value = cam.far; u.uR.value = S.rain; u.uS.value = S.snow; u.uW.value = S.wind; u.uBlown.value = S.blown; const ac = R.autoClear; R.autoClear = false; R.render(over, cam); R.autoClear = ac;
   }
 
@@ -106,7 +131,7 @@ void main(){ float z = texture2D(tD, gl_FragCoord.xy/uRes).r, d = (uNear*uFarP)/
     // fog: a foghorn down on the lake, slow glass
     if (f > 0.4) { if (c.ds === 0 && c.di % 128 === 32) I.foghorn(c.t, 0.4 * f); if (c.ds === 0 && Math.random() < 0.12 * f) I.bell(c.t, E.deg([0, 4, 7, 9][Math.floor(Math.random() * 4)], 1), 0.22, undefined, 3.2); }
   } };
-  return { S, KINDS, onIce, set, update, grey, draw, tracks, music, WINTER, get list() { return Object.keys(KINDS); } };
+  return { S, KINDS, onIce, set, season, year, update, grey, draw, tracks, music, get list() { return Object.keys(KINDS); } };
 })();
 
 // ---------- the sounds around you: rain, wind, the shore, crickets keeping time, gulls ----------

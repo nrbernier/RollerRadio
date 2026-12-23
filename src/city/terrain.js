@@ -228,8 +228,9 @@ function hillTrees(F) {
     if (!hillWood(x, z) && r() > 0.08) continue;
     const y = outerY(x, z), s = 7 + r() * 7; if (y < 3) continue;
     const up = Paint.on ? 0.42 : 0; if (up) q.setFromAxisAngle(_UPY, (x * 1.7 + z * 2.3) % 6.28); else q.identity();      // (painted: the crown stands clear of the ground, each turned its own way)
-    m.compose(v.set(x, y + s * (0.95 + up), z), q, sc.set(s, s * 0.95, s));
-    F.addShape(ICO, m, r() < 0.5 ? '#3a6436' : '#2f5a34'); n++;
+    if (Paint.on) { const k = s * 0.92; m.compose(v.set(x, y + s * 0.62, z), q, sc.set(k, k * (0.92 + r() * 0.3), k)); F.addShape(Trees.SH.hill, m, r() < 0.5 ? '#3a6436' : '#2f5a34'); n++; }
+    else { m.compose(v.set(x, y + s * (0.95 + up), z), q, sc.set(s, s * 0.95, s));
+    F.addShape(ICO, m, r() < 0.5 ? '#3a6436' : '#2f5a34'); n++; }
     m.compose(v.set(x, y + s * (0.25 + up / 2), z), q.identity(), sc.set(s * 0.13, s * (0.6 + up), s * 0.13));      // a trunk under it (a crown with none floats)
     F.addShape(TRUNKF, m, '#4a3a2c');
   }

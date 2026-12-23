@@ -68,7 +68,8 @@ void main(){ float z = texture2D(tD,gl_FragCoord.xy/uRes).r; if ((uNear*uFarP)/(
     S.last = ph;
     // midnight (the clock's 0): seventy seconds of fireworks, once a night, unless it's pouring
     if (Paint.on && Game.state === 'play' && sh < -0.93 && S.fireDay !== S.day + (ph > 0.5 ? 1 : 0) && WX.S.rain < 0.3 && WX.S.fog < 0.5) { S.fireDay = S.day + (ph > 0.5 ? 1 : 0); S.fireLeft = 70; SONGS.theme('gold'); }
-    if (S.fireLeft > 0) S.fireLeft -= dt; S.fire = S.fireLeft > 0 ? 1 : 0;
+    if (S.fireLeft > 0) S.fireLeft -= dt; if (sh > -0.5) { S.fireLeft = 0; for (const q of shells) q.at = -99; }      // (the clock was turned to daytime)
+    S.fire = S.fireLeft > 0 ? 1 : 0;
     S.aurora = U.damp(S.aurora, sh < -0.45 ? clear * (0.55 + 0.45 * Math.sin(S.day * 2.4 + 1)) : 0, 0.15, dt); if (X.uAurora) X.uAurora.value = S.aurora;
     if (!Paint.on) return; if (!scene) build();
     // lanterns: let go from the beach after dusk, up and out over the lake

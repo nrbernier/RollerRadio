@@ -111,6 +111,7 @@ function districtKit(K, S, F) {
   // shared unit shapes, scaled into place (allocating fresh geometry for thousands of trees is slow)
   const ICO = (() => { const g = flatGeo(new THREE.IcosahedronGeometry(1, 0)); g.computeVertexNormals(); return prepShape(g, true); })();
   const TRUNK = prepShape(new THREE.CylinderGeometry(0.7, 1, 1, 6)), TRUNKF = prepShape(new THREE.CylinderGeometry(0.7, 1, 1, 4, 1, true)), ICOF = prepShape(new THREE.IcosahedronGeometry(1, 0));
+  const HID = (sh) => sh.hid || (sh.hid = { pos: [], nor: [], solid: sh.solid }), CONES = [], _tc = new THREE.Color(), _tc2 = new THREE.Color();      // (HID: the collider without the picture)
   const _tq = new THREE.Quaternion(), _te = new THREE.Euler(), _tm = new THREE.Matrix4(), _tv = V3(), _ts = V3();
   H.tree = (x, z, o = {}) => {
     // (no tree in the old town's wall: its crown would poke through)
@@ -121,30 +122,32 @@ function districtKit(K, S, F) {
     if (M) { const rx = x + (XF.g ? XF.dx : 0), rz = z + (XF.g ? XF.dz : 0), reach = r * 1.3 + 5;
       for (let i = 0; i < M.N; i += 2) { const p = M.pts[i]; if (Math.abs(p.x - rx) < reach && Math.abs(p.z - rz) < reach && Math.hypot(p.x - rx, p.z - rz) < reach && !p.covered && p.y + 4.5 > y + h - 0.5 && p.y - 1.6 < y + h + r * 1.5) return; }
       for (const st of (W.stations || [])) for (const t of (st.stairs || [])) { const dx = t.bottom[0] - t.top[0], dz = t.bottom[1] - t.top[1], L2 = dx * dx + dz * dz || 1, u = U.clamp(((rx - t.top[0]) * dx + (rz - t.top[1]) * dz) / L2, 0, 1); if (Math.hypot(rx - t.top[0] - dx * u, rz - t.top[1] - dz * u) < reach - 1) return; } }      // (nor over a station's stairs)
-    _tm.compose(_tv.set(x, y - 0.3 + (h + 0.6) / 2, z), _tq.identity(), _ts.set(0.4 * s, h + 0.6, 0.4 * s));
-    B.addShape(TRUNK, _tm, o.trunk || '#6b4a35', 'bark', 0.05 * s);
-    _tq.setFromEuler(_te.set(rot, rot * 2, 0));
-    const blob = (bx, by, bz, br, c) => { _tm.compose(_tv.set(bx, by, bz), _tq, _ts.set(br, br * (o.squash ?? 0.85), br)); B.addShape(ICO, _tm, c, 'leafy', 0.14 * s); };
-    blob(x, y + h + r * 0.55, z, r, col);
-    if (!o.single) { blob(x + r * 0.55, y + h + r * 0.15, z + r * 0.25, r * 0.66, o.color2 || col); blob(x - r * 0.45, y + h + r * 0.25, z - r * 0.35, r * 0.62, o.color2 || col); }
+    const blobs = [[x, y + h + r * 0.55, z, r, col]]; if (!o.single) blobs.push([x + r * 0.55, y + h + r * 0.15, z + r * 0.25, r * 0.66, o.color2 || col], [x - r * 0.45, y + h + r * 0.25, z - r * 0.35, r * 0.62, o.color2 || col]);
+    if (Paint.on) {      // (trees.js draws it; what you can bump into stays as it was)
+      const v = o.single ? 'round' : ['oak', 'round', 'tall', 'oak'][Math.floor(Math.abs(Math.sin(x * 5.1 + z * 3.7)) * 997) % 4], c = _tc.set(col).lerp(_tc2.set(o.color2 || col), 0.35), k = v === 'tall' ? 0.96 : 1.02;
+      _tm.compose(_tv.set(x, y + h, z), _tq.setFromEuler(_te.set(0, rot * 2, 0)), _ts.set(r * k, r * (o.squash ?? 0.85) * 1.12 * k, r * k)); B.addShape(Trees.SH[v], _tm, c, 'plain');
+      _tm.compose(_tv.set(x, y - 0.3, z), _tq, _ts.set(0.38 * s, h + 0.5, 0.38 * s)); B.addShape(Trees.SH.trunk, _tm, o.trunk || '#6b4a35', 'plain');
+      _tm.compose(_tv.set(x, y - 0.3 + (h + 0.6) / 2, z), _tq.identity(), _ts.set(0.4 * s, h + 0.6, 0.4 * s)); B.addShape(HID(TRUNK), _tm, col, 'bark');
+      _tq.setFromEuler(_te.set(rot, rot * 2, 0)); for (const [bx, by, bz, br] of blobs) { _tm.compose(_tv.set(bx, by, bz), _tq, _ts.set(br, br * (o.squash ?? 0.85), br)); B.addShape(HID(ICO), _tm, col, 'leafy'); }
+    } else {
+      _tm.compose(_tv.set(x, y - 0.3 + (h + 0.6) / 2, z), _tq.identity(), _ts.set(0.4 * s, h + 0.6, 0.4 * s));
+      B.addShape(TRUNK, _tm, o.trunk || '#6b4a35', 'bark', 0.05 * s);
+      _tq.setFromEuler(_te.set(rot, rot * 2, 0));
+      for (const [bx, by, bz, br, c] of blobs) { _tm.compose(_tv.set(bx, by, bz), _tq, _ts.set(br, br * (o.squash ?? 0.85), br)); B.addShape(ICO, _tm, c, 'leafy', 0.14 * s); }
+    }
     W.boxes.push({ x0: x - 0.4 * s, y0: y - 1, z0: z - 0.4 * s, x1: x + 0.4 * s, y1: y + h, z1: z + 0.4 * s, tag: 'tree' });
     (W.treeList || (W.treeList = [])).push([x, y, z, h]);
     if (!o.tall) W.camBoxes.push({ x0: x - r, y0: y + h, z0: z - r, x1: x + r, y1: y + h + r * 1.4, z1: z + r });
-    // (the painted look: the far tree is the near one, trunk and all three crowns, so it doesn't change shape
-    // as you come up to it. It was one smaller crown floating without a trunk)
-    if (o.far !== false && Paint.on && !Leaves.leafy) {
-      const fb = (bx, by, bz, br, c) => { _tm.compose(_tv.set(bx, by, bz), _tq, _ts.set(br, br * (o.squash ?? 0.85), br)); F.addShape(ICO, _tm, c, true); }, c2 = o.color2 || col;
-      fb(x, y + h + r * 0.55, z, r, col); if (!o.single) { fb(x + r * 0.55, y + h + r * 0.15, z + r * 0.25, r * 0.66, c2); fb(x - r * 0.45, y + h + r * 0.25, z - r * 0.35, r * 0.62, c2); }
-      _tm.compose(_tv.set(x, y - 0.3 + (h + 0.6) / 2, z), _tq.identity(), _ts.set(0.36 * s, h + 0.6, 0.36 * s)); F.addShape(TRUNKF, _tm, o.trunk || '#6b4a35', true);
-    } else if (o.far !== false) { _tm.compose(_tv.set(x, y + h + r * 0.55, z), _tq.identity(), Paint.on && Leaves.leafy ? _ts.set(r * 0.78, r * 0.62, r * 0.78) : _ts.set(r * 0.9, r * 0.72, r * 0.9)); F.addShape(ICOF, _tm, o.farColor || col);
-      if (Paint.on && Leaves.leafy && !o.single) for (const [dx, dy, dz, k] of [[0.55, 0.15, 0.25, 0.66], [-0.45, 0.25, -0.35, 0.62]]) { _tm.compose(_tv.set(x + r * dx, y + h + r * dy, z + r * dz), _tq, _ts.set(r * k * 0.78, r * k * 0.62, r * k * 0.78)); F.addShape(ICOF, _tm, o.color2 || o.farColor || col); } }      // (its side crowns too: the tree keeps its shape far off)
+    if (o.far !== false && !Paint.on) { _tm.compose(_tv.set(x, y + h + r * 0.55, z), _tq.identity(), _ts.set(r * 0.9, r * 0.72, r * 0.9)); F.addShape(ICOF, _tm, o.farColor || col); }
   };
   H.pine = (x, z, o = {}) => {
     const s = o.s ?? 1, y = o.y ?? terrainAt(x, z), col = o.color || '#2f5a3a';
     K.cyl(x, y - 0.3, z, 0.25 * s, 2.2 * s, '#5b4030', { outline: 0.04, seg: 5, kind: 'bark' });
-    for (let k = 0; k < 3; k++) B.add(flatGeo(new THREE.ConeGeometry((2.4 - k * 0.6) * s, 3.2 * s, 6)), new THREE.Matrix4().makeTranslation(x, y + (2.6 + k * 1.7) * s, z), col, 'flat', { outlineT: 0.1, edges: false });
+    if (Paint.on) { for (let k = 0; k < 3; k++) { _tm.makeTranslation(x, y + (2.6 + k * 1.7) * s, z); B.addShape(HID(CONES[k] || (CONES[k] = prepShape(new THREE.ConeGeometry(2.4 - k * 0.6, 3.2, 6)))), _tm.scale(_ts.set(s, s, s)), col, 'flat'); }
+      _tm.compose(_tv.set(x, y, z), _tq.setFromEuler(_te.set(0, x * 3.1 + z, 0)), _ts.set(s, s * (0.94 + (Math.abs(x * 7.7) % 1) * 0.16), s)); B.addShape(Trees.SH.fir, _tm, col, 'plain'); }
+    else for (let k = 0; k < 3; k++) B.add(flatGeo(new THREE.ConeGeometry((2.4 - k * 0.6) * s, 3.2 * s, 6)), new THREE.Matrix4().makeTranslation(x, y + (2.6 + k * 1.7) * s, z), col, 'flat', { outlineT: 0.1, edges: false });
     W.boxes.push({ x0: x - 0.35, y0: y - 1, z0: z - 0.35, x1: x + 0.35, y1: y + 3, z1: z + 0.35, tag: 'tree' });
-    if (o.far !== false) F.add(new THREE.ConeGeometry(2.0 * s, 6 * s, 5), new THREE.Matrix4().makeTranslation(x, y + 4.2 * s, z), col);
+    if (o.far !== false && !Paint.on) F.add(new THREE.ConeGeometry(2.0 * s, 6 * s, 5), new THREE.Matrix4().makeTranslation(x, y + 4.2 * s, z), col);
   };
   // street lamp (glows at night) — lamps also chime softly as you pass (an instrument)
   // a piece of the model sheet (models/kit-street.js) into the cell batch: origin on the ground, front to +z, turned by yaw.
