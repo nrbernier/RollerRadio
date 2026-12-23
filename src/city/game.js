@@ -150,12 +150,14 @@ function getUp() {
 // ---------- boot ----------
 async function boot() {
   try { await Promise.race([Promise.all([document.fonts.load('40px "Fraunces"'), document.fonts.load('20px "M PLUS Rounded 1c"')]), new Promise(r => setTimeout(r, 2000))]); } catch (e) {}
-  initRenderer();
+  initRenderer(); G.renderer.debug.checkShaderErrors = /test|debug/.test(location.pathname);      // (asking after every shader makes the card finish each before the next)
   G.dprMax = Math.min(window.devicePixelRatio || 1, U.isTouch ? 1.5 : 2); G.dpr = G.dprMax; G.renderer.setPixelRatio(G.dpr);
   if (Paint.on) Paint.init(G.renderer);
   Input.init();
   await new Promise(r => setTimeout(r, 30));
-  const W = buildCity();
+  const step = async (words, k) => { const el = $('loading'); if (!el) return; el.querySelector('span').textContent = words + '…'; el.querySelector('i').style.transform = `scaleX(${k})`; await new Promise(r => { let done = 0; const go = () => done++ || setTimeout(r, 0); requestAnimationFrame(go); setTimeout(go, 40); }); };
+  await step('finding the place', 0.01);
+  const W = await buildCity(step);
   G.scene.add(W.group);
   // the canal's walls: from its bed you can't skate out sideways under the quay (you fell out of the world there);
   // jumping out over the coping is fine
@@ -177,7 +179,7 @@ async function boot() {
   if (Paint.on) { Paint.world(W); rig.shadow.visible = false; rig.shadow = Object.assign(new THREE.Object3D(), { material: rig.shadow.material }); }       // (she casts a real one)
   bindUI();
   if (U.isTouch) document.body.classList.add('touch');
-  await warmUp(W);
+  await step('waking everyone up', 0.94); await warmUp(W);
   $('loading').hidden = true; $('title').hidden = false; Game.state = 'title';
   Game.last = performance.now();
   requestAnimationFrame(loop);
@@ -190,8 +192,10 @@ async function warmUp(W) {
   const cam = G.camera, gl = G.renderer.getContext(), px = new Uint8Array(4), at = W.spawn, rest = () => Promise.race([new Promise(requestAnimationFrame), new Promise(r => setTimeout(r, 60))]);
   const draw = async () => { Sky.update(0, cam.position); if (Paint.on) Paint.render(G.scene, cam); else G.renderer.render(G.scene, cam); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); await rest(); };      // (reading a pixel back waits for the card)
   Game.cam.snap(Game.player); W.updateCells(at.x, at.z, 360); Life.update(0.016, null, at); Fauna.update(0.016, null, at);
+  // (the look round is only to get everything onto the card: a small picture will do)
+  const pr = G.renderer.getPixelRatio(); G.renderer.setPixelRatio(pr * 0.25);
   for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; cam.position.set(at.x, at.y + 3, at.z); cam.lookAt(at.x + Math.sin(a) * 50, at.y - 2, at.z + Math.cos(a) * 50); cam.updateMatrixWorld(); await draw(); }
-  titleView(); W.updateCells(cam.position.x, cam.position.z, 360); await draw();
+  G.renderer.setPixelRatio(pr); titleView(); W.updateCells(cam.position.x, cam.position.z, 360); await draw();
 }
 // a slow glide high above the old town and the observatory, looking down the slope to the lake
 function titleView() {

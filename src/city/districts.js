@@ -313,7 +313,7 @@ function prismGeo(w, h, d, alongX) {
 const pick = (r, a) => a[Math.floor(r() * a.length) % a.length];
 const BIZ_PAL = ['#8fb7cc', '#d8d2c4', '#c9b28a', '#e6dfcf', '#7a9aa8', '#b9c7cf', '#d9a07a', '#e8c87a', '#9fbfb0', '#e4572e', '#2f8f9d', '#f2efe6'];
 
-function buildDistricts(K, S, F) {
+async function buildDistricts(K, S, F, step) {
   const H = districtKit(K, S, F); fillKit(H);
   // the canals and lakeshore first: their quays and promenades claim the ground the others avoid
   const laps = location.hash === '#laps', t0 = performance.now(), lap = (n) => laps && console.log('[districts] ' + n + ' ' + Math.round(performance.now() - t0) + 'ms');
@@ -331,15 +331,20 @@ function buildDistricts(K, S, F) {
   X('carousel', h => carousel(h, 250, 288, U.rng(2029)));      // (before the canal's houses take its lawn)
   buildCanals(H); lap('canals');           // (laid along the new canal: no frame)
   // (the old canal quarter's fill followed the straight canal: the winding canal's own rows replace it)
+  await step('building the canal houses', 0.30);
   X('lake', buildLakeshore, fillLakeshore);
   buildLido(H);
   shoreFoam(H);
   X('garden', h => musicGarden(h, -500, 905, U.rng(2025)));
+  await step('raising downtown', 0.36);
   X('business', buildBusiness, buildValley, fillBusiness);
   pocketParks(H, U.rng(3131)); lap('pocket parks');
   meadows(H, U.rng(4141)); lap('meadows');
+  await step('setting up the market', 0.44);
   X('market', buildMarket, fillMarketPeople);
+  await step('stacking the old town', 0.48);
   X('oldtown', buildOldTown, fillOldTown);
+  await step('unloading the docks', 0.56);
   X('docks', buildDocks, fillDocks);
   buildContainerTrail(H);          // (real coordinates)
   // the lawn in the metro loop's corner (where the skatepark used to be): a small park of scattered trees
@@ -364,6 +369,7 @@ function buildDistricts(K, S, F) {
   X('obs', buildObservatory, fillObservatory);
   X('site', buildSite); X('tower', buildTower);
   vineyards(H, U.rng(2027));          // (laid out on the real outline: no frame)
+  await step('planting the forest', 0.60);
   groves(H, U.rng(5353)); lap('groves');
   fillRoutes(H); lap('routes');
   // the elevated stations: a paved forecourt under each, along the line (they stood on bare lawn)

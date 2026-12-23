@@ -23,22 +23,34 @@ void main(){ vec2 g = iP.xy + uL*floor((uPatch.xz-iP.xy)/uL+.5); float r = h1(g*
   const PX = 1.25, PAVED = new Set(['walk', 'cobble', 'road', 'gravel', 'tiles', 'paving', 'roof', 'sand', 'brick', 'wood']);
   function pave(name, p, n) {
     if (!PAVED.has(name)) return;
-    if (!paved) { const cv = document.createElement('canvas'); cv.width = Math.ceil((TER.x1 - TER.x0) * PX); cv.height = Math.ceil((TER.z1 - TER.z0) * PX); paved = cv.getContext('2d'); paved.fillStyle = '#000'; paved.fillRect(0, 0, cv.width, cv.height); paved.fillStyle = paved.strokeStyle = '#fff'; paved.lineWidth = 0.9; paved.lineJoin = 'round'; }
-    const X0 = (x) => (x - TER.x0) * PX, Z0 = (z) => (z - TER.z0) * PX; paved.beginPath();
-    for (let i = 0; i < p.length; i += 9) { if (n[i + 1] < 0.5) continue; const y = (p[i + 1] + p[i + 4] + p[i + 7]) / 3, t = terrainAt((p[i] + p[i + 3] + p[i + 6]) / 3, (p[i + 2] + p[i + 5] + p[i + 8]) / 3); if (y > t + 2.5 || y < t - 0.6) continue; paved.moveTo(X0(p[i]), Z0(p[i + 2])); paved.lineTo(X0(p[i + 3]), Z0(p[i + 5])); paved.lineTo(X0(p[i + 6]), Z0(p[i + 8])); paved.closePath(); }
-    paved.fill(); paved.stroke();
+    if (!paved) paved = pavedMap();
+    const M = paved, w = M.w, h = M.h, D = M.D, x0 = TER.x0, z0 = TER.z0, g = 0.45;      // (g: half a cell round every triangle, so they close up)
+    for (let i = 0; i < p.length; i += 9) {
+      if (n[i + 1] < 0.5) continue; const y = (p[i + 1] + p[i + 4] + p[i + 7]) / 3, t = terrainAt((p[i] + p[i + 3] + p[i + 6]) / 3, (p[i + 2] + p[i + 5] + p[i + 8]) / 3); if (y > t + 2.5 || y < t - 0.6) continue;
+      const ax = (p[i] - x0) * PX, az = (p[i + 2] - z0) * PX, bx = (p[i + 3] - x0) * PX, bz = (p[i + 5] - z0) * PX, cx = (p[i + 6] - x0) * PX, cz = (p[i + 8] - z0) * PX;
+      let s = (bx - ax) * (cz - az) - (bz - az) * (cx - ax); if (Math.abs(s) < 1e-7) continue; s = s < 0 ? -1 : 1;
+      const l0 = Math.hypot(bx - ax, bz - az) * g, l1 = Math.hypot(cx - bx, cz - bz) * g, l2 = Math.hypot(ax - cx, az - cz) * g;
+      const u0 = Math.max(0, Math.floor(Math.min(ax, bx, cx) - g)), u1 = Math.min(w - 1, Math.floor(Math.max(ax, bx, cx) + g)), v0 = Math.max(0, Math.floor(Math.min(az, bz, cz) - g)), v1 = Math.min(h - 1, Math.floor(Math.max(az, bz, cz) + g));
+      for (let v = v0; v <= v1; v++) { const Y = v + 0.5; for (let u = u0; u <= u1; u++) { const X = u + 0.5; if (((bx - ax) * (Y - az) - (bz - az) * (X - ax)) * s >= -l0 && ((cx - bx) * (Y - bz) - (cz - bz) * (X - bx)) * s >= -l1 && ((ax - cx) * (Y - cz) - (az - cz) * (X - cx)) * s >= -l2) D[v * w + u] = 255; } }
+    }
+  }
+  // (a plain array with one byte a cell; the browser's canvas took three seconds over the same triangles)
+  function pavedMap() {
+    const w = Math.ceil((TER.x1 - TER.x0) * PX), h = Math.ceil((TER.z1 - TER.z0) * PX), D = new Uint8Array(w * h), cl = (v, m) => Math.max(0, Math.min(m, v));
+    return { w, h, D, rect(x0, z0, x1, z1) { const a = cl(Math.floor((x0 - TER.x0) * PX), w), b = cl(Math.ceil((x1 - TER.x0) * PX), w), c = cl(Math.floor((z0 - TER.z0) * PX), h), d = cl(Math.ceil((z1 - TER.z0) * PX), h); if (b > a) for (let v = c; v < d; v++) D.fill(255, v * w + a, v * w + b); },
+      where(x0, z0, x1, z1, f) { for (let v = cl(Math.floor((z0 - TER.z0) * PX), h), d = cl(Math.ceil((z1 - TER.z0) * PX), h); v < d; v++) for (let u = cl(Math.floor((x0 - TER.x0) * PX), w), b = cl(Math.ceil((x1 - TER.x0) * PX), w); u < b; u++) if (!D[v * w + u] && f((u + 0.5) / PX + TER.x0, (v + 0.5) / PX + TER.z0)) D[v * w + u] = 255; } };
   }
   function grass(W) {
     const { nx, nz, x0, z0, H } = TER, W1 = nx + 1, D = new Float32Array(W1 * (nz + 1) * 4); for (let i = 0; i < H.length; i++) D[i * 4 + 3] = H[i];
     G.scene.traverse(o => { if (!o.isMesh || o.material !== W.mats.ground || !o.geometry.attributes.color || !o.userData.levels) return; const p = o.geometry.attributes.position.array, c = o.geometry.attributes.color.array, n = o.geometry.attributes.color.normalized ? 1 / 255 : 1; for (let k = 0; k < p.length / 3; k++) { const i = Math.round((p[k * 3] - x0) / TER.cell), j = Math.round((p[k * 3 + 2] - z0) / TER.cell); if (i < 0 || j < 0 || i > nx || j > nz) continue; const q = (j * W1 + i) * 4; D[q] = c[k * 3] * n; D[q + 1] = c[k * 3 + 1] * n; D[q + 2] = c[k * 3 + 2] * n; } });
     const ground = new THREE.DataTexture(D, W1, nz + 1, THREE.RGBAFormat, THREE.FloatType); ground.needsUpdate = true;
-    if (paved) { const X0 = (x) => (x - x0) * PX, Z0 = (z) => (z - z0) * PX, C = PLAN.canal;
-      for (const b of W.boxes) { if (b.dyn) continue; const t = terrainAt((b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2); if (b.y1 < t + 0.12 || b.y0 > t + 0.6) continue; paved.fillRect(X0(b.x0) - 0.4, Z0(b.z0) - 0.4, (b.x1 - b.x0) * PX + 0.8, (b.z1 - b.z0) * PX + 0.8); }
-      paved.lineWidth = (C.half * 2 + 3) * PX; paved.beginPath(); C.path.pts.forEach(([x, z], i) => i ? paved.lineTo(X0(x), Z0(z)) : paved.moveTo(X0(x), Z0(z))); paved.stroke();
-      if (W.pond) { paved.beginPath(); paved.arc(X0(W.pond.x), Z0(W.pond.z), W.pond.r * 0.74 * PX, 0, 7); paved.fill(); }
-      for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) if (inHole(x0 + (i + 0.5) * TER.cell, z0 + (j + 0.5) * TER.cell)) paved.fillRect(i * TER.cell * PX, j * TER.cell * PX, TER.cell * PX, TER.cell * PX); }
-    const cv = paved ? paved.canvas : document.createElement('canvas'), tex = new THREE.CanvasTexture(cv); tex.flipY = false; tex.generateMipmaps = false; tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.format = THREE.RedFormat;
-    tex.onUpdate = () => { cv.width = cv.height = 1; tex.onUpdate = null; };       // (the GPU has it: give the canvas back)
+    if (!paved) paved = pavedMap(); { const C = PLAN.canal, M = paved, m = 0.32;
+      for (const b of W.boxes) { if (b.dyn) continue; const t = terrainAt((b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2); if (b.y1 < t + 0.12 || b.y0 > t + 0.6) continue; M.rect(b.x0 - m, b.z0 - m, b.x1 + m, b.z1 + m); }
+      const hw = C.half + 1.5; for (let k = 0; k < C.path.pts.length - 1; k += 6) { const Q = C.path.pts.slice(k, k + 7), xs = Q.map(q => q[0]), zs = Q.map(q => q[1]); M.where(Math.min(...xs) - hw, Math.min(...zs) - hw, Math.max(...xs) + hw, Math.max(...zs) + hw, (x, z) => pathDist(C.path, x, z, hw + 1).d < hw); }
+      if (W.pond) { const P = W.pond, r = P.r * 0.74; M.where(P.x - r, P.z - r, P.x + r, P.z + r, (x, z) => (x - P.x) * (x - P.x) + (z - P.z) * (z - P.z) < r * r); }
+      for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) if (inHole(x0 + (i + 0.5) * TER.cell, z0 + (j + 0.5) * TER.cell)) M.rect(x0 + i * TER.cell, z0 + j * TER.cell, x0 + (i + 1) * TER.cell, z0 + (j + 1) * TER.cell); }
+    const cv = { width: paved.w, height: paved.h }, tex = new THREE.DataTexture(paved.D, paved.w, paved.h, THREE.RedFormat, THREE.UnsignedByteType); tex.unpackAlignment = 1; tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.needsUpdate = true;
+    tex.onUpdate = () => { tex.image.data = null; paved = null; tex.onUpdate = null; };       // (the graphics card has it)
     const L = 76, n = U.isTouch ? 13000 : 22000, iP = new Float32Array(n * 4); for (let i = 0; i < n * 4; i++) iP[i] = rnd() * (i % 4 < 2 ? L : 1);
     const v = []; for (let k = 0; k < 5; k++) { const a = k * 1.256, x = Math.cos(a), z = Math.sin(a), l = 0.15 + 0.06 * (k % 3), w = 0.032; v.push(x * 0.03 - z * w, 0, z * 0.03 + x * w, x * 0.03 + z * w, 0, z * 0.03 - x * w, x * (0.03 + l), 0.19 + 0.08 * (k % 3), z * (0.03 + l)); }
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('iP', new THREE.InstancedBufferAttribute(iP, 4)); g.instanceCount = n;

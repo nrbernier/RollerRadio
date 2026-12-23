@@ -228,7 +228,8 @@ function groundSpan(x0, z0, x1, z1) {
   return [lo, hi];
 }
 
-function buildCity() {
+// (in steps: between them the loading screen gets a moment to show how far it is. step(words, share of the whole done))
+async function buildCity(step = async () => {}) {
   const T0 = performance.now(), laps = location.hash === '#laps', lap = (n) => laps && console.log('[city] ' + n + ' ' + Math.round(performance.now() - T0) + 'ms');
   buildHeights();
   const P = PLAN.pond; P.y = landH(P.x, P.z) + 6;
@@ -247,7 +248,7 @@ function buildCity() {
     TER.skirtD = (x, z) => { let d = 4; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const p of (tg.get((Math.floor(x / 16) + a) + ',' + (Math.floor(z / 16) + b)) || [])) if (Math.hypot(p.x - x, p.z - z) < 16) d = Math.min(d, Math.max(0.3, terrainAt(x, z) - p.y - 8)); return d; }; }
   if (typeof prepDistricts === 'function') prepDistricts();
   // station surroundings: a little forecourt where each ramp lands
-  lap('heights');
+  lap('heights'); await step('raising the hills', 0.05);
   const B = new CellBatch(), F = new FarBatch(), S = makeSlabs();
   const mats = cityMaterials();
   const K = makeKit({
@@ -270,7 +271,7 @@ function buildCity() {
   // ground
   const terrain = terrainMeshes(paintGround, mats.ground); W.group.add(terrain);
   W.group.add(outerHills(mats.hills)); hillTrees(F);
-  lap('terrain');
+  lap('terrain'); await step('filling the lake', 0.12);
   // lake: a huge sheet of water, and a dark floor far below so you never see through it
   const lakeMat = new THREE.MeshBasicMaterial({ color: 0x6fb0c8, map: mats.waterTex, transparent: true, opacity: 0.78, depthWrite: false });
   if (Paint.on) Paint.water(lakeMat);
@@ -288,14 +289,16 @@ function buildCity() {
   buildMetro(K, M, S, F);
   buildStations(K, M, S, F);
   lap('canal, roads, metro');
-  buildDistricts(K, S, F);
+  await step('laying the rails', 0.24);
+  await buildDistricts(K, S, F, step);
   lap('districts');
   // the edges of the world: soft invisible walls on the hills
   for (const b of [[-900, -1100, -650, 800], [650, -1100, 900, 800], [-900, -1100, 900, -760]]) W.boxes.push({ x0: b[0], y0: -50, z0: b[1], x1: b[2], y1: 400, z1: b[3], tag: 'edge', nocam: true });
-  autoSolids(W, B, S);
+  await step('making it all solid', 0.66);
+  autoSolids(W, B, S); await step('painting the walls', 0.78);
   lap('solids');
   K.finish();
-  lap('finish');
+  lap('finish'); await step('lighting the lamps', 0.88);
   // ground = terrain (with canals open), slabs, train roofs, plus kit boxes
   W.groundExtra = (x, z, yMax, r) => {
     let y = inCanal(x, z) ? PLAN.canal.bedY : inHole(x, z) ? -1e9 : terrainAt(x, z), hit = TERRAIN_HIT;

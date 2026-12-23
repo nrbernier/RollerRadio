@@ -53,9 +53,10 @@ function makeShape(ctrl, per = 8) {
 function shapeDist(S, x, z) {
   const r = S.rect, bx = Math.max(r[0] - x, 0, x - r[2]), bz = Math.max(r[1] - z, 0, z - r[3]), bd = Math.hypot(bx, bz);
   if (bd > 240) return bd;                      // far outside: the box is close enough
-  const P = S.poly, n = P.length; let best = 1e18, inside = false;
+  const P = S.poly, n = P.length; let F = S.flat; if (!F || F.of !== P || F.n !== n || F.a[0] !== P[0][0] || F.a[1] !== P[0][1]) { F = S.flat = { of: P, n, a: new Float64Array(n * 2) }; for (let i = 0; i < n; i++) { F.a[i * 2] = P[i][0]; F.a[i * 2 + 1] = P[i][1]; } }
+  const A = F.a; let best = 1e18, inside = false;
   for (let i = 0, j = n - 1; i < n; j = i++) {
-    const [ax, az] = P[j], [cx, cz] = P[i], dx = cx - ax, dz = cz - az, L2 = dx * dx + dz * dz || 1;
+    const ax = A[j * 2], az = A[j * 2 + 1], cx = A[i * 2], cz = A[i * 2 + 1], dx = cx - ax, dz = cz - az, L2 = dx * dx + dz * dz || 1;
     const t = U.clamp(((x - ax) * dx + (z - az) * dz) / L2, 0, 1), ex = ax + dx * t - x, ez = az + dz * t - z, d2 = ex * ex + ez * ez;
     if (d2 < best) best = d2;
     if ((az > z) !== (cz > z) && x < ax + (z - az) * dx / (cz - az)) inside = !inside;
@@ -77,18 +78,24 @@ function makePath(ctrl, step = 4, cellSize = 32, loop = false) {
 }
 // distance to a path within `reach` metres (else Infinity); out = { d, k, t, s } (segment, fraction, arc length)
 const _pd = { d: 0, k: 0, t: 0, s: 0 };
+// (asked a few hundred thousand times while the city is built: whole numbers for the cells' names, the points in one flat
+// row, a stamp on each segment already looked at)
+let _pstamp = 0;
 function pathDist(Pa, x, z, reach = 64, out = _pd) {
-  const cs = Pa.cellSize, r = Math.ceil(reach / cs), ci = Math.floor(x / cs), cj = Math.floor(z / cs);
-  let best = Infinity, bk = -1, bt = 0; const seen = pathDist.seen || (pathDist.seen = new Set()); seen.clear();
-  for (let i = ci - r; i <= ci + r; i++) for (let j = cj - r; j <= cj + r; j++) {
-    const L = Pa.grid.get(i + ',' + j); if (!L) continue;
-    for (const k of L) {
-      if (seen.has(k)) continue; seen.add(k);
-      const [ax, az] = Pa.pts[k], [bx, bz] = Pa.pts[k + 1], dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1;
-      const t = U.clamp(((x - ax) * dx + (z - az) * dz) / L2, 0, 1), d = Math.hypot(ax + dx * t - x, az + dz * t - z);
-      if (d < best) { best = d; bk = k; bt = t; }
-    }
-  }
+  let F = Pa.flat; if (!F || F.of !== Pa.pts) { const P = Pa.pts, n = P.length, a = new Float64Array(n * 2), b = [1e9, 1e9, -1e9, -1e9]; for (let i = 0; i < n; i++) { a[i * 2] = P[i][0]; a[i * 2 + 1] = P[i][1]; b[0] = Math.min(b[0], P[i][0]); b[1] = Math.min(b[1], P[i][1]); b[2] = Math.max(b[2], P[i][0]); b[3] = Math.max(b[3], P[i][1]); }
+    const g = new Map(); for (const [k, L] of Pa.grid) { const [p, q] = k.split(',').map(Number); g.set((p + 4096) * 8192 + q + 4096, L); } F = Pa.flat = { of: P, a, b, g, seen: new Int32Array(n) }; }
+  const cs = Pa.cellSize, r = Math.ceil(reach / cs), ci = Math.floor(x / cs), cj = Math.floor(z / cs), a = F.a, bb = F.b, far = (r + 1) * cs;
+  let best = Infinity, bk = -1, bt = 0;
+  if (x > bb[0] - far && x < bb[2] + far && z > bb[1] - far && z < bb[3] + far) { const st = ++_pstamp, seen = F.seen;
+    for (let i = ci - r; i <= ci + r; i++) for (let j = cj - r; j <= cj + r; j++) {
+      const L = F.g.get((i + 4096) * 8192 + j + 4096); if (!L) continue;
+      for (let q = 0; q < L.length; q++) { const k = L[q];
+        if (seen[k] === st) continue; seen[k] = st;
+        const ax = a[k * 2], az = a[k * 2 + 1], dx = a[k * 2 + 2] - ax, dz = a[k * 2 + 3] - az, L2 = dx * dx + dz * dz || 1;
+        const t = U.clamp(((x - ax) * dx + (z - az) * dz) / L2, 0, 1), d = Math.hypot(ax + dx * t - x, az + dz * t - z);
+        if (d < best) { best = d; bk = k; bt = t; }
+      }
+    } }
   out.d = best; out.k = bk; out.t = bt; out.s = bk < 0 ? 0 : Pa.acc[bk] + (Pa.acc[bk + 1] - Pa.acc[bk]) * bt;
   return out;
 }

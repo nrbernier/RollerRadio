@@ -52,6 +52,7 @@ body.playing #btnPause { display: block; }
 #title .small { margin-top: 10px; font-size: 12px; letter-spacing: .1em; opacity: .75; font-family: var(--f-ui); text-shadow: 0 1px 8px rgba(0,0,0,.6); }
 @keyframes breathe { 50% { opacity: .35 } }
 #loading { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: #b0cce0; font-family: var(--f-title); font-weight: 300; font-size: 20px; color: #24323e; letter-spacing: .06em; }
+#loading > div { text-align: center; } #loading b { display: block; width: min(46vw, 220px); height: 3px; margin: 18px auto 0; border-radius: 2px; background: rgba(36,50,62,.16); overflow: hidden; } #loading i { display: block; height: 100%; border-radius: 2px; background: #e4572e; transform: scaleX(0); transform-origin: left; transition: transform .25s; }
 
 /* photo */
 body.photo #btnPause, body.photo #touch, body.photo #buttons, body.photo #stickbase { display: none !important; }
@@ -90,7 +91,7 @@ body.photo #btnPause, body.photo #touch, body.photo #buttons, body.photo #stickb
   #pause #map { grid-column: 1; grid-row: 1 / span 9; width: min(80vh, 42vw); margin: 0; align-self: start; }
 }
 </style>
-<div id="loading">building the city…</div>
+<div id="loading"><div><span>building the city…</span><b><i></i></b></div></div>
 <canvas id="gl"></canvas>
 <div id="touch"></div>
 <div id="stickbase"><div id="knob"></div></div>
