@@ -41,6 +41,21 @@ In `src/city/paint.js`, on by default; the pause menu's Graphics button (or `cit
   the terrace's compass is an inlay in the paving (a split star, a ring of ticks, an N).
 - [x] The metro met its platforms with a step (2.2 m at Old Town): the difference is spread over the last 70 m.
 
+## Round three (23 Dec 2026, branch `round-three`)
+- [x] The isle across the lake (`island.js`), second steamer stop, its own tune; paraglider from the balloon (`glide.js`).
+- [x] Skater redrawn, five outfits (`skater.js`); people close up (`people.js`).
+- [x] Streets (`details.js`): kerbs, edge lines, parked cars, downtown's empty places filled; doors and shops in the old town.
+  Small things go in with `B.fine++ … B.fine--` and are drawn only within 80-95 m.
+- [x] Night (`night.js`): neon, light from shops, headlights, lamps on the water.
+- [x] Street life (`streetlife.js`): markets, cats, bicycles, games, jets, kites. Hours in `OUT` (life.js).
+- [x] Music: seasons (`season`, `lean` in songs.js), night versions for the docks and the observatory.
+- [x] Loading: on the test machine 15.7 s to the title (20.9 before), with a progress line.
+- [x] Falls through hills, ramps and stairs that climb faster than you (`W.rise`); traps under low crowns and fir skirts; a wall that
+  was missing for a frame (each grid counted its own queries and they shared one mark); the camera in the back of your head.
+- [ ] Listen to the new music by ear: seasons, the isle, docks and observatory at night (checked by measurement only).
+- [ ] Buildings' lamps and neon light the ground as warm white, whatever the sign's colour.
+- Cost against `main`, same views: between 10 % less and 12 % more.
+
 ## Going wild (23 Dec 2026, branch `going-wild`)
 - [x] Rain, snow, ripples, grass and starlings stood still: the painted look had its own clock (`Paint.X.uT`), never wound. Now the sky's.
 - [x] Wind times time made rain lurch when the wind changed: the distance blown is added up instead (`uBlown`).
@@ -59,7 +74,7 @@ In `src/city/paint.js`, on by default; the pause menu's Graphics button (or `cit
 - [x] Photo mode (`photo.js`).
 - [x] Painted markings on roads glowed at night; people, dogs and ducks had lost their parts' own colours.
 - [ ] The music was checked by measurement (loudness, tuning, balance), not by ear: listen to every place, day and night.
-- [ ] Docks and observatory have no night version. Cars leave no tracks in snow. Snow on the ground is not in the plain look.
+- [ ] Cars leave no tracks in snow. Snow on the ground is not in the plain look.
 - Cost against `main`, same views: dry within 0-8 %, rain up to 14 % more than dry, snow up to 18 %.
 
 ## Feedback 22 Dec 2026

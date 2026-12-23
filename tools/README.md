@@ -18,6 +18,7 @@ Chrome path is `/usr/bin/google-chrome` with SwiftShader; change it in the scrip
 | `aud_sfxan.py` | loudness of each interaction sound vs the music (with `audio_sfx.json`) |
 | `aud_spec.py seg…` | spectrograms with the loudness curve |
 | `solids.py [out.json]` | every visible upright surface at body height: does the player skate through it? (the game's own physics, 0.5 m samples). Spots biggest first, by kind (bucket + colour), invisible walls; passable-on-purpose list in `solids_ok.json`. To see why a part got no collider: load the page with `window.SOLID_DEBUG = [x, z, r]` set first (console lines `solid …`) |
+| `roam.py [step] [secs] [seed] [x0 z0 x1 z1]` | sends a robot skater off from every corner of the map (or of a rectangle) without drawing, many times faster than real time: traps, falls through the ground, body or camera inside things, gathered by place. About 5,000 starts a minute |
 | `errs.py page.html` | page errors and console errors while loading |
 
 Scenarios: `audio_districts.json` (each district by day and night, a key change), `audio_sfx.json` (each sound alone, then the music).
