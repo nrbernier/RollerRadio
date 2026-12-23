@@ -24,6 +24,32 @@ const Life = (() => {
   const _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _m3 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _c = new THREE.Color(), _v = V3(), _s = V3(), _e = new THREE.Euler();
   const Y = V3(0, 1, 0);
 
+  // ---------- who is out at what hour ----------
+  // for each kind of place, how many of its people are about: [time of day, share]… (0 midnight, .25 sunrise, .5 noon, .75 sunset)
+  const OUT = {
+    business: [[0, 0.16], [0.20, 0.18], [0.27, 0.75], [0.33, 1], [0.42, 0.8], [0.52, 1], [0.60, 0.75], [0.72, 1], [0.82, 0.6], [0.93, 0.32], [1, 0.16]],
+    park: [[0, 0.04], [0.20, 0.05], [0.26, 0.45], [0.36, 0.8], [0.50, 1], [0.68, 1], [0.77, 0.6], [0.86, 0.18], [1, 0.04]],
+    market: [[0, 0.06], [0.20, 0.10], [0.27, 0.65], [0.34, 1], [0.55, 1], [0.66, 0.75], [0.80, 0.5], [0.90, 0.22], [1, 0.06]],
+    canals: [[0, 0.16], [0.20, 0.08], [0.28, 0.4], [0.38, 0.7], [0.55, 0.85], [0.72, 1], [0.88, 0.85], [0.95, 0.45], [1, 0.16]],
+    oldtown: [[0, 0.14], [0.20, 0.08], [0.28, 0.45], [0.38, 0.8], [0.55, 1], [0.74, 1], [0.88, 0.75], [0.95, 0.4], [1, 0.14]],
+    lake: [[0, 0.08], [0.20, 0.06], [0.27, 0.4], [0.40, 0.75], [0.55, 1], [0.76, 1], [0.88, 0.55], [0.95, 0.25], [1, 0.08]],
+    docks: [[0, 0.12], [0.20, 0.3], [0.25, 0.9], [0.36, 1], [0.60, 1], [0.72, 0.5], [0.85, 0.2], [1, 0.12]],
+    obs: [[0, 0.7], [0.22, 0.1], [0.30, 0.2], [0.50, 0.6], [0.70, 0.7], [0.82, 1], [1, 0.7]],
+    cafe: [[0, 0.22], [0.20, 0.02], [0.27, 0.5], [0.34, 0.85], [0.42, 0.5], [0.52, 1], [0.60, 0.6], [0.70, 0.85], [0.78, 1], [0.90, 1], [0.96, 0.6], [1, 0.22]],
+    bench: [[0, 0.08], [0.22, 0.05], [0.32, 0.5], [0.52, 1], [0.76, 1], [0.86, 0.4], [1, 0.08]],
+    kids: [[0, 0], [0.27, 0], [0.32, 0.6], [0.40, 0.45], [0.58, 0.8], [0.66, 1], [0.78, 0.7], [0.84, 0], [1, 0]],
+  };
+  const outNow = {}; let outT = -1;
+  // (somebody comes or goes only while you are not looking, or from far away)
+  function present(p, fx, fz) {
+    if (p.free === undefined) { p.free = !!(p.when || p.flag || p.inst || p.drum || p.loop || p.seat !== undefined || p.script || p.nearBusk || p.gest && p.gest.kind === 'taichi'); p.u = p.u ?? (p.ph * 37.73) % 1; p.hr = p.sc < 0.8 ? 'kids' : p.pose === 'sit' ? (p.onBench ? 'bench' : 'cafe') : OUT[p.style] ? p.style : 'business'; }
+    if (p.free) return true;
+    const want = p.u < outNow[p.hr]; if (want !== p.on) { const cp = G.camera.position, dx = p.x - cp.x, dz = p.z - cp.z, d = Math.hypot(dx, dz); if (p.on === undefined || d > 95 || (d > 14 && (dx * camF.x + dz * camF.z) < -0.1 * d) || Game.state !== 'play') { p.on = want; if (p.segs && !p.bike && (p.hr === 'park' || p.hr === 'lake')) { const early = Sky.phase > 0.21 && Sky.phase < 0.34; if (p.j0 === undefined) { p.j0 = p.jog; p.s0 = p.sp; } p.jog = p.j0 || early && (p.u * 7.7) % 1 < 0.55 && p.sc > 0.8; p.sp = p.jog && !p.j0 ? 2.5 + (p.u * 13) % 1 * 0.7 : p.s0; } } }
+    return p.on;
+  }
+  const camF = V3();
+  function hours() { const h = Sky.phase, wet = 1 - 0.55 * WX.S.rain - 0.15 * WX.S.snow; for (const k in OUT) { const T = OUT[k]; let i = 0; while (i < T.length - 2 && T[i + 1][0] <= h) i++; const [a, b] = [T[i], T[i + 1]]; outNow[k] = U.lerp(a[1], b[1], U.clamp((h - a[0]) / (b[0] - a[0]), 0, 1)) * (k === 'cafe' || k === 'bench' || k === 'kids' ? wet * wet : wet); } G.camera.getWorldDirection(camF); }
+
   // ---------- people: the model sheet's body parts (KIT.BODY), one instanced mesh per variant ----------
   // Each variant packs the people near the camera that wear it into its own first slots, so a variant nobody nearby
   // wears costs nothing. A part's `sh` is a shade of the instance colour; parts with a fixed `col` go in a second mesh.
@@ -138,6 +164,8 @@ const Life = (() => {
     else if (pose === 'sit') { a.lx = a.rx = -0.38; a.lz = -0.06; a.rz = 0.06; a.le = a.re = 0.85; }
     else if (pose === 'ground') { a.lx = 0.35; a.rx = -0.4; a.lz = -0.4; a.rz = 0.2; a.le = 0.1; a.re = 0.9; }
     else { const st = Math.floor(p.ph * 7) % 4; a.lz = -0.09; a.rz = 0.09; a.lx = 0.02 + br; a.rx = 0.02 - br; a.le = a.re = 0.22; if (st === 1) { a.lz = -0.42; a.lx = 0.32; a.le = 1.5; } else if (st === 2) { a.lx = a.rx = -0.30; a.lz = -0.10; a.rz = 0.10; a.le = 1.5; a.re = 1.62; a.inn = 1.15; } else if (st === 3) { a.rx = 0.25; a.lx = 0.25; a.le = a.re = 0.75; a.lz = -0.2; a.rz = 0.2; } }
+    if (pose === 'bike') { a.lx = a.rx = -0.98; a.lz = -0.10; a.rz = 0.10; a.le = a.re = 0.32; }
+    if (p.sport) game1(a, p, 1);
     if (p.flag) { a.rx = -2.6; a.rz = 0.12; a.re = 0.2; }
     if (p.brolly) { a.rx = -0.42; a.rz = -0.2; a.re = 1.35; }
     if (p.inst) { const d = p.inst === 'snare' || p.inst === 'bass'; if (d) { const k = p.beatK || 0; a.lx = a.rx = -0.35; a.lz = 0.1; a.rz = -0.1; a.re = 1.0 + 0.4 * k; a.le = 1.0 + (p.inst === 'snare' ? 0.4 * (1 - k) : 0); } else { a.lx = a.rx = -0.75; a.lz = 0.22; a.rz = -0.22; a.le = a.re = 1.2; } }
@@ -147,10 +175,18 @@ const Life = (() => {
       else if (q.kind === 'taichi') { const u = Math.sin(t * 0.8 + p.ph * 0.1); a.lx = a.rx = -0.4 - (u * 0.5 + 0.5) * 1.0; a.lz = -0.3 - u * 0.3; a.rz = 0.3 + u * 0.3; a.le = a.re = 0.6 - u * 0.4; } }
     return a;
   }
+  // arms for a game: p.act says how far into the move they are (see Town.games)
+  function game1(a, p, elbows) {
+    const k = p.act || 0, e = elbows ? 1 : 0;
+    if (p.sport === 'bat') { const s = U.clamp(k - 1, -1, 1); a.rx = -0.75 - Math.max(0, s) * 0.55 + Math.max(0, -s) * 0.45; a.rz = -0.05 + Math.max(0, -s) * 0.75 - Math.max(0, s) * 0.25; a.re = 0.75 * e; a.lx = -0.35; a.lz = -0.25; a.le = 0.9 * e; }
+    else if (p.sport === 'shoot') { if (k <= 2) { const s = Math.max(0, k - 1); a.rx = -0.30 - 0.30 * s; a.re = 0.35 * e + 0.55 * s * e; a.rz = 0.02; a.lx = -0.15; a.lz = -0.2; a.le = 0.5 * e; } else { const s = Math.min(1, k - 3 < 0 ? 0 : k - 3); a.rx = U.lerp(-0.7, -2.55, s); a.lx = U.lerp(-0.7, -2.35, s); a.re = U.lerp(0.9, 0.45, s) * e; a.le = U.lerp(0.9, 0.6, s) * e; a.rz = -0.12; a.lz = 0.12; } }
+    else if (p.sport === 'kite') { const s = Math.sin(Game.t * 1.7 + p.ph) * 0.18; a.lx = a.rx = -1.25 + s; a.rx += Math.sin(Game.t * 2.3) * 0.12; a.lz = 0.12; a.rz = -0.12; a.le = a.re = 0.45 * e; }
+    else if (p.sport === 'catch') { a.lx = a.rx = -0.55; a.lz = -0.05; a.rz = 0.05; a.le = a.re = 0.9 * e; }
+  }
   // one person close up. Knees: the leg on its way forward folds and lifts, the one behind pushes off straight
   const _h = new THREE.Matrix4(), _t1 = new THREE.Matrix4(), _t2 = new THREE.Matrix4();
   function close(p, m, swing, pose) {
-    const N = NM, d = p.dt || detail(p), kid = p.sc < 0.8, tee = d.tee && WX.S.snow < 0.3 && WX.S.rain < 0.3, short = d.shorts && WX.S.snow < 0.3, bare = p.leg === 'bare', top = tee ? 'tee' : p.torso === 'dress' && pose === 'sit' ? 'dressSit' : p.torso, lean = pose === 'walk' ? (p.jog || p.skate ? 0.14 : 0.03) : 0; nearN++;
+    const N = NM, d = p.dt || detail(p), kid = p.sc < 0.8, tee = d.tee && WX.S.snow < 0.3 && WX.S.rain < 0.3, short = d.shorts && WX.S.snow < 0.3, bare = p.leg === 'bare', top = tee ? 'tee' : p.torso === 'dress' && pose === 'sit' ? 'dressSit' : p.torso, lean = pose === 'walk' ? (p.jog || p.skate ? 0.14 : 0.03) : pose === 'bike' ? 0.24 : 0; nearN++;
     if (lean) { _t1.makeRotationX(lean); _t1.setPosition(0, 0, 0); _t2.makeTranslation(0, -0.84, 0); _h.makeTranslation(0, 0.84, 0).multiply(_t1).multiply(_t2); _h.premultiply(m); } else _h.copy(m); const b = _t3.copy(_h);
     put(N.torso[top], b, p.top);
     // the head: a little turn of its own; children's are bigger
@@ -161,6 +197,7 @@ const Life = (() => {
       // (sw > 0: the leg is behind)
       const g = pose === 'ground', v = p.stepV === undefined ? 0 : p.stepV * ot; let hip = g ? -Math.PI / 2 + 0.12 : sw * (top === 'coat' ? 0.72 : 1.05), knee = g ? 0.35 : 0;
       if (pose === 'walk') { const run = p.jog ? 1.6 : 1; knee = 0.12 + Math.max(0, v) * 0.85 * run + Math.max(0, sw) * 0.25; hip -= knee * 0.32; } else if (!g && ot > 0) { hip = -0.05; knee = 0.08; }
+      if (pose === 'bike') { const f = (p.pd || 0) + (ot > 0 ? Math.PI : 0), z = 0.2 + Math.cos(f) * 0.15, yy = 0.40 - 0.84 - Math.sin(f) * 0.15, d1 = Math.min(0.815, Math.hypot(z, yy)), A1 = 0.40, B1 = 0.42; hip = -(Math.atan2(z, -yy) + Math.acos(U.clamp((A1 * A1 + d1 * d1 - B1 * B1) / (2 * A1 * d1), -1, 1))); knee = Math.PI - Math.acos(U.clamp((A1 * A1 + B1 * B1 - d1 * d1) / (2 * A1 * B1), -1, 1)); }
       _m2.makeRotationX(hip).setPosition(sx, 0.84, 0); _t1.multiplyMatrices(m, _m2); _m2.makeRotationX(knee).setPosition(0, -0.40, 0); _t2.multiplyMatrices(_t1, _m2);
       if (bare) { put(N.bareThigh, _t1, p.skin); put(N.bareShin, _t2, p.skin); } else if (short) { put(N.shorts, _t1, p.pants); put(N.bareThigh, _t1, p.skin); put(N.bareShin, _t2, p.skin); } else { put(N.thigh, _t1, p.pants); put(N.shin, _t2, p.pants); }
     }
@@ -179,7 +216,7 @@ const Life = (() => {
     else if (pose === 'sit') { a.lx = a.rx = -0.75; a.lz = -0.05; a.rz = 0.05; }
     else if (pose === 'ground') { a.lx = a.rx = -0.25; a.lz = -0.5; a.rz = 0.5; }
     else { a.lx = a.rx = 0.04; a.lz = -0.1; a.rz = 0.1; }
-    const g = p.gest, t = Game.t;
+    const g = p.gest, t = Game.t; if (pose === 'bike') { a.lx = a.rx = -0.95; a.lz = -0.1; a.rz = 0.1; } if (p.sport) game1(a, p, 0);
     if (p.flag) { a.rx = -2.75; a.rz = 0.15; }
     if (p.brolly) { a.rx = -0.95; a.rz = -0.12; }
     if (p.inst) { const d = p.inst === 'snare' || p.inst === 'bass'; a.lx = a.rx = d ? -0.75 : -1.35; a.lz = 0.28; a.rz = -0.28; if (d) { const k = p.beatK || 0; a.rx -= 0.35 * k; if (p.inst === 'snare') a.lx -= 0.35 * (1 - k); } }
@@ -199,7 +236,7 @@ const Life = (() => {
   function emit(p, swing, bob, pose) {
     slot++;
     // out in the rain most people have an umbrella; in the snow everyone leaves tracks
-    if (p.umb === undefined) p.umb = !p.flag && !p.inst && !p.jog && p.sc > 0.8 && (p.ph * 37 % 1) < 0.68;
+    if (p.umb === undefined) p.umb = !p.flag && !p.inst && !p.jog && !p.bike && p.sc > 0.8 && (p.ph * 37 % 1) < 0.68;
     p.brolly = p.umb && WX.S.rain > 0.22 && pose !== 'ground';
     if (WX.S.white > 0.04 && pose === 'walk' && feet.length < 60) feet.push([p, p.x, p.z, 0.05]);
     _q.setFromAxisAngle(Y, p.yaw);
@@ -211,7 +248,7 @@ const Life = (() => {
     const legC = p.leg === 'bare' ? p.skin : p.pants;
     if (pose === 'sit') { _m2.makeTranslation(0, 0.8, 0.02); put(PM.sit, _m3.multiplyMatrices(_m, _m2), legC); }
     else {
-      const lift = pose === 'ground' ? -Math.PI / 2 : 0;
+      const lift = pose === 'ground' ? -Math.PI / 2 : pose === 'bike' ? -0.45 : 0; if (pose === 'bike') swing = Math.sin(p.pd || 0) * 0.3;
       for (const [sx, sw] of [[-0.1, swing], [0.1, -swing]]) { _m2.makeRotationX(sw + lift).setPosition(sx, 0.84, 0); put(PM.leg[p.leg], _m3.multiplyMatrices(_m, _m2), legC); }
     }
     // arms from the shoulders (a dress has bare arms)
@@ -262,7 +299,7 @@ const Life = (() => {
     // sitters on about half the benches (one end each, so there's room for you too)
     const benchSit = [];
     for (const b of W.benches) if (r() < 0.45) { benchSit.push(b); n++; }
-    personMeshes(Math.min(1500, n + 60));
+    personMeshes(Math.min(1560, n + 170));
     for (const e of W.npcs) {
       if (e.kind === 'walk') {
         let paths = clearPaths(e.paths.filter(p => p.length > 1), e.y);
@@ -285,9 +322,10 @@ const Life = (() => {
         // a few people chatting in a ring (not in a wall, not out past the map's edge)
         const gy = e.y ?? terrainAt(e.x, e.z), inMap = e.x > TER.x0 + 14 && e.x < TER.x0 + TER.nx * TER.cell - 14 && e.z > TER.z0 + 14 && e.z < TER.z0 + TER.nz * TER.cell - 14;
         if (!inMap || blocked(e.x, e.z, gy)) continue;
+        const u = r();
         for (let i = 0; i < e.n; i++) {
           const a = (i / e.n) * Math.PI * 2 + r() * 0.4, rr = 0.75 + e.n * 0.12, x = e.x + Math.cos(a) * rr, z = e.z + Math.sin(a) * rr;
-          standers.push(person(e.style, r, { x, z, y: e.y ?? terrainAt(x, z), yaw0: Math.atan2(e.x - x, e.z - z), talk: true }));
+          standers.push(person(e.style, r, { x, z, y: e.y ?? terrainAt(x, z), yaw0: Math.atan2(e.x - x, e.z - z), talk: true, u }));
         }
       } else {
         // pts: [x, z, yaw, y, pose]; for 'sit' y is the seat, for 'ground' it's the ground
@@ -296,6 +334,7 @@ const Life = (() => {
           if (pose !== 'sit' && blocked(pt[0], pt[1], y)) continue;      // (people built into a wall or a house: left out)
           const s = person(e.style, r, { x: pt[0], z: pt[1], yaw0: pt[2] || 0, pose, sit: pose === 'sit' || pose === 'ground' });
           s.y = pose === 'sit' ? y - 0.8 * s.sc : pose === 'ground' ? y - 0.82 * s.sc + 0.12 : y;
+          if (e.kids) s.sc = 0.62 + r() * 0.1;
           if (pose === 'ground') s.when = () => Sky.night < 0.55;      // (picnics and sunbathers go home at night)
           standers.push(s);
         }
@@ -305,7 +344,7 @@ const Life = (() => {
       const end = r() < 0.5 ? -1.1 : 1.1, side = r() < 0.5 ? -1 : 1;
       const x = b.alongX ? b.x + end : b.x, z = b.alongX ? b.z : b.z + end;
       const yaw = b.alongX ? (side > 0 ? 0 : Math.PI) : (side > 0 ? Math.PI / 2 : -Math.PI / 2);
-      const st = person(pickStyle(x, z), r, { x: x - Math.sin(yaw) * 0.1, z: z - Math.cos(yaw) * 0.1, yaw0: yaw, pose: 'sit', sit: true });
+      const st = person(pickStyle(x, z), r, { x: x - Math.sin(yaw) * 0.1, z: z - Math.cos(yaw) * 0.1, yaw0: yaw, pose: 'sit', sit: true, onBench: true });
       st.y = b.y + 0.5 - 0.8 * st.sc; standers.push(st); b.half = end;
     }
     for (const s of standers) { s.yaw = s.yaw0; if (!s.talk && !s.sit && r() < 0.18) s.phone = true; if (s.sit && r() < 0.2) s.phone = true; }
@@ -522,7 +561,7 @@ const Life = (() => {
     if (!W) return;
     const fx = focus.x, fz = focus.z, pl = Game.player;
     // people: everyone within reach is animated and packed into the instanced meshes
-    let crowd = 0; slot = 0; flagN = 0; feet.length = 0;
+    let crowd = 0; slot = 0; flagN = 0; feet.length = 0; hours();
     const R = Math.min(230, (Game.cellR || 360) * 0.64), cap = PM.cap;
     for (const w of walkers) {
       if (w.when && !w.when()) continue;
@@ -543,7 +582,9 @@ const Life = (() => {
       const ox = -_pp.fz * (w.off + w.dodge), oz = _pp.fx * (w.off + w.dodge);
       w.x = _pp.x + ox; w.z = _pp.z + oz; w.y = w.y0 ?? walkY(w.x, w.z);
       w.yaw = Math.atan2(_pp.fx * w.dir, _pp.fz * w.dir);
-      if (slot >= cap) continue;
+      w.shown = false; if (slot >= cap || !present(w, fx, fz)) continue; w.shown = true;
+      // (on a bicycle: the pedals go round, a ring of the bell if you are in the way)
+      if (w.bike) { const y2 = w.y0 ?? walkY(w.x + Math.sin(w.yaw) * 1.2, w.z + Math.cos(w.yaw) * 1.2); w.tilt = U.damp(w.tilt || 0, -Math.atan2(y2 - w.y, 1.2), 6, dt); w.pd = (w.pd || 0) + dt * w.sp * 1.35; if (dp < 9 && dp > 2 && Game.t > (w.bell || 0) && Math.abs(pl.pos.y - w.y) < 2 && -(dxp * Math.sin(w.yaw) + dzp * Math.cos(w.yaw)) < -0.7 * dp) { w.bell = Game.t + 9; Sound.sfx.touch('bikebell', (w.ph * 5) | 0); } emit(w, 0, 0.02 * Math.min(w.sc, 1.02), 'bike'); if (dp < 12) crowd++; continue; }
       if (w.inst || w.drum) { const b = bi && bi.playing ? bi.b : w.t * 1.7, sw = Math.sin(b * Math.PI); w.stepV = Math.cos(b * Math.PI); w.beatK = Math.max(0, Math.sin(b * Math.PI * 2)); emit(w, sw * 0.5, Math.abs(Math.cos(b * Math.PI)) * 0.05, 'walk'); if (dp < 12) crowd++; continue; }      // (in step)
       if (w.skate) { const a = Math.sin(w.t * 2.3 + w.ph); w.yaw += a * 0.3; w.stepV = Math.cos(w.t * 2.3 + w.ph) * 0.6; emit(w, a * 0.55, Math.abs(Math.cos(w.t * 2.3 + w.ph)) * 0.05, 'walk'); if (dp < 12) crowd++; continue; }      // (long strokes, left and right)
       const f = w.sp * (w.jog ? 2.4 : 3.6) / w.sc, ph = w.t * f;
@@ -562,9 +603,10 @@ const Life = (() => {
     for (const s of standers) {
       if (Math.abs(s.x - fx) > R || Math.abs(s.z - fz) > R || slot >= cap) continue;
       if (s.when && !s.when()) continue;
+      if (!present(s, fx, fz)) continue;
       s.t += dt;
       const ds = Math.hypot(pl.pos.x - s.x, pl.pos.z - s.z);
-      if (s.talk) s.yaw = s.yaw0 + Math.sin(s.t * 0.7 + s.ph) * 0.25;
+      if (s.sport) s.yaw = s.yaw0; else if (s.talk) s.yaw = s.yaw0 + Math.sin(s.t * 0.7 + s.ph) * 0.25;
       else if (!s.sit) s.yaw = s.yaw0 + Math.sin(s.t * 0.23 + s.ph) * 0.35;
       if (s.talk && ds < 5 && Game.t > (L.murmurCD || 0)) { Sound.sfx.murmur(); L.murmurCD = Game.t + 7; }
       // some wave as you go by, and turn to watch you
@@ -752,11 +794,14 @@ const Life = (() => {
   function applaud(x, z, big) {
     let n = 0;
     for (const s of standers) {
-      const d = Math.hypot(s.x - x, s.z - z); if (d > 16 || s.sit && Math.random() < 0.5) continue;
+      const d = Math.hypot(s.x - x, s.z - z); if (d > 16 || s.on === false || s.when && !s.when() || s.sport || s.sit && Math.random() < 0.5) continue;
       s.gest = { kind: s.sc < 0.8 ? 'cheer' : big && Math.random() < 0.3 ? 'cheer' : 'clap', t0: Game.t + Math.random() * 0.2, until: Game.t + 1.8 + Math.random() * 0.8 }; n++;
     }
-    for (const w of walkers) { if (Math.abs(w.x - x) > 12 || Math.abs(w.z - z) > 12) continue; if (Math.random() < 0.5) w.gest = { kind: w.sc < 0.8 ? 'point' : 'clap', t0: Game.t, until: Game.t + 1.4 }; n++; }
+    for (const w of walkers) { if (Math.abs(w.x - x) > 12 || Math.abs(w.z - z) > 12 || !w.shown || w.bike) continue; if (Math.random() < 0.5) w.gest = { kind: w.sc < 0.8 ? 'point' : 'clap', t0: Game.t, until: Game.t + 1.4 }; n++; }
     return n;
   }
-  return Object.assign(L, { feet: () => feet, init, update, hits, walkers, standers, applaud, cars });
+  // somebody more, once the city's people are about (streetlife.js): on a route, or standing somewhere
+  let addR = null;
+  function add(style, o, walks) { addR = addR || U.rng(777); const p = person(style, addR, o); if (o.apron) { p.acc = ['apron']; p.accC = [0xf2efe6]; } p.yaw = p.yaw0 || 0; if (o.sport) { p.acc = p.acc.filter(a => a === 'scarf' || a === 'headphones'); p.accC = p.accC.slice(0, p.acc.length); p.phone = false; p.umb = false; p.torso = 'jacket'; p.leg = 'trousers'; if (p.hat && p.hat !== 'cap' && p.hat !== 'beanie') p.hat = null; detail(p); p.dt.tee = p.dt.shorts = true; p.dt.spec = p.dt.beard && false; if (o.sport === 'bat') { p.acc = p.acc.concat('bat'); p.accC = p.accC.concat(addR() < 0.5 ? 0xc4322a : 0x2f5f8a); } } (walks ? walkers : standers).push(p); return p; }
+  return Object.assign(L, { add, feet: () => feet, init, update, hits, walkers, standers, applaud, cars });
 })();

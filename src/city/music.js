@@ -535,6 +535,15 @@ const Sound = (() => {
     rink: (c, w) => EV.rink(c, w),
     salon: (c, w) => EV.salon(c, w),
     fair: (c, w) => EV.fair(c, w),
+    // a market day: an accordion on the off-beats, a clarinet that turns the same few notes over and over, a tambourine
+    stalls: (c, w) => {
+      const st = SPOTS.st; if (!st.stall || c.newPhrase) st.stall = motif(U.rng(c.dbar + 23), 16, 7, 2, 0.12);
+      if (c.idx % 8 === 0) I.sub(c.t, chord(1, -2)[c.idx % 16 ? 0 : 0], c.dsd * 3, w * 0.7);
+      if (c.idx % 8 === 4 || c.idx % 8 === 6) I.accordion(c.t, chord(3, 0), c.dsd * 0.9, w * (c.idx % 8 === 4 ? 0.75 : 0.45));
+      if (c.dbar % 4 !== 3) for (const [ss, d, l] of st.stall) if (ss === c.idx % 16) I.clar(c.t, nearest(deg(d, 1), chord(4, 1)), Math.max(1.5, l) * c.dsd * 0.85, w * 0.6);
+      if (c.ds % 2 === 1) I.shaker(c.t, w * 0.35);
+      if (c.idx % 16 === 12 && Math.random() < 0.5) I.agogo(c.t, true, w * 0.2);
+    },
     crag: (c, w) => {
       const st = SPOTS.st;
       if (c.ds === 0 && c.idx % 16 === 0) I.waves(c.t, c.dsd * 18, w * 0.55);
@@ -981,6 +990,13 @@ const Sound = (() => {
           case 'horn': I.horn(t, [deg(H.deg + 2, -1), deg(H.deg + 4, -1)], 0.7); break;
           case 'dish': I.bell(t, m + 24, 0.35, musicOut, 3.2); I.bell(t + 0.5, ct[(i + 2) % 4] + 12, 0.12, musicOut, 3.2); break;
           case 'ferris': [0, 2, 4, 7].forEach((d, k) => I.kalimba(t + k * 0.16, deg(d + (i % 3), 1), 0.4)); break;
+          // (the streets: i is how far away it is)
+          case 'pong': I.woodblock(t, fold(deg(i > 0 ? 4 : 0, 2), 92), 0.32 * U.clamp(1 - Math.abs(i) / 18, 0, 1)); break;
+          case 'dribble': I.conga(t, 92, 0.42 * U.clamp(1 - i / 26, 0, 1)); break;
+          case 'swish': { const v = U.clamp(1 - i / 26, 0, 1); I.shaker(t, 0.9 * v); I.shaker(t + 0.06, 0.5 * v); I.glock(t + 0.1, ct[2] + 12, 0.22 * v); break; }
+          case 'bikebell': I.bell(t, m + 24, 0.30, musicOut, 0.9); I.bell(t + 0.13, m + 24, 0.22, musicOut, 1.1); break;
+          case 'meow': { const g = gain(sfxOut, 0); env(g, t, 0.05, 0.16, 0.42); const f = filt('bandpass', 900, 2.2, g); f.frequency.setValueAtTime(700, t); f.frequency.linearRampToValueAtTime(1700, t + 0.16); f.frequency.linearRampToValueAtTime(800, t + 0.45); const o = osc('sawtooth', 520 + (i % 4) * 60, t, 0.5, f); o.frequency.linearRampToValueAtTime(760 + (i % 4) * 70, t + 0.15); o.frequency.exponentialRampToValueAtTime(430 + (i % 4) * 50, t + 0.46); break; }
+          case 'purr': { const g = gain(sfxOut, 0); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.30, t + 0.4); g.gain.setValueAtTime(0.30, t + 1.1); g.gain.linearRampToValueAtTime(0.10, t + 1.35); g.gain.linearRampToValueAtTime(0.26, t + 1.7); g.gain.linearRampToValueAtTime(0, t + 2.7); const f = filt('lowpass', 210, 0.7, g), o = osc('sawtooth', 24, t, 2.75, f), o2 = osc('sawtooth', 24.7, t, 2.75, f); void o; void o2; break; }
           default: I.marimba(t, m, 0.4);
         }
       });

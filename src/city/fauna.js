@@ -100,7 +100,7 @@ const Fauna = (() => {
     const kitePos = [[-440, 'lake'], [-290, 'lake'], [-150, 'lake'], [10, 'lake']];
     kitePos.forEach(([kx], i) => { const kz = shoreZ(kx) - 20, y = terrainAt(kx, kz); kites.push({ hx: kx, hz: kz, hy: y + 1.1, ph: r() * 6, col: ['#e4572e', '#f2c14e', '#2f8f9d', '#d9779a'][i] }); IM.kite.setColorAt(i, _c.set(kites[i].col)); W.npcs.push({ kind: 'stand', pts: [[kx, kz, 0, y]], style: 'lake', kids: true }); });
     const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(kites.length * 6), 3));
-    kiteLines = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0x3a3550, transparent: true, opacity: 0.6 })); kiteLines.frustumCulled = false; W.group.add(kiteLines);
+    kiteLines = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0x3a3550, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor })); kiteLines.frustumCulled = false; W.group.add(kiteLines);
     // ---- a fisherman at the end of the pier; now and then a fish ----
     const fx = -360 + 2.0, fzP = Math.round(shoreZ(-360) + 110) - 9;      // (the pier's end: see buildLakeshore)
     W.npcs.push({ kind: 'stand', pts: [[fx - 0.6, fzP, Math.PI / 2, 2.7]], style: 'lake' });
@@ -109,7 +109,7 @@ const Fauna = (() => {
     rod.position.set(fx + 0.6, 2.7 + 2.3, fzP); rod.rotation.z = -0.9; W.group.add(rod);
     const tip = V3(fx + 0.6 + Math.sin(0.9) * 1.6, 2.7 + 2.3 + Math.cos(0.9) * 1.6, fzP);
     const fl = new THREE.BufferGeometry(); fl.setAttribute('position', new THREE.Float32BufferAttribute([tip.x, tip.y, tip.z, tip.x + 1.2, 0.1, fzP], 3));
-    W.group.add(new THREE.LineSegments(fl, new THREE.LineBasicMaterial({ color: 0xf2efe6, transparent: true, opacity: 0.6 })));
+    W.group.add(new THREE.LineSegments(fl, new THREE.LineBasicMaterial({ color: 0xf2efe6, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor })));
     const fishM = solid([[new THREE.SphereGeometry(0.18, 6, 4), new THREE.Matrix4().makeScale(1.6, 0.8, 0.5), '#ff8a3a'], [new THREE.ConeGeometry(0.12, 0.2, 4), T4(-0.32, 0, 0, 0, 0, Math.PI / 2), '#ff8a3a']], 0.02);
     fishM.visible = false; W.group.add(fishM);
     fish = { m: fishM, tip, water: V3(tip.x + 1.2, 0.1, fzP), t: 0, next: 20 + r() * 20 };
