@@ -759,6 +759,7 @@ const Sound = (() => {
     const z = R.zone && ZONES[R.zone];
     let m = z && z.key === rc.key ? z.mode : rc.moods ? rc.moods[(rc.moodI || 0) % rc.moods.length] : rc.mode;
     if (R.night > 0.6 && rc.nightDark !== false) { const i = DARK.indexOf(m); if (i >= 0 && i < DARK.length - 1) m = DARK[i + 1]; }
+    else if (!z) m = SONGS.lean(m, rc.moodI || 0);
     return m;
   }
   // ---------- the clock ----------
@@ -872,7 +873,7 @@ const Sound = (() => {
       rc.w += (target - rc.w) * (1 - Math.exp(-dt / 1.6));     // about a 1.6 s crossfade
     }
     // night: everything leans slower; the leader sets the tempo
-    clk.target = dom.bpm * dom.f * (1 - R.night * (dom.nightTempo ?? 0.08));
+    clk.target = dom.bpm * dom.f * (1 - R.night * (dom.nightTempo ?? 0.08)) * (R.seas ? 1 + 0.02 * R.seas[0] - 0.015 * R.seas[1] - 0.04 * R.seas[2] : 1);      // (a little brisker in spring, slower in the snow)
   }
 
   // ---------- knocks: the record scratches, stops, and starts again ----------

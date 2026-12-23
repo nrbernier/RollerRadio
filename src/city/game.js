@@ -72,6 +72,9 @@ const hooks = {
   hazard(b) { knockDown(b); },
 };
 
+// how much of spring, autumn and winter there is (summer: none of them)
+const _seas = [0, 0, 0];
+function SEAS() { if (Paint.on) { const v = Paint.X.uSeas.value; _seas[0] = v.x; _seas[1] = v.y; _seas[2] = v.z; } return _seas; }
 // corners with their own mood (the music engine knows which mode each one wants)
 let ZONE_LIST = null;
 function zoneAt(x, z) {
@@ -497,7 +500,7 @@ function loop(now) {
     // a run of tricks and grinds lasts until you've been back on the ground for a moment
     Game.groundT = p.mode === 'ground' ? (Game.groundT || 0) + dt : 0;
     if (Game.groundT > 0.9) Game.combo = 0;
-    Sound.update(dt, { alt: p.pos.y - terrainAt(p.pos.x, p.pos.z), combo: Game.combo || 0, grindH: p.mode === 'grind' ? p.pos.y - terrainAt(p.pos.x, p.pos.z) : 0, zone: zoneAt(p.pos.x, p.pos.z), dawn: Math.max(0, 1 - Math.abs(Sky.phase - 0.27) / 0.07), speed: p.speed, grinding: p.mode === 'grind', sky: Glide.air, lift: Glide.lift, air: p.mode === 'air' && p.airTime > 0.25, airTime: p.airTime, grounded: p.mode === 'ground', listen: Game.listen, night: Sky.night, train: ground && ground.train ? 1 : 0, under: (W.metro && p.ground && p.ground.slab && isCovered(p.pos)) ? 1 : 0, water: Game.swim > 0 ? 1 : 0, spots: Game.spots || {}, crowd: Life.crowdNear });
+    Sound.update(dt, { alt: p.pos.y - terrainAt(p.pos.x, p.pos.z), combo: Game.combo || 0, grindH: p.mode === 'grind' ? p.pos.y - terrainAt(p.pos.x, p.pos.z) : 0, zone: zoneAt(p.pos.x, p.pos.z), dawn: Math.max(0, 1 - Math.abs(Sky.phase - 0.27) / 0.07), speed: p.speed, grinding: p.mode === 'grind', sky: Glide.air, lift: Glide.lift, seas: SEAS(), air: p.mode === 'air' && p.airTime > 0.25, airTime: p.airTime, grounded: p.mode === 'ground', listen: Game.listen, night: Sky.night, train: ground && ground.train ? 1 : 0, under: (W.metro && p.ground && p.ground.slab && isCovered(p.pos)) ? 1 : 0, water: Game.swim > 0 ? 1 : 0, spots: Game.spots || {}, crowd: Life.crowdNear });
     updateHints(dt);
   } else if (Game.state === 'photo') Photo.frame();
   else if (Game.state === 'title') {
