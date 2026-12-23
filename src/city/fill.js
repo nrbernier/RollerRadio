@@ -32,6 +32,7 @@ function fillKit(H) {
   };
   // a boulder: an irregular lump, sunk into the ground, mossy sometimes; you can land on its top
   H.rock = (x, z, s, r, o = {}) => {
+    { const hit = W.benches.find(b => Math.abs(b.x - x) < (b.alongX ? 2 : 0.5) + s && Math.abs(b.z - z) < (b.alongX ? 0.5 : 2) + s); if (hit) { const k = s + 0.7; if (hit.alongX) z = hit.z + (z < hit.z ? -k : k); else x = hit.x + (x < hit.x ? -k : k); } }      // (not through a bench: beside it)
     const y = terrainAt(x, z), rx = 0.8 + r() * 0.6, ry = 0.45 + r() * 0.4, rz = 0.8 + r() * 0.6, yaw = r() * 6;
     const col = o.color || pick(r, ['#8f8a80', '#9a948a', '#7f7a72', '#a39d92', '#8a857a']);
     put(ICO, x, y + s * ry * 0.3, z, s * rx, s * ry, s * rz, col, 'flat', 0.06, yaw, (r() - 0.5) * 0.3, (r() - 0.5) * 0.3);
@@ -50,6 +51,13 @@ function fillKit(H) {
   const flower = H.flower = (x, y, z, s, sy, col) => {
     if (!Paint.on) { put(ICO, x, y, z, s, sy, s, col, 'flat', 0); return; }
     put(ICO, x, y - sy * 0.35, z, s * 1.3, sy * 1.05, s * 1.3, '#4c8a45', 'vine', 0, x * 7 % 6.28); put(BLOOM, x, y - sy * 0.3, z, s * 1.3, sy * 1.25, s * 1.3, col, 'flat', 0, z * 5 % 6.28);
+  };
+  // (not on a station's paving, which is laid before the woods are planted)
+  H.fern = (x, y, z, sx, sy, sz, col, kind, ol, ry = 0) => {
+    if (!Paint.on) return put(FERN, x, y, z, sx, sy, sz, col, 'flat', 0, ry);
+    const X = x + (XF.g ? XF.dx : 0), Z = z + (XF.g ? XF.dz : 0); if ((W.paved || []).some(q => X > q[0] - 0.6 && X < q[2] + 0.6 && Z > q[1] - 0.6 && Z < q[3] + 0.6)) return;
+    for (const st of W.stations || []) if (!st.under && st.p) { const ex = X - st.p.x, ez = Z - st.p.z; if (Math.abs(ex * st.p.dx + ez * st.p.dz) < 41.5 && Math.abs(ez * st.p.dx - ex * st.p.dz) < 18.5) return; }
+    put(FERNF, x, y - 0.3 + sy * 0.5, z, sx * 1.5, sy, sz * 1.5, col, 'wild', 0, ry + x * 3 % 6.28);
   };
   H.reed = (x, y, z, h, col) => put(REED, x, y, z, 0.8 + h * 0.25, h, 0.8 + h * 0.25, col, 'wild', 0, x * 9 % 6.28);
   // a drift of wild flowers, mostly one colour, thinning outwards
@@ -811,7 +819,7 @@ function wild(H, r) {
     const x = PR[0] + 6 + r() * (PR[2] - PR[0] - 12), z = PR[1] + 6 + r() * (PR[3] - PR[1] - 12);
     if (!H.clearOf(x - 0.8, z - 0.8, x + 0.8, z + 0.8, 0)) continue;
     const y = terrainAt(x, z);
-    if (r() < 0.65) for (let k = 0; k < 2; k++) H.put(H.SH.FERN, x + (r() - 0.5) * 1.2, y + 0.28, z + (r() - 0.5) * 1.2, 0.55 + r() * 0.3, 0.6 + r() * 0.4, 0.55 + r() * 0.3, pick(r, ['#4f7a3a', '#5f8a45', '#3f6a35', '#6a8a3a']), 'flat', 0, r() * 6);
+    if (r() < 0.65) for (let k = 0; k < 2; k++) H.fern(x + (r() - 0.5) * 1.2, y + 0.28, z + (r() - 0.5) * 1.2, 0.55 + r() * 0.3, 0.6 + r() * 0.4, 0.55 + r() * 0.3, pick(r, ['#4f7a3a', '#5f8a45', '#3f6a35', '#6a8a3a']), 'flat', 0, r() * 6);
     else H.put(H.SH.ICO, x, y + 0.35, z, 1.0 + r() * 0.6, 0.55 + r() * 0.2, 1.0 + r() * 0.6, pick(r, ['#3f6a35', '#4a7a3e', '#557f3a']), 'flat', 0.05, r() * 6);
   }
   // in among the trees
@@ -820,7 +828,7 @@ function wild(H, r) {
     const t = r() * 0.86;
     if (t < 0.18) { if (!H.clearOf(x - 3, z - 3, x + 3, z + 3, 0.5)) continue; const n = 1 + Math.floor(r() * 4); for (let k = 0; k < n; k++) H.rock(x + (r() - 0.5) * 5, z + (r() - 0.5) * 5, 0.6 + r() * (k === 0 ? 1.6 : 0.8), r); H.reserve([x - 3, z - 3, x + 3, z + 3]); }
     else if (t < 0.28) { if (!H.clearOf(x - 1, z - 1, x + 1, z + 1, 0.3)) continue; H.stump(x, z, r); H.reserve([x - 1, z - 1, x + 1, z + 1]); }
-    else if (t < 0.8) { if (!H.clearOf(x - 1, z - 1, x + 1, z + 1, 0)) continue; const y = terrainAt(x, z); for (let k = 0; k < 3; k++) H.put(H.SH.FERN, x + (r() - 0.5) * 1.4, y + 0.3, z + (r() - 0.5) * 1.4, 0.5 + r() * 0.3, 0.6 + r() * 0.4, 0.5 + r() * 0.3, pick(r, ['#4f7a3a', '#5f8a45', '#3f6a35']), 'flat', 0); }
+    else if (t < 0.8) { if (!H.clearOf(x - 1, z - 1, x + 1, z + 1, 0)) continue; const y = terrainAt(x, z); for (let k = 0; k < 3; k++) H.fern(x + (r() - 0.5) * 1.4, y + 0.3, z + (r() - 0.5) * 1.4, 0.5 + r() * 0.3, 0.6 + r() * 0.4, 0.5 + r() * 0.3, pick(r, ['#4f7a3a', '#5f8a45', '#3f6a35']), 'flat', 0); }
     else if (t < 0.86) {
       if (!H.clearOf(x - 2, z - 2, x + 2, z + 2, 0)) continue;
       const y = terrainAt(x, z), n = 5 + Math.floor(r() * 6);
@@ -956,6 +964,11 @@ const WILD = (() => { const st = [], hd = [], tri = (o, a, b, c) => { o.push(...
     tri(st, [x - 0.03, -0.1, z], [x + 0.05, -0.1, z + 0.03], [x - tx * 2, h * 0.62, z - tz * 2 - 0.05]);
     for (let i = 0; i < 5; i++) { const p = k => { const a = k / 5 * Math.PI * 2, q = 0.115; return [X + Math.cos(a) * q, h + 0.05 - Math.cos(a) * q * tx * 3 - Math.sin(a) * q * tz * 3, Z + Math.sin(a) * q]; }; tri(hd, [X, h, Z], p(i), p(i + 1)); } }
   return [st, hd].map(o => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(o, 3)); const n = new Float32Array(o.length); for (let i = 1; i < n.length; i += 3) n[i] = 1; g.setAttribute('normal', new THREE.BufferAttribute(n, 3)); return prepShape(g); }); })();
+// a fern: eight arching fronds, broad in the middle, drooping at the tips (fits the cone it replaces: radius 1, −0.5…0.5)
+const FERNF = (() => { const o = [], t2 = (a, b, c) => { for (const p of [a, b, c, a, c, b]) o.push(...p); };
+  for (let i = 0; i < 8; i++) { const a = i * 0.785 + (i % 2) * 0.2, hi = i % 2 ? 0.45 : 0.1, R = i % 2 ? 0.85 : 1.15, c = Math.cos(a), sn = Math.sin(a), P = (t, y, w) => [c * t * R - sn * w, y, sn * t * R + c * w];
+    const A = P(0.02, -0.5, 0), B1 = P(0.42, hi, 0.2), B2 = P(0.42, hi, -0.2), M = P(0.42, hi - 0.09, 0), T = P(1, hi - 0.38, 0); t2(A, B1, M); t2(A, M, B2); t2(B1, T, M); t2(M, T, B2); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(o, 3)); const n = new Float32Array(o.length); for (let i = 0; i < n.length; i += 9) { const k = (i / 18 | 0) % 2 ? 0.45 : -0.45; for (let j = 0; j < 9; j += 3) { const x = o[i + j], z = o[i + j + 2]; n[i + j] = x * 0.3 - z * k; n[i + j + 1] = 0.85; n[i + j + 2] = z * 0.3 + x * k; } } g.setAttribute('normal', new THREE.BufferAttribute(n, 3)); return prepShape(g); })();
 // a tuft of reeds, one metre high: seven bending blades, three pieces each, seen from both sides
 const REED = (() => { const o = [], q = (a, b, c, d) => { for (const t of [[a, b, c], [b, d, c], [a, c, b], [b, c, d]]) for (const p of t) o.push(...p); };
   for (let i = 0; i < 7; i++) { const a = i * 2.4, d = 0.1 + (i % 3) * 0.13, h = 0.68 + (i * 5 % 7) / 7 * 0.32, bx = Math.cos(a) * d, bz = Math.sin(a) * d, sx = -Math.sin(a + i) * 0.045, sz = Math.cos(a + i) * 0.045, L = [[0, 1, 0], [0.45, 0.95, 0.05], [0.8, 0.6, 0.15], [1, 0.06, 0.32]];

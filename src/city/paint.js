@@ -20,7 +20,7 @@ const Paint = (() => {
     uRef: V(null), uRes: V(new THREE.Vector2(1, 1)), uRefY: V(-999), uTop: V(new THREE.Color()), uHor: V(new THREE.Color())
   };
   // what each material is, for the patterns below
-  const KIND = { ground: 1, hills: 1, walk: 2, paving: 2, cobble: 3, road: 4, brick: 5, far: 6, house: 8, oldhouse: 8, office: 9, hedge: 10, tile: 11, concrete: 12, wild: 13, leafcore: 7, farleaf: 7, water: 20 };
+  const KIND = { ground: 1, hills: 1, walk: 2, paving: 2, cobble: 3, road: 4, brick: 5, far: 6, house: 8, oldhouse: 8, office: 9, hedge: 10, tile: 11, concrete: 12, wild: 13, bark: 14, leafcore: 7, farleaf: 7, water: 20 };
 
   const LIGHT = `
 uniform vec3 uSunD, uSunC, uShadeC, uTop, uHor; uniform float uSunK, uNight, uLampK, uT, uShPx, uCellR, uRefY; uniform vec2 uRes;
@@ -201,6 +201,11 @@ vec3 leafy(vec3 a, vec3 n, vec3 w, float j){
 #elif KIND==12                                                    // concrete: soft patches, rain streaks on the uprights, seams where the shuttering met
   { vec3 b = abs(n); vec3 T = vec3(-n.z,0.,n.x); float u = dot(w,T); a *= .95+.09*smoothstep(.44,.56,vn(w.xz*.33+w.y*.41)); if (b.y < .5) { a = mix(a, a*vec3(.84,.83,.86), smoothstep(.62,.78,vn(vec2(u*1.7,w.y*.16)))*.75); a = mix(a, a*vec3(.80,.86,.76), smoothstep(.70,.80,vn(vec2(u*.8,w.y*.5+9.)))*.35);
     if (max(b.x,b.z) > .985 || b.y < .02) { vec2 q = vec2(u/2.4,w.y/1.25), f = abs(fract(q)-.5); float far = fine(q*3.); a = mix(a, a*.74, ln((.5-f.y)*1.25,.014)*far*.7); vec2 h2 = vec2(abs(fract(u/1.2)-.5)*1.2, abs(fract(q.y)-.5)*1.25); a = mix(a, a*.62, smoothstep(.055,.035,length(h2-vec2(0.,.0)))*far*.8); } } }
+#elif KIND==14                                                    // bark: long cracks running up, a few pale flecks, darker and mossy at the foot
+  { vec2 tn = normalize(n.xz+1e-5); float u = atan(tn.x,tn.y)*.5 + (vn(vec2(w.y*.9, 3.7))-.5)*.3;      // (round the trunk by angle)
+    float far = 1.-smoothstep(.25,.8,fwidth(w.y)*9.);
+    float c = abs(vn(vec2(u*7.5+40., w.y*.42+9.))-.5); a = mix(a, a*.55, smoothstep(.15,.09,c)*far); c = vn(vec2(u*10.+31., w.y*.9)); a = mix(a, a*vec3(1.34,1.28,1.14), smoothstep(.66,.70,c)*far);
+    a = mix(a, a*vec3(.86,.92,.80), smoothstep(.5,.66,vn(vec2(u*1.4,w.y*.5)))); }
 #elif KIND==10                                                    // clipped green: small leaves in three tones, dark between them
   { vec3 b = abs(n); vec2 p = b.y > b.x && b.y > b.z ? w.xz : b.x > b.z ? w.zy : w.xy; float far = fine(p/.30); vec2 q = p/.30; q.x += .5*mod(floor(q.y),2.); vec2 c = floor(q); float best = 9., tone = .5;
     for (int j=-1;j<=1;j++) for (int i=-1;i<=1;i++) { vec2 g = c+vec2(float(i),float(j)); float r = h1(g), r2 = h1(g+7.3); vec2 d = q-g-.5-(vec2(r,r2)-.5)*.7; float an = r*6.3; d = vec2(cos(an)*d.x+sin(an)*d.y, cos(an)*d.y-sin(an)*d.x); float l = length(d*vec2(1.,1.65))+r2*.06; if (l < best) { best = l; tone = r2; } }

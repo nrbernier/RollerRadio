@@ -122,7 +122,7 @@ function districtKit(K, S, F) {
       for (let i = 0; i < M.N; i += 2) { const p = M.pts[i]; if (Math.abs(p.x - rx) < reach && Math.abs(p.z - rz) < reach && Math.hypot(p.x - rx, p.z - rz) < reach && !p.covered && p.y + 4.5 > y + h - 0.5 && p.y - 1.6 < y + h + r * 1.5) return; }
       for (const st of (W.stations || [])) for (const t of (st.stairs || [])) { const dx = t.bottom[0] - t.top[0], dz = t.bottom[1] - t.top[1], L2 = dx * dx + dz * dz || 1, u = U.clamp(((rx - t.top[0]) * dx + (rz - t.top[1]) * dz) / L2, 0, 1); if (Math.hypot(rx - t.top[0] - dx * u, rz - t.top[1] - dz * u) < reach - 1) return; } }      // (nor over a station's stairs)
     _tm.compose(_tv.set(x, y - 0.3 + (h + 0.6) / 2, z), _tq.identity(), _ts.set(0.4 * s, h + 0.6, 0.4 * s));
-    B.addShape(TRUNK, _tm, o.trunk || '#6b4a35', 'plain', 0.05 * s);
+    B.addShape(TRUNK, _tm, o.trunk || '#6b4a35', 'bark', 0.05 * s);
     _tq.setFromEuler(_te.set(rot, rot * 2, 0));
     const blob = (bx, by, bz, br, c) => { _tm.compose(_tv.set(bx, by, bz), _tq, _ts.set(br, br * (o.squash ?? 0.85), br)); B.addShape(ICO, _tm, c, 'leafy', 0.14 * s); };
     blob(x, y + h + r * 0.55, z, r, col);
@@ -141,7 +141,7 @@ function districtKit(K, S, F) {
   };
   H.pine = (x, z, o = {}) => {
     const s = o.s ?? 1, y = o.y ?? terrainAt(x, z), col = o.color || '#2f5a3a';
-    K.cyl(x, y - 0.3, z, 0.25 * s, 2.2 * s, '#5b4030', { outline: 0.04, seg: 5 });
+    K.cyl(x, y - 0.3, z, 0.25 * s, 2.2 * s, '#5b4030', { outline: 0.04, seg: 5, kind: 'bark' });
     for (let k = 0; k < 3; k++) B.add(flatGeo(new THREE.ConeGeometry((2.4 - k * 0.6) * s, 3.2 * s, 6)), new THREE.Matrix4().makeTranslation(x, y + (2.6 + k * 1.7) * s, z), col, 'flat', { outlineT: 0.1, edges: false });
     W.boxes.push({ x0: x - 0.35, y0: y - 1, z0: z - 0.35, x1: x + 0.35, y1: y + 3, z1: z + 0.35, tag: 'tree' });
     if (o.far !== false) F.add(new THREE.ConeGeometry(2.0 * s, 6 * s, 5), new THREE.Matrix4().makeTranslation(x, y + 4.2 * s, z), col);

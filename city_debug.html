@@ -3650,7 +3650,7 @@ const Paint = (() => {
     uRef: V(null), uRes: V(new THREE.Vector2(1, 1)), uRefY: V(-999), uTop: V(new THREE.Color()), uHor: V(new THREE.Color())
   };
   // what each material is, for the patterns below
-  const KIND = { ground: 1, hills: 1, walk: 2, paving: 2, cobble: 3, road: 4, brick: 5, far: 6, house: 8, oldhouse: 8, office: 9, hedge: 10, tile: 11, concrete: 12, wild: 13, leafcore: 7, farleaf: 7, water: 20 };
+  const KIND = { ground: 1, hills: 1, walk: 2, paving: 2, cobble: 3, road: 4, brick: 5, far: 6, house: 8, oldhouse: 8, office: 9, hedge: 10, tile: 11, concrete: 12, wild: 13, bark: 14, leafcore: 7, farleaf: 7, water: 20 };
 
   const LIGHT = `
 uniform vec3 uSunD, uSunC, uShadeC, uTop, uHor; uniform float uSunK, uNight, uLampK, uT, uShPx, uCellR, uRefY; uniform vec2 uRes;
@@ -3831,6 +3831,11 @@ vec3 leafy(vec3 a, vec3 n, vec3 w, float j){
 #elif KIND==12                                                    // concrete: soft patches, rain streaks on the uprights, seams where the shuttering met
   { vec3 b = abs(n); vec3 T = vec3(-n.z,0.,n.x); float u = dot(w,T); a *= .95+.09*smoothstep(.44,.56,vn(w.xz*.33+w.y*.41)); if (b.y < .5) { a = mix(a, a*vec3(.84,.83,.86), smoothstep(.62,.78,vn(vec2(u*1.7,w.y*.16)))*.75); a = mix(a, a*vec3(.80,.86,.76), smoothstep(.70,.80,vn(vec2(u*.8,w.y*.5+9.)))*.35);
     if (max(b.x,b.z) > .985 || b.y < .02) { vec2 q = vec2(u/2.4,w.y/1.25), f = abs(fract(q)-.5); float far = fine(q*3.); a = mix(a, a*.74, ln((.5-f.y)*1.25,.014)*far*.7); vec2 h2 = vec2(abs(fract(u/1.2)-.5)*1.2, abs(fract(q.y)-.5)*1.25); a = mix(a, a*.62, smoothstep(.055,.035,length(h2-vec2(0.,.0)))*far*.8); } } }
+#elif KIND==14                                                    // bark: long cracks running up, a few pale flecks, darker and mossy at the foot
+  { vec2 tn = normalize(n.xz+1e-5); float u = atan(tn.x,tn.y)*.5 + (vn(vec2(w.y*.9, 3.7))-.5)*.3;      // (round the trunk by angle)
+    float far = 1.-smoothstep(.25,.8,fwidth(w.y)*9.);
+    float c = abs(vn(vec2(u*7.5+40., w.y*.42+9.))-.5); a = mix(a, a*.55, smoothstep(.15,.09,c)*far); c = vn(vec2(u*10.+31., w.y*.9)); a = mix(a, a*vec3(1.34,1.28,1.14), smoothstep(.66,.70,c)*far);
+    a = mix(a, a*vec3(.86,.92,.80), smoothstep(.5,.66,vn(vec2(u*1.4,w.y*.5)))); }
 #elif KIND==10                                                    // clipped green: small leaves in three tones, dark between them
   { vec3 b = abs(n); vec2 p = b.y > b.x && b.y > b.z ? w.xz : b.x > b.z ? w.zy : w.xy; float far = fine(p/.30); vec2 q = p/.30; q.x += .5*mod(floor(q.y),2.); vec2 c = floor(q); float best = 9., tone = .5;
     for (int j=-1;j<=1;j++) for (int i=-1;i<=1;i++) { vec2 g = c+vec2(float(i),float(j)); float r = h1(g), r2 = h1(g+7.3); vec2 d = q-g-.5-(vec2(r,r2)-.5)*.7; float an = r*6.3; d = vec2(cos(an)*d.x+sin(an)*d.y, cos(an)*d.y-sin(an)*d.x); float l = length(d*vec2(1.,1.65))+r2*.06; if (l < best) { best = l; tone = r2; } }
@@ -4257,7 +4262,7 @@ function solidInfo(geo, round) {
 // Downtown's (KIND 9): 0 offices, 1 glass, 2 concrete grid, 3 art deco, 4 shop windows (their v is metres, not storeys).
 const FAC = { house: 0, oldhouse: 1, building: 0, tower: 1, grid: 2, deco: 3, shop: 4, lobby: 5, door: 6 }, BAY = { house: 2.5, oldhouse: 2.9, building: 3, tower: 1.5, grid: 3, deco: 2.2, shop: 2.6, lobby: 2.6, door: 1.2 }, METRIC = new Set(['shop', 'lobby', 'door']), STOREY = { building: 3.4, tower: 3.6, grid: 3.4, deco: 3.6 };
 const facBucket = (kind) => kind === 'house' || kind === 'oldhouse' ? 'house' : 'office';
-if (Paint.on) Object.assign(BUCKET_ALIAS, { oldhouse: 'house', vine: 'hedge' }); else Object.assign(BUCKET_ALIAS, { shop: 'plain', door: 'plain', lobby: 'glass', tile: 'plain', concrete: 'plain', wild: 'plain' });
+if (Paint.on) Object.assign(BUCKET_ALIAS, { oldhouse: 'house', vine: 'hedge' }); else Object.assign(BUCKET_ALIAS, { shop: 'plain', door: 'plain', lobby: 'glass', tile: 'plain', concrete: 'plain', wild: 'plain', bark: 'plain' });
 // (rounded: the near wall and its far copy work it out separately and must agree)
 const facadeSeed = (x, z, X = Math.round(x * 4) / 4, Z = Math.round(z * 4) / 4) => Math.floor(Math.abs(Math.sin(X * 12.9 + Z * 78.2) * 43758.5) % 1 * 32);
 class CellBatch extends StaticBatch {
@@ -4629,7 +4634,7 @@ function cityMaterials() {
   const oldGlow = canvasTex(384, 384, (x, w, h) => { x.fillStyle = '#000'; x.fillRect(0, 0, w, h); OW_.forEach((c, i) => { if (!c.lit || c.skip) return; const [X, Y, W2, H2] = owRect(i); x.fillStyle = c.col; x.fillRect(X, Y, W2, H2); }); }, { repeat: true }).tex;
   oldTex.repeat.set(8 / 12, 8 / 12); oldGlow.repeat.set(8 / 12, 8 / 12);
   M.oldhouse = M.house.clone(); M.oldhouse.map = oldTex; M.oldhouse.emissiveMap = oldGlow;
-  if (Paint.on) for (const k of ['hedge', 'tile', 'concrete', 'wild']) M[k] = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: G.grad });
+  if (Paint.on) for (const k of ['hedge', 'tile', 'concrete', 'wild', 'bark']) M[k] = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: G.grad });
   if (Paint.on) M.office = new THREE.MeshToonMaterial({ vertexColors: true, map: houseTex, gradientMap: G.grad, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
   M.lamp = new THREE.MeshBasicMaterial({ vertexColors: true, color: 0xffffff });       // street lamps: colour scaled by the night amount
   const noise = canvasTex(256, 256, (x, w, h) => {
@@ -6540,6 +6545,7 @@ function undergroundHall(K, S, M, st, p, ramps, hn, PH) {
       // (its sides stop a little below its face: side by side, they showed through the cobbles as a grid of cracks. Nor are they cobble: that material is pulled towards the camera, an upright face by a lot)
       { const t = new THREE.BufferGeometry(), up = 0.04, A = [qx0, hs[0] + up, qz0], Bq = [qx1, hs[1] + up, qz0], C = [qx0, hs[2] + up, qz1], D = [qx1, hs[3] + up, qz1];      // (level with the town's cobbles)
         t.setAttribute('position', new THREE.Float32BufferAttribute([...A, ...C, ...D, ...A, ...D, ...Bq], 3)); t.computeVertexNormals(); t.userData.wedge = true; B.add(t, new THREE.Matrix4(), col, 'cobble', { outlineT: 0, edges: false }); }
+      (W.paved = W.paved || []).push([qx0, qz0, qx1, qz1]);
       if (!noCol) W.boxes.push({ x0: qx0, y0: y0s, z0: qz0, x1: qx1, y1: (hs[0] + hs[1] + hs[2] + hs[3]) / 4, z1: qz1 });
     };
     // in town the opening runs back from the top only as far as the stairs lack headroom under the street (on a slope that is further)
@@ -7630,7 +7636,7 @@ function districtKit(K, S, F) {
       for (let i = 0; i < M.N; i += 2) { const p = M.pts[i]; if (Math.abs(p.x - rx) < reach && Math.abs(p.z - rz) < reach && Math.hypot(p.x - rx, p.z - rz) < reach && !p.covered && p.y + 4.5 > y + h - 0.5 && p.y - 1.6 < y + h + r * 1.5) return; }
       for (const st of (W.stations || [])) for (const t of (st.stairs || [])) { const dx = t.bottom[0] - t.top[0], dz = t.bottom[1] - t.top[1], L2 = dx * dx + dz * dz || 1, u = U.clamp(((rx - t.top[0]) * dx + (rz - t.top[1]) * dz) / L2, 0, 1); if (Math.hypot(rx - t.top[0] - dx * u, rz - t.top[1] - dz * u) < reach - 1) return; } }      // (nor over a station's stairs)
     _tm.compose(_tv.set(x, y - 0.3 + (h + 0.6) / 2, z), _tq.identity(), _ts.set(0.4 * s, h + 0.6, 0.4 * s));
-    B.addShape(TRUNK, _tm, o.trunk || '#6b4a35', 'plain', 0.05 * s);
+    B.addShape(TRUNK, _tm, o.trunk || '#6b4a35', 'bark', 0.05 * s);
     _tq.setFromEuler(_te.set(rot, rot * 2, 0));
     const blob = (bx, by, bz, br, c) => { _tm.compose(_tv.set(bx, by, bz), _tq, _ts.set(br, br * (o.squash ?? 0.85), br)); B.addShape(ICO, _tm, c, 'leafy', 0.14 * s); };
     blob(x, y + h + r * 0.55, z, r, col);
@@ -7649,7 +7655,7 @@ function districtKit(K, S, F) {
   };
   H.pine = (x, z, o = {}) => {
     const s = o.s ?? 1, y = o.y ?? terrainAt(x, z), col = o.color || '#2f5a3a';
-    K.cyl(x, y - 0.3, z, 0.25 * s, 2.2 * s, '#5b4030', { outline: 0.04, seg: 5 });
+    K.cyl(x, y - 0.3, z, 0.25 * s, 2.2 * s, '#5b4030', { outline: 0.04, seg: 5, kind: 'bark' });
     for (let k = 0; k < 3; k++) B.add(flatGeo(new THREE.ConeGeometry((2.4 - k * 0.6) * s, 3.2 * s, 6)), new THREE.Matrix4().makeTranslation(x, y + (2.6 + k * 1.7) * s, z), col, 'flat', { outlineT: 0.1, edges: false });
     W.boxes.push({ x0: x - 0.35, y0: y - 1, z0: z - 0.35, x1: x + 0.35, y1: y + 3, z1: z + 0.35, tag: 'tree' });
     if (o.far !== false) F.add(new THREE.ConeGeometry(2.0 * s, 6 * s, 5), new THREE.Matrix4().makeTranslation(x, y + 4.2 * s, z), col);
@@ -10704,6 +10710,7 @@ function fillKit(H) {
   };
   // a boulder: an irregular lump, sunk into the ground, mossy sometimes; you can land on its top
   H.rock = (x, z, s, r, o = {}) => {
+    { const hit = W.benches.find(b => Math.abs(b.x - x) < (b.alongX ? 2 : 0.5) + s && Math.abs(b.z - z) < (b.alongX ? 0.5 : 2) + s); if (hit) { const k = s + 0.7; if (hit.alongX) z = hit.z + (z < hit.z ? -k : k); else x = hit.x + (x < hit.x ? -k : k); } }      // (not through a bench: beside it)
     const y = terrainAt(x, z), rx = 0.8 + r() * 0.6, ry = 0.45 + r() * 0.4, rz = 0.8 + r() * 0.6, yaw = r() * 6;
     const col = o.color || pick(r, ['#8f8a80', '#9a948a', '#7f7a72', '#a39d92', '#8a857a']);
     put(ICO, x, y + s * ry * 0.3, z, s * rx, s * ry, s * rz, col, 'flat', 0.06, yaw, (r() - 0.5) * 0.3, (r() - 0.5) * 0.3);
@@ -10722,6 +10729,13 @@ function fillKit(H) {
   const flower = H.flower = (x, y, z, s, sy, col) => {
     if (!Paint.on) { put(ICO, x, y, z, s, sy, s, col, 'flat', 0); return; }
     put(ICO, x, y - sy * 0.35, z, s * 1.3, sy * 1.05, s * 1.3, '#4c8a45', 'vine', 0, x * 7 % 6.28); put(BLOOM, x, y - sy * 0.3, z, s * 1.3, sy * 1.25, s * 1.3, col, 'flat', 0, z * 5 % 6.28);
+  };
+  // (not on a station's paving, which is laid before the woods are planted)
+  H.fern = (x, y, z, sx, sy, sz, col, kind, ol, ry = 0) => {
+    if (!Paint.on) return put(FERN, x, y, z, sx, sy, sz, col, 'flat', 0, ry);
+    const X = x + (XF.g ? XF.dx : 0), Z = z + (XF.g ? XF.dz : 0); if ((W.paved || []).some(q => X > q[0] - 0.6 && X < q[2] + 0.6 && Z > q[1] - 0.6 && Z < q[3] + 0.6)) return;
+    for (const st of W.stations || []) if (!st.under && st.p) { const ex = X - st.p.x, ez = Z - st.p.z; if (Math.abs(ex * st.p.dx + ez * st.p.dz) < 41.5 && Math.abs(ez * st.p.dx - ex * st.p.dz) < 18.5) return; }
+    put(FERNF, x, y - 0.3 + sy * 0.5, z, sx * 1.5, sy, sz * 1.5, col, 'wild', 0, ry + x * 3 % 6.28);
   };
   H.reed = (x, y, z, h, col) => put(REED, x, y, z, 0.8 + h * 0.25, h, 0.8 + h * 0.25, col, 'wild', 0, x * 9 % 6.28);
   // a drift of wild flowers, mostly one colour, thinning outwards
@@ -11483,7 +11497,7 @@ function wild(H, r) {
     const x = PR[0] + 6 + r() * (PR[2] - PR[0] - 12), z = PR[1] + 6 + r() * (PR[3] - PR[1] - 12);
     if (!H.clearOf(x - 0.8, z - 0.8, x + 0.8, z + 0.8, 0)) continue;
     const y = terrainAt(x, z);
-    if (r() < 0.65) for (let k = 0; k < 2; k++) H.put(H.SH.FERN, x + (r() - 0.5) * 1.2, y + 0.28, z + (r() - 0.5) * 1.2, 0.55 + r() * 0.3, 0.6 + r() * 0.4, 0.55 + r() * 0.3, pick(r, ['#4f7a3a', '#5f8a45', '#3f6a35', '#6a8a3a']), 'flat', 0, r() * 6);
+    if (r() < 0.65) for (let k = 0; k < 2; k++) H.fern(x + (r() - 0.5) * 1.2, y + 0.28, z + (r() - 0.5) * 1.2, 0.55 + r() * 0.3, 0.6 + r() * 0.4, 0.55 + r() * 0.3, pick(r, ['#4f7a3a', '#5f8a45', '#3f6a35', '#6a8a3a']), 'flat', 0, r() * 6);
     else H.put(H.SH.ICO, x, y + 0.35, z, 1.0 + r() * 0.6, 0.55 + r() * 0.2, 1.0 + r() * 0.6, pick(r, ['#3f6a35', '#4a7a3e', '#557f3a']), 'flat', 0.05, r() * 6);
   }
   // in among the trees
@@ -11492,7 +11506,7 @@ function wild(H, r) {
     const t = r() * 0.86;
     if (t < 0.18) { if (!H.clearOf(x - 3, z - 3, x + 3, z + 3, 0.5)) continue; const n = 1 + Math.floor(r() * 4); for (let k = 0; k < n; k++) H.rock(x + (r() - 0.5) * 5, z + (r() - 0.5) * 5, 0.6 + r() * (k === 0 ? 1.6 : 0.8), r); H.reserve([x - 3, z - 3, x + 3, z + 3]); }
     else if (t < 0.28) { if (!H.clearOf(x - 1, z - 1, x + 1, z + 1, 0.3)) continue; H.stump(x, z, r); H.reserve([x - 1, z - 1, x + 1, z + 1]); }
-    else if (t < 0.8) { if (!H.clearOf(x - 1, z - 1, x + 1, z + 1, 0)) continue; const y = terrainAt(x, z); for (let k = 0; k < 3; k++) H.put(H.SH.FERN, x + (r() - 0.5) * 1.4, y + 0.3, z + (r() - 0.5) * 1.4, 0.5 + r() * 0.3, 0.6 + r() * 0.4, 0.5 + r() * 0.3, pick(r, ['#4f7a3a', '#5f8a45', '#3f6a35']), 'flat', 0); }
+    else if (t < 0.8) { if (!H.clearOf(x - 1, z - 1, x + 1, z + 1, 0)) continue; const y = terrainAt(x, z); for (let k = 0; k < 3; k++) H.fern(x + (r() - 0.5) * 1.4, y + 0.3, z + (r() - 0.5) * 1.4, 0.5 + r() * 0.3, 0.6 + r() * 0.4, 0.5 + r() * 0.3, pick(r, ['#4f7a3a', '#5f8a45', '#3f6a35']), 'flat', 0); }
     else if (t < 0.86) {
       if (!H.clearOf(x - 2, z - 2, x + 2, z + 2, 0)) continue;
       const y = terrainAt(x, z), n = 5 + Math.floor(r() * 6);
@@ -11628,6 +11642,11 @@ const WILD = (() => { const st = [], hd = [], tri = (o, a, b, c) => { o.push(...
     tri(st, [x - 0.03, -0.1, z], [x + 0.05, -0.1, z + 0.03], [x - tx * 2, h * 0.62, z - tz * 2 - 0.05]);
     for (let i = 0; i < 5; i++) { const p = k => { const a = k / 5 * Math.PI * 2, q = 0.115; return [X + Math.cos(a) * q, h + 0.05 - Math.cos(a) * q * tx * 3 - Math.sin(a) * q * tz * 3, Z + Math.sin(a) * q]; }; tri(hd, [X, h, Z], p(i), p(i + 1)); } }
   return [st, hd].map(o => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(o, 3)); const n = new Float32Array(o.length); for (let i = 1; i < n.length; i += 3) n[i] = 1; g.setAttribute('normal', new THREE.BufferAttribute(n, 3)); return prepShape(g); }); })();
+// a fern: eight arching fronds, broad in the middle, drooping at the tips (fits the cone it replaces: radius 1, −0.5…0.5)
+const FERNF = (() => { const o = [], t2 = (a, b, c) => { for (const p of [a, b, c, a, c, b]) o.push(...p); };
+  for (let i = 0; i < 8; i++) { const a = i * 0.785 + (i % 2) * 0.2, hi = i % 2 ? 0.45 : 0.1, R = i % 2 ? 0.85 : 1.15, c = Math.cos(a), sn = Math.sin(a), P = (t, y, w) => [c * t * R - sn * w, y, sn * t * R + c * w];
+    const A = P(0.02, -0.5, 0), B1 = P(0.42, hi, 0.2), B2 = P(0.42, hi, -0.2), M = P(0.42, hi - 0.09, 0), T = P(1, hi - 0.38, 0); t2(A, B1, M); t2(A, M, B2); t2(B1, T, M); t2(M, T, B2); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(o, 3)); const n = new Float32Array(o.length); for (let i = 0; i < n.length; i += 9) { const k = (i / 18 | 0) % 2 ? 0.45 : -0.45; for (let j = 0; j < 9; j += 3) { const x = o[i + j], z = o[i + j + 2]; n[i + j] = x * 0.3 - z * k; n[i + j + 1] = 0.85; n[i + j + 2] = z * 0.3 + x * k; } } g.setAttribute('normal', new THREE.BufferAttribute(n, 3)); return prepShape(g); })();
 // a tuft of reeds, one metre high: seven bending blades, three pieces each, seen from both sides
 const REED = (() => { const o = [], q = (a, b, c, d) => { for (const t of [[a, b, c], [b, d, c], [a, c, b], [b, c, d]]) for (const p of t) o.push(...p); };
   for (let i = 0; i < 7; i++) { const a = i * 2.4, d = 0.1 + (i % 3) * 0.13, h = 0.68 + (i * 5 % 7) / 7 * 0.32, bx = Math.cos(a) * d, bz = Math.sin(a) * d, sx = -Math.sin(a + i) * 0.045, sz = Math.cos(a + i) * 0.045, L = [[0, 1, 0], [0.45, 0.95, 0.05], [0.8, 0.6, 0.15], [1, 0.06, 0.32]];
@@ -12556,7 +12575,7 @@ function xfCentre(v) {
 }
 // lists whose items are trimmed with the district; the rest of W is only shifted
 const XF_TRIM = new Set(['cellExtras', 'boxes', 'camBoxes', 'ramps', 'treeList', 'lamps', 'benches', 'sounds', 'spots', 'pigeonSpots', 'gullSpots', 'fountains', 'dishes']);
-const XF_SKIP = new Set(['group', 'cells', 'metro', 'stations', 'roads', 'far', 'slabs', 'mats', 'grid', 'spawn', 'waters', 'canal', 'canalWaterMat', 'lakeMat', 'dynBoxes', 'addDyn']);
+const XF_SKIP = new Set(['group', 'cells', 'metro', 'paved', 'stations', 'roads', 'far', 'slabs', 'mats', 'grid', 'spawn', 'waters', 'canal', 'canalWaterMat', 'lakeMat', 'dynBoxes', 'addDyn']);
 
 // is a rect (in the current frame) well inside the district being built?
 function xfInside(x0, z0, x1, z1, inset) {
