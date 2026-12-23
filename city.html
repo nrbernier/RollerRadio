@@ -53,7 +53,6 @@ body.playing #btnPause { display: block; }
 #btnPause::before { left: 14px; } #btnPause::after { right: 14px; }
 
 /* words */
-body.touch 
 /* title */
 .overlay { position: fixed; inset: 0; z-index: 8; display: grid; place-items: center; text-align: center; padding: 24px; }
 #title { cursor: pointer; background: radial-gradient(ellipse 52% 40% at 50% 50%, rgba(14,26,36,.42), rgba(14,26,36,0) 100%), radial-gradient(ellipse at 50% 60%, rgba(14,26,36,.0), rgba(14,26,36,.35)); }
@@ -3765,9 +3764,9 @@ vec3 crown(vec3 a, vec3 n, vec3 w, float sn){
 #else
   a *= mix(vec3(.90,.96,1.), vec3(1.10,1.05,.92), vTree.x);
 #endif
-  float s = 1.-.62*(1.-smoothstep(60.,125.,d))*uSunK*(1.-(uSunK > 0. && d < 125. ? shadow(w, n*4.) : 1.)), nl = mix(n.y*.55+.10, dot(n,uSunD), uSunK)+(cl-.5)*.62+(tone-.5)*.42-(1.-ao)*.55, hi = smoothstep(.36,.42,nl)*s, mid = smoothstep(-.12,-.05,nl)*s;
+  float s = 1.-.62*(1.-smoothstep(34.,72.,d))*uSunK*(1.-(uSunK > 0. && d < 72. ? shadow(w, n*4.) : 1.)), nl = mix(n.y*.55+.10, dot(n,uSunD), uSunK)+(cl-.5)*.62+(tone-.5)*.42-(1.-ao)*.55, hi = mix(smoothstep(.02,.95,nl)*.62, smoothstep(.36,.42,nl), near)*s, mid = mix(smoothstep(-.30,.13,nl), smoothstep(-.12,-.05,nl), near)*s;      // (far off: what the lit and the dark leaves come to on average, so nothing changes as you come up)
   vec3 c = mix(a*uShadeC*vec3(.90,1.02,1.02), a*uSunC*vec3(.93,.97,.86), mid); c = mix(c, a*uSunC*mix(vec3(1.27,1.20,.92),vec3(1.05),sn)+vec3(.03,.03,0.)*(1.-uNight), hi);
-  c *= mix(vec3(.64,.68,.78), vec3(1.), smoothstep(.12,.55,ao+(cl-.5)*.3)); c *= 1.-gap*.34;
+  c *= mix(vec3(.64,.68,.78), vec3(1.), smoothstep(.12,.55,ao+(cl-.5)*.3)); c *= 1.-mix(.12,gap*.34,near);
   c += a*uSunC*vec3(.70,.66,.12)*pow(max(dot(v,uSunD),0.),4.)*(1.-mid*.5)*.7*(1.-uNight)*uSunK*(1.-sn);                 // light coming through against the sun
   if (uLampK > .02) { vec3 L = vec3(0.); for (int i=0;i<8;i++){ vec3 q = uLamps[i].xyz-w; float r = length(q), k = max(0.,1.-r/uLamps[i].w); L += k*k*(.45+.55*max(0.,dot(n,q/r))); }
 #ifdef FAIR
@@ -4295,7 +4294,7 @@ void main(){ vec2 g = iP.xy + uL*floor((uPatch.xz-iP.xy)/uL+.5); float r = h1(g*
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('iP', new THREE.InstancedBufferAttribute(iP, 4)); g.instanceCount = n;
     const u = Object.assign({ uGround: { value: ground }, uPaved: { value: tex }, uGrid: { value: new THREE.Vector4(x0, z0, cv.width / PX, cv.height / PX) }, uPatch: { value: V3() }, uNao: { value: V3() }, uL: { value: L } }, X);
     tufts = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, side: THREE.DoubleSide, vertexShader: GRASS, fragmentShader: Paint.shaded('varying vec3 vC; varying float vH;', 'vec3 n = vec3(0.,1.,0.); vec3 a = grassy(vC)*mix(vec3(.84,.92,.78),vec3(1.16,1.14,.84),clamp(vH*2.6,0.,1.)); if (uWet+uSnow > .004) { float o = open(vFW); a *= mix(vec3(1.),vec3(.82,.86,.88),uWet*o); a = mix(a, vec3(.93,.96,.97), o*smoothstep(0.,.13,uSnow*1.32-(vn(vFW.xz*.33)*.7+vn(vFW.xz*1.9+4.)*.3)*.62-.02+vH*.2)*(.75+.25*uSnow)); } gl_FragColor = vec4(light(a, n, vFW), .475);') }));
-    { const m = U.isTouch ? 3800 : 6500, bv = [], bw = []; const tri = (...p) => { for (const [x, y, z, w] of p) { bv.push(x, y, z); bw.push(w); } };
+    { const m = U.isTouch ? 2200 : 3600, bv = [], bw = []; const tri = (...p) => { for (const [x, y, z, w] of p) { bv.push(x, y, z); bw.push(w); } };
       tri([-0.008, 0, 0, 0], [0.008, 0, 0, 0], [0, 0.34, 0, 0]); for (let k = 0; k < 5; k++) { const a = k * 1.2566, R = 0.040, q = (t, d, y, w) => [Math.cos(t) * d, y + 0.45 * d * Math.cos(t), Math.sin(t) * d, w]; tri([0, 0.335, 0, 1], q(a - 0.5, R, 0.352, 1), q(a, R * 1.25, 0.345, 1)); tri([0, 0.335, 0, 1], q(a, R * 1.25, 0.345, 1), q(a + 0.5, R, 0.352, 1)); if (k < 3) tri(q(k * 2.1, 0.013, 0.352, 2), q(k * 2.1 + 2.1, 0.013, 0.352, 2), q(k * 2.1 + 4.2, 0.013, 0.352, 2)); }
       const f = new THREE.InstancedBufferGeometry(); f.setAttribute('position', new THREE.Float32BufferAttribute(bv, 3)); f.setAttribute('aW', new THREE.Float32BufferAttribute(bw, 1)); f.setAttribute('iP', new THREE.InstancedBufferAttribute(iP.slice(0, m * 4), 4)); f.instanceCount = m;
       blooms = new THREE.Mesh(f, new THREE.ShaderMaterial({ uniforms: u, side: THREE.DoubleSide, vertexShader: BLOOM, fragmentShader: Paint.shaded('varying vec3 vC; varying float vH;', 'vec3 n = vec3(0.,1.,0.); gl_FragColor = vec4(light(vC, n, vFW), .475);') })); blooms.frustumCulled = false; blooms.layers.set(3); blooms.raycast = () => {}; W.group.add(blooms); }
@@ -4383,7 +4382,7 @@ const Trees = (() => {
     const L = mat(7), LN = mat(7, true), LW = mat(7, true), P = mat(16), PN = mat(16, true), T = mat(14); LW.side = PN.side = THREE.DoubleSide;
     const count = {}; for (const t of list) count[t.kind] = (count[t.kind] || 0) + 1;
     const mesh = (g, m, n, layer) => { const o = new THREE.InstancedMesh(g, m, Math.max(1, n)); o.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, n) * 3), 3); o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); o.instanceColor.setUsage(THREE.DynamicDrawUsage); o.frustumCulled = false; o.raycast = () => {}; o.count = 0; o.visible = false; o.userData.layer = layer; group.add(o); return o; };
-    for (const k in PUFFS) { const n = count[k] || 0; if (!n) continue; const g = [shell(PUFFS[k], 6), shell(PUFFS[k], 3), shell(PUFFS[k], 1), shell(PUFFS[k], 0)]; sets.push({ kind: k, far: [16, 55, 120, 1e9], lod: [mesh(g[0], LN, Math.min(n, 700), 0), mesh(g[1], L, n, 0), mesh(g[2], L, n, 0), mesh(g[3], L, n, 0)], sh: mesh(g[1], L, n, 1), mats: [LN, L, L], bare: [LW, LW, LW] }); }
+    for (const k in PUFFS) { const n = count[k] || 0; if (!n) continue; const g = [shell(PUFFS[k], 6), shell(PUFFS[k], 4), shell(PUFFS[k], 1), shell(PUFFS[k], 0)]; sets.push({ kind: k, far: [16, 55, 120, 1e9], lod: [mesh(g[0], LN, Math.min(n, 700), 0), mesh(g[1], L, n, 0), mesh(g[2], L, n, 0), mesh(g[3], L, n, 0)], sh: mesh(g[1], L, n, 1), mats: [LN, L, L], bare: [LW, LW, LW] }); }
     if (count.fir) { const n = count.fir, g = [fir(7, 11), fir(6, 7), fir(4, 5)]; sets.push({ kind: 'fir', far: [14, 45, 1e9], lod: [mesh(g[0], PN, n, 0), mesh(g[1], P, n, 0), mesh(g[2], P, n, 0)], sh: mesh(g[1], P, n, 1) }); }
     if (count.trunk) { const n = count.trunk, g = [trunk(8, true), trunk(4, false)]; sets.push({ kind: 'trunk', far: [40, 1e9], lod: [mesh(g[0], T, n, 0), mesh(g[1], T, n, 0)], sh: mesh(g[1], T, n, 1) }); }
     for (const s of sets) { s.t = list.filter(t => t.kind === s.kind); s.sh.layers.set(1); for (const o of s.lod) o.layers.set(0); s.lod[0].renderOrder = s.kind === 'trunk' ? -2 : -1.5; if (s.lod.length > 2) s.lod[1].renderOrder = -1; }
@@ -13916,14 +13915,14 @@ void main(){ float z = texture2D(tD,gl_FragCoord.xy/uRes).r; if ((uNear*uFarP)/(
   }
   // on board the steamer: piano, fiddle and a harp in the saloon, the city's tune as a slow tea dance
   function salon(c, w) {
-    const E = Sound._E, I = E.I, q = c.idx % 16, bar = Math.floor(c.idx / 16); if (!I.piano) return; w *= 1.5;
+    const E = Sound._E, I = E.I, q = c.idx % 16, bar = Math.floor(c.idx / 16); if (!I.piano) return; w *= 2.4;
     const sx = c.dsd; if (q % 8 === 0) I.piano(c.t, [E.chord(1, -1)[0] - (q ? 5 : 0)], sx * 5, w * 0.55); if (q % 8 === 4) I.piano(c.t, E.chord(3, 0), sx * 3, w * 0.42); if (q % 8 === 6 && bar % 2) I.piano(c.t, E.chord(3, 0), sx * 1.5, w * 0.26);
     if (!SONGS.TH.on) for (const [at, d, len] of SONGS.THEME[bar % 8]) if (Math.abs(at - q / 4) < 0.1) { const m = E.nearest(E.deg(d, 1), E.chord(4, 1).concat(E.chord(4, 2))); if (bar % 16 < 8) I.fiddle(c.t, m, len * sx * 4 * 0.92, w * 0.6); else I.piano(c.t, [m, m + 12], len * sx * 4 * 0.95, w * 0.5); }
     if (bar % 8 === 7 && q >= 8) I.harp(c.t, E.chord(4, 1)[(q - 8) % 4] + (q >= 12 ? 12 : 0), w * 0.35);
   }
   // the winter fair: sleigh bells, a glockenspiel over low brass, the city's tune as a carol
   function fair(c, w) {
-    const E = Sound._E, I = E.I, q = c.idx % 16, bar = Math.floor(c.idx / 16), sx = c.dsd; if (!I.tamb || !I.piano) return; w *= 1.4;
+    const E = Sound._E, I = E.I, q = c.idx % 16, bar = Math.floor(c.idx / 16), sx = c.dsd; if (!I.tamb || !I.piano) return; w *= 2.3;
     if (q % 2 === 0) I.tamb(c.t, w * (q % 4 === 0 ? 0.30 : 0.16));
     if (q % 4 === 0) { const ch = E.chord(4, 1); I.harp(c.t, ch[(q / 4) % 4], w * 0.34); if (q === 0) I.pluck(c.t, E.chord(1, -1)[0], w * 0.6); }
     if (!SONGS.TH.on) for (const [at, d, len] of SONGS.THEME[bar % 8]) if (Math.abs(at - q / 4) < 0.1) { const m = E.nearest(E.deg(d, 1), E.chord(4, 1).concat(E.chord(4, 2))); I.glock(c.t, m + 12, w * 0.55); I.musicbox(c.t, m, w * 0.6); if (bar % 16 > 7) I.flute(c.t, m, len * sx * 3.8, w * 0.45); }
@@ -15707,6 +15706,12 @@ function drawMap(cv) {
   c.font = `500 ${Math.round(S / 30)}px ${FONT.title}`; c.textAlign = 'center'; c.fillStyle = 'rgba(27,26,36,.55)';
   for (const d of PLAN.districts) { const n = d.ctrl.length, cx = d.ctrl.reduce((a, p) => a + p[0], 0) / n, cz = d.ctrl.reduce((a, p) => a + p[1], 0) / n; c.fillText(d.name, X(U.clamp(cx, x0 + 60, x1 - 60)), Z(U.clamp(cz, z0 + 40, z1 - 40))); }
   c.textAlign = 'left';
+  // the rides: the balloon by the terrace, the steamer wherever it is (at the map's edge when it is further out), the winter fair
+  c.font = `600 ${Math.round(S / 34)}px ${FONT.body}`; c.lineWidth = 1.5; c.strokeStyle = '#1b1a24';
+  { const PL = PLAN.places.lighthouse; c.fillStyle = '#8a6a48'; c.fillRect(X(PL[0]) - 1.5, Z(shoreZ(PL[0])), 3, Z(z1) - Z(shoreZ(PL[0])));
+    const T = Rides.tie, bx = X(T.x0), bz = Z(T.z0), r = S / 62; c.fillStyle = '#e4572e'; c.beginPath(); c.arc(bx, bz - r, r, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#6b3f26'; c.fillRect(bx - r / 3, bz + r * 0.3, r * 0.66, r * 0.6); c.fillStyle = '#1b1a24'; c.fillText('Balloon', bx + S / 45, bz - r / 2);
+    const B = Rides.steam, sx = X(U.clamp(B.x, x0 + 30, x1 - 30)), sz = Z(Math.min(B.z, z1 - 26)), q = S / 46; c.fillStyle = '#fff'; c.beginPath(); c.moveTo(sx - q, sz); c.lineTo(sx + q, sz); c.lineTo(sx + q * 0.7, sz + q * 0.55); c.lineTo(sx - q * 0.7, sz + q * 0.55); c.closePath(); c.fill(); c.stroke(); c.fillRect(sx - q * 0.5, sz - q * 0.35, q, q * 0.35); c.fillStyle = '#d9a03a'; c.fillRect(sx - q * 0.12, sz - q * 0.9, q * 0.26, q * 0.55); c.fillStyle = '#1b1a24'; c.fillText('Steamer', sx + q * 1.25, sz);
+    if (Fair.k > 0.5) { const fx = X(Fair.x), fz = Z(Fair.z), t = S / 50; c.fillStyle = '#2f6a42'; c.beginPath(); c.moveTo(fx, fz - t * 1.4); c.lineTo(fx + t * 0.8, fz + t * 0.5); c.lineTo(fx - t * 0.8, fz + t * 0.5); c.closePath(); c.fill(); c.stroke(); } }
   // you
   const p = Game.player, px = X(p.pos.x), pz = Z(p.pos.z), a = p.yaw;
   c.save(); c.translate(px, pz); c.rotate(-a + Math.PI); c.fillStyle = '#e4572e'; c.strokeStyle = '#fff'; c.lineWidth = 2.5;

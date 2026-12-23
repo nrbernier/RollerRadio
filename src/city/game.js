@@ -245,6 +245,12 @@ function drawMap(cv) {
   c.font = `500 ${Math.round(S / 30)}px ${FONT.title}`; c.textAlign = 'center'; c.fillStyle = 'rgba(27,26,36,.55)';
   for (const d of PLAN.districts) { const n = d.ctrl.length, cx = d.ctrl.reduce((a, p) => a + p[0], 0) / n, cz = d.ctrl.reduce((a, p) => a + p[1], 0) / n; c.fillText(d.name, X(U.clamp(cx, x0 + 60, x1 - 60)), Z(U.clamp(cz, z0 + 40, z1 - 40))); }
   c.textAlign = 'left';
+  // the rides: the balloon by the terrace, the steamer wherever it is (at the map's edge when it is further out), the winter fair
+  c.font = `600 ${Math.round(S / 34)}px ${FONT.body}`; c.lineWidth = 1.5; c.strokeStyle = '#1b1a24';
+  { const PL = PLAN.places.lighthouse; c.fillStyle = '#8a6a48'; c.fillRect(X(PL[0]) - 1.5, Z(shoreZ(PL[0])), 3, Z(z1) - Z(shoreZ(PL[0])));
+    const T = Rides.tie, bx = X(T.x0), bz = Z(T.z0), r = S / 62; c.fillStyle = '#e4572e'; c.beginPath(); c.arc(bx, bz - r, r, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#6b3f26'; c.fillRect(bx - r / 3, bz + r * 0.3, r * 0.66, r * 0.6); c.fillStyle = '#1b1a24'; c.fillText('Balloon', bx + S / 45, bz - r / 2);
+    const B = Rides.steam, sx = X(U.clamp(B.x, x0 + 30, x1 - 30)), sz = Z(Math.min(B.z, z1 - 26)), q = S / 46; c.fillStyle = '#fff'; c.beginPath(); c.moveTo(sx - q, sz); c.lineTo(sx + q, sz); c.lineTo(sx + q * 0.7, sz + q * 0.55); c.lineTo(sx - q * 0.7, sz + q * 0.55); c.closePath(); c.fill(); c.stroke(); c.fillRect(sx - q * 0.5, sz - q * 0.35, q, q * 0.35); c.fillStyle = '#d9a03a'; c.fillRect(sx - q * 0.12, sz - q * 0.9, q * 0.26, q * 0.55); c.fillStyle = '#1b1a24'; c.fillText('Steamer', sx + q * 1.25, sz);
+    if (Fair.k > 0.5) { const fx = X(Fair.x), fz = Z(Fair.z), t = S / 50; c.fillStyle = '#2f6a42'; c.beginPath(); c.moveTo(fx, fz - t * 1.4); c.lineTo(fx + t * 0.8, fz + t * 0.5); c.lineTo(fx - t * 0.8, fz + t * 0.5); c.closePath(); c.fill(); c.stroke(); } }
   // you
   const p = Game.player, px = X(p.pos.x), pz = Z(p.pos.z), a = p.yaw;
   c.save(); c.translate(px, pz); c.rotate(-a + Math.PI); c.fillStyle = '#e4572e'; c.strokeStyle = '#fff'; c.lineWidth = 2.5;

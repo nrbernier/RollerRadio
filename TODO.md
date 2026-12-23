@@ -10,8 +10,7 @@ In `src/city/paint.js`, on by default; the pause menu's Graphics button (or `cit
   bollards were all ruled out by the quays' own reservation: they stand now.
 - [x] 3. Grass (`src/city/leaves.js`): a patch follows you and grows only where the ground is lawn (a map of everything
   paved is drawn while the city is built).
-- [ ] Leaf clumps on trees, bushes and vines: written (same file, `LEAFY`), switched off. A tree still changed shape and
-  shade as you came near. If picked up again, the far copy, the core and the leaves must look the same at every distance.
+- [x] Leaf clumps: replaced by `trees.js` (23 Dec): crowns of puffs, the same shape near and far, leaves painted on.
 - [x] Dusk and dawn: direct light fades as the sun's disc sinks behind the mountains (`uSunK`, `sunShows` in sky.js), about two minutes with no shadows (the
   clock slows down there), then the moon fades in.
 - [x] The water put you back in the water: the lake's bed counted as safe ground. Now only dry places do (`safeSpot` in
@@ -43,6 +42,14 @@ In `src/city/paint.js`, on by default; the pause menu's Graphics button (or `cit
 - [x] The metro met its platforms with a step (2.2 m at Old Town): the difference is spread over the last 70 m.
 
 ## Going wild (23 Dec 2026, branch `going-wild`)
+- [x] Rain, snow, ripples, grass and starlings stood still: the painted look had its own clock (`Paint.X.uT`), never wound. Now the sky's.
+- [x] Wind times time made rain lurch when the wind changed: the distance blown is added up instead (`uBlown`).
+- [x] Trees (`trees.js`), clouds in heaps (`heap` in paint.js), the Alps (`alps` in sky.js), creeper on houses, meadows, less haze.
+- [x] Seasons (`WX.year`, `uSeas`): one a night; petals and leaves in the air.
+- [x] Rides (`rides.js`): paddle steamer, tethered balloon, others over the town; both on the pause map. Winter fair (`fair.js`).
+- [x] The title and pause screens had lost their layout on computers (a stray `body.touch` in the style sheet; also on `main`).
+- [x] The lighthouse's red bands were hidden inside its own far copy.
+- Cost of this round, same views, against the commit before: town 0-10 %, open views 10-20 %, deep forest about 30 %.
 - [x] Instruments computed at the start (`instruments.js`), a stereo stage with a room (`stage.js`), voice leading.
 - [x] Second tunes for all nine places, night versions for seven, one melody for the whole city (`songs.js`).
 - [x] The band answers a long grind with your own riff (`echo` in moves.js).

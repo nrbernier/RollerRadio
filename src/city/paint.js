@@ -105,9 +105,9 @@ vec3 crown(vec3 a, vec3 n, vec3 w, float sn){
 #else
   a *= mix(vec3(.90,.96,1.), vec3(1.10,1.05,.92), vTree.x);
 #endif
-  float s = 1.-.62*(1.-smoothstep(60.,125.,d))*uSunK*(1.-(uSunK > 0. && d < 125. ? shadow(w, n*4.) : 1.)), nl = mix(n.y*.55+.10, dot(n,uSunD), uSunK)+(cl-.5)*.62+(tone-.5)*.42-(1.-ao)*.55, hi = smoothstep(.36,.42,nl)*s, mid = smoothstep(-.12,-.05,nl)*s;
+  float s = 1.-.62*(1.-smoothstep(34.,72.,d))*uSunK*(1.-(uSunK > 0. && d < 72. ? shadow(w, n*4.) : 1.)), nl = mix(n.y*.55+.10, dot(n,uSunD), uSunK)+(cl-.5)*.62+(tone-.5)*.42-(1.-ao)*.55, hi = mix(smoothstep(.02,.95,nl)*.62, smoothstep(.36,.42,nl), near)*s, mid = mix(smoothstep(-.30,.13,nl), smoothstep(-.12,-.05,nl), near)*s;      // (far off: what the lit and the dark leaves come to on average, so nothing changes as you come up)
   vec3 c = mix(a*uShadeC*vec3(.90,1.02,1.02), a*uSunC*vec3(.93,.97,.86), mid); c = mix(c, a*uSunC*mix(vec3(1.27,1.20,.92),vec3(1.05),sn)+vec3(.03,.03,0.)*(1.-uNight), hi);
-  c *= mix(vec3(.64,.68,.78), vec3(1.), smoothstep(.12,.55,ao+(cl-.5)*.3)); c *= 1.-gap*.34;
+  c *= mix(vec3(.64,.68,.78), vec3(1.), smoothstep(.12,.55,ao+(cl-.5)*.3)); c *= 1.-mix(.12,gap*.34,near);
   c += a*uSunC*vec3(.70,.66,.12)*pow(max(dot(v,uSunD),0.),4.)*(1.-mid*.5)*.7*(1.-uNight)*uSunK*(1.-sn);                 // light coming through against the sun
   if (uLampK > .02) { vec3 L = vec3(0.); for (int i=0;i<8;i++){ vec3 q = uLamps[i].xyz-w; float r = length(q), k = max(0.,1.-r/uLamps[i].w); L += k*k*(.45+.55*max(0.,dot(n,q/r))); }
 #ifdef FAIR
