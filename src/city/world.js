@@ -317,7 +317,15 @@ async function buildCity(step = async () => {}) {
     console.log(`rails: ${W.rails.length}, ${n} inside walls left out`); }
   // one step on, the hillside can be higher than you were (fast, uphill, few frames a second): how high to look for the ground
   // there. Without it you went into the slope and fell through the world
-  W.rise = (x, z, ox, oz, y) => { const t = terrainAt(x, z); if (t <= y || y < terrainAt(ox, oz) - 0.35 || inHole(x, z) || inCanal(x, z) || t - y > Math.max(1.0, 1.7 * Math.hypot(x - ox, z - oz))) return -1e9; return t + 0.02; };
+  // (the same for a ramp or a deck that climbs: into a stairwell from its deep end, you went under the steps)
+  const _rr = [];
+  W.rise = (x, z, ox, oz, y) => {
+    const t = terrainAt(x, z), d = Math.hypot(x - ox, z - oz); let up = -1e9;
+    if (!(t <= y || y < terrainAt(ox, oz) - 0.35 || inHole(x, z) || inCanal(x, z) || t - y > Math.max(1.0, 1.7 * d))) up = t + 0.02;
+    for (const rp of W.rampGrid.query(x, z, x, z, _rr)) { if (x < rp.x0 || x > rp.x1 || z < rp.z0 || z > rp.z1) continue; const h = rampH(rp, x, z); if (h > y && h - y < 1.3 * d + 0.05 && h > up && rampH(rp, U.clamp(ox, rp.x0, rp.x1), U.clamp(oz, rp.z0, rp.z1)) <= y + 0.05) up = h + 0.02; }
+    const s = S.query(x, z, y + 1.0 * d + 0.05); if (s && s.y > y && s.y > up) { const q = S.query(ox, oz, y + 0.05); if (q && s.y - q.y < 1.0 * d + 0.05) up = s.y + 0.02; }
+    return up;
+  };
   W.trainsys = makeTrains(W, M, W.group);
   W.dyn.push({ update: (dt) => W.trainsys.update(dt) });
   // visibility of the detailed cells

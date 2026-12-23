@@ -1151,8 +1151,11 @@ function fillet(P, R, loop) {
 }
 
 // simple uniform grid for broad-phase queries
+// (one count of queries for all the grids: a thing filed in two of them carries one mark, and with a count each, the mark
+// left by one grid now and then happened to be the other's number: that query left the thing out, a wall for a frame)
+let gridStamp = 1;
 function makeGrid(cell) {
-  const map = new Map(); let stamp = 1;
+  const map = new Map();
   return {
     add(o, x0, z0, x1, z1) {
       for (let ix = Math.floor(x0 / cell); ix <= Math.floor(x1 / cell); ix++)
@@ -1161,9 +1164,11 @@ function makeGrid(cell) {
         }
     },
     query(x0, z0, x1, z1, out) {
-      stamp++; out.length = 0;
-      for (let ix = Math.floor(x0 / cell); ix <= Math.floor(x1 / cell); ix++)
-        for (let iz = Math.floor(z0 / cell); iz <= Math.floor(z1 / cell); iz++) {
+      out.length = 0; const i0 = Math.floor(x0 / cell), i1 = Math.floor(x1 / cell), j0 = Math.floor(z0 / cell), j1 = Math.floor(z1 / cell);
+      if (i0 === i1 && j0 === j1) { const a = map.get(i0 * 100003 + j0); if (a) for (let i = 0; i < a.length; i++) out.push(a[i]); return out; }      // (inside one square: nothing can come up twice)
+      const stamp = ++gridStamp;
+      for (let ix = i0; ix <= i1; ix++)
+        for (let iz = j0; iz <= j1; iz++) {
           const a = map.get(ix * 100003 + iz); if (!a) continue;
           for (const o of a) if (o._g !== stamp) { o._g = stamp; out.push(o); }
         }
@@ -8171,7 +8176,15 @@ async function buildCity(step = async () => {}) {
     console.log(`rails: ${W.rails.length}, ${n} inside walls left out`); }
   // one step on, the hillside can be higher than you were (fast, uphill, few frames a second): how high to look for the ground
   // there. Without it you went into the slope and fell through the world
-  W.rise = (x, z, ox, oz, y) => { const t = terrainAt(x, z); if (t <= y || y < terrainAt(ox, oz) - 0.35 || inHole(x, z) || inCanal(x, z) || t - y > Math.max(1.0, 1.7 * Math.hypot(x - ox, z - oz))) return -1e9; return t + 0.02; };
+  // (the same for a ramp or a deck that climbs: into a stairwell from its deep end, you went under the steps)
+  const _rr = [];
+  W.rise = (x, z, ox, oz, y) => {
+    const t = terrainAt(x, z), d = Math.hypot(x - ox, z - oz); let up = -1e9;
+    if (!(t <= y || y < terrainAt(ox, oz) - 0.35 || inHole(x, z) || inCanal(x, z) || t - y > Math.max(1.0, 1.7 * d))) up = t + 0.02;
+    for (const rp of W.rampGrid.query(x, z, x, z, _rr)) { if (x < rp.x0 || x > rp.x1 || z < rp.z0 || z > rp.z1) continue; const h = rampH(rp, x, z); if (h > y && h - y < 1.3 * d + 0.05 && h > up && rampH(rp, U.clamp(ox, rp.x0, rp.x1), U.clamp(oz, rp.z0, rp.z1)) <= y + 0.05) up = h + 0.02; }
+    const s = S.query(x, z, y + 1.0 * d + 0.05); if (s && s.y > y && s.y > up) { const q = S.query(ox, oz, y + 0.05); if (q && s.y - q.y < 1.0 * d + 0.05) up = s.y + 0.02; }
+    return up;
+  };
   W.trainsys = makeTrains(W, M, W.group);
   W.dyn.push({ update: (dt) => W.trainsys.update(dt) });
   // visibility of the detailed cells
@@ -8690,7 +8703,8 @@ function districtKit(K, S, F) {
   H.pine = (x, z, o = {}) => {
     const s = o.s ?? 1, y = o.y ?? terrainAt(x, z), col = o.color || '#2f5a3a';
     K.cyl(x, y - 0.3, z, 0.25 * s, 2.2 * s, '#5b4030', { outline: 0.04, seg: 5, kind: 'bark' });
-    if (Paint.on) { for (let k = 0; k < 3; k++) { _tm.makeTranslation(x, y + (2.6 + k * 1.7) * s, z); B.addShape(HID(CONES[k] || (CONES[k] = prepShape(new THREE.ConeGeometry(2.4 - k * 0.6, 3.2, 6)))), _tm.scale(_ts.set(s, s, s)), col, 'flat'); }
+    // (the lowest skirt is soft, as low crowns are)
+    if (Paint.on) { for (let k = (1.0 * s > 2.05 ? 0 : 1); k < 3; k++) { _tm.makeTranslation(x, y + (2.6 + k * 1.7) * s, z); B.addShape(HID(CONES[k] || (CONES[k] = prepShape(new THREE.ConeGeometry(2.4 - k * 0.6, 3.2, 6)))), _tm.scale(_ts.set(s, s, s)), col, 'flat'); }
       _tm.compose(_tv.set(x, y, z), _tq.setFromEuler(_te.set(0, x * 3.1 + z, 0)), _ts.set(s, s * (0.94 + (Math.abs(x * 7.7) % 1) * 0.16), s)); B.addShape(Trees.SH.fir, _tm, col, 'plain'); }
     else for (let k = 0; k < 3; k++) B.add(flatGeo(new THREE.ConeGeometry((2.4 - k * 0.6) * s, 3.2 * s, 6)), new THREE.Matrix4().makeTranslation(x, y + (2.6 + k * 1.7) * s, z), col, 'flat', { outlineT: 0.1, edges: false });
     W.boxes.push({ x0: x - 0.35, y0: y - 1, z0: z - 0.35, x1: x + 0.35, y1: y + 3, z1: z + 0.35, tag: 'tree' });
@@ -16055,6 +16069,7 @@ const Town = (() => {
     else { const m = S.kinds.length / 2, st = Math.min(4.6, (S.w - 1) / m), dz = S.d / 2 - 1.6; S.kinds.forEach((k, i) => { const a = i % m, b = i < m ? -1 : 1; put(S.x + (a - (m - 1) / 2) * st, S.z + b * dz, b < 0 ? 0 : PI, k, i); }); }
     // (strings of lanterns between the two rows, for the evening one)
     if (S.night) { const P = [], L = [], m = S.kinds.length / 2, st = Math.min(4.6, (S.w - 1) / m), dz = S.d / 2 - 2.8; for (let a = 0; a < m; a++) { const x = (a - (m - 1) / 2) * st; for (let q = 1; q < 6; q++) { const t = q / 6, y = 2.75 - 0.5 * 4 * t * (1 - t) + 0.25; L.push([SPH(0.13, 0.12, 0.13, 7, 5), at(x + (q % 2 ? 0.12 : -0.12), y, U.lerp(-dz, dz, t)), ['#ffd27a', '#ff8a5a', '#ffe9b0'][(a + q) % 3]]); P.push([BOX(0.02, 0.02, dz * 2 / 6), at(x, y + 0.14, U.lerp(-dz, dz, t)), '#3a3550']); } } const g = new THREE.Group(); g.position.set(S.x, cy, S.z); const l = new THREE.Mesh(mergeParts(L), new THREE.MeshBasicMaterial({ vertexColors: true })); g.add(new THREE.Mesh(mergeParts(P), toon()), l); g.visible = false; W.group.add(g); S.string = { g, l }; }
+    S.cam = S.stalls.map(s => { const c = Math.abs(Math.cos(s.yaw)), q = Math.abs(Math.sin(s.yaw)), hx = 1.6 * c + 0.9 * q, hz = 1.6 * q + 0.9 * c, b = { x0: s.x - hx, z0: s.z - hz, x1: s.x + hx, z1: s.z + hz, y0: -1e4, y1: -1e4, y: s.y }; W.camBoxes.push(b); return b; });      // (where the camera may not go while they stand)
     S.lamps = S.stalls.filter((_, i) => S.night ? i === 2 || i === 7 : i % 2 === 0).map(s => { const l = [s.x + Math.sin(s.yaw) * 0.9, -999, s.z + Math.cos(s.yaw) * 0.9]; l.up = s.y + 2.3; W.lamps.push(l); return l; });
     W.spots.push({ key: 'stalls', x: S.x, y: cy, z: S.z, r: 40, w: 0, tall: true, when: () => S.k > 0.5 });
   }
@@ -16062,7 +16077,7 @@ const Town = (() => {
   function sites(dt) {
     const p = Game.player, cam = G.camera.position; for (const S of T.sites) {
       const open = isOpen(S), D = Math.hypot(cam.x - S.x, cam.z - S.z); if (S.k0 === undefined || D > 260 && Game.state !== 'play') { S.k0 = 1; S.k = open ? 1 : 0; } S.k = U.clamp(S.k + (open ? dt : -dt) / 3.2, 0, 1); const vis = S.k > 0.003 && D < 420, n = Math.max(Sky.night, 0.3 * WX.S.cloud);
-      for (const l of S.lamps) l[1] = S.k > 0.95 ? l.up : -999;
+      for (const l of S.lamps) l[1] = S.k > 0.95 ? l.up : -999; for (const b of S.cam) { b.y0 = S.k > 0.5 ? b.y : -1e4; b.y1 = S.k > 0.5 ? b.y + 2.85 : -1e4; }
       for (const s of S.stalls) { s.g.visible = vis; if (!vis) continue; const k = U.clamp((S.k - s.ph * 0.4) / 0.42, 0, 1), e = k >= 1 ? 1 : 1 + 2.4 * Math.pow(k - 1, 3) + 1.4 * Math.pow(k - 1, 2); s.b = Math.max(0, s.b - dt * 2.2); s.g.scale.set(0.3 + 0.7 * e, Math.max(0.001, e) * (1 - 0.12 * Math.sin(s.b * 9) * s.b), 0.3 + 0.7 * e); s.l.material.color.setScalar(0.85 + 1.0 * n); }
       if (S.string) { S.string.g.visible = vis && S.k > 0.9; S.string.l.material.color.setScalar(0.85 + 1.0 * n); }
       if (!vis || Game.state !== 'play' || S.k < 0.9 || Math.abs(p.pos.x - S.x) > 24 || Math.abs(p.pos.z - S.z) > 24) continue;
@@ -17001,10 +17016,11 @@ async function warmUp(W) {
   const cam = G.camera, gl = G.renderer.getContext(), px = new Uint8Array(4), at = W.spawn, rest = () => Promise.race([new Promise(requestAnimationFrame), new Promise(r => setTimeout(r, 60))]);
   const draw = async () => { Sky.update(0, cam.position); if (Paint.on) Paint.render(G.scene, cam); else G.renderer.render(G.scene, cam); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); await rest(); };      // (reading a pixel back waits for the card)
   Game.cam.snap(Game.player); W.updateCells(at.x, at.z, 360); Life.update(0.016, null, at); Fauna.update(0.016, null, at);
-  // (the look round is only to get everything onto the card: a small picture will do)
-  const pr = G.renderer.getPixelRatio(); G.renderer.setPixelRatio(pr * 0.25);
-  for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; cam.position.set(at.x, at.y + 3, at.z); cam.lookAt(at.x + Math.sin(a) * 50, at.y - 2, at.z + Math.cos(a) * 50); cam.updateMatrixWorld(); await draw(); }
-  G.renderer.setPixelRatio(pr); titleView(); W.updateCells(cam.position.x, cam.position.z, 360); await draw();
+  // (only to get everything onto the card: a small picture will do, and one is enough, with what lies behind you drawn too)
+  const pr = G.renderer.getPixelRatio(), all = []; G.renderer.setPixelRatio(pr * 0.25);
+  G.scene.traverse(o => { if (o.isMesh && o.frustumCulled) { o.frustumCulled = false; all.push(o); } });
+  cam.position.set(at.x, at.y + 3, at.z); cam.lookAt(at.x + 20, at.y - 2, at.z + 50); cam.updateMatrixWorld(); await draw();
+  for (const o of all) o.frustumCulled = true; G.renderer.setPixelRatio(pr); titleView(); W.updateCells(cam.position.x, cam.position.z, 360); await draw();
 }
 // a slow glide high above the old town and the observatory, looking down the slope to the lake
 function titleView() {

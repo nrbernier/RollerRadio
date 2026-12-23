@@ -195,10 +195,11 @@ async function warmUp(W) {
   const cam = G.camera, gl = G.renderer.getContext(), px = new Uint8Array(4), at = W.spawn, rest = () => Promise.race([new Promise(requestAnimationFrame), new Promise(r => setTimeout(r, 60))]);
   const draw = async () => { Sky.update(0, cam.position); if (Paint.on) Paint.render(G.scene, cam); else G.renderer.render(G.scene, cam); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); await rest(); };      // (reading a pixel back waits for the card)
   Game.cam.snap(Game.player); W.updateCells(at.x, at.z, 360); Life.update(0.016, null, at); Fauna.update(0.016, null, at);
-  // (the look round is only to get everything onto the card: a small picture will do)
-  const pr = G.renderer.getPixelRatio(); G.renderer.setPixelRatio(pr * 0.25);
-  for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; cam.position.set(at.x, at.y + 3, at.z); cam.lookAt(at.x + Math.sin(a) * 50, at.y - 2, at.z + Math.cos(a) * 50); cam.updateMatrixWorld(); await draw(); }
-  G.renderer.setPixelRatio(pr); titleView(); W.updateCells(cam.position.x, cam.position.z, 360); await draw();
+  // (only to get everything onto the card: a small picture will do, and one is enough, with what lies behind you drawn too)
+  const pr = G.renderer.getPixelRatio(), all = []; G.renderer.setPixelRatio(pr * 0.25);
+  G.scene.traverse(o => { if (o.isMesh && o.frustumCulled) { o.frustumCulled = false; all.push(o); } });
+  cam.position.set(at.x, at.y + 3, at.z); cam.lookAt(at.x + 20, at.y - 2, at.z + 50); cam.updateMatrixWorld(); await draw();
+  for (const o of all) o.frustumCulled = true; G.renderer.setPixelRatio(pr); titleView(); W.updateCells(cam.position.x, cam.position.z, 360); await draw();
 }
 // a slow glide high above the old town and the observatory, looking down the slope to the lake
 function titleView() {

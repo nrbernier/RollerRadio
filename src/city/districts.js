@@ -144,7 +144,8 @@ function districtKit(K, S, F) {
   H.pine = (x, z, o = {}) => {
     const s = o.s ?? 1, y = o.y ?? terrainAt(x, z), col = o.color || '#2f5a3a';
     K.cyl(x, y - 0.3, z, 0.25 * s, 2.2 * s, '#5b4030', { outline: 0.04, seg: 5, kind: 'bark' });
-    if (Paint.on) { for (let k = 0; k < 3; k++) { _tm.makeTranslation(x, y + (2.6 + k * 1.7) * s, z); B.addShape(HID(CONES[k] || (CONES[k] = prepShape(new THREE.ConeGeometry(2.4 - k * 0.6, 3.2, 6)))), _tm.scale(_ts.set(s, s, s)), col, 'flat'); }
+    // (the lowest skirt is soft, as low crowns are)
+    if (Paint.on) { for (let k = (1.0 * s > 2.05 ? 0 : 1); k < 3; k++) { _tm.makeTranslation(x, y + (2.6 + k * 1.7) * s, z); B.addShape(HID(CONES[k] || (CONES[k] = prepShape(new THREE.ConeGeometry(2.4 - k * 0.6, 3.2, 6)))), _tm.scale(_ts.set(s, s, s)), col, 'flat'); }
       _tm.compose(_tv.set(x, y, z), _tq.setFromEuler(_te.set(0, x * 3.1 + z, 0)), _ts.set(s, s * (0.94 + (Math.abs(x * 7.7) % 1) * 0.16), s)); B.addShape(Trees.SH.fir, _tm, col, 'plain'); }
     else for (let k = 0; k < 3; k++) B.add(flatGeo(new THREE.ConeGeometry((2.4 - k * 0.6) * s, 3.2 * s, 6)), new THREE.Matrix4().makeTranslation(x, y + (2.6 + k * 1.7) * s, z), col, 'flat', { outlineT: 0.1, edges: false });
     W.boxes.push({ x0: x - 0.35, y0: y - 1, z0: z - 0.35, x1: x + 0.35, y1: y + 3, z1: z + 0.35, tag: 'tree' });

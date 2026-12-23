@@ -2175,8 +2175,11 @@ function fillet(P, R, loop) {
 }
 
 // simple uniform grid for broad-phase queries
+// (one count of queries for all the grids: a thing filed in two of them carries one mark, and with a count each, the mark
+// left by one grid now and then happened to be the other's number: that query left the thing out, a wall for a frame)
+let gridStamp = 1;
 function makeGrid(cell) {
-  const map = new Map(); let stamp = 1;
+  const map = new Map();
   return {
     add(o, x0, z0, x1, z1) {
       for (let ix = Math.floor(x0 / cell); ix <= Math.floor(x1 / cell); ix++)
@@ -2185,9 +2188,11 @@ function makeGrid(cell) {
         }
     },
     query(x0, z0, x1, z1, out) {
-      stamp++; out.length = 0;
-      for (let ix = Math.floor(x0 / cell); ix <= Math.floor(x1 / cell); ix++)
-        for (let iz = Math.floor(z0 / cell); iz <= Math.floor(z1 / cell); iz++) {
+      out.length = 0; const i0 = Math.floor(x0 / cell), i1 = Math.floor(x1 / cell), j0 = Math.floor(z0 / cell), j1 = Math.floor(z1 / cell);
+      if (i0 === i1 && j0 === j1) { const a = map.get(i0 * 100003 + j0); if (a) for (let i = 0; i < a.length; i++) out.push(a[i]); return out; }      // (inside one square: nothing can come up twice)
+      const stamp = ++gridStamp;
+      for (let ix = i0; ix <= i1; ix++)
+        for (let iz = j0; iz <= j1; iz++) {
           const a = map.get(ix * 100003 + iz); if (!a) continue;
           for (const o of a) if (o._g !== stamp) { o._g = stamp; out.push(o); }
         }

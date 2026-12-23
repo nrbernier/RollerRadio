@@ -44,6 +44,7 @@ const Town = (() => {
     else { const m = S.kinds.length / 2, st = Math.min(4.6, (S.w - 1) / m), dz = S.d / 2 - 1.6; S.kinds.forEach((k, i) => { const a = i % m, b = i < m ? -1 : 1; put(S.x + (a - (m - 1) / 2) * st, S.z + b * dz, b < 0 ? 0 : PI, k, i); }); }
     // (strings of lanterns between the two rows, for the evening one)
     if (S.night) { const P = [], L = [], m = S.kinds.length / 2, st = Math.min(4.6, (S.w - 1) / m), dz = S.d / 2 - 2.8; for (let a = 0; a < m; a++) { const x = (a - (m - 1) / 2) * st; for (let q = 1; q < 6; q++) { const t = q / 6, y = 2.75 - 0.5 * 4 * t * (1 - t) + 0.25; L.push([SPH(0.13, 0.12, 0.13, 7, 5), at(x + (q % 2 ? 0.12 : -0.12), y, U.lerp(-dz, dz, t)), ['#ffd27a', '#ff8a5a', '#ffe9b0'][(a + q) % 3]]); P.push([BOX(0.02, 0.02, dz * 2 / 6), at(x, y + 0.14, U.lerp(-dz, dz, t)), '#3a3550']); } } const g = new THREE.Group(); g.position.set(S.x, cy, S.z); const l = new THREE.Mesh(mergeParts(L), new THREE.MeshBasicMaterial({ vertexColors: true })); g.add(new THREE.Mesh(mergeParts(P), toon()), l); g.visible = false; W.group.add(g); S.string = { g, l }; }
+    S.cam = S.stalls.map(s => { const c = Math.abs(Math.cos(s.yaw)), q = Math.abs(Math.sin(s.yaw)), hx = 1.6 * c + 0.9 * q, hz = 1.6 * q + 0.9 * c, b = { x0: s.x - hx, z0: s.z - hz, x1: s.x + hx, z1: s.z + hz, y0: -1e4, y1: -1e4, y: s.y }; W.camBoxes.push(b); return b; });      // (where the camera may not go while they stand)
     S.lamps = S.stalls.filter((_, i) => S.night ? i === 2 || i === 7 : i % 2 === 0).map(s => { const l = [s.x + Math.sin(s.yaw) * 0.9, -999, s.z + Math.cos(s.yaw) * 0.9]; l.up = s.y + 2.3; W.lamps.push(l); return l; });
     W.spots.push({ key: 'stalls', x: S.x, y: cy, z: S.z, r: 40, w: 0, tall: true, when: () => S.k > 0.5 });
   }
@@ -51,7 +52,7 @@ const Town = (() => {
   function sites(dt) {
     const p = Game.player, cam = G.camera.position; for (const S of T.sites) {
       const open = isOpen(S), D = Math.hypot(cam.x - S.x, cam.z - S.z); if (S.k0 === undefined || D > 260 && Game.state !== 'play') { S.k0 = 1; S.k = open ? 1 : 0; } S.k = U.clamp(S.k + (open ? dt : -dt) / 3.2, 0, 1); const vis = S.k > 0.003 && D < 420, n = Math.max(Sky.night, 0.3 * WX.S.cloud);
-      for (const l of S.lamps) l[1] = S.k > 0.95 ? l.up : -999;
+      for (const l of S.lamps) l[1] = S.k > 0.95 ? l.up : -999; for (const b of S.cam) { b.y0 = S.k > 0.5 ? b.y : -1e4; b.y1 = S.k > 0.5 ? b.y + 2.85 : -1e4; }
       for (const s of S.stalls) { s.g.visible = vis; if (!vis) continue; const k = U.clamp((S.k - s.ph * 0.4) / 0.42, 0, 1), e = k >= 1 ? 1 : 1 + 2.4 * Math.pow(k - 1, 3) + 1.4 * Math.pow(k - 1, 2); s.b = Math.max(0, s.b - dt * 2.2); s.g.scale.set(0.3 + 0.7 * e, Math.max(0.001, e) * (1 - 0.12 * Math.sin(s.b * 9) * s.b), 0.3 + 0.7 * e); s.l.material.color.setScalar(0.85 + 1.0 * n); }
       if (S.string) { S.string.g.visible = vis && S.k > 0.9; S.string.l.material.color.setScalar(0.85 + 1.0 * n); }
       if (!vis || Game.state !== 'play' || S.k < 0.9 || Math.abs(p.pos.x - S.x) > 24 || Math.abs(p.pos.z - S.z) > 24) continue;
