@@ -51,6 +51,11 @@ function fillKit(H) {
     if (!Paint.on) { put(ICO, x, y, z, s, sy, s, col, 'flat', 0); return; }
     put(ICO, x, y - sy * 0.35, z, s * 1.3, sy * 1.05, s * 1.3, '#4c8a45', 'vine', 0, x * 7 % 6.28); put(BLOOM, x, y - sy * 0.3, z, s * 1.3, sy * 1.25, s * 1.3, col, 'flat', 0, z * 5 % 6.28);
   };
+  H.reed = (x, y, z, h, col) => put(REED, x, y, z, 0.8 + h * 0.25, h, 0.8 + h * 0.25, col, 'wild', 0, x * 9 % 6.28);
+  // a drift of wild flowers, mostly one colour, thinning outwards
+  H.drift = (x, z, col) => { const rr = U.rng((x * 31 + z * 17) | 0), n = 4 + Math.floor(rr() * 6);
+    for (let i = 0; i < n; i++) { const a = rr() * 6.283, d = i ? 0.5 + rr() * rr() * 4.5 : 0, fx = x + Math.cos(a) * d, fz = z + Math.sin(a) * d * 0.8; if (i && !H.clearOf(fx - 0.4, fz - 0.4, fx + 0.4, fz + 0.4, 0)) continue; H.wild(fx, terrainAt(fx, fz), fz, rr() < 0.82 ? col : '#f6f2e4'); } };
+  H.wild = (x, y, z, col) => { const ry = x * 7 % 6.28; put(WILD[0], x, y, z, 1.25, 1.15, 1.25, '#5c8f3c', 'wild', 0, ry); put(WILD[1], x, y, z, 1.25, 1.15, 1.25, col, 'wild', 0, ry); };
   // a raised planter: a ledge to land on and grind along its long edges
   H.planter = (x, z, w, d, o = {}) => {
     { const rx = x + (XF.g ? XF.dx : 0), rz = z + (XF.g ? XF.dz : 0), m = Math.max(w, d) / 2 + 0.3;      // (never on a road: squares laid out before the ring road crossed a corner of one)
@@ -930,6 +935,18 @@ const BLOOM = (() => { const pos = [], P = (a, t) => new THREE.Vector3(Math.sin(
     const rim = []; for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, q = i % 2 ? 0.74 : 1; rim.push(c.clone().addScaledVector(u, Math.cos(a) * R * q).addScaledVector(v, Math.sin(a) * R * q).addScaledVector(n, 0.07)); }
     for (let i = 0; i < 10; i++) { const A = c, Bq = rim[i], C = rim[(i + 1) % 10]; pos.push(...A.toArray(), ...Bq.toArray(), ...C.toArray()); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); const s = prepShape(g); s.solid = solidInfo(new THREE.IcosahedronGeometry(1, 0), true); return s; })();
+// three wild flowers: their stems and blades, and their heads (both sides, seen from below too)
+const WILD = (() => { const st = [], hd = [], tri = (o, a, b, c) => { o.push(...a, ...b, ...c, ...a, ...c, ...b); };
+  for (const [x, z, h, tx, tz] of [[0, 0, 0.62, 0.05, 0.1], [0.26, 0.12, 0.46, 0.14, 0.02], [-0.16, 0.24, 0.4, -0.12, 0.08]]) {
+    const X = x + tx, Z = z + tz; tri(st, [x - 0.02, -0.1, z], [x + 0.02, -0.1, z], [X, h, Z]); tri(st, [x, -0.1, z - 0.02], [x, -0.1, z + 0.02], [X, h, Z]);
+    tri(st, [x - 0.03, -0.1, z], [x + 0.05, -0.1, z + 0.03], [x - tx * 2, h * 0.62, z - tz * 2 - 0.05]);
+    for (let i = 0; i < 5; i++) { const p = k => { const a = k / 5 * Math.PI * 2, q = 0.115; return [X + Math.cos(a) * q, h + 0.05 - Math.cos(a) * q * tx * 3 - Math.sin(a) * q * tz * 3, Z + Math.sin(a) * q]; }; tri(hd, [X, h, Z], p(i), p(i + 1)); } }
+  return [st, hd].map(o => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(o, 3)); const n = new Float32Array(o.length); for (let i = 1; i < n.length; i += 3) n[i] = 1; g.setAttribute('normal', new THREE.BufferAttribute(n, 3)); return prepShape(g); }); })();
+// a tuft of reeds, one metre high: seven bending blades, three pieces each, seen from both sides
+const REED = (() => { const o = [], q = (a, b, c, d) => { for (const t of [[a, b, c], [b, d, c], [a, c, b], [b, c, d]]) for (const p of t) o.push(...p); };
+  for (let i = 0; i < 7; i++) { const a = i * 2.4, d = 0.1 + (i % 3) * 0.13, h = 0.68 + (i * 5 % 7) / 7 * 0.32, bx = Math.cos(a) * d, bz = Math.sin(a) * d, sx = -Math.sin(a + i) * 0.045, sz = Math.cos(a + i) * 0.045, L = [[0, 1, 0], [0.45, 0.95, 0.05], [0.8, 0.6, 0.15], [1, 0.06, 0.32]];
+    const P = (k, s) => { const [t, w, b] = L[k]; return [bx * (1 + b * 3) + s * sx * w, t * h - 0.05, bz * (1 + b * 3) + s * sz * w]; }; for (let k = 0; k < 3; k++) q(P(k, -1), P(k, 1), P(k + 1, -1), P(k + 1, 1)); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(o, 3)); const n = new Float32Array(o.length); for (let i = 0; i < n.length; i += 3) { n[i + 1] = 0.8; n[i + 2] = 0.6; } g.setAttribute('normal', new THREE.BufferAttribute(n, 3)); return prepShape(g); })();
 const VINES = [0, 1, 2].map(v => { const g = new THREE.BoxGeometry(1, 1, 1, 4, 2, 1), P = g.attributes.position, r = U.rng(91 + v), n = new Map();
   for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), k = [x, y, z].map(q => q.toFixed(2)).join(); if (!n.has(k)) n.set(k, [r(), r(), r()]); const [a, b, c] = n.get(k); P.setXYZ(i, Math.abs(x) > 0.49 ? x : x + (a - 0.5) * 0.08, y > 0.4 ? y - b * 0.16 : y < -0.4 ? y + b * 0.10 : y, z * (y > 0.4 ? 0.66 + c * 0.2 : y < -0.4 ? 0.7 + c * 0.2 : 1.0 + c * 0.22)); }
   const f = g.toNonIndexed(); f.computeVertexNormals(); const s = prepShape(f); s.solid = UNIT_SOLID; return s; });

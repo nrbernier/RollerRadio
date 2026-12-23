@@ -837,13 +837,13 @@ function buildPark(H) {
     if (s % 8 === 0) for (const sd of [-1, 1]) K.cyl(x + Math.cos(byaw) * sd * 1.5, pond.y - 2, z - Math.sin(byaw) * sd * 1.5, 0.12, yy - pond.y + 2.9, '#5a4430', { outline: 0.02, seg: 5 });
     if (s % 12 === 0) H.sound(x, yy, z, 2.4, 'plank');
   }
-  for (let i = 0; i < 160; i++) { const a = r() * Math.PI * 2, d = pond.r * (0.85 + r() * 0.2), x = pond.x + Math.cos(a) * d, z = pond.z + Math.sin(a) * d; B.add(new THREE.ConeGeometry(0.25, 1.6 + r(), 4), new THREE.Matrix4().makeTranslation(x, pond.y + 0.5, z), '#6f8f4a', 'flat', { outlineT: 0, edges: false }); }
+  for (let i = 0; i < 160; i++) { const a = r() * Math.PI * 2, d = pond.r * (0.85 + r() * 0.2), x = pond.x + Math.cos(a) * d, z = pond.z + Math.sin(a) * d; const bh = 1.6 + r(); if (Paint.on) { const gy = terrainAt(x, z); if (gy < pond.y + 0.9) H.reed(x, Math.max(gy, pond.y - 0.2), z, bh * 0.6, '#6f8f4a'); continue; } B.add(new THREE.ConeGeometry(0.25, bh, 4), new THREE.Matrix4().makeTranslation(x, pond.y + 0.5, z), '#6f8f4a', 'wild', { outlineT: 0, edges: false }); }
   // reed beds at the water's edge, in clumps (the ones above stand on the bank, mostly buried in it)
   { const rr = U.rng(7272);
     for (let c = 0; c < 16; c++) { const a0 = rr() * Math.PI * 2, n = 10 + Math.floor(rr() * 14);
       for (let i = 0; i < n; i++) { const a = a0 + (rr() - 0.5) * 0.22, d = pond.r * (0.66 + rr() * 0.07), x = pond.x + Math.cos(a) * d, z = pond.z + Math.sin(a) * d;
         if (Math.abs((x - pond.x) * 0.24 + (z - pond.z)) < 6) continue;
-        const h = 1.4 + rr() * 1.3; B.add(new THREE.ConeGeometry(0.16, h, 4), new THREE.Matrix4().makeTranslation(x, pond.y + h / 2 - 0.1, z), rr() < 0.3 ? '#8fa85a' : '#5f8a44', 'flat', { outlineT: 0, edges: false });
+        const h = 1.4 + rr() * 1.3, rc = rr() < 0.3 ? '#8fa85a' : '#5f8a44'; if (Paint.on) H.reed(x, pond.y - 0.1, z, h, rc); else B.add(new THREE.ConeGeometry(0.16, h, 4), new THREE.Matrix4().makeTranslation(x, pond.y + h / 2 - 0.1, z), rc, 'wild', { outlineT: 0, edges: false });
         if (rr() < 0.15) B.add(new THREE.CylinderGeometry(0.09, 0.09, 0.4, 5), new THREE.Matrix4().makeTranslation(x, pond.y + h - 0.1, z), '#6a4a2e', 'plain', { outlineT: 0, edges: false }); } } }
   H.sound(pond.x, pond.y, pond.z, pond.r + 15, 'pond');
   H.spot('frogs', pond.x, pond.z, pond.r + 30);
@@ -988,7 +988,8 @@ function buildObservatory(H) {
     const a = r() * Math.PI * 2, d = 40 + r() * 260, x = ox + Math.cos(a) * d, z = oz + Math.sin(a) * d * 0.8;
     if (!H.clearOf(x - 1, z - 1, x + 1, z + 1, 0) || rectDist([tx - 32, tz - 20, tx + 32, tz + 8], x, z) < 2) continue;
     const y = terrainAt(x, z);
-    B.add(new THREE.ConeGeometry(0.22, 0.5, 4), new THREE.Matrix4().makeTranslation(x, y + 0.2, z), pick(r, ['#f2d24a', '#e86fa0', '#ffffff', '#9a7fe0', '#ff8a4a']), 'flat', { outlineT: 0, edges: false });
+    const fc = pick(r, ['#f2d24a', '#e86fa0', '#ffffff', '#9a7fe0', '#ff8a4a']); if (Paint.on) { H.drift(x, z, fc); continue; }
+    B.add(new THREE.ConeGeometry(0.22, 0.5, 4), new THREE.Matrix4().makeTranslation(x, y + 0.2, z), fc, 'flat', { outlineT: 0, edges: false });
   }
   for (let i = 0; i < 40; i++) { const a = r() * Math.PI * 2, d = 45 + r() * 100, x = ox + Math.cos(a) * d, z = oz + Math.sin(a) * d * 0.7;      // (the compact summit: pines round the dome, not far off down the old slopes)
     if (H.clearOf(x - 2, z - 2, x + 2, z + 2, 2) && rectDist([tx - 40, tz - 30, tx + 40, tz + 20], x, z) > 4) H.pine(x, z, { s: 1.1 + r() * 0.6 }); }

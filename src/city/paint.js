@@ -20,7 +20,7 @@ const Paint = (() => {
     uRef: V(null), uRes: V(new THREE.Vector2(1, 1)), uRefY: V(-999), uTop: V(new THREE.Color()), uHor: V(new THREE.Color())
   };
   // what each material is, for the patterns below
-  const KIND = { ground: 1, hills: 1, walk: 2, paving: 2, cobble: 3, road: 4, brick: 5, far: 6, house: 8, oldhouse: 8, office: 9, hedge: 10, tile: 11, concrete: 12, leafcore: 7, farleaf: 7, water: 20 };
+  const KIND = { ground: 1, hills: 1, walk: 2, paving: 2, cobble: 3, road: 4, brick: 5, far: 6, house: 8, oldhouse: 8, office: 9, hedge: 10, tile: 11, concrete: 12, wild: 13, leafcore: 7, farleaf: 7, water: 20 };
 
   const LIGHT = `
 uniform vec3 uSunD, uSunC, uShadeC, uTop, uHor; uniform float uSunK, uNight, uLampK, uT, uShPx, uCellR, uRefY; uniform vec2 uRes;
@@ -247,7 +247,7 @@ void main() {
 #ifdef OPAQUE
   #if KIND==7
   gl_FragColor = vec4(col, 1.);
-#elif KIND==1
+#elif KIND==1 || KIND==13
   gl_FragColor = vec4(col, .475);                                  // (lawn and grass share one number: no ink between them, nor along the terrain's own triangles)
 #else
   gl_FragColor = vec4(col, key(n, float(KIND)*.3)+ik);

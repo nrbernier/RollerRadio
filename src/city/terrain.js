@@ -217,6 +217,7 @@ function outerY(x, z) {
   return fx + fz <= 1 ? ya + (yb - ya) * fx + (yc - ya) * fz : yd + (yc - yd) * (1 - fx) + (yb - yd) * (1 - fz);
 }
 // clumps of trees on the wooded patches of the hills (far batch only: they're never close)
+const _UPY = new THREE.Vector3(0, 1, 0);
 function hillTrees(F) {
   const r = U.rng(77), m = new THREE.Matrix4(), q = new THREE.Quaternion(), v = V3(), sc = V3();
   const ICO = prepShape(new THREE.IcosahedronGeometry(1, 0)), TRUNKF = prepShape(new THREE.CylinderGeometry(0.7, 1, 1, 5));
@@ -226,9 +227,10 @@ function hillTrees(F) {
     if (x > TER.x0 - 30 && x < TER.x1 + 30 && z > TER.z0 - 30) continue;
     if (!hillWood(x, z) && r() > 0.08) continue;
     const y = outerY(x, z), s = 7 + r() * 7; if (y < 3) continue;
-    m.compose(v.set(x, y + s * 0.95, z), q.identity(), sc.set(s, s * 0.95, s));
+    const up = Paint.on ? 0.42 : 0; if (up) q.setFromAxisAngle(_UPY, (x * 1.7 + z * 2.3) % 6.28); else q.identity();      // (painted: the crown stands clear of the ground, each turned its own way)
+    m.compose(v.set(x, y + s * (0.95 + up), z), q, sc.set(s, s * 0.95, s));
     F.addShape(ICO, m, r() < 0.5 ? '#3a6436' : '#2f5a34'); n++;
-    m.compose(v.set(x, y + s * 0.25, z), q.identity(), sc.set(s * 0.13, s * 0.6, s * 0.13));      // a trunk under it (a crown with none floats)
+    m.compose(v.set(x, y + s * (0.25 + up / 2), z), q.identity(), sc.set(s * 0.13, s * (0.6 + up), s * 0.13));      // a trunk under it (a crown with none floats)
     F.addShape(TRUNKF, m, '#4a3a2c');
   }
 }

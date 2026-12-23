@@ -3413,6 +3413,7 @@ function outerY(x, z) {
   return fx + fz <= 1 ? ya + (yb - ya) * fx + (yc - ya) * fz : yd + (yc - yd) * (1 - fx) + (yb - yd) * (1 - fz);
 }
 // clumps of trees on the wooded patches of the hills (far batch only: they're never close)
+const _UPY = new THREE.Vector3(0, 1, 0);
 function hillTrees(F) {
   const r = U.rng(77), m = new THREE.Matrix4(), q = new THREE.Quaternion(), v = V3(), sc = V3();
   const ICO = prepShape(new THREE.IcosahedronGeometry(1, 0)), TRUNKF = prepShape(new THREE.CylinderGeometry(0.7, 1, 1, 5));
@@ -3422,9 +3423,10 @@ function hillTrees(F) {
     if (x > TER.x0 - 30 && x < TER.x1 + 30 && z > TER.z0 - 30) continue;
     if (!hillWood(x, z) && r() > 0.08) continue;
     const y = outerY(x, z), s = 7 + r() * 7; if (y < 3) continue;
-    m.compose(v.set(x, y + s * 0.95, z), q.identity(), sc.set(s, s * 0.95, s));
+    const up = Paint.on ? 0.42 : 0; if (up) q.setFromAxisAngle(_UPY, (x * 1.7 + z * 2.3) % 6.28); else q.identity();      // (painted: the crown stands clear of the ground, each turned its own way)
+    m.compose(v.set(x, y + s * (0.95 + up), z), q, sc.set(s, s * 0.95, s));
     F.addShape(ICO, m, r() < 0.5 ? '#3a6436' : '#2f5a34'); n++;
-    m.compose(v.set(x, y + s * 0.25, z), q.identity(), sc.set(s * 0.13, s * 0.6, s * 0.13));      // a trunk under it (a crown with none floats)
+    m.compose(v.set(x, y + s * (0.25 + up / 2), z), q.identity(), sc.set(s * 0.13, s * (0.6 + up), s * 0.13));      // a trunk under it (a crown with none floats)
     F.addShape(TRUNKF, m, '#4a3a2c');
   }
 }
@@ -3648,7 +3650,7 @@ const Paint = (() => {
     uRef: V(null), uRes: V(new THREE.Vector2(1, 1)), uRefY: V(-999), uTop: V(new THREE.Color()), uHor: V(new THREE.Color())
   };
   // what each material is, for the patterns below
-  const KIND = { ground: 1, hills: 1, walk: 2, paving: 2, cobble: 3, road: 4, brick: 5, far: 6, house: 8, oldhouse: 8, office: 9, hedge: 10, tile: 11, concrete: 12, leafcore: 7, farleaf: 7, water: 20 };
+  const KIND = { ground: 1, hills: 1, walk: 2, paving: 2, cobble: 3, road: 4, brick: 5, far: 6, house: 8, oldhouse: 8, office: 9, hedge: 10, tile: 11, concrete: 12, wild: 13, leafcore: 7, farleaf: 7, water: 20 };
 
   const LIGHT = `
 uniform vec3 uSunD, uSunC, uShadeC, uTop, uHor; uniform float uSunK, uNight, uLampK, uT, uShPx, uCellR, uRefY; uniform vec2 uRes;
@@ -3875,7 +3877,7 @@ void main() {
 #ifdef OPAQUE
   #if KIND==7
   gl_FragColor = vec4(col, 1.);
-#elif KIND==1
+#elif KIND==1 || KIND==13
   gl_FragColor = vec4(col, .475);                                  // (lawn and grass share one number: no ink between them, nor along the terrain's own triangles)
 #else
   gl_FragColor = vec4(col, key(n, float(KIND)*.3)+ik);
@@ -4255,7 +4257,7 @@ function solidInfo(geo, round) {
 // Downtown's (KIND 9): 0 offices, 1 glass, 2 concrete grid, 3 art deco, 4 shop windows (their v is metres, not storeys).
 const FAC = { house: 0, oldhouse: 1, building: 0, tower: 1, grid: 2, deco: 3, shop: 4, lobby: 5, door: 6 }, BAY = { house: 2.5, oldhouse: 2.9, building: 3, tower: 1.5, grid: 3, deco: 2.2, shop: 2.6, lobby: 2.6, door: 1.2 }, METRIC = new Set(['shop', 'lobby', 'door']), STOREY = { building: 3.4, tower: 3.6, grid: 3.4, deco: 3.6 };
 const facBucket = (kind) => kind === 'house' || kind === 'oldhouse' ? 'house' : 'office';
-if (Paint.on) Object.assign(BUCKET_ALIAS, { oldhouse: 'house', vine: 'hedge' }); else Object.assign(BUCKET_ALIAS, { shop: 'plain', door: 'plain', lobby: 'glass', tile: 'plain', concrete: 'plain' });
+if (Paint.on) Object.assign(BUCKET_ALIAS, { oldhouse: 'house', vine: 'hedge' }); else Object.assign(BUCKET_ALIAS, { shop: 'plain', door: 'plain', lobby: 'glass', tile: 'plain', concrete: 'plain', wild: 'plain' });
 // (rounded: the near wall and its far copy work it out separately and must agree)
 const facadeSeed = (x, z, X = Math.round(x * 4) / 4, Z = Math.round(z * 4) / 4) => Math.floor(Math.abs(Math.sin(X * 12.9 + Z * 78.2) * 43758.5) % 1 * 32);
 class CellBatch extends StaticBatch {
@@ -4627,7 +4629,7 @@ function cityMaterials() {
   const oldGlow = canvasTex(384, 384, (x, w, h) => { x.fillStyle = '#000'; x.fillRect(0, 0, w, h); OW_.forEach((c, i) => { if (!c.lit || c.skip) return; const [X, Y, W2, H2] = owRect(i); x.fillStyle = c.col; x.fillRect(X, Y, W2, H2); }); }, { repeat: true }).tex;
   oldTex.repeat.set(8 / 12, 8 / 12); oldGlow.repeat.set(8 / 12, 8 / 12);
   M.oldhouse = M.house.clone(); M.oldhouse.map = oldTex; M.oldhouse.emissiveMap = oldGlow;
-  if (Paint.on) for (const k of ['hedge', 'tile', 'concrete']) M[k] = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: G.grad });
+  if (Paint.on) for (const k of ['hedge', 'tile', 'concrete', 'wild']) M[k] = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: G.grad });
   if (Paint.on) M.office = new THREE.MeshToonMaterial({ vertexColors: true, map: houseTex, gradientMap: G.grad, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
   M.lamp = new THREE.MeshBasicMaterial({ vertexColors: true, color: 0xffffff });       // street lamps: colour scaled by the night amount
   const noise = canvasTex(256, 256, (x, w, h) => {
@@ -8343,13 +8345,13 @@ function buildPark(H) {
     if (s % 8 === 0) for (const sd of [-1, 1]) K.cyl(x + Math.cos(byaw) * sd * 1.5, pond.y - 2, z - Math.sin(byaw) * sd * 1.5, 0.12, yy - pond.y + 2.9, '#5a4430', { outline: 0.02, seg: 5 });
     if (s % 12 === 0) H.sound(x, yy, z, 2.4, 'plank');
   }
-  for (let i = 0; i < 160; i++) { const a = r() * Math.PI * 2, d = pond.r * (0.85 + r() * 0.2), x = pond.x + Math.cos(a) * d, z = pond.z + Math.sin(a) * d; B.add(new THREE.ConeGeometry(0.25, 1.6 + r(), 4), new THREE.Matrix4().makeTranslation(x, pond.y + 0.5, z), '#6f8f4a', 'flat', { outlineT: 0, edges: false }); }
+  for (let i = 0; i < 160; i++) { const a = r() * Math.PI * 2, d = pond.r * (0.85 + r() * 0.2), x = pond.x + Math.cos(a) * d, z = pond.z + Math.sin(a) * d; const bh = 1.6 + r(); if (Paint.on) { const gy = terrainAt(x, z); if (gy < pond.y + 0.9) H.reed(x, Math.max(gy, pond.y - 0.2), z, bh * 0.6, '#6f8f4a'); continue; } B.add(new THREE.ConeGeometry(0.25, bh, 4), new THREE.Matrix4().makeTranslation(x, pond.y + 0.5, z), '#6f8f4a', 'wild', { outlineT: 0, edges: false }); }
   // reed beds at the water's edge, in clumps (the ones above stand on the bank, mostly buried in it)
   { const rr = U.rng(7272);
     for (let c = 0; c < 16; c++) { const a0 = rr() * Math.PI * 2, n = 10 + Math.floor(rr() * 14);
       for (let i = 0; i < n; i++) { const a = a0 + (rr() - 0.5) * 0.22, d = pond.r * (0.66 + rr() * 0.07), x = pond.x + Math.cos(a) * d, z = pond.z + Math.sin(a) * d;
         if (Math.abs((x - pond.x) * 0.24 + (z - pond.z)) < 6) continue;
-        const h = 1.4 + rr() * 1.3; B.add(new THREE.ConeGeometry(0.16, h, 4), new THREE.Matrix4().makeTranslation(x, pond.y + h / 2 - 0.1, z), rr() < 0.3 ? '#8fa85a' : '#5f8a44', 'flat', { outlineT: 0, edges: false });
+        const h = 1.4 + rr() * 1.3, rc = rr() < 0.3 ? '#8fa85a' : '#5f8a44'; if (Paint.on) H.reed(x, pond.y - 0.1, z, h, rc); else B.add(new THREE.ConeGeometry(0.16, h, 4), new THREE.Matrix4().makeTranslation(x, pond.y + h / 2 - 0.1, z), rc, 'wild', { outlineT: 0, edges: false });
         if (rr() < 0.15) B.add(new THREE.CylinderGeometry(0.09, 0.09, 0.4, 5), new THREE.Matrix4().makeTranslation(x, pond.y + h - 0.1, z), '#6a4a2e', 'plain', { outlineT: 0, edges: false }); } } }
   H.sound(pond.x, pond.y, pond.z, pond.r + 15, 'pond');
   H.spot('frogs', pond.x, pond.z, pond.r + 30);
@@ -8494,7 +8496,8 @@ function buildObservatory(H) {
     const a = r() * Math.PI * 2, d = 40 + r() * 260, x = ox + Math.cos(a) * d, z = oz + Math.sin(a) * d * 0.8;
     if (!H.clearOf(x - 1, z - 1, x + 1, z + 1, 0) || rectDist([tx - 32, tz - 20, tx + 32, tz + 8], x, z) < 2) continue;
     const y = terrainAt(x, z);
-    B.add(new THREE.ConeGeometry(0.22, 0.5, 4), new THREE.Matrix4().makeTranslation(x, y + 0.2, z), pick(r, ['#f2d24a', '#e86fa0', '#ffffff', '#9a7fe0', '#ff8a4a']), 'flat', { outlineT: 0, edges: false });
+    const fc = pick(r, ['#f2d24a', '#e86fa0', '#ffffff', '#9a7fe0', '#ff8a4a']); if (Paint.on) { H.drift(x, z, fc); continue; }
+    B.add(new THREE.ConeGeometry(0.22, 0.5, 4), new THREE.Matrix4().makeTranslation(x, y + 0.2, z), fc, 'flat', { outlineT: 0, edges: false });
   }
   for (let i = 0; i < 40; i++) { const a = r() * Math.PI * 2, d = 45 + r() * 100, x = ox + Math.cos(a) * d, z = oz + Math.sin(a) * d * 0.7;      // (the compact summit: pines round the dome, not far off down the old slopes)
     if (H.clearOf(x - 2, z - 2, x + 2, z + 2, 2) && rectDist([tx - 40, tz - 30, tx + 40, tz + 20], x, z) > 4) H.pine(x, z, { s: 1.1 + r() * 0.6 }); }
@@ -10705,6 +10708,11 @@ function fillKit(H) {
     if (!Paint.on) { put(ICO, x, y, z, s, sy, s, col, 'flat', 0); return; }
     put(ICO, x, y - sy * 0.35, z, s * 1.3, sy * 1.05, s * 1.3, '#4c8a45', 'vine', 0, x * 7 % 6.28); put(BLOOM, x, y - sy * 0.3, z, s * 1.3, sy * 1.25, s * 1.3, col, 'flat', 0, z * 5 % 6.28);
   };
+  H.reed = (x, y, z, h, col) => put(REED, x, y, z, 0.8 + h * 0.25, h, 0.8 + h * 0.25, col, 'wild', 0, x * 9 % 6.28);
+  // a drift of wild flowers, mostly one colour, thinning outwards
+  H.drift = (x, z, col) => { const rr = U.rng((x * 31 + z * 17) | 0), n = 4 + Math.floor(rr() * 6);
+    for (let i = 0; i < n; i++) { const a = rr() * 6.283, d = i ? 0.5 + rr() * rr() * 4.5 : 0, fx = x + Math.cos(a) * d, fz = z + Math.sin(a) * d * 0.8; if (i && !H.clearOf(fx - 0.4, fz - 0.4, fx + 0.4, fz + 0.4, 0)) continue; H.wild(fx, terrainAt(fx, fz), fz, rr() < 0.82 ? col : '#f6f2e4'); } };
+  H.wild = (x, y, z, col) => { const ry = x * 7 % 6.28; put(WILD[0], x, y, z, 1.25, 1.15, 1.25, '#5c8f3c', 'wild', 0, ry); put(WILD[1], x, y, z, 1.25, 1.15, 1.25, col, 'wild', 0, ry); };
   // a raised planter: a ledge to land on and grind along its long edges
   H.planter = (x, z, w, d, o = {}) => {
     { const rx = x + (XF.g ? XF.dx : 0), rz = z + (XF.g ? XF.dz : 0), m = Math.max(w, d) / 2 + 0.3;      // (never on a road: squares laid out before the ring road crossed a corner of one)
@@ -11584,6 +11592,18 @@ const BLOOM = (() => { const pos = [], P = (a, t) => new THREE.Vector3(Math.sin(
     const rim = []; for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, q = i % 2 ? 0.74 : 1; rim.push(c.clone().addScaledVector(u, Math.cos(a) * R * q).addScaledVector(v, Math.sin(a) * R * q).addScaledVector(n, 0.07)); }
     for (let i = 0; i < 10; i++) { const A = c, Bq = rim[i], C = rim[(i + 1) % 10]; pos.push(...A.toArray(), ...Bq.toArray(), ...C.toArray()); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); const s = prepShape(g); s.solid = solidInfo(new THREE.IcosahedronGeometry(1, 0), true); return s; })();
+// three wild flowers: their stems and blades, and their heads (both sides, seen from below too)
+const WILD = (() => { const st = [], hd = [], tri = (o, a, b, c) => { o.push(...a, ...b, ...c, ...a, ...c, ...b); };
+  for (const [x, z, h, tx, tz] of [[0, 0, 0.62, 0.05, 0.1], [0.26, 0.12, 0.46, 0.14, 0.02], [-0.16, 0.24, 0.4, -0.12, 0.08]]) {
+    const X = x + tx, Z = z + tz; tri(st, [x - 0.02, -0.1, z], [x + 0.02, -0.1, z], [X, h, Z]); tri(st, [x, -0.1, z - 0.02], [x, -0.1, z + 0.02], [X, h, Z]);
+    tri(st, [x - 0.03, -0.1, z], [x + 0.05, -0.1, z + 0.03], [x - tx * 2, h * 0.62, z - tz * 2 - 0.05]);
+    for (let i = 0; i < 5; i++) { const p = k => { const a = k / 5 * Math.PI * 2, q = 0.115; return [X + Math.cos(a) * q, h + 0.05 - Math.cos(a) * q * tx * 3 - Math.sin(a) * q * tz * 3, Z + Math.sin(a) * q]; }; tri(hd, [X, h, Z], p(i), p(i + 1)); } }
+  return [st, hd].map(o => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(o, 3)); const n = new Float32Array(o.length); for (let i = 1; i < n.length; i += 3) n[i] = 1; g.setAttribute('normal', new THREE.BufferAttribute(n, 3)); return prepShape(g); }); })();
+// a tuft of reeds, one metre high: seven bending blades, three pieces each, seen from both sides
+const REED = (() => { const o = [], q = (a, b, c, d) => { for (const t of [[a, b, c], [b, d, c], [a, c, b], [b, c, d]]) for (const p of t) o.push(...p); };
+  for (let i = 0; i < 7; i++) { const a = i * 2.4, d = 0.1 + (i % 3) * 0.13, h = 0.68 + (i * 5 % 7) / 7 * 0.32, bx = Math.cos(a) * d, bz = Math.sin(a) * d, sx = -Math.sin(a + i) * 0.045, sz = Math.cos(a + i) * 0.045, L = [[0, 1, 0], [0.45, 0.95, 0.05], [0.8, 0.6, 0.15], [1, 0.06, 0.32]];
+    const P = (k, s) => { const [t, w, b] = L[k]; return [bx * (1 + b * 3) + s * sx * w, t * h - 0.05, bz * (1 + b * 3) + s * sz * w]; }; for (let k = 0; k < 3; k++) q(P(k, -1), P(k, 1), P(k + 1, -1), P(k + 1, 1)); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(o, 3)); const n = new Float32Array(o.length); for (let i = 0; i < n.length; i += 3) { n[i + 1] = 0.8; n[i + 2] = 0.6; } g.setAttribute('normal', new THREE.BufferAttribute(n, 3)); return prepShape(g); })();
 const VINES = [0, 1, 2].map(v => { const g = new THREE.BoxGeometry(1, 1, 1, 4, 2, 1), P = g.attributes.position, r = U.rng(91 + v), n = new Map();
   for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), k = [x, y, z].map(q => q.toFixed(2)).join(); if (!n.has(k)) n.set(k, [r(), r(), r()]); const [a, b, c] = n.get(k); P.setXYZ(i, Math.abs(x) > 0.49 ? x : x + (a - 0.5) * 0.08, y > 0.4 ? y - b * 0.16 : y < -0.4 ? y + b * 0.10 : y, z * (y > 0.4 ? 0.66 + c * 0.2 : y < -0.4 ? 0.7 + c * 0.2 : 1.0 + c * 0.22)); }
   const f = g.toNonIndexed(); f.computeVertexNormals(); const s = prepShape(f); s.solid = UNIT_SOLID; return s; });
