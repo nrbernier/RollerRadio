@@ -75,8 +75,9 @@ function roofTerrace(H, c, r, o = {}) {
     // a pergola with a fabric shade (taut: it bounces), cushions under it
     const pw = Math.min(3.4, w - 2), pd = Math.min(2.8, d - 2), px = cx + (r() - 0.5) * (w - pw - 1.6), pz = cz + (r() - 0.5) * (d - pd - 1.6), col = pick(r, SHADES);
     for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) put(H.SH.CYL, px + a * pw / 2, top + 1.15, pz + b * pd / 2, 0.06, 2.3, 0.06, '#6a4a2e', 'plain', 0.02);
-    B.box(px - pw / 2 - 0.2, top + 2.3, pz - pd / 2 - 0.2, px + pw / 2 + 0.2, top + 2.4, pz + pd / 2 + 0.2, col, 'plain', { outlineT: 0.03, edges: false });
-    B.box(px - 0.5, top + 2.4, pz - pd / 2 - 0.2, px + 0.5, top + 2.42, pz + pd / 2 + 0.2, '#f6f1e7', 'plain', { outlineT: 0, edges: false });
+    if (Paint.on) canvasSheet(B, px, top + 2.38, pz, pw + 0.4, pd + 0.4, 0, 0, col, 9);
+    else { B.box(px - pw / 2 - 0.2, top + 2.3, pz - pd / 2 - 0.2, px + pw / 2 + 0.2, top + 2.4, pz + pd / 2 + 0.2, col, 'plain', { outlineT: 0.03, edges: false });
+    B.box(px - 0.5, top + 2.4, pz - pd / 2 - 0.2, px + 0.5, top + 2.42, pz + pd / 2 + 0.2, '#f6f1e7', 'plain', { outlineT: 0, edges: false }); }
     W.boxes.push({ x0: px - pw / 2 - 0.2, y0: top + 2.0, z0: pz - pd / 2 - 0.2, x1: px + pw / 2 + 0.2, y1: top + 2.4, z1: pz + pd / 2 + 0.2, tag: 'bounce', nocam: true });
     put(H.SH.BOX, px, top + 0.14, pz, pw * 0.7, 0.24, pd * 0.5, pick(r, SHADES), 'plain', 0.03);
     H.bench(px, pz + pd / 2 - 0.5, true, { y: top + 0.02, color: '#7a5a3a', rail: false });
@@ -179,7 +180,7 @@ function shopFront(H, fr, gh, r, c, o = {}) {
   const { W, B } = H, hw = fr.L / 2 - 0.7, col = pick(r, SHADES);
   let b = frBox(fr, -hw, hw, 0, 0.1); B.box(b[0], gh + 0.5, b[1], b[2], gh + 2.6, b[3], '#2e3c4c', 'shop', { outlineT: 0, edges: false });
   if (r() < (o.steps ?? 0.3) && shadeSteps(H, fr, c.top, r, [col, '#f6f1e7'])) { c.way = 'shades'; c.wayAt = frPt(fr, 0, 3); return; }
-  b = frBox(fr, -hw, hw, 0, 1.9); B.box(b[0], gh + 2.86, b[1], b[2], gh + 3.0, b[3], col, 'plain', { outlineT: 0.03, edges: false });
+  b = frBox(fr, -hw, hw, 0, 1.9); if (Paint.on) canvasShade(B, fr, -hw, hw, gh + 3.0, 1.9, col); else B.box(b[0], gh + 2.86, b[1], b[2], gh + 3.0, b[3], col, 'plain', { outlineT: 0.03, edges: false });
   W.boxes.push({ x0: b[0], y0: gh + 2.55, z0: b[1], x1: b[2], y1: gh + 3.0, z1: b[3], tag: 'bounce', nocam: true });
   if (r() < 0.4) { const s = pick(r, BIZ_SHOPS); wallSign(H, s[0], fr, 0, gh + 3.75, Math.min(4.2, fr.L - 2), 0.8, s[1], s[2]); }
 }
@@ -208,9 +209,11 @@ function shadeSteps(H, fr, top, r, cols) {
   for (let k = 0; k < 12; k++) {
     const u = tri[k % 4] * span, y = gh + 2.3 + k * rise; if (y > top - 0.5) break;
     const b = frBox(fr, u - 1.25, u + 1.25, 0, 1.9), f = frBox(fr, u - 1.25, u + 1.25, 1.8, 1.9);
+    if (Paint.on) canvasShade(B, fr, u - 1.25, u + 1.25, y, 1.9, cols[0]);
+    else {
     B.box(b[0], y - 0.12, b[1], b[2], y, b[3], cols[0], 'plain', { outlineT: 0.04, edges: false });
     B.box(f[0], y - 0.45, f[1], f[2], y - 0.1, f[3], cols[0], 'plain', { outlineT: 0.02, edges: false });
-    const s = frBox(fr, u - 0.4, u + 0.4, 0, 1.92); B.box(s[0], y - 0.11, s[1], s[2], y + 0.01, s[3], cols[1], 'plain', { outlineT: 0, edges: false });
+    const s = frBox(fr, u - 0.4, u + 0.4, 0, 1.92); B.box(s[0], y - 0.11, s[1], s[2], y + 0.01, s[3], cols[1], 'plain', { outlineT: 0, edges: false }); }
     const sb = { x0: b[0], y0: y - 0.5, z0: b[1], x1: b[2], y1: y, z1: b[3], tag: 'bounce', kick: 11.8, nocam: true };
     W.boxes.push(sb); steps.push([sb, frPt(fr, u, 0.95)]);
   }

@@ -170,7 +170,7 @@ function buildValley(H) {
         B.box(xe - sd * 0.06 - 0.05, fy, z + 1.6, xe - sd * 0.06 + 0.05, fy + 4.2, z1 - 1.6, '#3a3640', 'plain', { outlineT: 0, edges: false });
         B.box(xe - sd * 0.1 - 0.1, fy + 4.2, z + 1.2, xe - sd * 0.1 + 0.1, fy + 4.7, z1 - 1.2, cope, 'plain', { outlineT: 0.03, edges: false });
         if (Math.round(z / 8) % 4 === 0) { B.box(xe - sd * 0.5 - 0.2, fy + 5.0, z + 3.8, xe - sd * 0.5 + 0.2, fy + 5.4, z + 4.2, '#ffe2a6', 'lamp', { outlineT: 0.02, edges: false }); H.pool(xe - sd * 2.5, z + 4, 6, '#ffc870'); W.lamps.push([xe - sd * 0.5, fy + 5.2, z + 4]); }
-        else { const c = pick(U.rng((z * 7 + sd * 3) | 0), ['#e4572e', '#2f8f9d', '#f2c14e', '#3e8f86', '#d9779a']); B.box(xe - sd * 1.3 - 1.2, fy + 3.3, z + 1.4, xe - sd * 1.3 + 1.2, fy + 3.45, z1 - 1.4, c, 'plain', { outlineT: 0.03, edges: false }); W.boxes.push({ x0: xe - sd * 1.3 - 1.2, y0: fy + 3.25, z0: z + 1.4, x1: xe - sd * 1.3 + 1.2, y1: fy + 3.45, z1: z1 - 1.4, tag: 'bounce', nocam: true }); }
+        else { const c = pick(U.rng((z * 7 + sd * 3) | 0), ['#e4572e', '#2f8f9d', '#f2c14e', '#3e8f86', '#d9779a']); if (Paint.on) canvasSheet(B, xe - sd * 1.3, fy + 3.42, (z + z1) / 2, z1 - z - 2.8, 2.4, -sd * Math.PI / 2, 0.12, c, Math.max(5, Math.min(25, Math.round((z1 - z - 2.8) / 0.5) | 1)), true); else B.box(xe - sd * 1.3 - 1.2, fy + 3.3, z + 1.4, xe - sd * 1.3 + 1.2, fy + 3.45, z1 - 1.4, c, 'plain', { outlineT: 0.03, edges: false }); W.boxes.push({ x0: xe - sd * 1.3 - 1.2, y0: fy + 3.25, z0: z + 1.4, x1: xe - sd * 1.3 + 1.2, y1: fy + 3.45, z1: z1 - 1.4, tag: 'bounce', nocam: true }); }
       }
     }
     flush();

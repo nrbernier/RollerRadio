@@ -3611,7 +3611,7 @@ function buildValley(H) {
         B.box(xe - sd * 0.06 - 0.05, fy, z + 1.6, xe - sd * 0.06 + 0.05, fy + 4.2, z1 - 1.6, '#3a3640', 'plain', { outlineT: 0, edges: false });
         B.box(xe - sd * 0.1 - 0.1, fy + 4.2, z + 1.2, xe - sd * 0.1 + 0.1, fy + 4.7, z1 - 1.2, cope, 'plain', { outlineT: 0.03, edges: false });
         if (Math.round(z / 8) % 4 === 0) { B.box(xe - sd * 0.5 - 0.2, fy + 5.0, z + 3.8, xe - sd * 0.5 + 0.2, fy + 5.4, z + 4.2, '#ffe2a6', 'lamp', { outlineT: 0.02, edges: false }); H.pool(xe - sd * 2.5, z + 4, 6, '#ffc870'); W.lamps.push([xe - sd * 0.5, fy + 5.2, z + 4]); }
-        else { const c = pick(U.rng((z * 7 + sd * 3) | 0), ['#e4572e', '#2f8f9d', '#f2c14e', '#3e8f86', '#d9779a']); B.box(xe - sd * 1.3 - 1.2, fy + 3.3, z + 1.4, xe - sd * 1.3 + 1.2, fy + 3.45, z1 - 1.4, c, 'plain', { outlineT: 0.03, edges: false }); W.boxes.push({ x0: xe - sd * 1.3 - 1.2, y0: fy + 3.25, z0: z + 1.4, x1: xe - sd * 1.3 + 1.2, y1: fy + 3.45, z1: z1 - 1.4, tag: 'bounce', nocam: true }); }
+        else { const c = pick(U.rng((z * 7 + sd * 3) | 0), ['#e4572e', '#2f8f9d', '#f2c14e', '#3e8f86', '#d9779a']); if (Paint.on) canvasSheet(B, xe - sd * 1.3, fy + 3.42, (z + z1) / 2, z1 - z - 2.8, 2.4, -sd * Math.PI / 2, 0.12, c, Math.max(5, Math.min(25, Math.round((z1 - z - 2.8) / 0.5) | 1)), true); else B.box(xe - sd * 1.3 - 1.2, fy + 3.3, z + 1.4, xe - sd * 1.3 + 1.2, fy + 3.45, z1 - 1.4, c, 'plain', { outlineT: 0.03, edges: false }); W.boxes.push({ x0: xe - sd * 1.3 - 1.2, y0: fy + 3.25, z0: z + 1.4, x1: xe - sd * 1.3 + 1.2, y1: fy + 3.45, z1: z1 - 1.4, tag: 'bounce', nocam: true }); }
       }
     }
     flush();
@@ -3708,8 +3708,8 @@ vec3 leafy(vec3 a, vec3 n, vec3 w, float j){
   { float gr = smoothstep(-.01,.05,a.g-max(a.r,a.b)), g1 = vn(w.xz*.09), g2 = vn(w.xz*.45+7.); vec3 b = a*mix(vec3(1.),vec3(.97,1.02,.86),gr);
     b = mix(b, b*vec3(1.12,1.08,.88), smoothstep(.52,.56,g1)*gr); b = mix(b, b*vec3(.86,.93,.88), smoothstep(.60,.63,g2)*.7*gr);
     b *= .96+.08*smoothstep(.66,.78, vn(w.xz*vec2(5.,9.)))*fine(w.xz*vec2(5.,9.)); a = b; }
-#elif KIND==2                                                     // paving: flags in running bond, seen from any side
-  { vec2 p = abs(n.y)>.5 ? w.xz : vec2(abs(n.x)>abs(n.z)?w.z:w.x, w.y); vec2 z = vec2(1.02,.56); float row = floor(p.y/z.y); vec2 q = vec2(p.x/z.x+.5*mod(row,2.)+h1(vec2(row,3.))*.25, p.y/z.y), c = floor(q), f = q-c;
+#elif KIND==2                                                     // paving: flags in running bond, seen from any side but below
+  if (n.y>-.5) { vec2 p = abs(n.y)>.5 ? w.xz : vec2(abs(n.x)>abs(n.z)?w.z:w.x, w.y); vec2 z = vec2(1.02,.56); float row = floor(p.y/z.y); vec2 q = vec2(p.x/z.x+.5*mod(row,2.)+h1(vec2(row,3.))*.25, p.y/z.y), c = floor(q), f = q-c;
     float r = h1(c), far = fine(p/z); a *= mix(vec3(1.), mix(vec3(.93,.94,1.0), vec3(1.07,1.05,1.02), r), .35+.65*far); a = mix(a, a*vec3(.86,.86,.93), step(.93,h1(c+9.))*far);
     float j = max(ln(min(f.x,1.-f.x)*z.x,.016), ln(min(f.y,1.-f.y)*z.y,.016)); a = mix(a, a*vec3(.55,.50,.58), j*.75*far);
     a *= 1.+.06*far*far*(smoothstep(.17,.09,f.y)-smoothstep(.86,.94,f.y)); a = mix(a, a*vec3(.88,.92,.85), smoothstep(.62,.7,vn(w.xz*.22))*.5); }
@@ -3849,7 +3849,7 @@ vec3 leafy(vec3 a, vec3 n, vec3 w, float j){
     for (int j=-1;j<=1;j++) for (int i=-1;i<=1;i++) { vec2 g = c+vec2(float(i),float(j)); float r = h1(g), r2 = h1(g+7.3); vec2 d = q-g-.5-(vec2(r,r2)-.5)*.7; float an = r*6.3; d = vec2(cos(an)*d.x+sin(an)*d.y, cos(an)*d.y-sin(an)*d.x); float l = length(d*vec2(1.,1.65))+r2*.06; if (l < best) { best = l; tone = r2; } }
     vec3 lf = a*(tone < .34 ? vec3(.80,.86,.84) : tone < .72 ? vec3(1.02,1.03,.95) : vec3(1.28,1.24,.98)); lf = mix(lf*.52, lf, smoothstep(.66,.56,best)); a = mix(a*.93, lf, far); a *= .86+.22*smoothstep(.40,.62,vn(p*.8)); }
 #elif KIND==6                                                     // the far copy: tiles on pitched roofs, lit windows at night
-  if (n.y > .3 && n.y < .95 && a.g < a.r*1.12) {
+  if (n.y > .3 && n.y < .996 && a.g < a.r*1.12) {
     vec3 d = normalize(vec3(n.x,0.,n.z)); float u = dot(w, vec3(-d.z,0.,d.x)), v = dot(w,d)/max(.2,n.y);
     float row = floor(v/.52); vec2 q = vec2(u/.44+.5*mod(row,2.), v/.52), c=floor(q), f=q-c; float r=h1(c), far=fine(vec2(u/.44,v/.52));
     a = a*vec3(1.12,1.02,1.0)+vec3(.04,.012,.008); a *= mix(1., mix(.82,1.15,r), .25+.75*far); a = mix(a, a*vec3(1.14,.96,.82), step(.85,h1(c+2.))*far);
@@ -8791,11 +8791,32 @@ function bizShop(H, pod, faces, sr) {
     for (let k = 0; k < n; k++) {
       if (sr() < 0.5) continue;
       const u = -fr.L / 2 + 5.5 + k * 7, c = pick(sr, ['#e4572e', '#f2c14e', '#2f8f9d', '#3e8f86', '#d9779a', '#f2efe6', '#4a6ab8']);
-      const b = frBox(fr, u - 2.6, u + 2.6, 0, 1.9); B.box(b[0], gh + 3.05, b[1], b[2], gh + 3.2, b[3], c, 'plain', { outlineT: 0.03, edges: false });
+      const b = frBox(fr, u - 2.6, u + 2.6, 0, 1.9); if (Paint.on) canvasShade(B, fr, u - 2.6, u + 2.6, gh + 3.2, 1.9, c); else B.box(b[0], gh + 3.05, b[1], b[2], gh + 3.2, b[3], c, 'plain', { outlineT: 0.03, edges: false });
       W.boxes.push({ x0: b[0], y0: gh + 3.0, z0: b[1], x1: b[2], y1: gh + 3.2, z1: b[3], tag: 'bounce', nocam: true });
       if (sr() < 0.42) { const s = pick(sr, BIZ_SHOPS); wallSign(H, s[0], fr, u, gh + 4.05, 4.2, 0.85, s[1], s[2]); }
     }
   }
+}
+
+// ---------- canvas ----------
+// striped canvas, one metre square, in two colours: n stripes, each ending (front, and back unless it hangs on a wall)
+// in a rounded flap. canvasSheet lays one out: centre, length, depth, heading, tilt; canvasShade hangs one on a front.
+const _awn = {};
+function awning(n, wall) {
+  return _awn[n + (wall ? 'w' : '')] || (_awn[n + (wall ? 'w' : '')] = [0, 1].map(odd => { const o = [], T = 0.03, two = (a, b, c) => { for (const p of [a, b, c, a, c, b]) o.push(...p); };
+    for (let i = odd; i < n; i += 2) { const x0 = i / n - 0.5, x1 = (i + 1) / n - 0.5, q = (x1 - x0) * 0.22;
+      o.push(x0, T, -0.5, x0, T, 0.5, x1, T, 0.5, x0, T, -0.5, x1, T, 0.5, x1, T, -0.5, x0, -T, -0.5, x1, -T, 0.5, x0, -T, 0.5, x0, -T, -0.5, x1, -T, -0.5, x1, -T, 0.5);
+      for (const z of wall ? [0.5] : [-0.5, 0.5]) { const A = [x0, T, z], B = [x1, T, z], C = [x0, -0.2, z], D = [x1, -0.2, z], E = [x0 + q, -0.29, z], F = [x1 - q, -0.29, z]; two(A, C, D); two(A, D, B); two(C, E, F); two(C, F, D); } }
+    if (wall && !odd) for (const x of [-0.5, 0.5]) two([x, T, -0.5], [x, T, 0.5], [x, -0.2, 0.5]);      // (its cheeks)
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(o, 3)); g.computeVertexNormals(); return prepShape(g); }));
+}
+function canvasSheet(B, x, y, z, len, dep, yaw, tilt, col, n, wall) {
+  const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(tilt, yaw, 0, 'YXZ')).scale(new THREE.Vector3(len, 1, dep)).setPosition(x, y, z), A = awning(n, wall);
+  B.addShape(A[0], m, col, 'plain', 0.03); B.addShape(A[1], m, col.toLowerCase() === '#f6f1e7' || col.toLowerCase() === '#f2efe6' ? '#9fb3bd' : '#f6f1e7', 'plain', 0.03);
+}
+function canvasShade(B, fr, u0, u1, y, out, col) {      // (y: the top of its middle)
+  const [x, z] = frPt(fr, (u0 + u1) / 2, out / 2), n = Math.max(5, Math.min(25, Math.round((u1 - u0) / 0.42) | 1));
+  canvasSheet(B, x, y - 0.03, z, u1 - u0, out, frYaw(fr), 0.2, col, n, true);
 }
 
 // ============================================================
@@ -9454,8 +9475,9 @@ function roofTerrace(H, c, r, o = {}) {
     // a pergola with a fabric shade (taut: it bounces), cushions under it
     const pw = Math.min(3.4, w - 2), pd = Math.min(2.8, d - 2), px = cx + (r() - 0.5) * (w - pw - 1.6), pz = cz + (r() - 0.5) * (d - pd - 1.6), col = pick(r, SHADES);
     for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) put(H.SH.CYL, px + a * pw / 2, top + 1.15, pz + b * pd / 2, 0.06, 2.3, 0.06, '#6a4a2e', 'plain', 0.02);
-    B.box(px - pw / 2 - 0.2, top + 2.3, pz - pd / 2 - 0.2, px + pw / 2 + 0.2, top + 2.4, pz + pd / 2 + 0.2, col, 'plain', { outlineT: 0.03, edges: false });
-    B.box(px - 0.5, top + 2.4, pz - pd / 2 - 0.2, px + 0.5, top + 2.42, pz + pd / 2 + 0.2, '#f6f1e7', 'plain', { outlineT: 0, edges: false });
+    if (Paint.on) canvasSheet(B, px, top + 2.38, pz, pw + 0.4, pd + 0.4, 0, 0, col, 9);
+    else { B.box(px - pw / 2 - 0.2, top + 2.3, pz - pd / 2 - 0.2, px + pw / 2 + 0.2, top + 2.4, pz + pd / 2 + 0.2, col, 'plain', { outlineT: 0.03, edges: false });
+    B.box(px - 0.5, top + 2.4, pz - pd / 2 - 0.2, px + 0.5, top + 2.42, pz + pd / 2 + 0.2, '#f6f1e7', 'plain', { outlineT: 0, edges: false }); }
     W.boxes.push({ x0: px - pw / 2 - 0.2, y0: top + 2.0, z0: pz - pd / 2 - 0.2, x1: px + pw / 2 + 0.2, y1: top + 2.4, z1: pz + pd / 2 + 0.2, tag: 'bounce', nocam: true });
     put(H.SH.BOX, px, top + 0.14, pz, pw * 0.7, 0.24, pd * 0.5, pick(r, SHADES), 'plain', 0.03);
     H.bench(px, pz + pd / 2 - 0.5, true, { y: top + 0.02, color: '#7a5a3a', rail: false });
@@ -9558,7 +9580,7 @@ function shopFront(H, fr, gh, r, c, o = {}) {
   const { W, B } = H, hw = fr.L / 2 - 0.7, col = pick(r, SHADES);
   let b = frBox(fr, -hw, hw, 0, 0.1); B.box(b[0], gh + 0.5, b[1], b[2], gh + 2.6, b[3], '#2e3c4c', 'shop', { outlineT: 0, edges: false });
   if (r() < (o.steps ?? 0.3) && shadeSteps(H, fr, c.top, r, [col, '#f6f1e7'])) { c.way = 'shades'; c.wayAt = frPt(fr, 0, 3); return; }
-  b = frBox(fr, -hw, hw, 0, 1.9); B.box(b[0], gh + 2.86, b[1], b[2], gh + 3.0, b[3], col, 'plain', { outlineT: 0.03, edges: false });
+  b = frBox(fr, -hw, hw, 0, 1.9); if (Paint.on) canvasShade(B, fr, -hw, hw, gh + 3.0, 1.9, col); else B.box(b[0], gh + 2.86, b[1], b[2], gh + 3.0, b[3], col, 'plain', { outlineT: 0.03, edges: false });
   W.boxes.push({ x0: b[0], y0: gh + 2.55, z0: b[1], x1: b[2], y1: gh + 3.0, z1: b[3], tag: 'bounce', nocam: true });
   if (r() < 0.4) { const s = pick(r, BIZ_SHOPS); wallSign(H, s[0], fr, 0, gh + 3.75, Math.min(4.2, fr.L - 2), 0.8, s[1], s[2]); }
 }
@@ -9587,9 +9609,11 @@ function shadeSteps(H, fr, top, r, cols) {
   for (let k = 0; k < 12; k++) {
     const u = tri[k % 4] * span, y = gh + 2.3 + k * rise; if (y > top - 0.5) break;
     const b = frBox(fr, u - 1.25, u + 1.25, 0, 1.9), f = frBox(fr, u - 1.25, u + 1.25, 1.8, 1.9);
+    if (Paint.on) canvasShade(B, fr, u - 1.25, u + 1.25, y, 1.9, cols[0]);
+    else {
     B.box(b[0], y - 0.12, b[1], b[2], y, b[3], cols[0], 'plain', { outlineT: 0.04, edges: false });
     B.box(f[0], y - 0.45, f[1], f[2], y - 0.1, f[3], cols[0], 'plain', { outlineT: 0.02, edges: false });
-    const s = frBox(fr, u - 0.4, u + 0.4, 0, 1.92); B.box(s[0], y - 0.11, s[1], s[2], y + 0.01, s[3], cols[1], 'plain', { outlineT: 0, edges: false });
+    const s = frBox(fr, u - 0.4, u + 0.4, 0, 1.92); B.box(s[0], y - 0.11, s[1], s[2], y + 0.01, s[3], cols[1], 'plain', { outlineT: 0, edges: false }); }
     const sb = { x0: b[0], y0: y - 0.5, z0: b[1], x1: b[2], y1: y, z1: b[3], tag: 'bounce', kick: 11.8, nocam: true };
     W.boxes.push(sb); steps.push([sb, frPt(fr, u, 0.95)]);
   }
@@ -10289,18 +10313,29 @@ function buildMarket(H) {
   crateClimb(hx1 - 48, -1, hx1 - 44);
   // stalls: a counter of goods under an awning on four poles (taut canvas: land on one and it throws you up)
   const GOODS = { fruit: ['#e85a3a', '#f2b23a', '#7ac04a', '#c83a6a', '#f2e04a', '#ff8a3a'], spice: ['#c8501e', '#e8a020', '#8a3a1e', '#d8c040', '#a82a1e'], flower: H.FLOWERS, cloth: ['#c4302b', '#2f6f9d', '#f2c14e', '#7a3a9e', '#3e8f56', '#f6f1e7', '#d9408a'] };
+  // what's on a counter: fruit heaped in crates with a price card, spice in bowls, flowers in buckets, cloth folded in piles
+  const goods = (kind, x, y, z, rot, c, G) => {
+    const g = U.rng((x * 131 + z * 57) | 0), yaw = (rot ? Math.PI / 2 : 0) + (g() - 0.5) * 0.12;
+    if (kind === 'fruit') { put(H.SH.BOX, x, y + 0.1, z, 0.74, 0.2, 1.12, '#c79a62', 'wood', 0.02, yaw); put(HEAP, x, y + 0.2, z, 0.34, 0.3, 0.52, c, 'plain', 0, yaw + (g() < 0.5 ? Math.PI : 0)); put(H.SH.BOX, x + (rot ? 0.6 : 0), y + 0.32, z + (rot ? 0 : 0.6), rot ? 0.03 : 0.26, 0.17, rot ? 0.26 : 0.03, '#fbf6e8', 'plain', 0); }
+    else if (kind === 'spice') { for (const s of [-0.38, 0.38]) { const X = rot ? x + s : x, Z = rot ? z : z + s, cc = s < 0 ? c : G[Math.floor(g() * G.length)]; put(H.SH.CYL, X, y + 0.09, Z, 0.33, 0.18, 0.33, '#d8cfbf', 'plain', 0.02); put(H.SH.CONE, X, y + 0.35, Z, 0.3, 0.38, 0.3, cc, 'plain', 0); } }
+    else if (kind === 'flower') { for (const s of [-0.36, 0.36]) { const X = rot ? x + s : x, Z = rot ? z : z + s; put(H.SH.CYL, X, y + 0.15, Z, 0.2, 0.3, 0.2, '#8f9aa3', 'plain', 0.02); H.flower(X, y + 0.42, Z, 0.27, 0.26, s < 0 ? c : G[Math.floor(g() * G.length)]); } }
+    else { let h = y; const n = 3 + Math.floor(g() * 3); for (let i = 0; i < n; i++) { const t = 0.1 + g() * 0.05; put(H.SH.BOX, x, h + t / 2, z, 0.66 + g() * 0.1, t, 1.0 + g() * 0.16, i ? G[Math.floor(g() * G.length)] : c, 'plain', 0.015, yaw + (g() - 0.5) * 0.12); h += t; } }
+  };
   const stall = (x, z, col, kind = 'fruit', ah = 2.75, rot = false) => {
     const y = terrainAt(x, z), w = rot ? 1.6 : 3.6, d = rot ? 3.6 : 1.6, x0 = x - w / 2, z0 = z - d / 2, x1 = x + w / 2, z1 = z + d / 2, G = GOODS[kind];
     K.box(x0, y - 0.5, z0, x1, y + 0.9, z1, '#8a6a4a', 'wood', { outlineT: 0.04 });
     for (let k = 0; k < 4; k++) {
       const t = (k + 0.5) / 4, gx = rot ? x : U.lerp(x0 + 0.5, x1 - 0.5, t), gz = rot ? U.lerp(z0 + 0.5, z1 - 0.5, t) : z, c = pick(r, G);
+      if (Paint.on) { goods(kind, gx, y + 0.9, gz, rot, c, G); continue; }
       if (kind === 'cloth') put(H.SH.BOX, gx, y + 1.05, gz, rot ? 1.2 : 0.7, 0.3, rot ? 0.7 : 1.2, c, 'plain', 0.02);
       else if (kind === 'spice') { put(H.SH.CYL, gx, y + 0.98, gz, 0.34, 0.16, 0.34, '#d8cfbf', 'plain', 0.02); put(H.SH.CONE, gx, y + 1.26, gz, 0.3, 0.42, 0.3, c, 'plain', 0); }
       else put(H.SH.ICO, gx, y + 1.08, gz, 0.4, kind === 'flower' ? 0.42 : 0.28, 0.4, c, 'flat', 0);
     }
     for (const [px, pz] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) put(H.SH.CYL, px, y + ah / 2, pz, 0.06, ah, 0.06, '#4a3a2a', 'plain', 0);
     const aw = rot ? w + 1.4 : w + 0.6, ad = rot ? d + 0.6 : d + 1.4;
-    B.add(new THREE.BoxGeometry(aw, 0.08, ad), (rot ? new THREE.Matrix4().makeRotationZ(-0.18) : new THREE.Matrix4().makeRotationX(0.18)).setPosition(x, y + ah + 0.15, z), col, 'plain', { outlineT: 0.04, edges: false });
+    if (Paint.on) {      // (striped canvas with a scalloped edge front and back, and a board of the same cloth along the counter)
+      canvasSheet(B, x, y + ah + 0.19, z, rot ? ad : aw, rot ? aw : ad, rot ? Math.PI / 2 : 0, 0.18, col, 9);
+    } else B.add(new THREE.BoxGeometry(aw, 0.08, ad), (rot ? new THREE.Matrix4().makeRotationZ(-0.18) : new THREE.Matrix4().makeRotationX(0.18)).setPosition(x, y + ah + 0.15, z), col, 'plain', { outlineT: 0.04, edges: false });
     W.boxes.push({ x0: x - aw / 2, y0: y + ah - 0.25, z0: z - ad / 2, x1: x + aw / 2, y1: y + ah + 0.2, z1: z + ad / 2, tag: 'bounce', nocam: true });
     F.box(x0 + 0.08, y - 0.5, z0 + 0.08, x1 - 0.08, y + 0.85, z1 - 0.08, col);      // (far copy: the counter only — a box up to the awning showed as a solid block through the open stall)
     H.sound(x, y + 1, z, 2.2, 'crate');
@@ -10515,7 +10550,7 @@ function buildMarket(H) {
         if (y < g0 + 2.4 || !H.clearOf(xx - 1.8, z - 1.2, xx + 1.8, z + 1.2, 0)) continue;
         K.cyl(xx - 1.6, terrainAt(xx - 1.6, z), z + sd * 0.9, 0.07, y - terrainAt(xx - 1.6, z), '#3a3550', { outline: 0.02, seg: 5 });
         K.cyl(xx + 1.6, terrainAt(xx + 1.6, z), z + sd * 0.9, 0.07, y - terrainAt(xx + 1.6, z), '#3a3550', { outline: 0.02, seg: 5 });
-        B.add(new THREE.BoxGeometry(3.6, 0.08, 2.4), new THREE.Matrix4().makeRotationX(0.16 * sd).setPosition(xx, y + 0.1, z), pick(r, SHADES), 'plain', { outlineT: 0.04, edges: false });
+        { const sc = pick(r, SHADES); if (Paint.on) canvasSheet(B, xx, y + 0.12, z, 3.6, 2.4, 0, 0.16 * sd, sc, 9); else B.add(new THREE.BoxGeometry(3.6, 0.08, 2.4), new THREE.Matrix4().makeRotationX(0.16 * sd).setPosition(xx, y + 0.1, z), sc, 'plain', { outlineT: 0.04, edges: false }); }
         W.boxes.push({ x0: xx - 1.8, y0: y - 0.25, z0: z - 1.2, x1: xx + 1.8, y1: y + 0.2, z1: z + 1.2, tag: 'bounce', nocam: true, mstep: 1 });
         H.reserve([xx - 1.8, z - 1.2, xx + 1.8, z + 1.2]);
       }
@@ -10683,6 +10718,9 @@ function buildRecordShop(H, r) {
   H.spot('cellar', (cx0 + cx1) / 2, (cz0 + cz1) / 2, 17); W.spots[W.spots.length - 1].y = fy;
   H.bench(cx0 + 12, cz1 - 3, true, { y: fy, view: false });
 }
+// six fruit heaped up (within radius 1, from 0 to 1)
+const HEAP = (() => { const pos = []; for (const [x, y, z, k] of [[-0.45, 0.2, -0.62, 0.5], [0.45, 0.22, -0.5, 0.48], [-0.42, 0.22, 0.1, 0.5], [0.45, 0.2, 0.2, 0.5], [0, 0.2, 0.68, 0.48], [0.02, 0.68, -0.15, 0.48]]) { const o = new THREE.IcosahedronGeometry(1, 0), p = o.attributes.position.array; for (let i = 0; i < p.length; i += 3) pos.push(p[i] * k + x, p[i + 1] * k + y, p[i + 2] * k * 0.66 + z); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); const n = new Float32Array(pos.length); g.computeVertexNormals(); return prepShape(g); })();
 
 // ============================================================
 //  FILL — street furniture, gardens, people at rest, and the
@@ -10697,6 +10735,10 @@ function fillKit(H) {
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = V3(), _s = V3(), _e = new THREE.Euler();
   // one call per little box/cylinder/blob, straight into the cell batch
   const put = H.put = (sh, x, y, z, sx, sy, sz, col, kind = 'plain', ol = 0.03, ry = 0, rx = 0, rz = 0) => {
+    if (Paint.on && sh === ICO && kind === 'flat') {      // (a lump of green is leaves, a small lump in a flower's colour is a potted flower)
+      if (FLOWERS.includes(col) && sx < 0.5) return flower(x, y, z, sx, sy, col);
+      const c = parseInt(col.slice(1), 16), R = c >> 16, G = c >> 8 & 255, Bl = c & 255; if (G > R * 1.03 && G > Bl * 1.2) kind = 'vine';
+    }
     _q.setFromEuler(_e.set(rx, ry, rz)); _m.compose(_v.set(x, y, z), _q, _s.set(sx, sy, sz)); B.addShape(sh, _m, col, kind, ol);
   };
   H.SH = { BOX, CYL, ICO, CONE, WHEEL, FERN };

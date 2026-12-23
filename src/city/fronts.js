@@ -254,9 +254,30 @@ function bizShop(H, pod, faces, sr) {
     for (let k = 0; k < n; k++) {
       if (sr() < 0.5) continue;
       const u = -fr.L / 2 + 5.5 + k * 7, c = pick(sr, ['#e4572e', '#f2c14e', '#2f8f9d', '#3e8f86', '#d9779a', '#f2efe6', '#4a6ab8']);
-      const b = frBox(fr, u - 2.6, u + 2.6, 0, 1.9); B.box(b[0], gh + 3.05, b[1], b[2], gh + 3.2, b[3], c, 'plain', { outlineT: 0.03, edges: false });
+      const b = frBox(fr, u - 2.6, u + 2.6, 0, 1.9); if (Paint.on) canvasShade(B, fr, u - 2.6, u + 2.6, gh + 3.2, 1.9, c); else B.box(b[0], gh + 3.05, b[1], b[2], gh + 3.2, b[3], c, 'plain', { outlineT: 0.03, edges: false });
       W.boxes.push({ x0: b[0], y0: gh + 3.0, z0: b[1], x1: b[2], y1: gh + 3.2, z1: b[3], tag: 'bounce', nocam: true });
       if (sr() < 0.42) { const s = pick(sr, BIZ_SHOPS); wallSign(H, s[0], fr, u, gh + 4.05, 4.2, 0.85, s[1], s[2]); }
     }
   }
+}
+
+// ---------- canvas ----------
+// striped canvas, one metre square, in two colours: n stripes, each ending (front, and back unless it hangs on a wall)
+// in a rounded flap. canvasSheet lays one out: centre, length, depth, heading, tilt; canvasShade hangs one on a front.
+const _awn = {};
+function awning(n, wall) {
+  return _awn[n + (wall ? 'w' : '')] || (_awn[n + (wall ? 'w' : '')] = [0, 1].map(odd => { const o = [], T = 0.03, two = (a, b, c) => { for (const p of [a, b, c, a, c, b]) o.push(...p); };
+    for (let i = odd; i < n; i += 2) { const x0 = i / n - 0.5, x1 = (i + 1) / n - 0.5, q = (x1 - x0) * 0.22;
+      o.push(x0, T, -0.5, x0, T, 0.5, x1, T, 0.5, x0, T, -0.5, x1, T, 0.5, x1, T, -0.5, x0, -T, -0.5, x1, -T, 0.5, x0, -T, 0.5, x0, -T, -0.5, x1, -T, -0.5, x1, -T, 0.5);
+      for (const z of wall ? [0.5] : [-0.5, 0.5]) { const A = [x0, T, z], B = [x1, T, z], C = [x0, -0.2, z], D = [x1, -0.2, z], E = [x0 + q, -0.29, z], F = [x1 - q, -0.29, z]; two(A, C, D); two(A, D, B); two(C, E, F); two(C, F, D); } }
+    if (wall && !odd) for (const x of [-0.5, 0.5]) two([x, T, -0.5], [x, T, 0.5], [x, -0.2, 0.5]);      // (its cheeks)
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(o, 3)); g.computeVertexNormals(); return prepShape(g); }));
+}
+function canvasSheet(B, x, y, z, len, dep, yaw, tilt, col, n, wall) {
+  const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(tilt, yaw, 0, 'YXZ')).scale(new THREE.Vector3(len, 1, dep)).setPosition(x, y, z), A = awning(n, wall);
+  B.addShape(A[0], m, col, 'plain', 0.03); B.addShape(A[1], m, col.toLowerCase() === '#f6f1e7' || col.toLowerCase() === '#f2efe6' ? '#9fb3bd' : '#f6f1e7', 'plain', 0.03);
+}
+function canvasShade(B, fr, u0, u1, y, out, col) {      // (y: the top of its middle)
+  const [x, z] = frPt(fr, (u0 + u1) / 2, out / 2), n = Math.max(5, Math.min(25, Math.round((u1 - u0) / 0.42) | 1));
+  canvasSheet(B, x, y - 0.03, z, u1 - u0, out, frYaw(fr), 0.2, col, n, true);
 }

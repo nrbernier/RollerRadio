@@ -11,6 +11,10 @@ function fillKit(H) {
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = V3(), _s = V3(), _e = new THREE.Euler();
   // one call per little box/cylinder/blob, straight into the cell batch
   const put = H.put = (sh, x, y, z, sx, sy, sz, col, kind = 'plain', ol = 0.03, ry = 0, rx = 0, rz = 0) => {
+    if (Paint.on && sh === ICO && kind === 'flat') {      // (a lump of green is leaves, a small lump in a flower's colour is a potted flower)
+      if (FLOWERS.includes(col) && sx < 0.5) return flower(x, y, z, sx, sy, col);
+      const c = parseInt(col.slice(1), 16), R = c >> 16, G = c >> 8 & 255, Bl = c & 255; if (G > R * 1.03 && G > Bl * 1.2) kind = 'vine';
+    }
     _q.setFromEuler(_e.set(rx, ry, rz)); _m.compose(_v.set(x, y, z), _q, _s.set(sx, sy, sz)); B.addShape(sh, _m, col, kind, ol);
   };
   H.SH = { BOX, CYL, ICO, CONE, WHEEL, FERN };

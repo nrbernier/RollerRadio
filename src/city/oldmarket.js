@@ -582,18 +582,29 @@ function buildMarket(H) {
   crateClimb(hx1 - 48, -1, hx1 - 44);
   // stalls: a counter of goods under an awning on four poles (taut canvas: land on one and it throws you up)
   const GOODS = { fruit: ['#e85a3a', '#f2b23a', '#7ac04a', '#c83a6a', '#f2e04a', '#ff8a3a'], spice: ['#c8501e', '#e8a020', '#8a3a1e', '#d8c040', '#a82a1e'], flower: H.FLOWERS, cloth: ['#c4302b', '#2f6f9d', '#f2c14e', '#7a3a9e', '#3e8f56', '#f6f1e7', '#d9408a'] };
+  // what's on a counter: fruit heaped in crates with a price card, spice in bowls, flowers in buckets, cloth folded in piles
+  const goods = (kind, x, y, z, rot, c, G) => {
+    const g = U.rng((x * 131 + z * 57) | 0), yaw = (rot ? Math.PI / 2 : 0) + (g() - 0.5) * 0.12;
+    if (kind === 'fruit') { put(H.SH.BOX, x, y + 0.1, z, 0.74, 0.2, 1.12, '#c79a62', 'wood', 0.02, yaw); put(HEAP, x, y + 0.2, z, 0.34, 0.3, 0.52, c, 'plain', 0, yaw + (g() < 0.5 ? Math.PI : 0)); put(H.SH.BOX, x + (rot ? 0.6 : 0), y + 0.32, z + (rot ? 0 : 0.6), rot ? 0.03 : 0.26, 0.17, rot ? 0.26 : 0.03, '#fbf6e8', 'plain', 0); }
+    else if (kind === 'spice') { for (const s of [-0.38, 0.38]) { const X = rot ? x + s : x, Z = rot ? z : z + s, cc = s < 0 ? c : G[Math.floor(g() * G.length)]; put(H.SH.CYL, X, y + 0.09, Z, 0.33, 0.18, 0.33, '#d8cfbf', 'plain', 0.02); put(H.SH.CONE, X, y + 0.35, Z, 0.3, 0.38, 0.3, cc, 'plain', 0); } }
+    else if (kind === 'flower') { for (const s of [-0.36, 0.36]) { const X = rot ? x + s : x, Z = rot ? z : z + s; put(H.SH.CYL, X, y + 0.15, Z, 0.2, 0.3, 0.2, '#8f9aa3', 'plain', 0.02); H.flower(X, y + 0.42, Z, 0.27, 0.26, s < 0 ? c : G[Math.floor(g() * G.length)]); } }
+    else { let h = y; const n = 3 + Math.floor(g() * 3); for (let i = 0; i < n; i++) { const t = 0.1 + g() * 0.05; put(H.SH.BOX, x, h + t / 2, z, 0.66 + g() * 0.1, t, 1.0 + g() * 0.16, i ? G[Math.floor(g() * G.length)] : c, 'plain', 0.015, yaw + (g() - 0.5) * 0.12); h += t; } }
+  };
   const stall = (x, z, col, kind = 'fruit', ah = 2.75, rot = false) => {
     const y = terrainAt(x, z), w = rot ? 1.6 : 3.6, d = rot ? 3.6 : 1.6, x0 = x - w / 2, z0 = z - d / 2, x1 = x + w / 2, z1 = z + d / 2, G = GOODS[kind];
     K.box(x0, y - 0.5, z0, x1, y + 0.9, z1, '#8a6a4a', 'wood', { outlineT: 0.04 });
     for (let k = 0; k < 4; k++) {
       const t = (k + 0.5) / 4, gx = rot ? x : U.lerp(x0 + 0.5, x1 - 0.5, t), gz = rot ? U.lerp(z0 + 0.5, z1 - 0.5, t) : z, c = pick(r, G);
+      if (Paint.on) { goods(kind, gx, y + 0.9, gz, rot, c, G); continue; }
       if (kind === 'cloth') put(H.SH.BOX, gx, y + 1.05, gz, rot ? 1.2 : 0.7, 0.3, rot ? 0.7 : 1.2, c, 'plain', 0.02);
       else if (kind === 'spice') { put(H.SH.CYL, gx, y + 0.98, gz, 0.34, 0.16, 0.34, '#d8cfbf', 'plain', 0.02); put(H.SH.CONE, gx, y + 1.26, gz, 0.3, 0.42, 0.3, c, 'plain', 0); }
       else put(H.SH.ICO, gx, y + 1.08, gz, 0.4, kind === 'flower' ? 0.42 : 0.28, 0.4, c, 'flat', 0);
     }
     for (const [px, pz] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) put(H.SH.CYL, px, y + ah / 2, pz, 0.06, ah, 0.06, '#4a3a2a', 'plain', 0);
     const aw = rot ? w + 1.4 : w + 0.6, ad = rot ? d + 0.6 : d + 1.4;
-    B.add(new THREE.BoxGeometry(aw, 0.08, ad), (rot ? new THREE.Matrix4().makeRotationZ(-0.18) : new THREE.Matrix4().makeRotationX(0.18)).setPosition(x, y + ah + 0.15, z), col, 'plain', { outlineT: 0.04, edges: false });
+    if (Paint.on) {      // (striped canvas with a scalloped edge front and back, and a board of the same cloth along the counter)
+      canvasSheet(B, x, y + ah + 0.19, z, rot ? ad : aw, rot ? aw : ad, rot ? Math.PI / 2 : 0, 0.18, col, 9);
+    } else B.add(new THREE.BoxGeometry(aw, 0.08, ad), (rot ? new THREE.Matrix4().makeRotationZ(-0.18) : new THREE.Matrix4().makeRotationX(0.18)).setPosition(x, y + ah + 0.15, z), col, 'plain', { outlineT: 0.04, edges: false });
     W.boxes.push({ x0: x - aw / 2, y0: y + ah - 0.25, z0: z - ad / 2, x1: x + aw / 2, y1: y + ah + 0.2, z1: z + ad / 2, tag: 'bounce', nocam: true });
     F.box(x0 + 0.08, y - 0.5, z0 + 0.08, x1 - 0.08, y + 0.85, z1 - 0.08, col);      // (far copy: the counter only — a box up to the awning showed as a solid block through the open stall)
     H.sound(x, y + 1, z, 2.2, 'crate');
@@ -808,7 +819,7 @@ function buildMarket(H) {
         if (y < g0 + 2.4 || !H.clearOf(xx - 1.8, z - 1.2, xx + 1.8, z + 1.2, 0)) continue;
         K.cyl(xx - 1.6, terrainAt(xx - 1.6, z), z + sd * 0.9, 0.07, y - terrainAt(xx - 1.6, z), '#3a3550', { outline: 0.02, seg: 5 });
         K.cyl(xx + 1.6, terrainAt(xx + 1.6, z), z + sd * 0.9, 0.07, y - terrainAt(xx + 1.6, z), '#3a3550', { outline: 0.02, seg: 5 });
-        B.add(new THREE.BoxGeometry(3.6, 0.08, 2.4), new THREE.Matrix4().makeRotationX(0.16 * sd).setPosition(xx, y + 0.1, z), pick(r, SHADES), 'plain', { outlineT: 0.04, edges: false });
+        { const sc = pick(r, SHADES); if (Paint.on) canvasSheet(B, xx, y + 0.12, z, 3.6, 2.4, 0, 0.16 * sd, sc, 9); else B.add(new THREE.BoxGeometry(3.6, 0.08, 2.4), new THREE.Matrix4().makeRotationX(0.16 * sd).setPosition(xx, y + 0.1, z), sc, 'plain', { outlineT: 0.04, edges: false }); }
         W.boxes.push({ x0: xx - 1.8, y0: y - 0.25, z0: z - 1.2, x1: xx + 1.8, y1: y + 0.2, z1: z + 1.2, tag: 'bounce', nocam: true, mstep: 1 });
         H.reserve([xx - 1.8, z - 1.2, xx + 1.8, z + 1.2]);
       }
@@ -976,3 +987,6 @@ function buildRecordShop(H, r) {
   H.spot('cellar', (cx0 + cx1) / 2, (cz0 + cz1) / 2, 17); W.spots[W.spots.length - 1].y = fy;
   H.bench(cx0 + 12, cz1 - 3, true, { y: fy, view: false });
 }
+// six fruit heaped up (within radius 1, from 0 to 1)
+const HEAP = (() => { const pos = []; for (const [x, y, z, k] of [[-0.45, 0.2, -0.62, 0.5], [0.45, 0.22, -0.5, 0.48], [-0.42, 0.22, 0.1, 0.5], [0.45, 0.2, 0.2, 0.5], [0, 0.2, 0.68, 0.48], [0.02, 0.68, -0.15, 0.48]]) { const o = new THREE.IcosahedronGeometry(1, 0), p = o.attributes.position.array; for (let i = 0; i < p.length; i += 3) pos.push(p[i] * k + x, p[i + 1] * k + y, p[i + 2] * k * 0.66 + z); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); const n = new Float32Array(pos.length); g.computeVertexNormals(); return prepShape(g); })();
