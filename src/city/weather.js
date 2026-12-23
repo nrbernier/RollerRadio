@@ -1,0 +1,121 @@
+// ============================================================
+//  WEATHER — clear, clouds, rain, fog and snow, drifting from one to the next every few minutes (or whatever the pause
+//  menu says). Rain and snow know what is over them: a map of the city from straight above (paint.js, `sky`) keeps the
+//  ground dry under roofs, awnings, bridges and trees. The band plays along (rain on a piano, a hush in the snow).
+//  Snow only comes by itself in December, January and February; from the menu, any time.
+// ============================================================
+const WX = (() => {
+  const KINDS = {
+    clear: { cloud: 0, rain: 0, snow: 0, fog: 0, wind: 0.25 }, cloud: { cloud: 0.75, rain: 0, snow: 0, fog: 0.04, wind: 0.5 }, rain: { cloud: 1, rain: 1, snow: 0, fog: 0.12, wind: 0.6 },
+    storm: { cloud: 1, rain: 1.5, snow: 0, fog: 0.16, wind: 1 }, fog: { cloud: 0.35, rain: 0, snow: 0, fog: 1, wind: 0.08 }, snow: { cloud: 0.7, rain: 0, snow: 1, fog: 0.2, wind: 0.3 },
+  };
+  // (what follows what, and how likely)
+  const NEXT = { clear: [['cloud', 3], ['rain', 3], ['fog', 2], ['snow', 4]], cloud: [['rain', 4], ['storm', 1.5], ['clear', 3], ['snow', 3]], rain: [['clear', 5], ['storm', 1.5], ['cloud', 1], ['fog', 1]], storm: [['rain', 3], ['clear', 3]], fog: [['clear', 4], ['cloud', 1], ['snow', 1]], snow: [['clear', 4], ['cloud', 2]] };
+  const WINTER = [11, 0, 1].includes(new Date().getMonth());
+  const S = { kind: 'clear', mode: 'auto', left: 200, cloud: 0, rain: 0, snow: 0, fog: 0, wind: 0.25, wet: 0, white: 0, bow: 0, flash: 0, cover: 0, boom: 0, next: 9 };
+  let rr = Math.random, fall = null, over = null, trail = null, tq = null;
+  const ease = (a, b, s, dt) => a + (b - a) * (1 - Math.exp(-dt / s));
+  function to(kind, snap) { S.kind = kind; S.left = 130 + rr() * 150 + (kind === 'clear' ? 60 : 0); if (snap) { const K = KINDS[kind]; for (const k of ['cloud', 'rain', 'snow', 'fog', 'wind']) S[k] = K[k]; S.wet = K.rain ? 1 : 0; S.white = K.snow; } }
+  function set(mode, snap = false) { S.mode = mode; if (mode !== 'auto') to(mode, snap); else S.left = Math.min(S.left, 60); }
+  function next() { const L = NEXT[S.kind].filter(([k]) => k !== 'snow' || WINTER); let q = rr() * L.reduce((a, l) => a + l[1], 0); for (const [k, w] of L) if ((q -= w) <= 0) return to(k); to('clear'); }
+
+  // ---------- each frame ----------
+  function update(dt, pos) {
+    if (S.mode === 'auto' && Game.state === 'play') { S.left -= dt; if (S.left <= 0) next(); }
+    const K = KINDS[S.kind]; for (const k of ['cloud', 'rain', 'snow', 'fog', 'wind']) S[k] = ease(S[k], K[k], k === 'cloud' ? 9 : k === 'rain' ? 12 : 14, dt);
+    // the ground is wet a while after the rain; snow settles slowly and melts slowly (rain takes it away)
+    S.wet = U.clamp(S.wet + dt * (S.rain > 0.15 ? 0.03 + S.rain * 0.05 : -0.011 * (1 + (1 - S.cloud))), 0, 1); S.white = U.clamp(S.white + dt * (S.snow > 0.3 ? 0.013 * S.snow : -0.006 - S.rain * 0.05), 0, 1);
+    // rain stops, sun comes out: a rainbow for a minute or two
+    const sun = U.clamp(Math.sin(Sky.phase * Math.PI * 2 - Math.PI / 2) * 6, 0, 1), want = S.wet > 0.25 && S.rain < 0.45 && S.cloud < 0.7 && S.white < 0.1 ? sun : 0; S.bow = ease(S.bow, want, want > S.bow ? 6 : 12, dt);
+    // lightning, then thunder after a while
+    S.flash = Math.max(0, S.flash - dt * 4.5); if (S.rain > 1.2 && Game.state === 'play') { S.next -= dt; if (S.next < 0) { S.next = 9 + rr() * 16; S.flash = 1; S.boom = 0.6 + rr() * 2.6; setTimeout(() => { S.flash = Math.max(S.flash, 0.7); }, 110); } }
+    if (S.boom > 0 && (S.boom -= dt) <= 0) Ambience.thunder(0.6 + rr() * 0.6);
+    const W = Game.W; if (W && pos && ((S.ct = (S.ct || 0) - dt) < 0)) { S.ct = 0.3; const g = W.groundAt(pos.x, pos.z, pos.y + 70); S.under = g.y > pos.y + 2 ? 1 : 0; } S.cover = ease(S.cover, S.under || (Game.cam && Game.cam.indoor) ? 1 : 0, 0.4, dt);
+    if (!Paint.on) return; const X = Paint.X; X.uWet.value = S.wet; X.uSnow.value = S.white; X.uRain.value = S.rain * (1 - 0) ; X.uOver.value = S.cloud; X.uMist.value = 0.075 * S.fog * S.fog + 0.0012 * S.rain + 0.0016 * S.snow; X.uBow.value = S.bow * 0.5; X.uFlash.value = S.flash;
+    Paint.skyOn = S.wet > 0.01 || S.white > 0.01 || S.rain > 0.02 || S.snow > 0.02;
+  }
+  // the sky's colours go grey (called by sky.js on its keyframe colours)
+  const _g = new THREE.Color(), TINT = { top: '#a9b9d2', mid: '#bccadb', hor: '#d5dce2', low: '#a8b2c0', cloud: '#e6eaee', fog: '#ccd5dd', hemiC: '#e8eef6', hemiG: '#a0a0a0', sunC: '#e6eaf0' };
+  function grey(k) { const c = S.cloud * 0.86; if (c < 0.01 && S.white < 0.01) return; for (const n in TINT) { const q = k[n], l = q.r * 0.3 + q.g * 0.59 + q.b * 0.11; _g.set(TINT[n]).multiplyScalar(l * (n === 'top' ? 1.35 : n === 'cloud' ? 0.86 : 1.02)); if (S.rain > 0) _g.multiplyScalar(1 - 0.14 * Math.min(1, S.rain)); q.lerp(_g, c); } }
+
+  // ---------- what falls: drawn over the finished picture, behind whatever is nearer ----------
+  function build() {
+    const n = U.isTouch ? 1500 : 2600, P = new Float32Array(n * 4); for (let i = 0; i < n * 4; i++) P[i] = rr();
+    const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); g.setAttribute('iP', new THREE.InstancedBufferAttribute(P, 4)); g.instanceCount = n;
+    const X = Paint.X, u = { uT: X.uT, uCam: X.uCam, uSkyT: X.uSkyT, uSkyM: X.uSkyM, uShadeC: X.uShadeC, uSunC: X.uSunC, uRes: X.uRes, uNight: X.uNight, uLampK: X.uLampK, uLamps: X.uLamps, tD: { value: null }, uNear: { value: 0.25 }, uFarP: { value: 9000 }, uR: { value: 0 }, uS: { value: 0 }, uW: { value: 0 }, uFlash: X.uFlash };
+    fall = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide,
+      vertexShader: `attribute vec4 iP; uniform float uT, uR, uS, uW; uniform vec3 uCam; uniform highp sampler2D uSkyT; uniform mat4 uSkyM; varying float vA, vZ, vSnow; varying vec2 vQ; varying vec3 vP;
+void main(){ float sn = step(iP.w, uS/(uS+uR+.0001)); vSnow = sn; float amt = max(uR/1.5, uS); vec3 B = sn > .5 ? vec3(26.,16.,26.) : vec3(34.,24.,34.); float sp = sn > .5 ? 1.2+iP.w*.9 : 19.+iP.x*5.; vec3 wind = vec3(uW*(sn > .5 ? 1.6 : 3.4),0.,uW*(sn > .5 ? .8 : 1.2));
+ vec3 q = iP.xyz*B + vec3(0.,-sp*uT,0.) + wind*uT; if (sn > .5) q += vec3(sin(uT*.9+iP.x*40.)*.5,0.,cos(uT*.7+iP.z*40.)*.5);
+ q = mod(q-uCam, B)-B*.5; q.y += B.y*.18; vec3 p = uCam+q; float keep = step(fract(iP.w*17.3+iP.x), amt);
+ vec4 s = uSkyM*vec4(p,1.); vec3 c = s.xyz*.5+.5; if (max(abs(s.x),abs(s.y)) < .99 && c.z > texture2D(uSkyT,c.xy).r+.0004) keep = 0.;
+ vec3 v = normalize(q), d = sn > .5 ? normalize(cross(v, vec3(.31,.2,.9))) : normalize(vec3(0.,sp,0.)-wind), sd = normalize(cross(d, v)); float D = length(q), w = sn > .5 ? .021+.018*iP.z : .0065+D*.00055, l = sn > .5 ? w*2. : .55+.35*iP.z;
+ vec3 up = sn > .5 ? normalize(cross(sd,v)) : d; vec3 o = p + sd*position.x*w + up*(position.y-(sn > .5 ? .5 : 0.))*l; vP = p; vQ = vec2(position.x, position.y*2.-1.);
+ vec4 m = viewMatrix*vec4(o,1.); vZ = -m.z; vA = keep*smoothstep(.5,1.6,D)*(1.-smoothstep(B.x*.36,B.x*.5,length(q.xz))); gl_Position = projectionMatrix*m; if (keep < .5) gl_Position = vec4(2.,2.,2.,1.); }`,
+      fragmentShader: `uniform vec3 uShadeC, uSunC; uniform highp sampler2D tD; uniform vec2 uRes; uniform float uNear, uFarP, uNight, uLampK, uFlash; uniform vec4 uLamps[8]; varying float vA, vZ, vSnow; varying vec2 vQ; varying vec3 vP;
+void main(){ float z = texture2D(tD, gl_FragCoord.xy/uRes).r, d = (uNear*uFarP)/(uFarP-z*(uFarP-uNear)); if (d < vZ) discard; float a = vSnow > .5 ? 1.-smoothstep(.55,1.,length(vQ)) : (1.-abs(vQ.x))*smoothstep(-1.,.6,vQ.y)*.5; vec3 c = mix(uShadeC, uSunC, .5)*(vSnow > .5 ? 1.12 : 1.05)+uFlash*.4;
+ if (uLampK > .02) { float L = 0.; for (int i=0;i<8;i++) { float k = max(0.,1.-distance(uLamps[i].xyz,vP)/uLamps[i].w); L += k*k; } c += vec3(1.5,1.,.5)*min(L,1.)*uLampK; a *= 1.+L; } gl_FragColor = vec4(c, a*vA*(vSnow > .5 ? .95 : .62)); }` }));
+    fall.frustumCulled = false; over = new THREE.Scene(); over.add(fall);
+  }
+  // (cam: the unshaken camera; z: the picture's depth)
+  function draw(R, cam, z) {
+    if (S.rain < 0.02 && S.snow < 0.02 || Game.state === 'title' && Game.W && cam.position.y > 150) return; if (!fall) build();
+    const u = fall.material.uniforms; u.tD.value = z; u.uNear.value = cam.near; u.uFarP.value = cam.far; u.uR.value = S.rain; u.uS.value = S.snow; u.uW.value = S.wind; const ac = R.autoClear; R.autoClear = false; R.render(over, cam); R.autoClear = ac;
+  }
+
+  // ---------- tracks in the snow: a 160 m tile of the ground that repeats; what you and the others press down fills in again ----------
+  const TS = 160;
+  function tracks(R, me) {
+    if (S.white < 0.04) return;
+    if (!trail) {
+      trail = new THREE.WebGLRenderTarget(1024, 1024, { depthBuffer: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); Paint.X.uTrail.value = trail.texture; R.setRenderTarget(trail); const cc = R.getClearColor(new THREE.Color()), ca = R.getClearAlpha(); R.setClearColor(0, 0); R.clear(true, false, false); R.setClearColor(cc, ca);
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(200 * 3), 3).setUsage(THREE.DynamicDrawUsage)); const ad = { depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor };
+      const pts = new THREE.Points(g, new THREE.ShaderMaterial({ ...ad, blendEquation: THREE.AddEquation, vertexShader: 'varying float vK; void main(){ vK = position.z; gl_Position = vec4(position.xy,0.,1.); gl_PointSize = 1.5+abs(vK)*4.; }', fragmentShader: 'varying float vK; void main(){ float d = length(gl_PointCoord-.5)*2.; gl_FragColor = vec4(vec3((1.-smoothstep(.4,1.,d))*.6),0.); }' })); pts.frustumCulled = false;
+      const fade = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ ...ad, blendEquation: THREE.ReverseSubtractEquation, vertexShader: 'void main(){ gl_Position = vec4(position.xy,0.,1.); }', fragmentShader: 'void main(){ gl_FragColor = vec4(vec3(1./255.),0.); }' })); fade.frustumCulled = false;
+      tq = { pts, fade, s1: new THREE.Scene(), s2: new THREE.Scene(), c: new THREE.Camera(), n: 0, last: new Map(), f: 0 }; tq.s1.add(pts); tq.s2.add(fade);
+    }
+    const P = tq.pts.geometry.attributes.position; let n = 0; const cl = v => ((v / TS % 1) + 1) % 1 * 2 - 1;
+    const add = (id, x, z, k) => { const l = tq.last.get(id); if (l) { const d = Math.hypot(x - l[0], z - l[1]); if (d < 0.07) return; if (d < 3) { const m = Math.min(14, Math.ceil(d / 0.12)); for (let i = 1; i <= m && n < 200; i++) P.setXYZ(n++, cl(l[0] + (x - l[0]) * i / m), cl(l[1] + (z - l[1]) * i / m), k); } l[0] = x; l[1] = z; } else tq.last.set(id, [x, z]); };
+    if (me) { const c = Math.cos(me.yaw) * 0.14, s = -Math.sin(me.yaw) * 0.14; if (me.on) { add('l', me.x + c, me.z + s, 0.05); add('r', me.x - c, me.z - s, 0.05); } else { tq.last.delete('l'); tq.last.delete('r'); } }
+    for (const [id, x, z, k] of Life.feet ? Life.feet() : []) { if (n > 180) break; add(id, x, z, k); }
+    const slow = ++tq.f % 24 === 0; if (!n && !slow) return; R.setRenderTarget(trail); const ac = R.autoClear; R.autoClear = false; P.needsUpdate = true; tq.pts.geometry.setDrawRange(0, n); if (n) R.render(tq.s1, tq.c); if (slow) R.render(tq.s2, tq.c); R.autoClear = ac;
+  }
+
+  // ---------- the band in the weather ----------
+  const music = { v: 1, step(c, bar) {
+    const E = Sound._E, I = E.I, r = S.rain, s = S.snow * (0.4 + 0.6 * S.white), f = S.fog; music.v = 1 - 0.16 * Math.min(1, r) - 0.24 * Math.min(1, s) - 0.14 * f; if (!I.piano) return;
+    if (typeof EV !== 'undefined') EV.step(c, bar);
+    const dry = S.cover * 0.5;
+    // rain: chord notes falling on the piano, more of them the harder it rains; the drops themselves, on their own time
+    if (r > 0.12) { if (Math.random() < 0.09 * r && c.ds % 2 === 0) I.piano(c.t, [E.chord(4, 1)[Math.floor(Math.random() * 4)] + (Math.random() < 0.35 ? 12 : 0)], 0.9, 0.24 + Math.random() * 0.16); if (Math.random() < 0.4 * r) I.drops(c.t + Math.random() * c.dsd, 0.5 * r * (1 - dry)); if (c.ds === 0 && c.di % 32 === 0) I.strings(c.t, E.chord(3, 0), c.dsd * 31, 0.32 * Math.min(1, r)); }
+    // snow: a music box and small bells far apart, a sleigh bell on the beat
+    if (s > 0.12) { if (c.ds === 0) I.tamb(c.t, 0.2 * s); if (c.ds === 2 && Math.random() < 0.5) I.tamb(c.t, 0.1 * s); if (c.ds % 2 === 0 && Math.random() < 0.13 * s) I.musicbox(c.t, E.chord(4, 2)[Math.floor(Math.random() * 4)], 0.42); if (c.ds === 0 && c.di % 32 === 16) I.choir(c.t, E.chord(3, 0), c.dsd * 15, 0.4 * s); }
+    // fog: a foghorn down on the lake, slow glass
+    if (f > 0.4) { if (c.ds === 0 && c.di % 128 === 32) I.foghorn(c.t, 0.4 * f); if (c.ds === 0 && Math.random() < 0.12 * f) I.bell(c.t, E.deg([0, 4, 7, 9][Math.floor(Math.random() * 4)], 1), 0.22, undefined, 3.2); }
+  } };
+  return { S, KINDS, set, update, grey, draw, tracks, music, WINTER, get list() { return Object.keys(KINDS); } };
+})();
+
+// ---------- the sounds around you: rain, wind, the shore, crickets keeping time, gulls ----------
+const Ambience = (() => {
+  let E = null, ctx = null, beds = null, t2 = 0, gu = 6;
+  function bed(rate, chain) { const s = ctx.createBufferSource(); s.buffer = E.noiseBuf; s.loop = true; s.playbackRate.value = rate; let n = s; const F = chain.map(([type, f, q]) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; n.connect(b); n = b; return b; }); const g = ctx.createGain(); g.gain.value = 0; n.connect(g); g.connect(E.sfxOut); s.start(0, Math.random()); return { g: g.gain, F }; }
+  function start() { E = Sound._E; ctx = E.ctx; if (!ctx) return; beds = { rain: bed(1, [['highpass', 900, 0.5], ['lowpass', 7500, 0.4]]), patter: bed(0.5, [['bandpass', 700, 0.6], ['lowpass', 2200, 0.5]]), wind: bed(0.7, [['bandpass', 380, 1.4]]), shore: bed(0.6, [['lowpass', 900, 0.4], ['highpass', 90, 0.5]]) }; }
+  function update(dt, pos) {
+    if (!beds) { if (Sound.ready) start(); return; } const S = WX.S, t = ctx.currentTime, u = Game.t, cov = S.cover, set = (b, v, k = 0.25) => b.g.setTargetAtTime(v, t, k);
+    set(beds.rain, S.rain * 0.05 * (1 - cov * 0.75)); set(beds.patter, S.rain * (0.05 + cov * 0.10)); beds.rain.F[1].frequency.setTargetAtTime(7500 - cov * 5200, t, 0.3);
+    const gust = 0.5 + 0.5 * Math.sin(u * 0.31) * Math.sin(u * 0.13 + 1), high = U.clamp((pos.y - 25) / 70, 0, 1), w = (S.wind * 0.55 + high * 0.35) * gust * (1 - cov * 0.8); set(beds.wind, w * 0.075, 0.6); beds.wind.F[0].frequency.setTargetAtTime(260 + 420 * gust * (0.5 + S.wind * 0.5), t, 0.8);
+    const near = U.clamp(1 - (shoreZ(pos.x) - pos.z) / 130, 0, 1); set(beds.shore, near * near * (0.035 + 0.045 * Math.pow(0.5 + 0.5 * Math.sin(u * 0.75), 2)), 0.4);
+    if ((gu -= dt) < 0) { gu = 5 + Math.random() * 14; const k = Math.max(near, (Game.weights || {}).docks || 0) * (1 - (Sky.night || 0)) * (1 - S.rain); if (k > 0.3 && !cov) gull(0.6 * k); }
+  }
+  function gull(v) { const t = ctx.currentTime + 0.02, n = 2 + Math.floor(Math.random() * 3), p = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain(); if (p.pan) p.pan.value = Math.random() * 1.6 - 0.8; p.connect(E.sfxOut); for (let i = 0; i < n; i++) { const q = t + i * 0.34, g = E.gain(p, 0), o = E.osc('sawtooth', 1150, q, 0.3, E.filt('bandpass', 2300, 3, g)); E.env(g, q, 0.04, 0.05 * v, 0.2); o.frequency.linearRampToValueAtTime(1700, q + 0.07); o.frequency.exponentialRampToValueAtTime(900, q + 0.28); } }
+  // crickets chirp on the beat: three quick pulses, each cricket at its own pitch
+  function crickets(c) {
+    if (!beds || c.ds % 2) return; const w = E.REC, k = (w.park.w + w.obs.w + w.lake.w * 0.7 + w.oldtown.w * 0.4) * U.clamp((Sky.night - 0.4) * 2, 0, 1) * (1 - Math.min(1, WX.S.rain * 2)) * (1 - WX.S.white); if (k < 0.1) return;
+    for (let j = 0; j < 2; j++) if (Math.random() < 0.42 * k) { const f = 4100 + (c.di * 7 + j * 3) % 5 * 160, p = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain(); if (p.pan) p.pan.value = ((c.di * 13 + j * 7) % 11) / 5.5 - 1; p.connect(E.sfxOut); for (let i = 0; i < 3; i++) { const t = c.t + j * c.dsd + i * 0.028, g = E.gain(p, 0); E.env(g, t, 0.004, 0.014 * k, 0.016); E.osc('sine', f, t, 0.024, g); } }
+  }
+  function thunder(v) {
+    if (!beds) return; const t = ctx.currentTime + 0.02, g = E.gain(E.sfxOut, 0), f = E.filt('lowpass', 900, 0.4, g); f.frequency.setValueAtTime(1400, t); f.frequency.exponentialRampToValueAtTime(110, t + 2.2); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.5 * v, t + 0.05); for (const [a, b] of [[0.3, 0.2], [0.5, 0.42], [0.9, 0.16], [1.3, 0.28], [2.0, 0.1], [3.4, 0.0001]]) g.gain.linearRampToValueAtTime(b * v, t + a); const s = ctx.createBufferSource(); s.buffer = E.noiseBuf; s.loop = true; s.playbackRate.value = 0.45; s.connect(f); s.start(t); s.stop(t + 3.5);
+  }
+  return { update, crickets, thunder, gull };
+})();

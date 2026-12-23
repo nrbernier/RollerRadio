@@ -26,7 +26,7 @@ function makeNao() {
 }
 
 // the player's own sounds come from moves.js (a written lick per district for grinds, a figure per trick…)
-function useMoves() { if (typeof MOVES === 'undefined' || !Sound.ready || Sound._E.moves) return; MOVES.install(Sound._E); Sound._E.moves = MOVES; MOVES.useLeads(true); }
+function useMoves() { if (typeof MOVES === 'undefined' || !Sound.ready || Sound._E.moves) return; MOVES.install(Sound._E); Sound._E.moves = MOVES; MOVES.useLeads(true); Sound._E.weather = WX.music; }
 // ---------- hooks: the player's moves, answered softly by the music ----------
 const hooks = {
   jump(q) { Sound.sfx.jump(q !== 'miss'); Game.usedJump = true; },
@@ -212,6 +212,7 @@ function bindUI() {
   $('btnLook').textContent = Paint.on ? 'Painted' : 'Simple'; $('btnLook').onclick = () => Paint.set(Paint.on ? 'classic' : 'painted');       // (reloads the page)
   $('volMusic').oninput = (e) => Sound.setVolume(+e.target.value / 100, null);
   $('volFx').oninput = (e) => Sound.setVolume(null, +e.target.value / 100);
+  { const w = $('wx'); w.value = WX.S.mode; w.onchange = () => WX.set(w.value, true); }
   $('tod').oninput = (e) => { Sky.phase = (+e.target.value / 100 + 0.0) % 1; Sky.update(0, G.camera.position); };
   document.addEventListener('visibilitychange', () => { if (document.hidden && Game.state === 'play') pause(true); });
 }
@@ -472,7 +473,7 @@ function loop(now) {
     // the lido is a place of its own, with its own record: it takes over within about 60 m of the pool
     { const L = W.lido || { x: PLAN.places.lido[0], z: PLAN.places.lido[1] }, wl = U.smooth(U.clamp((95 - Math.hypot(p.pos.x - L.x, p.pos.z - L.z)) / 45, 0, 1)); for (const key in _dw) _dw[key] *= 1 - wl; _dw.lido = wl; }
     if (Game.radio && Game.radioK > 0.02) { const k = Game.radioK * 0.75; for (const key in _dw) _dw[key] *= 1 - k; _dw[Game.radio] = (_dw[Game.radio] || 0) + k; }
-    Sound.setPlace(_dw, dt); Sky.S.weights = _dw;
+    Sound.setPlace(_dw, dt); Sky.S.weights = _dw; Game.weights = _dw;
     const ground = p.ground;
     // a run of tricks and grinds lasts until you've been back on the ground for a moment
     Game.groundT = p.mode === 'ground' ? (Game.groundT || 0) + dt : 0;
@@ -487,8 +488,10 @@ function loop(now) {
     Life.update(dt, bi, Game.state === 'play' ? p.pos : G.camera.position); Fauna.update(dt, bi, Game.state === 'play' ? p.pos : G.camera.position);
     if (Game.state === 'play') { updateWorld(dt, bi); updateGrindHint(dt, bi); }
     Game.fx.update(dt);
-    Sky.update(dt, G.camera.position);
+    WX.update(dt, Game.state === 'play' ? p.pos : null); EV.update(dt); Sky.update(dt, G.camera.position); if (Game.state === 'play') Ambience.update(dt, p.pos);
+    if (Paint.on && WX.S.white > 0.04) WX.tracks(G.renderer, Game.state === 'play' ? { x: p.pos.x, z: p.pos.z, yaw: p.yaw, on: p.mode === 'ground' } : null);
   }
+  BANK.step(Game.state === 'title' ? 9 : 3);
   Game.cellT = (Game.cellT || 0) - dt;
   if (Game.cellT <= 0) { Game.cellT = 0.25; W.updateCells(G.camera.position.x, G.camera.position.z, Game.cellR || 360); }
   if (!Game.noRender) { if (Paint.on) Paint.render(G.scene, G.camera); else G.renderer.render(G.scene, G.camera); }

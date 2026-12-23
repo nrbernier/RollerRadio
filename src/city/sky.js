@@ -121,7 +121,7 @@ const Sky = (() => {
     const sh = Math.sin(a), sx = Math.cos(a);
     // rises in the south-east (+x), arcs over the lake (+z is south), sets south-west: to your right as you face the water
     S.sun.set(sx * 0.75, sh, 0.95).normalize();
-    const k = sample(sh);
+    const k = sample(sh); WX.grey(k);
     const u = S.dome.material.uniforms;
     u.uTop.value.copy(k.top); u.uMid.value.copy(k.mid); u.uHor.value.copy(k.hor); u.uLow.value.copy(k.low);
     u.uCloud.value.copy(k.cloud); u.uT.value += dt;
@@ -140,8 +140,8 @@ const Sky = (() => {
     G.hemi.color.copy(k.hemiC).multiply(ambC); G.hemi.groundColor.copy(k.hemiG); G.hemi.intensity = k.hemiI * S.lm;
     G.sun.color.copy(k.sunC).multiply(ambC); G.sun.intensity = k.sunI * S.lm; G.sun.position.copy(sun).multiplyScalar(200); const sunH = sh;
     S.night = U.clamp((0.05 - sh) / 0.25, 0, 1);
-    starMat.opacity = U.clamp((-0.05 - sh) / 0.2, 0, 1) * 0.9;
-    if (mtnMat.userData.sh) { mtnMat.userData.sh.uniforms.uHaze.value.copy(G.scene.fog.color); mtnMat.userData.sh.uniforms.uK.value = 0.45 + S.night * 0.3; }
+    starMat.opacity = U.clamp((-0.05 - sh) / 0.2, 0, 1) * 0.9 * (1 - WX.S.cloud);
+    if (mtnMat.userData.sh) { mtnMat.userData.sh.uniforms.uHaze.value.copy(G.scene.fog.color); mtnMat.userData.sh.uniforms.uK.value = Math.min(1, 0.45 + S.night * 0.3 + WX.S.cloud * 0.22 + WX.S.fog * 0.6); }
     if (camPos) { S.dome.position.copy(camPos); stars.position.copy(camPos); }
     // windows and lamps
     const M = W.mats;

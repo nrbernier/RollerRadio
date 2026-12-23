@@ -52,6 +52,18 @@ const Life = (() => {
     PM.sit = { t: mk(sit) }; PV.push(PM.sit);
     const flag = mergeParts([[new THREE.CylinderGeometry(0.02, 0.02, 1.7, 4), T4(0, -0.2, 0), '#3a3550'], [new THREE.BoxGeometry(0.02, 0.32, 0.48), T4(0, 0.5, 0.25), '#ffffff']]);
     PM.flag = { t: mk(flag, 8) }; PV.push(PM.flag);
+    // an umbrella, held in front of the chest and tipped back over the head
+    const um = [[new THREE.ConeGeometry(0.66, 0.26, 8, 1, true), T4(0, 0.98, 0), '#ffffff'], [new THREE.CylinderGeometry(0.013, 0.013, 1.12, 5), T4(0, 0.5, 0), '#2b2733'], [new THREE.CylinderGeometry(0.02, 0.02, 0.12, 5), T4(0, -0.05, 0), '#8a5a34']];
+    PM.umb = { t: mk(mergeParts(um), Math.min(n, 90)) }; PM.umb.t.material.side = THREE.DoubleSide; PV.push(PM.umb);
+    // the marching band's instruments (held in front, bells outwards) and drums
+    const BR = '#d9a63a', bell = (r, l, m) => [new THREE.CylinderGeometry(r, 0.025, l, 10, 1, true), m, BR], inst = {
+      horn: [[new THREE.CylinderGeometry(0.018, 0.018, 0.5, 6), T4(0, 0, 0.3, Math.PI / 2, 0, 0), BR], bell(0.09, 0.2, T4(0, 0, 0.62, Math.PI / 2, 0, 0)), [new THREE.BoxGeometry(0.05, 0.13, 0.17), T4(0, -0.05, 0.26), BR]],
+      slide: [[new THREE.CylinderGeometry(0.016, 0.016, 0.95, 6), T4(0.03, -0.03, 0.5, Math.PI / 2, 0, 0), BR], [new THREE.CylinderGeometry(0.016, 0.016, 0.7, 6), T4(-0.06, 0.02, 0.4, Math.PI / 2, 0, 0), BR], bell(0.12, 0.26, T4(-0.06, 0.02, 0.82, Math.PI / 2, 0, 0))],
+      tuba: [[new THREE.TorusGeometry(0.26, 0.055, 6, 14), T4(0.05, -0.28, 0.26), BR], [new THREE.CylinderGeometry(0.06, 0.05, 0.75, 8), T4(-0.2, 0.12, 0.24), BR], [new THREE.CylinderGeometry(0.33, 0.07, 0.42, 12, 1, true), T4(-0.2, 0.66, 0.24), BR]],
+      snare: [[new THREE.CylinderGeometry(0.2, 0.2, 0.2, 12), T4(0, -0.5, 0.34), '#f2ead8'], [new THREE.CylinderGeometry(0.21, 0.21, 0.03, 12), T4(0, -0.39, 0.34), '#b5362f'], [new THREE.CylinderGeometry(0.21, 0.21, 0.03, 12), T4(0, -0.61, 0.34), '#b5362f']],
+      bass: [[new THREE.CylinderGeometry(0.42, 0.42, 0.36, 16), T4(0, -0.36, 0.5, 0, 0, Math.PI / 2), '#f2ead8'], [new THREE.CylinderGeometry(0.435, 0.435, 0.05, 16), T4(0.17, -0.36, 0.5, 0, 0, Math.PI / 2), '#b5362f'], [new THREE.CylinderGeometry(0.435, 0.435, 0.05, 16), T4(-0.17, -0.36, 0.5, 0, 0, Math.PI / 2), '#b5362f']],
+    };
+    PM.inst = {}; for (const k in inst) { PM.inst[k] = { t: mk(mergeParts(inst[k]), 6) }; PM.inst[k].t.material.side = THREE.DoubleSide; PV.push(PM.inst[k]); }
     PM.cap = n;
   }
   // one instance of a variant: matrix, and the colour of its tinted part
@@ -120,6 +132,8 @@ const Life = (() => {
     else { a.lx = a.rx = 0.04; a.lz = -0.1; a.rz = 0.1; }
     const g = p.gest, t = Game.t;
     if (p.flag) { a.rx = -2.75; a.rz = 0.15; }
+    if (p.brolly) { a.rx = -0.95; a.rz = -0.12; }
+    if (p.inst) { const d = p.inst === 'snare' || p.inst === 'bass'; a.lx = a.rx = d ? -0.75 : -1.35; a.lz = 0.28; a.rz = -0.28; if (d) { const k = p.beatK || 0; a.rx -= 0.35 * k; if (p.inst === 'snare') a.lx -= 0.35 * (1 - k); } }
     if (p.phone && pose !== 'walk') { a.rx = -1.9; a.rz = 0.35; a.prop = true; if (pose !== 'sit') { a.lx = -0.7; a.lz = -0.3; } }
     if (g && t < g.until) {
       const k = Math.min(1, (t - g.t0) * 5, (g.until - t) * 5);
@@ -132,8 +146,13 @@ const Life = (() => {
     return a;
   }
   const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
+  const UMB = ['#d9483b', '#2f6f8f', '#e0b03a', '#3b3b46', '#5f8f5a', '#8a5a9a', '#e08a5a', '#efe6d2'], feet = [];
   function emit(p, swing, bob, pose) {
     slot++;
+    // out in the rain most people have an umbrella; in the snow everyone leaves tracks
+    if (p.umb === undefined) p.umb = !p.flag && !p.inst && !p.jog && p.sc > 0.8 && (p.ph * 37 % 1) < 0.68;
+    p.brolly = p.umb && WX.S.rain > 0.22 && pose !== 'ground';
+    if (WX.S.white > 0.04 && pose === 'walk' && feet.length < 60) feet.push([p, p.x, p.z, 0.05]);
     _q.setFromAxisAngle(Y, p.yaw);
     _m.compose(_v.set(p.x, p.y + bob, p.z), _q, _s.set(p.sc * p.wide, p.sc, p.sc * p.wide));
     put(PM.torso[p.torso], _m, p.top); put(PM.head, _m, p.skin); put(PM.hair[p.hairV], _m, p.hair);
@@ -152,6 +171,8 @@ const Life = (() => {
     const acc = p.acc || [];
     for (let i = 0; i < acc.length; i++) { const at = KIT.BODY.acc[acc[i]].at; put(PM.acc[acc[i]], at === 'armL' ? mL : at === 'armR' ? mR : _m, p.accC[i]); }
     if (a.prop) put(PM.acc.phone, mR, 0x1b1a24);
+    if (p.brolly) { _m2.makeRotationX(-0.2).setPosition(0.13, 1.0 + (pose === 'sit' ? 0.0 : 0.02), 0.42); put(PM.umb, _m3.multiplyMatrices(_m, _m2), _c.set(UMB[Math.floor(p.ph * 91) % UMB.length]).getHex()); }
+    if (p.inst) { _m2.makeTranslation(0, p.inst === 'horn' || p.inst === 'slide' ? 1.5 : 1.45, 0.08); put(PM.inst[p.inst], _m3.multiplyMatrices(_m, _m2), 0xffffff); }
     if (p.flag && flagN < 8) { _m2.makeTranslation(0, -0.62, 0); put(PM.flag, _m3.multiplyMatrices(mR, _m2), _c.set(p.flag).getHex()); flagN++; }
   }
   const _mL = new THREE.Matrix4(), _mR = new THREE.Matrix4();
@@ -251,6 +272,12 @@ const Life = (() => {
       const lead = person('oldtown', r, { segs, len, s: s0, dir: 1, sp: 0.9, off: 0.4, dodge: 0, flag: '#e4572e' }); walkers.push(lead);
       for (let k = 0; k < 10; k++) walkers.push(person(pick(r, ['lake', 'market', 'park']), r, { segs, len, s: s0 - 1.6 - k * 0.7 - r() * 0.5, dir: 1, sp: 0.9, off: (r() - 0.5) * 2.6, dodge: 0, phone: r() < 0.3 }));
     }
+    // the marching band: up and down the longest promenade by the lake (or a market street), playing as it goes
+    { const best = walkers.filter(w => ['lake', 'market'].includes(w.style) && w.y0 === undefined).sort((a, b) => b.len - a.len)[0];
+      if (best) { const O = { segs: best.segs, len: best.len, dir: 1, sp: 1.0, dodge: 0 }, s0 = best.len * 0.25, mk = (o) => { const p = person('lake', r, Object.assign({}, O, o)); Object.assign(p, { torso: 'coat', top: 0xb5362f, pants: 0x23263a, leg: 'trousers', hat: 'cap', hatC: 0xb5362f, acc: [], accC: [], sc: 0.95 + r() * 0.1, umb: false, phone: false }); walkers.push(p); return p; };
+        const lead = mk({ s: s0, off: 0, flag: '#d9a63a', drum: true });
+        ['horn', 'horn', 'horn', 'slide', 'slide', 'tuba', 'tuba', 'snare', 'bass', 'snare'].forEach((k, i) => mk({ s: s0 - 1.7 - Math.floor(i / 2) * 1.5, off: (i % 2 ? 0.75 : -0.75), inst: k }));
+        const sp = { key: 'march', x: 0, y: 0, z: 0, r: 62, w: 0, tall: true }; W.spots.push(sp); L.band = { lead, sp }; } }
     // tai chi at dawn in the park clearing
     for (let k = 0; k < 8; k++) { const x = -604 + (k % 4) * 2.6, z = -300 + Math.floor(k / 4) * 2.8; const s = person('park', r, { x, z, y: terrainAt(x, z), yaw0: 0.2, gest: { kind: 'taichi', t0: -1, until: 1e9 }, when: () => Sky.phase > 0.2 && Sky.phase < 0.42 }); s.yaw = s.yaw0; standers.push(s); }
     // a man whose hat blew off, chasing it down the promenade
@@ -437,7 +464,7 @@ const Life = (() => {
     if (!W) return;
     const fx = focus.x, fz = focus.z, pl = Game.player;
     // people: everyone within reach is animated and packed into the instanced meshes
-    let crowd = 0; slot = 0; flagN = 0;
+    let crowd = 0; slot = 0; flagN = 0; feet.length = 0;
     const R = Math.min(230, (Game.cellR || 360) * 0.64), cap = PM.cap;
     for (const w of walkers) {
       w.s += w.sp * dt * w.dir; if (w.s > w.len) { w.s = w.len; w.dir = -1; } else if (w.s < 0) { w.s = 0; w.dir = 1; }
@@ -458,10 +485,12 @@ const Life = (() => {
       w.x = _pp.x + ox; w.z = _pp.z + oz; w.y = w.y0 ?? walkY(w.x, w.z);
       w.yaw = Math.atan2(_pp.fx * w.dir, _pp.fz * w.dir);
       if (slot >= cap) continue;
+      if (w.inst || w.drum) { const b = bi && bi.playing ? bi.b : w.t * 1.7, sw = Math.sin(b * Math.PI); w.beatK = Math.max(0, Math.sin(b * Math.PI * 2)); emit(w, sw * 0.5, Math.abs(Math.cos(b * Math.PI)) * 0.05, 'walk'); if (dp < 12) crowd++; continue; }      // (in step)
       const f = w.sp * (w.jog ? 2.4 : 3.6) / w.sc, ph = w.t * f;
       emit(w, Math.sin(ph) * (w.jog ? 0.7 : 0.42), Math.abs(Math.cos(ph)) * (w.jog ? 0.09 : 0.035), 'walk');
       if (dp < 12) crowd++;
     }
+    if (L.band) { const { lead, sp } = L.band; sp.x = lead.x; sp.y = lead.y; sp.z = lead.z; }
     for (const a of actors) {
       const run = a.script(a, dt);
       if (Math.abs(a.x - fx) > R || Math.abs(a.z - fz) > R || slot >= cap) continue;
@@ -667,5 +696,5 @@ const Life = (() => {
     for (const w of walkers) { if (Math.abs(w.x - x) > 12 || Math.abs(w.z - z) > 12) continue; if (Math.random() < 0.5) w.gest = { kind: w.sc < 0.8 ? 'point' : 'clap', t0: Game.t, until: Game.t + 1.4 }; n++; }
     return n;
   }
-  return Object.assign(L, { init, update, hits, walkers, standers, applaud, cars });
+  return Object.assign(L, { feet: () => feet, init, update, hits, walkers, standers, applaud, cars });
 })();
