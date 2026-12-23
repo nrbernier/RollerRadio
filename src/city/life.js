@@ -279,6 +279,7 @@ const Life = (() => {
         const lead = mk({ s: s0, off: 0, flag: '#d9a63a', drum: true });
         ['horn', 'horn', 'horn', 'slide', 'slide', 'tuba', 'tuba', 'snare', 'bass', 'snare'].forEach((k, i) => mk({ s: s0 - 1.7 - Math.floor(i / 2) * 1.5, off: (i % 2 ? 0.75 : -0.75), inst: k }));
         const sp = { key: 'march', x: 0, y: 0, z: 0, r: 62, w: 0, tall: true }; W.spots.push(sp); L.band = { lead, sp }; } }
+    if (Paint.on) for (const [x, z, a] of Fair.people) { const s = person(pick(r, ['oldtown', 'lake', 'market', 'oldtown']), r, { x, z, y: terrainAt(x, z), yaw0: a, nearBusk: true, when: () => Fair.k > 0.95 }); s.yaw = a; s.phone = false; if (!s.hat) { s.hat = 'beanie'; s.hatC = [0xc4523a, 0x2f5f8a, 0xe8c84a][x * 7 % 3 | 0] || 0xc4523a; } if (!s.acc.includes('scarf') && s.torso !== 'dress') { s.acc = s.acc.concat('scarf'); s.accC = s.accC.concat([0xf2efe6]); } standers.push(s); }
     for (let i = 0; i < Rides.seats.length; i++) { const p = person(pick(r, ['lake', 'oldtown', 'lake', 'market']), r, { seat: i, sit: !!Rides.seats[i][4] }); p.phone = p.umb = false; aboard.push(p); }
     // skaters on the frozen pond, round and round (they stay home when it is water)
     if (W.pond) { const P = W.pond, n = 40, segs = []; let len = 0; for (let k = 0; k < n; k++) { const q = (j) => { const a = -j / n * 6.2832; return [P.x + 3 + Math.cos(a) * 27, P.z + 32 + Math.sin(a) * 17]; }, a = q(k), b = q(k + 1), l = Math.hypot(b[0] - a[0], b[1] - a[1]); segs.push({ a, b, l, s0: len }); len += l; }

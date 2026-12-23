@@ -61,6 +61,11 @@ vec3 light(vec3 alb, vec3 n, vec3 w){
 float key(vec3 n, float id){ return .36+dot(n,vec3(.13,.09,.20))+id*.018; }         // which way a face looks, for the ink pass (alpha)
 float fine(vec2 q){ vec2 a = fwidth(q); return 1.-smoothstep(.22,.75,max(a.x,a.y)); }  // 1 while one cell spans several pixels, 0 before it aliases
 float ln(float x, float w){ float a = fwidth(x)*.75+1e-4; return (1.-smoothstep(w-a,w+a,abs(x)))*clamp(w/a,0.,1.); }
+float vTx(float w, float t){ return w*1.2 > t+.18 ? 1. : 0.; }                        // (which leaves have fallen)
+// scattered leaves: how near the middle of one (gB), and a tone of its own
+float gB;
+float cell(vec2 q, out float tone){ vec2 c = floor(q-.5); float best = 9.; tone = .5;
+  for (int j=0;j<=1;j++) for (int i=0;i<=1;i++) { vec2 g = c+vec2(float(i),float(j)); float r = h1(g), r2 = h1(g+7.3); vec2 e = q-g-.5-(vec2(r,r2)-.5)*.8; float an = r*6.3; e = vec2(cos(an)*e.x+sin(an)*e.y, cos(an)*e.y-sin(an)*e.x); float l = length(e*vec2(1.,1.75))+r2*.08; if (l < best) { best = l; tone = r2; } } gB = best; return best; }
 // the year on the ground: fresh, dry, faded grass; meadow flowers; leaves that have come down (one little dab in each cell)
 vec3 grassy(vec3 a){ float l = dot(a,vec3(.3,.59,.11)); a = mix(a, a*vec3(1.10,1.12,.82), uSeas.x); a = mix(a, l*vec3(1.42,1.20,.52), .50*uSeas.y); return mix(a, l*vec3(1.36,1.26,.88), .62*uSeas.z); }
 float meadow(vec2 p){ return smoothstep(.54,.66,vn(p*.031+17.)*.65+vn(p*.13+3.)*.35); }
@@ -71,9 +76,6 @@ vec3 fallen(vec3 a, vec2 p, float dens){ if (dens < .01) return a; float f = fin
   // dark in the clefts between its puffs. vTree: a number of its own, how open to the sky, how big. The year turns it
   const CROWN = `
 varying vec4 vTree; varying vec3 vLoc;
-float gB;
-float cell(vec2 q, out float tone){ vec2 c = floor(q-.5); float best = 9.; tone = .5;
-  for (int j=0;j<=1;j++) for (int i=0;i<=1;i++) { vec2 g = c+vec2(float(i),float(j)); float r = h1(g), r2 = h1(g+7.3); vec2 e = q-g-.5-(vec2(r,r2)-.5)*.8; float an = r*6.3; e = vec2(cos(an)*e.x+sin(an)*e.y, cos(an)*e.y-sin(an)*e.x); float l = length(e*vec2(1.,1.75))+r2*.08; if (l < best) { best = l; tone = r2; } } gB = best; return best; }
 vec3 year(vec3 a, float s, float tone, float sm){                    // spring, autumn, winter; each tree in its own time
   float h = fract(s*7.31), l = dot(a,vec3(.3,.59,.11));
   a = mix(a, a*vec3(1.30,1.20,.80), uSeas.x); a = mix(a, mix(vec3(.97,.70,.79),vec3(.98,.93,.93),step(.5,h))*mix(.86,1.04,tone), uSeas.x*step(.80,s)*sm);
@@ -107,7 +109,11 @@ vec3 crown(vec3 a, vec3 n, vec3 w, float sn){
   vec3 c = mix(a*uShadeC*vec3(.90,1.02,1.02), a*uSunC*vec3(.93,.97,.86), mid); c = mix(c, a*uSunC*mix(vec3(1.27,1.20,.92),vec3(1.05),sn)+vec3(.03,.03,0.)*(1.-uNight), hi);
   c *= mix(vec3(.64,.68,.78), vec3(1.), smoothstep(.12,.55,ao+(cl-.5)*.3)); c *= 1.-gap*.34;
   c += a*uSunC*vec3(.70,.66,.12)*pow(max(dot(v,uSunD),0.),4.)*(1.-mid*.5)*.7*(1.-uNight)*uSunK*(1.-sn);                 // light coming through against the sun
-  if (uLampK > .02) { vec3 L = vec3(0.); for (int i=0;i<8;i++){ vec3 q = uLamps[i].xyz-w; float r = length(q), k = max(0.,1.-r/uLamps[i].w); L += k*k*(.45+.55*max(0.,dot(n,q/r))); } c += a*vec3(2.3,1.5,.72)*min(L,1.)*uLampK; }
+  if (uLampK > .02) { vec3 L = vec3(0.); for (int i=0;i<8;i++){ vec3 q = uLamps[i].xyz-w; float r = length(q), k = max(0.,1.-r/uLamps[i].w); L += k*k*(.45+.55*max(0.,dot(n,q/r))); }
+#ifdef FAIR
+    L *= .22;                                                         // (hung with lights, it doesn't have to be lit)
+#endif
+    c += a*vec3(2.3,1.5,.72)*min(L,1.)*uLampK; }
   return c; }`;
   // the patterns: a = the material's colour, w = world position, n = normal
   const SURF = `
@@ -147,6 +153,7 @@ vec3 crown(vec3 a, vec3 n, vec3 w, float sn){
     if (!old && !mk) { vec2 bz = vec2(.46,.15), b = vec2(dot(w,T),w.y)/bz; float row = floor(b.y); b.x += .5*mod(row,2.); vec2 bc = floor(b), f = b-bc; float k = fine(b); a *= mix(1.,mix(.90,1.09,h1(bc)),k); a = mix(a, a*vec3(.80,.77,.80), max(ln(min(f.x,1.-f.x)*bz.x,.010),ln(min(f.y,1.-f.y)*bz.y,.010))*k*.7); }
     else { a *= 1.+.05*smoothstep(.5,.56,vn(vec2(dot(w,T),w.y)*.55+sd)); a = mix(a, a*vec3(.93,.88,.82), smoothstep(.70,.74,vn(vec2(dot(w,T)*1.3,w.y*.9)+sd*3.))*.6*nr); }
     if (!gab) { a = mix(a, a*vec3(.72,.70,.74), step(lvl,.38)); if (st == 0.) a = mix(a, trim, clamp(.5-(abs(lvl-3.02)-.09)/aa,0.,1.)*.8); }
+    float occ = 0.;
     if (win || door) {
       #define BX(p,h) clamp(.5-max(abs((p).x)-(h).x,abs((p).y)-(h).y)/aa,0.,1.)
       bool arch = mk || (gab && !old) || (st == 0. && s2 > .72); vec2 qo = q; float cut = arch ? 1. : 0.;
@@ -160,7 +167,7 @@ vec3 crown(vec3 a, vec3 n, vec3 w, float sn){
       if (sh) { vec3 sc = s2 < .25 ? vec3(.20,.42,.34) : s2 < .5 ? vec3(.17,.33,.44) : s2 < .7 ? vec3(.50,.20,.17) : s2 < .85 ? vec3(.62,.52,.33) : vec3(.36,.42,.40); if (mk) sc = vec3(.18,.48,.56);
         float sl = fract(q.y/.115), m = BX(sq,sz), in2 = BX(sq,sz-.06); sc *= mix(1., mix(.80,1.12,smoothstep(.25,.6,sl)), in2*nr)*mix(1.,.9,step(abs(sq.y),.04)*in2*nr); a = mix(a, sc, m); a = mix(a, sc*.35, ln(max(abs(sq.x)-sz.x,abs(sq.y)-sz.y),.014)*nr); }
       a = mix(a, trim*mix(1.08,.80,step(q.y+(door ? 1.24 : hs.y+.10),-.02)), sill); 
-      float op = OP(q); a = mix(a, a*.30, ln(max(abs(q.x)-hs.x,abs(q.y)-hs.y),.012)*nr*(1.-cut));
+      float op = OP(q); occ = max(max(fr,sill), max(op, sh ? BX(sq,sz+.04) : 0.)); a = mix(a, a*.30, ln(max(abs(q.x)-hs.x,abs(q.y)-hs.y),.012)*nr*(1.-cut));
       if (op > .0) {
         // set back in the wall: you see the side of the opening, then the frame, then the glass
         vec2 qd = q+pv*.17*nr, g = qd; float in1 = OP(qd), sg = 1.-OP(qd+so*.17); vec3 rev = trim*(pv.y*qd.y > 0. && abs(qd.y) > hs.y ? .62 : .80); vec3 o = rev, e = vec3(0.);
@@ -178,6 +185,9 @@ vec3 crown(vec3 a, vec3 n, vec3 w, float sn){
       // a box of flowers on some sills
       if (!door && !gab && c.y > 0. && h1(id+41.) < (old ? .34 : .24)) { vec2 b = q+vec2(0.,hs.y-.02); float bx = BX(b+vec2(0.,.04),vec2(hs.x+.06,.10)); a = mix(a, vec3(.42,.27,.18), bx); float lf = step(abs(b.x),hs.x+.10)*step(abs(b.y-.10),.10+.07*vn(vec2(b.x*9.+r*50.,1.))); vec2 fl = b*vec2(9.,9.); vec3 fc = r < .4 ? vec3(.88,.28,.33) : r < .7 ? vec3(.95,.78,.30) : vec3(.93,.60,.72);
         vec3 gc = mix(vec3(.27,.46,.22), fc, step(.52,h1(floor(fl)+r*90.))*step(length(fract(fl)-.5),.42)); a = mix(a, gc, lf); totalEmissiveRadiance *= 1.-max(lf,bx); }
+    // creeper on one house in three: up from the ground, round the windows; it turns red in autumn and drops its leaves
+    if (h1(vec2(sd,21.)) > .64 && !mk && !gab) { float u = dot(w,T), top = 9.5*smoothstep(.42,.80,vn(vec2(u*.19+sd*5.,sd)))+1.3*vn(vec2(u*1.3,sd+4.))-.6; float tn, f = fine(vec2(u,w.y)/.27), ce = cell(vec2(u,w.y)/.27, tn), body = smoothstep(0.,.25,top-lvl-(tn-.5)*1.1-(vn(vec2(u*2.1,w.y*1.7))-.5)*2.6);
+      float lv = body*(1.-occ)*mix(.80, 1.-smoothstep(.56,.62,ce), f)*step(vTx(uSeas.z,tn),.5); vec3 gc = mix(vec3(.20,.36,.17), vec3(.36,.52,.22), step(.45,tn)); gc = mix(gc, gc*vec3(1.35,1.25,.8), uSeas.x); gc = mix(gc, tn < .4 ? vec3(.52,.12,.10) : tn < .75 ? vec3(.74,.20,.11) : vec3(.85,.42,.14), uSeas.y); a = mix(a, a*.70, body*(1.-occ)*(1.-lv)*.8); a = mix(a, gc, lv); }
     } }
 #elif KIND==9                                                     // downtown: offices (0), glass towers (1), concrete grids (2), art deco (3), shops (4)
   if (abs(n.y)<.5) {
@@ -306,6 +316,8 @@ void main() {
     { float ex = 0.;
 #if KIND==4
       ex = .28;
+#elif defined(FAIR)
+      ex = .52;
 #elif KIND==7 || KIND==10 || KIND==16
       ex = .18;
 #endif

@@ -105,5 +105,5 @@ const Trees = (() => {
     const e = lc.matrixWorld.elements, S = lc.right; _x.set(e[0], e[1], e[2]); _y.set(e[4], e[5], e[6]); const cx = e[12], cy = e[13], cz = e[14];
     for (const s of sets) { s.sh.count = 0; if (!(bare && s.mats)) for (const t of s.t) { if (t.big && S < 200) continue; const x = t.x - cx, y = t.y + t.h * 0.5 - cy, z = t.z - cz, r = t.r + t.h * 0.6; if (Math.abs(x * _x.x + y * _x.y + z * _x.z) < S + r && Math.abs(x * _y.x + y * _y.y + z * _y.z) < S + r) put(s.sh, t); } done(s.sh); }
   }
-  return { SH, add, build, view, cast, sets, list, still() { last.x = 1e9; } };
+  return { SH, fir, shell, add, build, view, cast, sets, list, still() { last.x = 1e9; } };
 })();

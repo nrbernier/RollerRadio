@@ -113,5 +113,12 @@ void main(){ float z = texture2D(tD,gl_FragCoord.xy/uRes).r; if ((uNear*uFarP)/(
     if (!SONGS.TH.on) for (const [at, d, len] of SONGS.THEME[bar % 8]) if (Math.abs(at - q / 4) < 0.1) { const m = E.nearest(E.deg(d, 1), E.chord(4, 1).concat(E.chord(4, 2))); if (bar % 16 < 8) I.fiddle(c.t, m, len * sx * 4 * 0.92, w * 0.6); else I.piano(c.t, [m, m + 12], len * sx * 4 * 0.95, w * 0.5); }
     if (bar % 8 === 7 && q >= 8) I.harp(c.t, E.chord(4, 1)[(q - 8) % 4] + (q >= 12 ? 12 : 0), w * 0.35);
   }
-  return { S, update, step, draw, march, rink, salon, shell };
+  // the winter fair: sleigh bells, a glockenspiel over low brass, the city's tune as a carol
+  function fair(c, w) {
+    const E = Sound._E, I = E.I, q = c.idx % 16, bar = Math.floor(c.idx / 16), sx = c.dsd; if (!I.tamb || !I.piano) return; w *= 1.4;
+    if (q % 2 === 0) I.tamb(c.t, w * (q % 4 === 0 ? 0.30 : 0.16));
+    if (q % 4 === 0) { const ch = E.chord(4, 1); I.harp(c.t, ch[(q / 4) % 4], w * 0.34); if (q === 0) I.pluck(c.t, E.chord(1, -1)[0], w * 0.6); }
+    if (!SONGS.TH.on) for (const [at, d, len] of SONGS.THEME[bar % 8]) if (Math.abs(at - q / 4) < 0.1) { const m = E.nearest(E.deg(d, 1), E.chord(4, 1).concat(E.chord(4, 2))); I.glock(c.t, m + 12, w * 0.55); I.musicbox(c.t, m, w * 0.6); if (bar % 16 > 7) I.flute(c.t, m, len * sx * 3.8, w * 0.45); }
+  }
+  return { S, update, step, draw, march, rink, salon, fair, shell };
 })();
