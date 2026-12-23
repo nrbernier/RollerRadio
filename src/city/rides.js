@@ -10,7 +10,7 @@ const Rides = (() => {
   let W;
 
   // ---------- the steamer: bow at +z, waterline at y 0 ----------
-  const D = 2.3, U2 = 5.2, HL = 23, RUN = 7.2, BERTH = 26;      // (lower deck, upper deck, half length, speed, seconds at the pier)
+  const D = 2.3, U2 = 5.2, HL = 23, RUN = 7.8, BERTH = 24;      // (lower deck, upper deck, half length, speed, seconds at the pier)
   const beam = (z) => z > 6 ? 4.4 * Math.sqrt(Math.max(0, 1 - Math.pow((z - 6) / 17.2, 2.2))) : z < -12 ? 4.4 * Math.sqrt(Math.max(0, 1 - Math.pow((-12 - z) / 11.2, 3))) : 4.4;
   const A0 = 255, B0 = 140, CX = -348, CZ = 699.3, PATH = (() => { const P = []; let L = 0, px = CX, pz = CZ; for (let i = 0; i <= 720; i++) { const f = i / 720 * 6.283185, x = CX + A0 * Math.sin(f), z = CZ + B0 * (1 - Math.cos(f)); L += Math.hypot(x - px, z - pz); P.push([x, z, L]); px = x; pz = z; } return P; })(), LEN = PATH[720][2];
   const at = (s) => { s = ((s % LEN) + LEN) % LEN; let a = 0, b = 720; while (b - a > 1) { const m = (a + b) >> 1; if (PATH[m][2] <= s) a = m; else b = m; } const k = (s - PATH[a][2]) / (PATH[b][2] - PATH[a][2] || 1); return [U.lerp(PATH[a][0], PATH[b][0], k), U.lerp(PATH[a][1], PATH[b][1], k)]; };
@@ -91,9 +91,10 @@ const Rides = (() => {
   const _m = new THREE.Matrix4(), _c = new THREE.Color(), _day = new THREE.Color('#4d6580'), _lit = new THREE.Color('#ffd58a');
   function sail(S, dt) {
     // round the lake; ease in to the pier, wait, blow the horn, ease out
-    const left = LEN - S.s;
-    if (S.wait > 0) { S.v = 0; S.wait -= dt; if (S.wait <= 0) { S.s = 0; S.wait = 0; S.v = 0.05; blow(S, 2); } }
-    else { const lim = Math.min(RUN, Math.sqrt(2 * 0.42 * Math.max(0, left)) + 0.15); S.v = Math.min(lim, S.v + 0.4 * dt); S.s += S.v * dt; if (S.s > LEN - 0.08) { S.s = 0; S.v = 0; S.wait = BERTH; } if (left < 190 && !S.blown) { S.blown = 1; blow(S, 1); } if (S.s > 50 && left > 300) S.blown = 0; }
+    // (two stops: the lighthouse pier at 0, the isle's landing half way round)
+    const HALF = LEN / 2, stop = S.s < HALF - 0.05 ? HALF : LEN, left = stop - S.s;
+    if (S.wait > 0) { S.v = 0; S.wait -= dt; if (S.wait <= 0) { S.wait = 0; S.v = 0.05; S.s = (S.at = S.at || 0) === 1 ? HALF : 0; blow(S, 2); } }
+    else { const lim = Math.min(RUN, Math.sqrt(2 * 0.42 * Math.max(0, left)) + 0.15); S.v = Math.min(lim, S.v + 0.4 * dt); S.s += S.v * dt; if (S.s > stop - 0.08) { S.at = stop === LEN ? 0 : 1; S.s = S.at ? HALF : 0; S.v = 0; S.wait = BERTH; } if (left < 190 && !S.blown) { S.blown = 1; blow(S, 1); } if (left > 300) S.blown = 0; }
     const [x, z] = at(S.s), [xa, za] = at(S.s - 1), [xb, zb] = at(S.s + 1), l = Math.hypot(xb - xa, zb - za), fx = (xb - xa) / l, fz = (zb - za) / l;
     S.w = dt > 0 ? U.clamp((S.fz * fx - S.fx * fz) / dt, -0.2, 0.2) : 0;      // (how fast it turns: it carries you round with it)
     S.hit.vx = dt > 0 ? U.clamp((x - S.x) / dt, -9, 9) : 0; S.hit.vz = dt > 0 ? U.clamp((z - S.z) / dt, -9, 9) : 0; S.x = x; S.z = z; S.fx = fx; S.fz = fz; S.t = (S.t || 0) + dt;

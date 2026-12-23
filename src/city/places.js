@@ -305,7 +305,7 @@ function buildTower(H) {
   door(cx, pz0, deckY, 'LIFT · STREET', -1);
   K.box(cx - 3, gy + 3.3, gz, cx + 3, gy + 3.5, gz + 3.4, '#2a2838', 'plain', { outlineT: 0.04, nocam: true });
   H.patch([cx - 2, gz, cx + 2, gz + 9], red, 'paint', 0.11);
-  W.lifts = [{ ax: cx, ay: gy, az: gz + 1.6, bx: cx, by: deckY, bz: pz0 - 1.6, bf: -1, r: 1.5 }];
+  (W.lifts = W.lifts || []).push({ ax: cx, ay: gy, az: gz + 1.6, bx: cx, by: deckY, bz: pz0 - 1.6, bf: -1, r: 1.5 });
   // and for the brave: a cable from the deck's south rail all the way down to Central's plaza
   { const cs = PLAN.stations.find(s => s.key === 'central').at, a = [cx - 6, deckY + 1.4, cz + dh - 0.6];
     for (const [tx, tz] of [[cs[0] + 6, cs[1] - 46], [cs[0] + 30, cs[1] - 40], [cs[0] - 22, cs[1] - 44]]) {

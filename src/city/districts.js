@@ -336,6 +336,7 @@ async function buildDistricts(K, S, F, step) {
   X('lake', buildLakeshore, fillLakeshore);
   buildLido(H);
   shoreFoam(H);
+  buildIsland(H);          // (real coordinates, across the lake)
   X('garden', h => musicGarden(h, -500, 905, U.rng(2025)));
   await step('raising downtown', 0.36);
   X('business', buildBusiness, buildValley, fillBusiness);

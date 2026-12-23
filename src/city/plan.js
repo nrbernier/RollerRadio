@@ -282,6 +282,7 @@ function cityHeight(x, z) {
     if (dz > 0) h = U.lerp(h, 2.0 - dz * 0.09 - Math.max(0, dz - 40) * 0.06, notDocks);
   }
   if (z > PLAN_REAL.docksQuayZ + 4 && x > PLAN_REAL.docksX[0] && x < PLAN_REAL.docksX[1]) h = Math.min(h, -6);
+  if (z > 950 && x < -200) h = Math.max(h, isleH(x, z));      // (the isle across the lake: island.js)
   return h;
 }
 // is (x, z) open water in the canal? (the lake is anything past the shore)

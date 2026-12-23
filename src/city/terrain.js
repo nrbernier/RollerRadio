@@ -3,7 +3,7 @@
 //  Collision reads the same triangles the mesh draws. The canal winds, so the cells
 //  along it are left out of the mesh and a quay apron (world.js) covers their edges.
 // ============================================================
-const TER = { x0: -666, z0: -786, cell: 8, nx: 167, nz: 212 };    // (grid lines where the old grid had them: districts move in steps of 8 m)
+const TER = { x0: -666, z0: -786, cell: 8, nx: 167, nz: 242 };    // (grid lines where the old grid had them: districts move in steps of 8 m)
 TER.x1 = TER.x0 + TER.nx * TER.cell; TER.z1 = TER.z0 + TER.nz * TER.cell;
 
 function buildHeights() {

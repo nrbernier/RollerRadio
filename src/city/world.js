@@ -20,6 +20,7 @@ function paintGround(x, z, y, steep, out) {
   out.multiplyScalar(0.95 + n * 0.06);
   if (y < -0.5) out.lerp(_gc.set('#6f8a8a'), U.clamp(-y / 4, 0, 0.7));
   reliefPaint(x, z, y, steep, out);
+  if (z > 950 && x < -200) islePaint(x, z, y, steep, out);
 }
 
 // a ribbon laid on the ground (roads, paths, quays): pts [[x,z],...]

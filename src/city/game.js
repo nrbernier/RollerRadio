@@ -169,7 +169,7 @@ async function boot() {
   Game.cam = new CamRig(G.camera, W);
   Game.cam.snap(Game.player);
   Sky.init(W, 0.6);
-  Fauna.init(W); Rides.init(W); Glide.init(W); Fair.init(W); Life.init(W);
+  Fauna.init(W); Rides.init(W); Isle.init(W); Glide.init(W); Fair.init(W); Life.init(W);
   // crowds are drawn as instances of a few merged shapes: their parts' own colours (boots, belts, beaks, brass…) sit on the
   // vertices, and an instance that was given no tint is white, not black
   G.scene.traverse(o => { if (!o.isInstancedMesh || !o.geometry.attributes.color || !o.material.isMeshToonMaterial) return; o.material.vertexColors = true; const c = o.instanceColor && o.instanceColor.array; if (c) for (let i = 0; i < c.length; i += 3) if (c[i] === 0 && c[i + 1] === 0 && c[i + 2] === 0) c[i] = c[i + 1] = c[i + 2] = 1; });
@@ -227,7 +227,8 @@ function bindUI() {
 function drawMap(cv) {
   if (!cv) return;
   const W = Game.W, c = cv.getContext('2d'), S = cv.width;
-  const x0 = -660, x1 = 660, z0 = -760, z1 = 680, k = S / Math.max(x1 - x0, z1 - z0), ox = (S - (x1 - x0) * k) / 2;
+  const far = Game.player.pos.z > 760 ? 460 : 0, x0 = -660, x1 = 660, z0 = -760 + far, z1 = 680 + far,      // (out on the lake or on the isle: the map moves south with you)
+     k = S / Math.max(x1 - x0, z1 - z0), ox = (S - (x1 - x0) * k) / 2;
   const X = (x) => ox + (x - x0) * k, Z = (z) => (z - z0) * k;
   c.fillStyle = '#e8dfcc'; c.fillRect(0, 0, S, S);
   const tint = { park: '#a9c98f', obs: '#c9cfa0', oldtown: '#e3c9a4', business: '#cfd3d8', market: '#e8c7a0', canals: '#bcd2b8', docks: '#c9c0b2', lake: '#d9e3b8' };
@@ -235,6 +236,7 @@ function drawMap(cv) {
   // the lake
   c.fillStyle = '#8fbcd0'; c.beginPath(); c.moveTo(X(x0), Z(z1)); for (let x = x0; x <= x1; x += 20) c.lineTo(X(x), Z(shoreZ(x))); c.lineTo(X(x1), Z(z1)); c.fill();
   { const C = PLAN.canal; c.strokeStyle = '#8fbcd0'; c.lineWidth = Math.max(2, C.half * 2 * k); c.lineJoin = 'round'; c.beginPath(); C.path.pts.forEach(([x, z], i) => i ? c.lineTo(X(x), Z(z)) : c.moveTo(X(x), Z(z))); c.stroke(); }
+  if (far) drawIsle(c, X, Z, S);
   if (PLAN.pond) { c.beginPath(); c.arc(X(PLAN.pond.x), Z(PLAN.pond.z), PLAN.pond.r * k, 0, 7); c.fill(); }
   // roads
   c.strokeStyle = '#8a8698'; c.lineCap = 'round';
@@ -251,7 +253,8 @@ function drawMap(cv) {
   c.textAlign = 'left';
   // the rides: the balloon by the terrace, the steamer wherever it is (at the map's edge when it is further out), the winter fair
   c.font = `600 ${Math.round(S / 34)}px ${FONT.body}`; c.lineWidth = 1.5; c.strokeStyle = '#1b1a24';
-  { const PL = PLAN.places.lighthouse; c.fillStyle = '#8a6a48'; c.fillRect(X(PL[0]) - 1.5, Z(shoreZ(PL[0])), 3, Z(z1) - Z(shoreZ(PL[0])));
+  { const PL = PLAN.places.lighthouse; c.fillStyle = '#8a6a48'; c.fillRect(X(PL[0]) - 1.5, Z(shoreZ(PL[0])), 3, Z(Math.min(z1, 692)) - Z(shoreZ(PL[0])));
+    if (far) { c.fillStyle = '#1b1a24'; c.fillText('The Isle', X(ISLE.x + 84), Z(ISLE.z)); } else { const ix = X(ISLE.x + 150), iz = Z(z1) - S / 60; c.fillStyle = '#1b1a24'; c.fillText('The Isle', ix, iz - S / 90); c.beginPath(); c.moveTo(ix - S / 34, iz - S / 50); c.lineTo(ix - S / 70, iz - S / 50); c.lineTo(ix - S / 46, iz); c.closePath(); c.fillStyle = '#e4572e'; c.fill(); }
     const T = Rides.tie, bx = X(T.x0), bz = Z(T.z0), r = S / 62; c.fillStyle = '#e4572e'; c.beginPath(); c.arc(bx, bz - r, r, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#6b3f26'; c.fillRect(bx - r / 3, bz + r * 0.3, r * 0.66, r * 0.6); c.fillStyle = '#1b1a24'; c.fillText('Balloon', bx + S / 45, bz - r / 2);
     const B = Rides.steam, sx = X(U.clamp(B.x, x0 + 30, x1 - 30)), sz = Z(Math.min(B.z, z1 - 26)), q = S / 46; c.fillStyle = '#fff'; c.beginPath(); c.moveTo(sx - q, sz); c.lineTo(sx + q, sz); c.lineTo(sx + q * 0.7, sz + q * 0.55); c.lineTo(sx - q * 0.7, sz + q * 0.55); c.closePath(); c.fill(); c.stroke(); c.fillRect(sx - q * 0.5, sz - q * 0.35, q, q * 0.35); c.fillStyle = '#d9a03a'; c.fillRect(sx - q * 0.12, sz - q * 0.9, q * 0.26, q * 0.55); c.fillStyle = '#1b1a24'; c.fillText('Steamer', sx + q * 1.25, sz);
     if (Fair.k > 0.5) { const fx = X(Fair.x), fz = Z(Fair.z), t = S / 50; c.fillStyle = '#2f6a42'; c.beginPath(); c.moveTo(fx, fz - t * 1.4); c.lineTo(fx + t * 0.8, fz + t * 0.5); c.lineTo(fx - t * 0.8, fz + t * 0.5); c.closePath(); c.fill(); c.stroke(); } }
@@ -263,7 +266,7 @@ function drawMap(cv) {
 function pause(on) {
   if (on && Game.state === 'play') {
     Game.state = 'paused'; $('pause').hidden = false; Input.enabled = false; Sound.suspend(true); $('tod').value = Math.round(Sky.phase * 100);
-    const d = PLAN.byKey[Sound.place], R = Sound.REC[Sound.place];
+    const d = PLAN.byKey[Sound.place] || { lido: { name: 'The Lido' }, isle: { name: 'The Isle' } }[Sound.place], R = Sound.REC[Sound.place];
     $('where').textContent = d ? `${d.name} · ${Math.round(Sound.bpm / (R ? R.f : 1))} bpm · ${Sound.modeName}${R && R.st && R.st.sec ? ' · ' + (SONGS.TH.on ? 'the city’s own tune' : R.st.sec) : ''}` : '';
     drawMap($('map'));
     $('howto').innerHTML = HOWTO.map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join('');
@@ -485,6 +488,8 @@ function loop(now) {
     districtWeights(p.pos.x, p.pos.z, _dw, 140);
     // the lido is a place of its own, with its own record: it takes over within about 60 m of the pool
     { const L = W.lido || { x: PLAN.places.lido[0], z: PLAN.places.lido[1] }, wl = U.smooth(U.clamp((95 - Math.hypot(p.pos.x - L.x, p.pos.z - L.z)) / 45, 0, 1)); for (const key in _dw) _dw[key] *= 1 - wl; _dw.lido = wl; }
+    // and so is the isle across the lake (from the landing on; out on the water between, the steamer's trio has it to itself)
+    { const wl = U.smooth(U.clamp((112 - Math.hypot(p.pos.x - ISLE.x, p.pos.z - ISLE.z)) / 45, 0, 1)); for (const key in _dw) if (key !== 'isle') _dw[key] *= 1 - wl; _dw.isle = wl; }
     if (Game.radio && Game.radioK > 0.02) { const k = Game.radioK * 0.75; for (const key in _dw) _dw[key] *= 1 - k; _dw[Game.radio] = (_dw[Game.radio] || 0) + k; }
     Sound.setPlace(_dw, dt); Sky.S.weights = _dw; Game.weights = _dw;
     const ground = p.ground;
@@ -499,7 +504,7 @@ function loop(now) {
   }
   if (Game.state !== 'paused' && Game.state !== 'photo') {
     for (const d of W.dyn) d.update(dt, bi);
-    Life.update(dt, bi, Game.state === 'play' ? p.pos : G.camera.position); Fauna.update(dt, bi, Game.state === 'play' ? p.pos : G.camera.position); Rides.update(dt); Glide.update(dt); Fair.update(dt);
+    Life.update(dt, bi, Game.state === 'play' ? p.pos : G.camera.position); Fauna.update(dt, bi, Game.state === 'play' ? p.pos : G.camera.position); Rides.update(dt); Isle.update(dt); Glide.update(dt); Fair.update(dt);
     if (Game.state === 'play') { updateWorld(dt, bi); updateGrindHint(dt, bi); }
     Game.fx.update(dt);
     WX.update(dt, Game.state === 'play' ? p.pos : null); EV.update(dt); Sky.update(dt, G.camera.position); if (Game.state === 'play') Ambience.update(dt, p.pos);

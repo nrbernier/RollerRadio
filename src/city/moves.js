@@ -157,6 +157,23 @@ const MOVES = (() => {
       ],
       riff: [[0, 0, 12]], comp: [0],
     },
+    // THE ISLE — an old dance in triplets. A lute that skips; harp runs for tricks; frame drum and harp when you land.
+    isle: {
+      sub: 3, oct: 0, toct: 1, harm: 4,
+      lead: (t, m, v) => I.pluck(t, m, v * 0.95, out(), 0.9),
+      trick: (t, m, v) => I.harp(t, m, v),
+      stab: (t, v) => { for (const [i, m] of ch(3, 0).entries()) I.harp(t + i * 0.03, m, v * 0.7); },
+      bass: (t, m, d, v) => I.upright(t, m, d, v * 0.8),
+      perc: (c, v) => { if (c.s % 6 === 0) I.frame(c.t, v); else if (c.s % 3 === 0) I.tamb(c.t, v * 0.6); },
+      land: (t, v) => { I.frame(t, v); I.harp(t, E.deg(0, 0), v * 0.7); I.harp(t + 0.03, E.deg(4, 0), v * 0.6); },
+      push: (t, v) => I.frame(t, v * 0.5),
+      licks: [
+        [[0, 0, 2, 0], [2, 1, 1, 1], [3, 2, 2, 0], [5, 3, 1, 1], [6, 4, 3, 0], [9, 7, 2, 0], [11, 6, 1, 1], [12, 5, 2, 0], [14, 4, 1, 1], [15, 3, 2, 0], [17, 2, 1, 1], [18, 1, 3, 0], [21, 0, 3, 0]],
+        [[0, 4, 1, 0], [1, 5, 1, 1], [2, 4, 1, 1], [3, 2, 3, 0], [6, 4, 1, 0], [7, 5, 1, 1], [8, 6, 1, 1], [9, 7, 3, 0], [12, 9, 2, 0], [14, 8, 1, 1], [15, 7, 2, 0], [17, 6, 1, 1], [18, 4, 6, 0]],
+        [[0, 7, 3, 0], [3, 4, 2, 0], [5, 5, 1, 1], [6, 6, 2, 0], [8, 5, 1, 1], [9, 4, 3, 0], [12, 2, 2, 0], [14, 3, 1, 1], [15, 4, 2, 0], [17, 2, 1, 1], [18, 0, 6, 0]],
+      ],
+      riff: [[0, 0, 3], [3, 4, 2], [5, 4, 1], [6, 0, 3], [9, 4, 3]], comp: [0, 6],
+    },
   };
   // places inside a district (R.spots): the district's licks, another voice
   const PLACE = {
