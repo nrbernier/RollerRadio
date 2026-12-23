@@ -96,7 +96,7 @@ void main(){ vec3 q = position*2.-1.; float t = uT - position.x*2.6; vec3 c = mi
   }
   // the frozen pond: the city's theme on a music box, a harp and plucked strings turning underneath
   function rink(c, w) {
-    const E = Sound._E, I = E.I, q = c.idx % 16, bar = Math.floor(c.idx / 16); if (!I.harp) return;
+    const E = Sound._E, I = E.I, q = c.idx % 16, bar = Math.floor(c.idx / 16); if (!I.harp) return; w *= 1.9;
     if (c.idx % 4 === 0) { const ch = E.chord(4, 0), k = q / 4; if (k === 0) I.pluck(c.t, E.chord(1, -1)[0], w * 0.7); else I.harp(c.t, ch[k], w * 0.42); }
     if (c.idx % 4 === 2) I.harp(c.t, E.chord(4, 1)[(q >> 2) % 4], w * 0.26);
     if (q === 0) I.tamb(c.t, w * 0.22);

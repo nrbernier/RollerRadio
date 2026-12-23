@@ -6,7 +6,7 @@ import numpy as np
 from playwright.async_api import async_playwright
 ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('secs', type=float); ap.add_argument('-n', type=float, default=0); ap.add_argument('-s', default=''); ap.add_argument('-r', default=str(pathlib.Path(__file__).resolve().parent.parent)); ap.add_argument('-b', type=int, default=0, help='start at this bar'); ap.add_argument('d', nargs='*')
 A = ap.parse_args(); R = pathlib.Path(A.r); OUT = pathlib.Path(A.out); OUT.mkdir(parents=True, exist_ok=True)
-files = ['src/core.js'] + ['src/city/' + f for f in ('instruments.js', 'stage.js', 'songs.js', 'music.js', 'moves.js')]
+files = ['src/core.js'] + ['src/city/' + f for f in ('instruments.js', 'stage.js', 'songs.js', 'music.js', 'moves.js', 'weather.js', 'events.js')]
 js = '\n'.join((R / f).read_text() for f in files if (R / f).exists())
 page = '<!doctype html><meta charset="utf-8"><canvas id="gl"></canvas><script>' + (pathlib.Path(__file__).resolve().parent.parent / 'vendor/three.min.js').read_text() + '</script><script>\n' + js + '''
 const RAC = window.AudioContext; let OFF = null;

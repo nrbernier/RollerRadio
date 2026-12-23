@@ -37,7 +37,7 @@ const WX = (() => {
   }
   // the forest pond freezes over once the snow lies deep; it holds for as long as anyone stands on it
   function freeze(dt, pos) {
-    const W = Game.W; if (!W || !W.pond || !W.pondMesh) return; const P = W.pond, I = W.ice || (W.ice = { x: P.x, z: P.z, r: P.r * 0.7, y: P.y + 0.1, k: 0, solid: false, hit: { ice: true } });
+    const W = Game.W; if (!W || !W.pond || !W.pondMesh || !Paint.on) return; const P = W.pond, I = W.ice || (W.ice = { x: P.x, z: P.z, r: P.r * 0.7, y: P.y + 0.1, k: 0, solid: false, hit: { ice: true } });
     const me = pos && Math.hypot(pos.x - I.x, pos.z - I.z) < I.r + 1 && Math.abs(pos.y - I.y) < 14, want = S.white > (I.solid ? 0.35 : 0.72) || (me && I.solid) ? 1 : 0;
     if (I.k !== want) { I.k = U.clamp(I.k + (want ? dt / 7 : -dt / 14), 0, 1); W.pondMesh.position.y = P.y + 0.1 * I.k; if (Paint.on) Paint.X.uIce.value.set(I.x, I.z, I.r, I.k); }
     // lanterns round the rink, put out once the ice holds
@@ -100,9 +100,9 @@ void main(){ float z = texture2D(tD, gl_FragCoord.xy/uRes).r, d = (uNear*uFarP)/
     if (typeof EV !== 'undefined') EV.step(c, bar);
     const dry = S.cover * 0.5;
     // rain: chord notes falling on the piano, more of them the harder it rains; the drops themselves, on their own time
-    if (r > 0.12) { if (Math.random() < 0.09 * r && c.ds % 2 === 0) I.piano(c.t, [E.chord(4, 1)[Math.floor(Math.random() * 4)] + (Math.random() < 0.35 ? 12 : 0)], 0.9, 0.24 + Math.random() * 0.16); if (Math.random() < 0.4 * r) I.drops(c.t + Math.random() * c.dsd, 0.5 * r * (1 - dry)); if (c.ds === 0 && c.di % 32 === 0) I.strings(c.t, E.chord(3, 0), c.dsd * 31, 0.32 * Math.min(1, r)); }
+    if (r > 0.12) { if (Math.random() < 0.09 * r && c.ds % 2 === 0) I.piano(c.t, [E.chord(4, 1)[Math.floor(Math.random() * 4)] + (Math.random() < 0.35 ? 12 : 0)], 0.9, 0.32 + Math.random() * 0.2); if (Math.random() < 0.4 * r) I.drops(c.t + Math.random() * c.dsd, 0.65 * r * (1 - dry)); if (c.ds === 0 && c.di % 32 === 0) I.strings(c.t, E.chord(3, 0), c.dsd * 31, 0.42 * Math.min(1, r)); }
     // snow: a music box and small bells far apart, a sleigh bell on the beat
-    if (s > 0.12) { if (c.ds === 0) I.tamb(c.t, 0.2 * s); if (c.ds === 2 && Math.random() < 0.5) I.tamb(c.t, 0.1 * s); if (c.ds % 2 === 0 && Math.random() < 0.13 * s) I.musicbox(c.t, E.chord(4, 2)[Math.floor(Math.random() * 4)], 0.42); if (c.ds === 0 && c.di % 32 === 16) I.choir(c.t, E.chord(3, 0), c.dsd * 15, 0.4 * s); }
+    if (s > 0.12) { if (c.ds === 0) I.tamb(c.t, 0.26 * s); if (c.ds === 2 && Math.random() < 0.5) I.tamb(c.t, 0.1 * s); if (c.ds % 2 === 0 && Math.random() < 0.13 * s) I.musicbox(c.t, E.chord(4, 2)[Math.floor(Math.random() * 4)], 0.56); if (c.ds === 0 && c.di % 32 === 16) I.choir(c.t, E.chord(3, 0), c.dsd * 15, 0.52 * s); }
     // fog: a foghorn down on the lake, slow glass
     if (f > 0.4) { if (c.ds === 0 && c.di % 128 === 32) I.foghorn(c.t, 0.4 * f); if (c.ds === 0 && Math.random() < 0.12 * f) I.bell(c.t, E.deg([0, 4, 7, 9][Math.floor(Math.random() * 4)], 1), 0.22, undefined, 3.2); }
   } };

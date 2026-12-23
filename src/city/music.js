@@ -431,7 +431,7 @@ const Sound = (() => {
       CELL: [0, null, 4, 7, null, 2, 4, null, 9, 7, null, 4],
       play(c) {
         const { s, t, sd, v, r, st, e, bar } = c, ph = Math.floor(bar / 4) % 12;
-        st.sec = 'second player ' + ph + (ph === 1 ? ' step ahead' : ' steps ahead');
+        st.sec = ph ? 'second player ' + ph + (ph === 1 ? ' step ahead' : ' steps ahead') : 'two players together';
         const a = this.CELL[s], b = this.CELL[(s + ph) % 12];
         if (a != null) I.marimba(t, deg(H.deg + a, 0), v * (s === 0 ? 0.8 : 0.55) * (c.part === 'B' ? 0.6 : 1));
         if (b != null && bar % 48 >= 2 && c.part !== 'B') I.kalimba(t, fold(deg(H.deg + b, 1), 86), v * 0.5);
@@ -490,7 +490,7 @@ const Sound = (() => {
       if (b === 0 && c.idx % 16 === 12) I.snare(c.t, w * 0.3);
     },
     // frogs in the reeds: little croaks on the offbeats, a chorus at night
-    frogs: (c, w) => { if (WX.S.white > 0.3) return; if (c.ds % 2 === 1 && Math.random() < 0.2 + R.night * 0.45) I.croak(c.t, deg([0, 4, 2][c.idx % 3], -1), w * (0.5 + R.night * 0.5)); },
+    frogs: (c, w) => { if (typeof WX !== 'undefined' && WX.S.white > 0.3) return; if (c.ds % 2 === 1 && Math.random() < 0.2 + R.night * 0.45) I.croak(c.t, deg([0, 4, 2][c.idx % 3], -1), w * (0.5 + R.night * 0.5)); },
     // the carousel's fairground organ: oom-pah-pah and a glockenspiel tune
     carousel: (c, w) => {
       const st = SPOTS.st; if (!st.organ || c.newPhrase) st.organ = motif(U.rng(c.dbar + 7), 12, 6, 2, 0.15);

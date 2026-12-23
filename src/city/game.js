@@ -254,7 +254,7 @@ function pause(on) {
   if (on && Game.state === 'play') {
     Game.state = 'paused'; $('pause').hidden = false; Input.enabled = false; Sound.suspend(true); $('tod').value = Math.round(Sky.phase * 100);
     const d = PLAN.byKey[Sound.place], R = Sound.REC[Sound.place];
-    $('where').textContent = d ? `${d.name} · ${Math.round(Sound.bpm / (R ? R.f : 1))} bpm · ${Sound.modeName}` : '';
+    $('where').textContent = d ? `${d.name} · ${Math.round(Sound.bpm / (R ? R.f : 1))} bpm · ${Sound.modeName}${R && R.st && R.st.sec ? ' · ' + (SONGS.TH.on ? 'the city’s own tune' : R.st.sec) : ''}` : '';
     drawMap($('map'));
     $('howto').innerHTML = HOWTO.map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join('');
   }

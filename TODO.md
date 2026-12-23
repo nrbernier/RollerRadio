@@ -42,6 +42,19 @@ In `src/city/paint.js`, on by default; the pause menu's Graphics button (or `cit
   the terrace's compass is an inlay in the paving (a split star, a ring of ticks, an N).
 - [x] The metro met its platforms with a step (2.2 m at Old Town): the difference is spread over the last 70 m.
 
+## Going wild (23 Dec 2026, branch `going-wild`)
+- [x] Instruments computed at the start (`instruments.js`), a stereo stage with a room (`stage.js`), voice leading.
+- [x] Second tunes for all nine places, night versions for seven, one melody for the whole city (`songs.js`).
+- [x] The band answers a long grind with your own riff (`echo` in moves.js).
+- [x] Weather (`weather.js`): rain, storm, fog, snow, each in the picture and in the music; umbrellas, tracks, rainbow.
+- [x] The forest pond freezes in deep snow (`freeze`): you glide on it, skaters, lanterns, a music-box waltz.
+- [x] Fireworks, lanterns, starlings, shooting stars, northern lights (`events.js`); a marching band (life.js).
+- [x] Photo mode (`photo.js`).
+- [x] Painted markings on roads glowed at night; people, dogs and ducks had lost their parts' own colours.
+- [ ] The music was checked by measurement (loudness, tuning, balance), not by ear: listen to every place, day and night.
+- [ ] Docks and observatory have no night version. Cars leave no tracks in snow. Snow on the ground is not in the plain look.
+- Cost against `main`, same views: dry within 0-8 %, rain up to 14 % more than dry, snow up to 18 %.
+
 ## Feedback 22 Dec 2026
 - [x] Freight siding at the docks: each rail was one straight pipe from end to end, in the air over every dip. They follow
   the ground now, on sleepers, with buffer stops, and start inside the docks.
