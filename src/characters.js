@@ -219,6 +219,12 @@ class Rig {
       return Object.assign(b, { hipY: 0.93 * s, lean: 0.25, twist: 0, roll: st.balance * 0.25,
         fL: [0.02, 0, 0.28 * s], fR: [-0.02, 0, -0.26 * s], aL: [-0.3, 0, 1.25 + Math.sin(this.t * 7) * 0.12, 0.3], aR: [-0.3, 0, -1.25 + Math.sin(this.t * 7 + 1) * 0.12, 0.3], head: [0.1, 0, 0] });
     }
+    if (st.mode === 'glide') {      // hanging under the wing: hands up on the brakes, legs out in front, down again to land
+      const g = st.glide, tl = Math.max(0, -g.turn) + Math.max(0, -g.bar) * 0.8 + g.flare * 1.1, tr = Math.max(0, g.turn) + Math.max(0, -g.bar) * 0.8 + g.flare * 1.1, f = g.flare, sw = Math.sin(this.t * 1.3) * 0.05;
+      return Object.assign(b, { hipY: (0.86 + 0.14 * f) * s, lean: -0.2 + 0.2 * f + Math.max(0, g.bar) * 0.25, roll: 0, twist: -g.turn * 0.25,
+        fL: [0.13 * s, (0.3 - 0.28 * f) * s, (0.5 - 0.34 * f + sw) * s], fR: [-0.13 * s, (0.2 - 0.18 * f) * s, (0.4 - 0.36 * f - sw) * s],
+        aL: [-2.75 + tl * 1.25, 0, 0.3, 0.3 + tl * 0.9], aR: [-2.75 + tr * 1.25, 0, -0.3, 0.3 + tr * 0.9], head: [0.18 * (1 - f), -g.turn * 0.45, 0] });
+    }
     if (st.mode === 'air') {
       const up = st.vy > 2;
       return Object.assign(this.poseTarget('tuck'), up ? { aL: [-1.8, 0, 0.7, 0.4], aR: [-1.6, 0, -0.7, 0.4] } : {});

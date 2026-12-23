@@ -169,7 +169,7 @@ async function boot() {
   Game.cam = new CamRig(G.camera, W);
   Game.cam.snap(Game.player);
   Sky.init(W, 0.6);
-  Fauna.init(W); Rides.init(W); Fair.init(W); Life.init(W);
+  Fauna.init(W); Rides.init(W); Glide.init(W); Fair.init(W); Life.init(W);
   // crowds are drawn as instances of a few merged shapes: their parts' own colours (boots, belts, beaks, brass…) sit on the
   // vertices, and an instance that was given no tint is white, not black
   G.scene.traverse(o => { if (!o.isInstancedMesh || !o.geometry.attributes.color || !o.material.isMeshToonMaterial) return; o.material.vertexColors = true; const c = o.instanceColor && o.instanceColor.array; if (c) for (let i = 0; i < c.length; i += 3) if (c[i] === 0 && c[i + 1] === 0 && c[i + 2] === 0) c[i] = c[i + 1] = c[i + 2] = 1; });
@@ -277,8 +277,8 @@ function updateHints(dt) {
   Game.hintT += dt;
   if ((Game.usedJump && Game.player.speed > 4) || Game.hintT > 30) document.body.classList.add('quiet');
 }
-const HOWTO = U.isTouch ? [['Skate', 'drag on the left half'], ['Look', 'drag on the right half'], ['Jump', 'big circle — on the beat goes higher'], ['Flourish', 'small circle (in the air: a trick)'], ['Grind', 'jump onto any rail, ledge or cable'], ['Listen', 'stop on a bench, or stand still']]
-  : [['Skate', 'W A S D or the arrows'], ['Look', 'drag the mouse, or Q / E'], ['Jump', 'space — on the beat goes higher'], ['Flourish', 'shift (in the air: a trick)'], ['Grind', 'jump onto any rail, ledge or cable'], ['Listen', 'stop on a bench, or stand still'], ['Pause', 'Esc']];
+const HOWTO = U.isTouch ? [['Skate', 'drag on the left half'], ['Look', 'drag on the right half'], ['Jump', 'big circle — on the beat goes higher'], ['Flourish', 'small circle (in the air: a trick)'], ['Grind', 'jump onto any rail, ledge or cable'], ['Glide', 'jump again high up: from the balloon, or a roof'], ['Listen', 'stop on a bench, or stand still']]
+  : [['Skate', 'W A S D or the arrows'], ['Look', 'drag the mouse, or Q / E'], ['Jump', 'space — on the beat goes higher'], ['Flourish', 'shift (in the air: a trick)'], ['Grind', 'jump onto any rail, ledge or cable'], ['Glide', 'jump again high up: from the balloon, or a roof'], ['Listen', 'stop on a bench, or stand still'], ['Pause', 'Esc']];
 // iOS zooms in on a quick double tap even when zoom is disabled: stop it (and pinches)
 function preventZoom() {
   const stop = (e) => e.preventDefault();
@@ -438,7 +438,7 @@ function updateListening(dt) {
   Game.listen = U.damp(Game.listen, target, Game.listen < target ? 0.6 : 3, dt);
   // the camera drifts back and up to take in the view
   const cam = Game.cam;
-  cam.dist = 7 + Game.listen * 13;
+  cam.dist = 7 + Game.listen * 13 + Glide.k * 5.5;
   cam.basePitch = 0.33 + Game.listen * 0.12;
   if (Game.listen > 0.2) cam.yaw += dt * 0.035 * Game.listen;
 }
@@ -491,7 +491,7 @@ function loop(now) {
     // a run of tricks and grinds lasts until you've been back on the ground for a moment
     Game.groundT = p.mode === 'ground' ? (Game.groundT || 0) + dt : 0;
     if (Game.groundT > 0.9) Game.combo = 0;
-    Sound.update(dt, { alt: p.pos.y - terrainAt(p.pos.x, p.pos.z), combo: Game.combo || 0, grindH: p.mode === 'grind' ? p.pos.y - terrainAt(p.pos.x, p.pos.z) : 0, zone: zoneAt(p.pos.x, p.pos.z), dawn: Math.max(0, 1 - Math.abs(Sky.phase - 0.27) / 0.07), speed: p.speed, grinding: p.mode === 'grind', air: p.mode === 'air' && p.airTime > 0.25, airTime: p.airTime, grounded: p.mode === 'ground', listen: Game.listen, night: Sky.night, train: ground && ground.train ? 1 : 0, under: (W.metro && p.ground && p.ground.slab && isCovered(p.pos)) ? 1 : 0, water: Game.swim > 0 ? 1 : 0, spots: Game.spots || {}, crowd: Life.crowdNear });
+    Sound.update(dt, { alt: p.pos.y - terrainAt(p.pos.x, p.pos.z), combo: Game.combo || 0, grindH: p.mode === 'grind' ? p.pos.y - terrainAt(p.pos.x, p.pos.z) : 0, zone: zoneAt(p.pos.x, p.pos.z), dawn: Math.max(0, 1 - Math.abs(Sky.phase - 0.27) / 0.07), speed: p.speed, grinding: p.mode === 'grind', sky: Glide.air, lift: Glide.lift, air: p.mode === 'air' && p.airTime > 0.25, airTime: p.airTime, grounded: p.mode === 'ground', listen: Game.listen, night: Sky.night, train: ground && ground.train ? 1 : 0, under: (W.metro && p.ground && p.ground.slab && isCovered(p.pos)) ? 1 : 0, water: Game.swim > 0 ? 1 : 0, spots: Game.spots || {}, crowd: Life.crowdNear });
     updateHints(dt);
   } else if (Game.state === 'photo') Photo.frame();
   else if (Game.state === 'title') {
@@ -499,7 +499,7 @@ function loop(now) {
   }
   if (Game.state !== 'paused' && Game.state !== 'photo') {
     for (const d of W.dyn) d.update(dt, bi);
-    Life.update(dt, bi, Game.state === 'play' ? p.pos : G.camera.position); Fauna.update(dt, bi, Game.state === 'play' ? p.pos : G.camera.position); Rides.update(dt); Fair.update(dt);
+    Life.update(dt, bi, Game.state === 'play' ? p.pos : G.camera.position); Fauna.update(dt, bi, Game.state === 'play' ? p.pos : G.camera.position); Rides.update(dt); Glide.update(dt); Fair.update(dt);
     if (Game.state === 'play') { updateWorld(dt, bi); updateGrindHint(dt, bi); }
     Game.fx.update(dt);
     WX.update(dt, Game.state === 'play' ? p.pos : null); EV.update(dt); Sky.update(dt, G.camera.position); if (Game.state === 'play') Ambience.update(dt, p.pos);

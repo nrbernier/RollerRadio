@@ -300,6 +300,7 @@ class Player {
       this.hooks.trick?.(q, 'GRIND SWITCH', 'grind');
       return;
     }
+    if (this.mode === 'glide') { this.W.glide.stunt(this); return; }
     // air
     this.trickQueue++;
     const tr = TRICKS_AIR[(this.trickQueue - 1) % TRICKS_AIR.length];
@@ -329,10 +330,12 @@ class Player {
     for (const t of jumps) {
       if (this.mode === 'grind') { const q = Sound.judge(t); this.leaveRail(true, q, ctl); this.hooks.jump?.(q, true); }
       else if (this.mode === 'ground' || this.coyote > 0) this.doJump(t);
+      else if (W.glide) { if (this.mode === 'glide') W.glide.fold(this); else W.glide.open(this); }
     }
     for (const t of tricks) this.doTrick(t);
 
     if (this.mode === 'grind') this.updateGrind(dt);
+    else if (this.mode === 'glide') W.glide.fly(this, dt, ctl);
     else {
       const sub = 2, h = dt / sub;
       for (let i = 0; i < sub; i++) this.step(h, ctl);
@@ -494,7 +497,7 @@ class Player {
     const rig = this.rig;
     rig.root.position.copy(this.pos);
     rig.root.rotation.y = this.yaw;
-    const st = { mode: this.mode, speed: this.speed, vy: this.vel.y, landT: this.landT, push: this.pushT, turn: this.turn, balance: this.balance, beatPhase };
+    const st = { glide: this.mode === 'glide' ? Glide : null, mode: this.mode, speed: this.speed, vy: this.vel.y, landT: this.landT, push: this.pushT, turn: this.turn, balance: this.balance, beatPhase };
     if (this.mode === 'ground') rig.stride += dt * (this.speed / 3.6);
     rig.update(dt, rig.skateTarget(st, dt));
     // shadow
@@ -524,10 +527,10 @@ class CamRig {
     const sp = pl.speed;
     if (!manual && (sp > 2 || pl.mode === 'grind')) {
       const vh = Math.atan2(pl.vel.x, pl.vel.z);
-      const k = pl.mode === 'grind' ? 3.2 : pl.mode === 'air' ? 0.9 : (Input.kbActive ? 3 : 2.0) * U.clamp(sp / 10, 0.3, 1);
+      const k = pl.mode === 'grind' ? 3.2 : pl.mode === 'air' ? 0.9 : pl.mode === 'glide' ? 1.7 : (Input.kbActive ? 3 : 2.0) * U.clamp(sp / 10, 0.3, 1);
       this.yaw = U.angDamp(this.yaw, vh, k, dt);
     }
-    if (!manual) this.pitch = U.damp(this.pitch, pl.mode === 'air' && pl.vel.y < -8 ? 0.48 : 0.33, 1.5, dt);
+    if (!manual) this.pitch = U.damp(this.pitch, pl.mode === 'air' && pl.vel.y < -8 ? 0.48 : pl.mode === 'glide' ? 0.27 : 0.33, 1.5, dt);
     this.ty = instant ? pl.pos.y : U.damp(this.ty, pl.pos.y, pl.mode === 'air' ? 5 : 12, dt);
     const tgt = _c1.set(pl.pos.x, this.ty + 1.45, pl.pos.z);
     const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);

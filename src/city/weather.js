@@ -142,7 +142,7 @@ const Ambience = (() => {
   function update(dt, pos) {
     if (!beds) { if (Sound.ready) start(); return; } const S = WX.S, t = ctx.currentTime, u = Game.t, cov = S.cover, set = (b, v, k = 0.25) => b.g.setTargetAtTime(v, t, k);
     set(beds.rain, S.rain * 0.05 * (1 - cov * 0.75)); set(beds.patter, S.rain * (0.05 + cov * 0.10)); beds.rain.F[1].frequency.setTargetAtTime(7500 - cov * 5200, t, 0.3);
-    const gust = 0.5 + 0.5 * Math.sin(u * 0.31) * Math.sin(u * 0.13 + 1), high = U.clamp((pos.y - 25) / 70, 0, 1), w = (S.wind * 0.55 + high * 0.35) * gust * (1 - cov * 0.8); set(beds.wind, w * 0.075, 0.6); beds.wind.F[0].frequency.setTargetAtTime(260 + 420 * gust * (0.5 + S.wind * 0.5), t, 0.8);
+    const gust = 0.5 + 0.5 * Math.sin(u * 0.31) * Math.sin(u * 0.13 + 1), high = U.clamp((pos.y - 25) / 70, 0, 1), fly = Glide.k * U.clamp(Glide.spd / 14, 0.5, 1.5), w = (S.wind * 0.55 + high * 0.35) * gust * (1 - cov * 0.8) * (1 - 0.6 * Glide.k) + fly * 0.62; set(beds.wind, w * 0.075, fly > 0.1 ? 0.25 : 0.6); beds.wind.F[0].frequency.setTargetAtTime((260 + 420 * gust * (0.5 + S.wind * 0.5)) * (1 - Glide.k) + Glide.k * (300 + 34 * Math.max(0, Glide.spd - 6)), t, fly > 0.1 ? 0.3 : 0.8);
     const near = U.clamp(1 - (shoreZ(pos.x) - pos.z) / 130, 0, 1); set(beds.shore, near * near * (0.035 + 0.045 * Math.pow(0.5 + 0.5 * Math.sin(u * 0.75), 2)), 0.4);
     if ((gu -= dt) < 0) { gu = 5 + Math.random() * 14; const k = Math.max(near, (Game.weights || {}).docks || 0) * (1 - (Sky.night || 0)) * (1 - S.rain); if (k > 0.3 && !cov) gull(0.6 * k); }
   }

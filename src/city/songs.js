@@ -209,7 +209,17 @@ const SONGS = (() => {
   const TH = { on: false, want: null, bar0: 0, heard: {}, cd: 0, big: 0 };
   function theme(why) { if (!TH.on) TH.want = why || 'asked'; }
   // on every tick of the leading place's sixteenths
+  // up in the air: the band stays on the ground. Strings, a harp and now and then a flute, on the chords of the place
+  // below you; in rising air the harp climbs with you
+  const HI = [4, 2, 6, 4, 1, 2, 0, 4];
+  function air(c, bar, w) {
+    const beats = E.dom.beats, n = 4 * beats, p = c.di % n, hd = H().deg || 0, up = U.clamp((E.R.lift || 0) / 2.5, 0, 1);
+    if (p === 0) { I.strings(c.t, ch(4, 0), c.dsd * n * 1.04, w * 0.95); if (bar % 2 === 0) I.strings(c.t, [deg(hd + 4, 1), deg(hd + 7, 1)], c.dsd * n * 2, w * 0.4); if (!TH.on && bar % 2 === 1) I.flute(c.t + c.dsd * 2, deg(hd + HI[(bar >> 1) % 8], 1), c.dsd * (n - 3), w * 0.62); }
+    if (c.di % 2 === 0) { const k = (c.di / 2) % (2 * beats), N = [0, 2, 4, 7, 9, 7, 4, 2, 4, 2]; if (up > 0.3) I.harp(c.t, deg(hd + [0, 1, 2, 4, 5, 7, 8, 9, 11, 12][k % 10], 0), w * (0.6 + 0.4 * up)); else if (k === 0 || Math.random() < 0.62) I.harp(c.t, deg(hd + N[k % 10], 0), w * (k === 0 ? 0.8 : 0.55)); }
+    if (p === n - 4 && bar % 4 === 3) I.glock(c.t, deg(hd + 9, 1), w * 0.4);
+  }
   function step(c, bar) {
+    if (E.R.sky > 0.04) air(c, bar, E.R.sky * 1.5);
     const d = E.dom, beats = d.beats;
     if (c.di % (4 * beats) === 0) {
       if (TH.on && bar - TH.bar0 >= 8) { TH.on = false; TH.cd = bar + 8; }

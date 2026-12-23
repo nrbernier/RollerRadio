@@ -787,7 +787,7 @@ const Sound = (() => {
       let tt = t; if (rc.swing && rc.sub === 4 && s % 2 === 1) tt += rc.swing * stepT * td;
       const night = R.night, listenBoost = 1 + R.listen * 0.15;
       const ng = U.lerp(1, rc.nightGain ?? 1, night), ne = rc.key === 'docks' ? night * 0.35 : -night * 0.3;
-      const c = { s, bar, idx, t: tt, sd: stepT * td, v: Math.pow(rc.w / total, 0.8) * listenBoost * ng * (rc.lv ?? 1) * (_E.weather ? _E.weather.v : 1), r: rc.r, st: rc.st, e: U.clamp(rc.e * (1 + ne) + R.listen * 0.25 + Math.min(0.2, R.speed / 80), 0, 1), night, newPhrase: s === 0 && bar % 8 === 0, listen: R.listen, nextDeg: H.nextDeg, crowd: R.crowd || 0 };
+      const c = { s, bar, idx, t: tt, sd: stepT * td, v: Math.pow(rc.w / total, 0.8) * listenBoost * ng * (rc.lv ?? 1) * (_E.weather ? _E.weather.v : 1) * (1 - 0.94 * (R.sky || 0)), r: rc.r, st: rc.st, e: U.clamp(rc.e * (1 + ne) + R.listen * 0.25 + Math.min(0.2, R.speed / 80), 0, 1), night, newPhrase: s === 0 && bar % 8 === 0, listen: R.listen, nextDeg: H.nextDeg, crowd: R.crowd || 0 };
       try { SONGS.play(rc, c); } catch (e) { console.warn(k, e); }
     }
     // the dominant grid: player layers, spots, train
@@ -801,7 +801,7 @@ const Sound = (() => {
       if (!_E.moves) { grindStep(gc); comboStep(gc); } birdsong(gc);
       try { SONGS.step(gc, dbar); if (_E.weather) _E.weather.step(gc, dbar); if (typeof Ambience !== 'undefined') Ambience.crickets(gc); } catch (e) { console.warn('songs', e); }
       // night: a soft pad under the places that have no bed of their own
-      if (ds === 0 && di % (4 * dom.beats * 2) === 0 && R.night > 0.3 && !['lake', 'obs', 'park'].includes(dom.key) && !dom.isNight) I.pad(t, chord(3, 0), dstep * td * 4 * dom.beats * 2, R.night * 0.5, musicOut, 0.7);
+      if (ds === 0 && di % (4 * dom.beats * 2) === 0 && R.night > 0.3 && !(R.sky > 0.5) && !['lake', 'obs', 'park'].includes(dom.key) && !dom.isNight) I.pad(t, chord(3, 0), dstep * td * 4 * dom.beats * 2, R.night * 0.5, musicOut, 0.7);
       // quantized one-shots from the world (lamps, bollards, landings…)
       while (queue.length) { const q = queue.shift(); try { q(t, dstep * td); } catch (e) {} }
     }

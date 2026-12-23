@@ -1852,6 +1852,12 @@ class Rig {
       return Object.assign(b, { hipY: 0.93 * s, lean: 0.25, twist: 0, roll: st.balance * 0.25,
         fL: [0.02, 0, 0.28 * s], fR: [-0.02, 0, -0.26 * s], aL: [-0.3, 0, 1.25 + Math.sin(this.t * 7) * 0.12, 0.3], aR: [-0.3, 0, -1.25 + Math.sin(this.t * 7 + 1) * 0.12, 0.3], head: [0.1, 0, 0] });
     }
+    if (st.mode === 'glide') {      // hanging under the wing: hands up on the brakes, legs out in front, down again to land
+      const g = st.glide, tl = Math.max(0, -g.turn) + Math.max(0, -g.bar) * 0.8 + g.flare * 1.1, tr = Math.max(0, g.turn) + Math.max(0, -g.bar) * 0.8 + g.flare * 1.1, f = g.flare, sw = Math.sin(this.t * 1.3) * 0.05;
+      return Object.assign(b, { hipY: (0.86 + 0.14 * f) * s, lean: -0.2 + 0.2 * f + Math.max(0, g.bar) * 0.25, roll: 0, twist: -g.turn * 0.25,
+        fL: [0.13 * s, (0.3 - 0.28 * f) * s, (0.5 - 0.34 * f + sw) * s], fR: [-0.13 * s, (0.2 - 0.18 * f) * s, (0.4 - 0.36 * f - sw) * s],
+        aL: [-2.75 + tl * 1.25, 0, 0.3, 0.3 + tl * 0.9], aR: [-2.75 + tr * 1.25, 0, -0.3, 0.3 + tr * 0.9], head: [0.18 * (1 - f), -g.turn * 0.45, 0] });
+    }
     if (st.mode === 'air') {
       const up = st.vy > 2;
       return Object.assign(this.poseTarget('tuck'), up ? { aL: [-1.8, 0, 0.7, 0.4], aR: [-1.6, 0, -0.7, 0.4] } : {});
@@ -4712,6 +4718,7 @@ class Player {
       this.hooks.trick?.(q, 'GRIND SWITCH', 'grind');
       return;
     }
+    if (this.mode === 'glide') { this.W.glide.stunt(this); return; }
     // air
     this.trickQueue++;
     const tr = TRICKS_AIR[(this.trickQueue - 1) % TRICKS_AIR.length];
@@ -4741,10 +4748,12 @@ class Player {
     for (const t of jumps) {
       if (this.mode === 'grind') { const q = Sound.judge(t); this.leaveRail(true, q, ctl); this.hooks.jump?.(q, true); }
       else if (this.mode === 'ground' || this.coyote > 0) this.doJump(t);
+      else if (W.glide) { if (this.mode === 'glide') W.glide.fold(this); else W.glide.open(this); }
     }
     for (const t of tricks) this.doTrick(t);
 
     if (this.mode === 'grind') this.updateGrind(dt);
+    else if (this.mode === 'glide') W.glide.fly(this, dt, ctl);
     else {
       const sub = 2, h = dt / sub;
       for (let i = 0; i < sub; i++) this.step(h, ctl);
@@ -4906,7 +4915,7 @@ class Player {
     const rig = this.rig;
     rig.root.position.copy(this.pos);
     rig.root.rotation.y = this.yaw;
-    const st = { mode: this.mode, speed: this.speed, vy: this.vel.y, landT: this.landT, push: this.pushT, turn: this.turn, balance: this.balance, beatPhase };
+    const st = { glide: this.mode === 'glide' ? Glide : null, mode: this.mode, speed: this.speed, vy: this.vel.y, landT: this.landT, push: this.pushT, turn: this.turn, balance: this.balance, beatPhase };
     if (this.mode === 'ground') rig.stride += dt * (this.speed / 3.6);
     rig.update(dt, rig.skateTarget(st, dt));
     // shadow
@@ -4936,10 +4945,10 @@ class CamRig {
     const sp = pl.speed;
     if (!manual && (sp > 2 || pl.mode === 'grind')) {
       const vh = Math.atan2(pl.vel.x, pl.vel.z);
-      const k = pl.mode === 'grind' ? 3.2 : pl.mode === 'air' ? 0.9 : (Input.kbActive ? 3 : 2.0) * U.clamp(sp / 10, 0.3, 1);
+      const k = pl.mode === 'grind' ? 3.2 : pl.mode === 'air' ? 0.9 : pl.mode === 'glide' ? 1.7 : (Input.kbActive ? 3 : 2.0) * U.clamp(sp / 10, 0.3, 1);
       this.yaw = U.angDamp(this.yaw, vh, k, dt);
     }
-    if (!manual) this.pitch = U.damp(this.pitch, pl.mode === 'air' && pl.vel.y < -8 ? 0.48 : 0.33, 1.5, dt);
+    if (!manual) this.pitch = U.damp(this.pitch, pl.mode === 'air' && pl.vel.y < -8 ? 0.48 : pl.mode === 'glide' ? 0.27 : 0.33, 1.5, dt);
     this.ty = instant ? pl.pos.y : U.damp(this.ty, pl.pos.y, pl.mode === 'air' ? 5 : 12, dt);
     const tgt = _c1.set(pl.pos.x, this.ty + 1.45, pl.pos.z);
     const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
