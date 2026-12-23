@@ -320,4 +320,5 @@ function streetFurniture(H) {
     H.standers(q3, 'lake'); note('icecream', x, z, yaw);
   }
   lap('beach parasols ' + nP2);
+  streetDetails(H, { roads, sideOf, free, solid, near, nearJunction, onStreet, inCut, loc, G }); lap('details');
 }

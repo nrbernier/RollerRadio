@@ -101,7 +101,7 @@ function roofTerrace(H, c, r, o = {}) {
 // one old-town house. o: { q (quarter), front (the side the lane is on), type, top, col, rc, rise, slopeX, shop }
 const oldHouse = (H, x0, z0, x1, z1, r, o = {}) => xfWhole(H.W, x0 - 0.5, z0 - 0.5, x1 + 0.5, z1 + 0.5, () => oldHouse1(H, x0, z0, x1, z1, r, o));
 function oldHouse1(H, x0, z0, x1, z1, r, o) {
-  const { K, W, B } = H, Q = o.q || oldQ((x0 + x1) / 2, (z0 + z1) / 2), w = x1 - x0, d = z1 - z0;
+  const { K, W, B } = H, inTown = oldWallIn((x0 + x1) / 2, (z0 + z1) / 2, 0), Q = o.q || oldQ((x0 + x1) / 2, (z0 + z1) / 2), w = x1 - x0, d = z1 - z0;
   let type = o.type || pick(r, oldWallIn((x0 + x1) / 2, (z0 + z1) / 2, 0) ? Q.types.filter(t => t !== 'terrace').concat(['gable']) : Q.types);      // (no flat roofs inside the wall)
   if (type === 'tower' && (Math.max(w, d) > 8.5 || o.top !== undefined)) type = 'gable';
   const col = o.col || pick(r, Q.walls), rc = o.rc || pick(r, Q.roofs);
@@ -122,11 +122,13 @@ function oldHouse1(H, x0, z0, x1, z1, r, o) {
     else if (type !== 'tower' && fr.L > 4.5 && bb.top - gh > 4.2) kitFront(H, fr, gh, bb.top, c, Q, r);
     else {
       // a door with a step, sometimes a pot of flowers
-      const u = (r() - 0.5) * (fr.L - 3), b = frBox(fr, u - 0.55, u + 0.55, 0, 0.09), s = frBox(fr, u - 0.8, u + 0.8, 0, 0.7);
+      const u = (r() - 0.5) * (fr.L - 3);
+      if (Paint.on) { const dc = pick(r, ['#5a3a2a', '#2f5f6a', '#3e6f4a', '#7a2f2f', '#2f4f7a', '#3a3550']); oldDoor(H, fr, u, gl, gh, dc); r(); }
+      else { const b = frBox(fr, u - 0.55, u + 0.55, 0, 0.09), s = frBox(fr, u - 0.8, u + 0.8, 0, 0.7);
       B.box(b[0], gl, b[1], b[2], gh + 2.1, b[3], pick(r, ['#5a3a2a', '#2f5f6a', '#3e6f4a', '#7a2f2f', '#2f4f7a', '#3a3550']), 'plain', { outlineT: 0.03, edges: false });
-      B.box(s[0], gl - 0.3, s[1], s[2], gh + 0.12, s[3], '#b9b0a0', 'paving', { outlineT: 0.03, edges: false });
-      if (r() < 0.5) { const [px, pz] = frPt(fr, u + 1.1, 0.4); H.put(H.SH.CYL, px, gh + 0.2, pz, 0.22, 0.4, 0.22, '#b8643f', 'plain', 0.02); H.put(H.SH.ICO, px, gh + 0.6, pz, 0.34, 0.36, 0.34, pick(r, H.FLOWERS), 'flat', 0.03); }
+      B.box(s[0], gl - 0.3, s[1], s[2], gh + 0.12, s[3], '#b9b0a0', 'paving', { outlineT: 0.03, edges: false }); if (r() < 0.5) { const [px, pz] = frPt(fr, u + 1.1, 0.4); H.put(H.SH.CYL, px, gh + 0.2, pz, 0.22, 0.4, 0.22, '#b8643f', 'plain', 0.02); H.put(H.SH.ICO, px, gh + 0.6, pz, 0.34, 0.36, 0.34, pick(r, H.FLOWERS), 'flat', 0.03); } }
     }
+    if (Paint.on && inTown && type !== 'tower') quoins(H, fr, gh, bb.top, U.rng((x0 * 17 + z0 * 5) | 0));
     if (!flat && bb.top - gh > 8.2 && r() < 0.45) { gallery(H, fr, gh + 6.3, r); if (r() < 0.5) gallery(H, fr, gh + 3.5, r, { inset: 1.2 }); }
   }
   // a jettied upper floor: the storeys above the ground floor stand out over the lane
@@ -141,6 +143,50 @@ function oldHouse1(H, x0, z0, x1, z1, r, o) {
   (o.list || (W.roofsOld = W.roofsOld || [])).push(c);
   return c;
 }
+// ---------- a front door, close up ----------
+// stone jambs and a round head with its keystone, a boarded door of two leaves with iron straps and a ring, a step, a
+// lantern on a bracket, pots of flowers. (Its own dice: the houses after it stay as they were.)
+function oldDoor(H, fr, u, gl, gh, col) {
+  const { B, W } = H, [X, Z] = frPt(fr, u, 0), q = U.rng((X * 131 + Z * 57) | 0), ns = { outlineT: 0, edges: false, solid: false }, st = q() < 0.5 ? '#cfc4ae' : '#b9ad98', dk = '#' + new THREE.Color(col).multiplyScalar(0.78).getHexString(), yaw = frYaw(fr);
+  const bx = (u0, u1, y0, y1, d0, d1, c, kind = 'plain', o = ns) => { const b = frBox(fr, u + u0, u + u1, d0, d1); B.box(b[0], y0, b[1], b[2], y1, b[3], c, kind, o); }, at = (du, d) => frPt(fr, u + du, d), rot = (g, du, y, d, c, kind = 'plain') => { const [x, z] = at(du, d); B.add(g, new THREE.Matrix4().makeRotationY(yaw).setPosition(x, y, z), c, kind, ns); };
+  const w = 0.56, sp = gh + 1.72; bx(-w, w, gl, sp + 0.02, 0, 0.05, col, 'wood'); rot(new THREE.CylinderGeometry(w, w, 0.05, 20, 1, false, -Math.PI / 2, Math.PI).rotateX(Math.PI / 2).rotateY(0), 0, sp, 0.025, dk); 
+  for (const s of [-1, 1]) { bx(s > 0 ? w : -w - 0.22, s > 0 ? w + 0.22 : -w, gl - 0.1, sp, 0, 0.13, st); for (let k = 0; k < 3; k++) bx(s > 0 ? w : -w - 0.3, s > 0 ? w + 0.3 : -w, gh + 0.12 + k * 0.62, gh + 0.42 + k * 0.62, 0, 0.15, st); }
+  for (let k = 0; k <= 8; k++) { const a = Math.PI * k / 8, R = w + 0.12, [x, z] = at(Math.cos(a) * R, 0.07), key = k === 4; const m = new THREE.Matrix4().makeRotationY(yaw).multiply(new THREE.Matrix4().makeRotationZ(a - Math.PI / 2)).setPosition(x, sp + Math.sin(a) * R, z); B.add(new THREE.BoxGeometry(key ? 0.24 : 0.25, key ? 0.36 : 0.25, key ? 0.2 : 0.14), m, st, 'plain', ns); }
+  bx(-0.015, 0.015, gh, sp, 0.05, 0.065, dk); for (const y of [0.35, 1.35]) for (const s of [-1, 1]) { bx(s > 0 ? 0.08 : -w + 0.02, s > 0 ? w - 0.02 : -0.08, gh + y, gh + y + 0.07, 0.05, 0.075, '#2a2622'); } rot(new THREE.TorusGeometry(0.07, 0.016, 5, 12), 0.14, gh + 0.98, 0.085, '#c9a24a'); bx(0.1, 0.18, gh + 1.0, gh + 1.09, 0.05, 0.08, '#2a2622');
+  { const s = frBox(fr, u - 0.95, u + 0.95, 0, 0.62), t = frBox(fr, u - 1.2, u + 1.2, 0, 0.98); B.box(t[0], gl - 0.3, t[1], t[2], gh + 0.06, t[3], '#aaa08e', 'paving', { outlineT: 0, edges: false }); B.box(s[0], gl - 0.3, s[1], s[2], gh + 0.17, s[3], '#bdb3a0', 'paving', { outlineT: 0, edges: false }); }
+  if (q() < 0.55) { const s = q() < 0.5 ? -1 : 1, [x, z] = at(s * 1.05, 0.34); bx(s * 1.05 - 0.02, s * 1.05 + 0.02, gh + 2.42, gh + 2.47, 0, 0.36, '#2a2622'); bx(s * 1.05 - 0.02, s * 1.05 + 0.02, gh + 2.1, gh + 2.45, 0, 0.03, '#2a2622'); B.add(new THREE.BoxGeometry(0.2, 0.28, 0.2), new THREE.Matrix4().makeTranslation(x, gh + 2.2, z), '#ffd58a', 'lamp', ns); B.add(new THREE.ConeGeometry(0.18, 0.14, 4), new THREE.Matrix4().makeRotationY(Math.PI / 4).setPosition(x, gh + 2.41, z), '#2a2622', 'plain', ns); W.lamps.push([x, gh + 2.2, z]); H.pool(...at(s * 0.9, 1.1), 2.6, '#ffb866'); }
+  for (const s of [-1, 1]) if (q() < 0.6) { const [x, z] = at(s * (1.42 + q() * 0.2), 0.36), h = 0.34 + q() * 0.2, R = 0.2 + q() * 0.06; H.put(H.SH.CYL, x, gh + h / 2, z, R, h, R, q() < 0.6 ? '#b8643f' : '#6f7f86', 'plain', 0); H.put(H.SH.CYL, x, gh + h - 0.02, z, R * 1.15, 0.07, R * 1.15, '#c9744a', 'plain', 0); if (q() < 0.3) { H.put(H.SH.CONE, x, gh + h + 0.5, z, 0.24, 1.0, 0.24, '#3f7a45', 'vine', 0); } else H.flower(x, gh + h + 0.2, z, 0.3, 0.3, pick(q, H.FLOWERS)); }
+}
+// dressed stones up the corners of a front, long and short by turns, and a stone foot
+function quoins(H, fr, gh, top, q) {
+  if (q() < 0.45 || fr.L < 4) return; const st = q() < 0.5 ? '#d8cdb8' : '#c2b6a0'; for (const s of [-1, 1]) for (let y = gh - 0.1, k = 0; y < Math.min(top - 1.1, gh + 7); y += 0.44, k++) { const w = k % 2 ? 0.52 : 0.34, b = frBox(fr, s > 0 ? fr.L / 2 - w : -fr.L / 2 - 0.02, s > 0 ? fr.L / 2 + 0.02 : -fr.L / 2 + w, 0, 0.045); H.B.box(b[0], y, b[1], b[2], y + 0.40, b[3], st, 'plain', { outlineT: 0, edges: false, solid: false }); }
+}
+// ---------- a shop in an old house: a timber front with a lit room behind it, shelves of what it sells, a counter let down
+// over the street, a striped shade or a hood of tiles, and its trade on a painted sign ----------
+const OLD_SHOPS = ['bread', 'cheese', 'fruit', 'pots', 'books', 'flowers', 'wool', 'sweets'];
+function oldShop(H, fr, gh, r, c) {
+  const { K, B, W } = H, hw = Math.min(1.8, fr.L / 2 - 0.9), wood = pick(r, ['#5a4030', '#4a3426', '#6a4a32']); for (let u = -hw + 0.4; u < hw - 0.2; u += 0.55) r(); r();      // (the dice go on as they did)
+  const [X, Z] = frPt(fr, 0, 0), q = U.rng((X * 97 + Z * 61) | 0), ns = { outlineT: 0, edges: false, solid: false }, kind = pick(q, OLD_SHOPS), paint = pick(q, ['#2f5f5a', '#7a2f33', '#2f4f7a', '#5a4030', '#4f6a3a', '#8a5a2a']), yaw = frYaw(fr), dk = '#' + new THREE.Color(paint).multiplyScalar(0.72).getHexString();
+  const bx = (u0, u1, y0, y1, d0, d1, col, k = 'plain', o = ns) => { const b = frBox(fr, u0, u1, d0, d1); B.box(b[0], gh + y0, b[1], b[2], gh + y1, b[3], col, k, o); }, P = (sh, u, y, d, sx, sy, sz, col, ry = 0) => { const [x, z] = frPt(fr, u, d); H.put(sh, x, gh + y, z, sx, sy, sz, col, 'plain', 0, yaw + ry); };
+  // the front stands out a hand's breadth: a room's depth shows between its posts
+  const D = 0.62; bx(-hw - 0.24, hw + 0.24, 0.0, 0.82, 0, D, paint); for (let u = -hw; u < hw - 0.3; u += 0.8) bx(u + 0.08, Math.min(hw, u + 0.8) - 0.08, 0.16, 0.66, D, D + 0.025, dk);
+  bx(-hw - 0.24, hw + 0.24, 2.5, 2.96, 0, D, paint); bx(-hw - 0.32, hw + 0.32, 2.96, 3.06, 0, D + 0.12, dk); for (const u of [-hw - 0.24, hw + 0.06]) bx(u, u + 0.18, 0.82, 2.5, 0, D, paint); bx(-hw, hw, 0.8, 2.52, 0, 0.05, '#e0a860', 'lamp'); bx(-hw, hw, 2.42, 2.5, 0.04, D - 0.06, '#5a4030');
+  for (const u of [-hw / 3, hw / 3]) bx(u - 0.03, u + 0.03, 0.82, 2.5, D - 0.1, D - 0.03, dk);
+  for (const y of [1.28, 1.74, 2.14]) bx(-hw, hw, y, y + 0.045, 0.05, 0.27, wood, 'wood');
+  // the shelves, and the counter outside
+  { const b = frBox(fr, -hw - 0.1, hw + 0.1, D, D + 0.62); K.box(b[0], gh + 0.76, b[1], b[2], gh + 0.86, b[3], wood, 'wood', { outlineT: 0 }); for (const u of [-hw, hw]) bx(u - 0.04, u + 0.04, 0.3, 0.78, D, D + 0.5, wood, 'wood'); }
+  const S = H.SH, G = { bread: ['#c98a45', '#b5722f', '#dca55a'], cheese: ['#f0cf62', '#e8b63f', '#f4e2a2'], fruit: ['#d8432f', '#f0a030', '#8ab84a', '#f0d040', '#a83a6a'], pots: ['#b8643f', '#4f7f8f', '#e6dcc4', '#8a4a34'], books: ['#7a2f33', '#2f4f7a', '#3e6f4a', '#c9a24a', '#5a3a5a'], flowers: H.FLOWERS, wool: ['#c4523a', '#3e8f86', '#e8c86a', '#8a5a9e', '#f2ead8'], sweets: ['#e85a7a', '#7fd3c0', '#f2c14e', '#a87ad0', '#f6f1e7'] }[kind];
+  const item = (u, y, d, k) => { const col = pick(q, G), a = q() * 3; if (kind === 'bread') P(S.BALL, u, y + 0.07, d, k * 0.19, 0.075, 0.085, col, (q() - 0.5) * 0.6); else if (kind === 'cheese') { P(S.CYL, u, y + 0.06, d, k * 0.15, 0.12, k * 0.15, col); if (q() < 0.4) P(S.CYL, u, y + 0.17, d, k * 0.12, 0.1, k * 0.12, pick(q, G)); } else if (kind === 'fruit') for (const [e, f, h] of [[-0.06, 0, 0.055], [0.06, 0.02, 0.055], [0, -0.05, 0.055], [0, 0.0, 0.14]]) P(S.BALL, u + e * k, y + h, d + f, 0.06 * k, 0.058 * k, 0.06 * k, col); else if (kind === 'pots') { P(S.BALL, u, y + 0.1, d, 0.1 * k, 0.11, 0.1 * k, col); P(S.CYL, u, y + 0.21, d, 0.055 * k, 0.05, 0.055 * k, col); } else if (kind === 'books') for (let i = -1; i <= 1; i++) { const h = 0.2 + q() * 0.08; P(S.BOX, u + i * 0.09, y + h / 2, d, 0.065, h, 0.15, pick(q, G)); } else if (kind === 'flowers') { const [x, z] = frPt(fr, u, d); P(S.CYL, u, y + 0.08, d, 0.08, 0.16, 0.08, '#8f9aa3'); H.flower(x, gh + y + 0.26, z, 0.17, 0.17, col); } else if (kind === 'wool') P(S.BALL, u, y + 0.09, d, 0.1 * k, 0.09, 0.1 * k, col); else { P(S.CYL, u, y + 0.1, d, 0.075, 0.2, 0.075, '#dfeee8'); P(S.CYL, u, y + 0.09, d, 0.068, 0.15, 0.068, col); P(S.CYL, u, y + 0.21, d, 0.06, 0.03, 0.06, '#c9a24a'); } void a; };
+  for (const y of [1.325, 1.785]) for (let u = -hw + 0.22; u < hw - 0.1; u += 0.36) if (q() < 0.88) item(u, y, 0.17, 0.85); for (let u = -hw + 0.25; u < hw - 0.1; u += 0.44) item(u, 0.86, D + 0.22 + q() * 0.2, 1.15);
+  for (const u of [-hw * 0.5, hw * 0.5]) { bx(u - 0.01, u + 0.01, 2.2, 2.44, 0.36, 0.38, '#2a2622'); P(S.BALL, u, 2.16, 0.37, 0.09, 0.09, 0.09, '#ffe2a6'); } { const [x, z] = frPt(fr, 0, D + 1.2); W.lamps.push([x, gh + 2.4, z]); H.pool(x, z, 3.0, '#ffb866'); }
+  if (q() < 0.65) { canvasShade(B, fr, -hw - 0.3, hw + 0.3, gh + 3.12, 1.75, pick(q, SHADES)); const b = frBox(fr, -hw - 0.3, hw + 0.3, 0, 1.75); W.boxes.push({ x0: b[0], y0: gh + 2.62, z0: b[1], x1: b[2], y1: gh + 3.08, z1: b[3], tag: 'bounce', nocam: true }); }
+  // the sign: a scrolled iron arm, a round board with the trade painted on it
+  { const u = hw + 0.62, [ax, az] = frPt(fr, u, 0), [ex, ez] = frPt(fr, u, 1.15), sy = gh + 3.75, [sx, sz] = frPt(fr, u, 0.68), side = yaw + Math.PI / 2, m = (dx, y, off = 0) => { const [x, z] = frPt(fr, u + off, 0.68 + dx); return new THREE.Matrix4().makeRotationY(side).setPosition(x, y, z); }; K.rod(V3(ax, sy, az), V3(ex, sy, ez), 0.032, '#2a2622', 0); { const [x, z] = frPt(fr, u, 0.3); B.add(new THREE.TorusGeometry(0.17, 0.022, 5, 14, Math.PI * 1.5), new THREE.Matrix4().makeRotationY(side).setPosition(x, sy - 0.2, z), '#2a2622', 'plain', ns); } void sx; void sz;
+    const disc = (R, t, col) => B.add(new THREE.CylinderGeometry(R, R, t, 20).rotateX(Math.PI / 2), m(0, sy - 0.52), col, 'plain', ns); disc(0.42, 0.06, '#c9a24a'); disc(0.37, 0.075, paint); const on = (g, dx, dy, col) => { for (const s of [-1, 1]) B.add(g.clone(), m(dx, sy - 0.52 + dy, s * 0.045), col, 'plain', ns); }, sp = (a, b, c2 = 0.02) => new THREE.SphereGeometry(1, 10, 6).scale(a, b, c2), cr = '#f4e8c8';
+    if (kind === 'bread') { on(sp(0.24, 0.12), 0, 0, '#dca55a'); for (const e of [-0.1, 0, 0.1]) on(new THREE.BoxGeometry(0.025, 0.12, 0.05), e, 0.02, '#8a4f22'); } else if (kind === 'cheese') { on(new THREE.CylinderGeometry(0.24, 0.24, 0.04, 18, 1, false, 0.5, 5.2).rotateX(Math.PI / 2), 0, 0, '#f0cf62'); on(sp(0.035, 0.035, 0.035), 0.06, 0.08, '#c98a2f'); on(sp(0.03, 0.03, 0.035), -0.09, -0.05, '#c98a2f'); } else if (kind === 'fruit') { on(sp(0.17, 0.16), 0, -0.03, '#d8432f'); on(sp(0.07, 0.035), 0.06, 0.17, '#7ab04a'); } else if (kind === 'pots') { on(sp(0.17, 0.18), 0, -0.04, '#d8855a'); on(new THREE.BoxGeometry(0.16, 0.09, 0.04), 0, 0.17, '#d8855a'); } else if (kind === 'books') { on(new THREE.BoxGeometry(0.19, 0.27, 0.03), -0.1, 0, cr); on(new THREE.BoxGeometry(0.19, 0.27, 0.03), 0.1, 0, cr); on(new THREE.BoxGeometry(0.02, 0.29, 0.05), 0, 0, '#7a2f33'); } else if (kind === 'flowers') { for (let k = 0; k < 6; k++) on(sp(0.075, 0.075), Math.cos(k * 1.047) * 0.13, Math.sin(k * 1.047) * 0.13, '#f2b8c8'); on(sp(0.075, 0.075, 0.03), 0, 0, '#f2c14e'); } else if (kind === 'wool') { on(sp(0.18, 0.18), 0, 0, '#c4523a'); for (const a of [-0.5, 0.1, 0.7]) on(new THREE.TorusGeometry(0.13, 0.012, 4, 14).rotateZ(a).scale(1, 0.4, 1), 0, 0, cr); } else { on(sp(0.13, 0.13), 0, 0, '#e85a7a'); for (const s of [-1, 1]) on(new THREE.ConeGeometry(0.09, 0.14, 4).rotateZ(s * Math.PI / 2), s * 0.2, 0, '#f6f1e7'); }
+  }
+  H.sound(X, gh + 1, Z, 2.4, 'crate'); void c;
+}
 // the street front of the model sheet's house (KIT.house, light version): real windows with shutters and sills, a door
 // with its hood and step, timbers or quoins. A plain panel in the wall colour covers the painted windows of that face.
 const SHUT = ['#3e6f5a', '#2f5f6a', '#7a2f2f', '#5a6a7a', '#6a4a2a', '#2f4f7a', '#8a6a3a'];
@@ -151,6 +197,8 @@ function kitFront(H, fr, gh, top, c, Q, r) {
   const h = KIT.house({ w: fr.L - 0.4, d, floors, kind, bays, lite: true }), fz = d / 2;
   const parts = h.parts.filter(p => p.at[2] > fz - 0.6 && p.tag !== 'solid' && p.tag !== 'roof' && p.s !== 'prism' && p.at[1] < h.eave && !(p.size && p.size[0] > fr.L - 0.5))      // (not the kit's eave board: this front's own eave can be a floor higher)
     .map(p => Object.assign({}, p, { at: [p.at[0], p.at[1], p.at[2] - fz] }));
+  // (glazing bars, and a curtain drawn half across now and then: the kit's panes were one flat blue)
+  if (Paint.on) for (const p of parts.slice()) if (p.col === 'glass' && p.s === 'box' && p.size[0] > 0.45 && p.size[1] > 0.5) { const [w, h2, t] = p.size, z0 = p.at[2] + t / 2, bar = (sx, sy, x, y) => parts.push({ s: 'box', size: [sx, sy, 0.03], at: [p.at[0] + x, p.at[1] + y, z0 + 0.012], col: 'trim' }), k = Math.abs(Math.sin(p.at[0] * 7.7 + p.at[1] * 3.1 + c.x0)); bar(0.045, h2, 0, 0); bar(w, 0.04, 0, h2 * 0.16); if (h2 > 1.05) bar(w, 0.03, 0, -h2 * 0.18); if (k > 0.55) for (const s of [-1, 1]) parts.push({ s: 'box', size: [w * 0.2, h2 * 0.94, 0.012], at: [p.at[0] + s * w * 0.39, p.at[1], z0 + 0.004], col: k > 0.8 ? '#efe2c6' : '#d8b7a4' }); }
   const wall = '#' + new THREE.Color(c.col).getHexString(), sh = pick(r, SHUT), dr = pick(r, DOORS);
   const pal = Object.assign({}, KIT.HOUSES[0].pal, { wall, wall2: '#' + new THREE.Color(c.col).multiplyScalar(0.86).getHexString(), shutter: sh, shutter2: '#' + new THREE.Color(sh).multiplyScalar(0.85).getHexString(),
     door: dr, door2: '#' + new THREE.Color(dr).multiplyScalar(0.85).getHexString(), roof: c.rc, trim: c.type === 'timber' ? '#4a3628' : Q.trim === '#4a4a52' ? '#d8d4c8' : '#f4ecd8' });
@@ -187,6 +235,7 @@ function shopFront(H, fr, gh, r, c, o = {}) {
 // a medieval shop: a timber-framed opening, its lower shutter let down as a counter (a little ledge), a sign
 // on an iron bracket over it — no canvas, no plate glass
 function oldShopFront(H, fr, gh, r, c) {
+  if (Paint.on) return oldShop(H, fr, gh, r, c);
   const { K, B } = H, hw = Math.min(1.8, fr.L / 2 - 0.9), wood = pick(r, ['#5a4030', '#4a3426', '#6a4a32']);
   let b = frBox(fr, -hw - 0.2, hw + 0.2, 0, 0.12); B.box(b[0], gh + 0.7, b[1], b[2], gh + 2.6, b[3], wood, 'wood', { outlineT: 0.02, edges: false });
   b = frBox(fr, -hw, hw, 0, 0.14); B.box(b[0], gh + 0.9, b[1], b[2], gh + 2.4, b[3], '#2a221c', 'plain', { outlineT: 0, edges: false });

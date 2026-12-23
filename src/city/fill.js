@@ -17,7 +17,7 @@ function fillKit(H) {
     }
     _q.setFromEuler(_e.set(rx, ry, rz)); _m.compose(_v.set(x, y, z), _q, _s.set(sx, sy, sz)); B.addShape(sh, _m, col, kind, ol);
   };
-  H.SH = { BOX, CYL, ICO, CONE, WHEEL, FERN };
+  const BALL = prepShape(new THREE.SphereGeometry(1, 10, 7)), TUFT = prepShape(TUFTG); TUFT.solid = null; H.SH = { BOX, CYL, ICO, CONE, WHEEL, FERN, BALL, TUFT };
   const FLOWERS = ['#e4572e', '#f2c14e', '#d9779a', '#f2efe6', '#8a5a9e', '#ff9a4a'];
   H.FLOWERS = FLOWERS;
 
@@ -54,7 +54,7 @@ function fillKit(H) {
   // one flower: a coloured blob in the plain look, a tuft of leaves with a head of blossoms in the painted one
   const flower = H.flower = (x, y, z, s, sy, col) => {
     if (!Paint.on) { put(ICO, x, y, z, s, sy, s, col, 'flat', 0); return; }
-    put(ICO, x, y - sy * 0.35, z, s * 1.3, sy * 1.05, s * 1.3, '#4c8a45', 'vine', 0, x * 7 % 6.28); put(BLOOM, x, y - sy * 0.3, z, s * 1.3, sy * 1.25, s * 1.3, col, 'flat', 0, z * 5 % 6.28);
+    put(TUFT, x, y - sy * 0.95, z, s * 1.45, sy * 1.35, s * 1.45, (x * 3.1 + z * 1.7) % 1 > 0.5 ? '#4f8f48' : '#5f9d4c', 'plain', 0, x * 7 % 6.28); put(BLOOM, x, y - sy * 0.3, z, s * 1.3, sy * 1.25, s * 1.3, col, 'flat', 0, z * 5 % 6.28);
   };
   // (not on a station's paving, which is laid before the woods are planted)
   H.fern = (x, y, z, sx, sy, sz, col, kind, ol, ry = 0) => {
@@ -956,6 +956,9 @@ function carousel(H, x, z, r) {
 // the painted look's vines: a length of leaves that bulges here and there and narrows to its top (three of them, by turns),
 // and a bunch of grapes made of grapes
 // a head of blossoms: seven little five-petalled cups on a dome, each tipped outwards
+// a tuft of leaves: each a folded blade, up and out from the middle, drooping at the tip
+const TUFTG = (() => { const o = [], t2 = (a, b, c) => { o.push(...a, ...b, ...c, ...a, ...c, ...b); }; for (let k = 0; k < 13; k++) { const ring = k < 5 ? 0 : 1, a = ring ? (k - 5) / 8 * 6.2832 : k / 5 * 6.2832 + 0.4, R = ring ? 0.95 : 0.5, h = ring ? 0.72 : 1.05, w = ring ? 0.26 : 0.22, c = Math.cos(a), s = Math.sin(a), p = (d, y, e) => [c * d - s * e, y, s * d + c * e]; const A = p(0.05, 0, 0), M = p(R * 0.55, h * 0.92, 0), L = p(R * 0.52, h * 0.78, w), Q = p(R * 0.52, h * 0.78, -w), T = p(R, h * (ring ? 0.62 : 0.98), 0); t2(A, L, M); t2(A, M, Q); t2(L, T, M); t2(M, T, Q); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(o, 3)); g.computeVertexNormals(); const n = g.attributes.normal.array; for (let i = 0; i < n.length; i += 3) { if (n[i + 1] < 0) { n[i] *= -1; n[i + 1] *= -1; n[i + 2] *= -1; } n[i + 1] += 0.5; const l = Math.hypot(n[i], n[i + 1], n[i + 2]); n[i] /= l; n[i + 1] /= l; n[i + 2] /= l; } return g; })();
 const BLOOM = (() => { const pos = [], P = (a, t) => new THREE.Vector3(Math.sin(t) * Math.cos(a), Math.cos(t), Math.sin(t) * Math.sin(a));
   for (let k = 0; k < 7; k++) { const n = k ? P(k / 6 * Math.PI * 2, 0.8) : new THREE.Vector3(0, 1, 0), c = n.clone().multiplyScalar(0.92), u = new THREE.Vector3(0, k ? 1 : 0, k ? 0 : 1).cross(n).normalize(), v = n.clone().cross(u), R = k ? 0.27 : 0.3;
     const rim = []; for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, q = i % 2 ? 0.74 : 1; rim.push(c.clone().addScaledVector(u, Math.cos(a) * R * q).addScaledVector(v, Math.sin(a) * R * q).addScaledVector(n, 0.07)); }
