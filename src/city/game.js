@@ -168,6 +168,9 @@ async function boot() {
   Game.cam.snap(Game.player);
   Sky.init(W, 0.6);
   Fauna.init(W); Life.init(W);
+  // crowds are drawn as instances of a few merged shapes: their parts' own colours (boots, belts, beaks, brass…) sit on the
+  // vertices, and an instance that was given no tint is white, not black
+  G.scene.traverse(o => { if (!o.isInstancedMesh || !o.geometry.attributes.color || !o.material.isMeshToonMaterial) return; o.material.vertexColors = true; const c = o.instanceColor && o.instanceColor.array; if (c) for (let i = 0; i < c.length; i += 3) if (c[i] === 0 && c[i + 1] === 0 && c[i + 2] === 0) c[i] = c[i + 1] = c[i + 2] = 1; });
   // the camera's no-go boxes (tree canopies, gallery roofs…), filed in a grid so it only checks nearby ones
   W.camGrid = makeGrid(32); for (const b of (W.camBoxes || [])) W.camGrid.add(b, b.x0, b.z0, b.x1, b.z1);
   W.soundGrid = makeGrid(32); W.sounds.forEach((s, i) => { s.i = i; W.soundGrid.add(s, s.x - s.r, s.z - s.r, s.x + s.r, s.z + s.r); });
@@ -208,7 +211,7 @@ function bindUI() {
   $('title').addEventListener('pointerdown', begin);
   window.addEventListener('keydown', (e) => { if (Game.state === 'title' && (e.code === 'Space' || e.code === 'Enter')) begin(); if (e.code === 'Escape' || e.code === 'KeyP') pause(Game.state === 'play'); });
   $('btnPause').onclick = () => pause(true);
-  $('btnResume').onclick = () => pause(false);
+  $('btnResume').onclick = () => pause(false); $('btnPhoto').onclick = () => Photo.open();
   $('btnLook').textContent = Paint.on ? 'Painted' : 'Simple'; $('btnLook').onclick = () => Paint.set(Paint.on ? 'classic' : 'painted');       // (reloads the page)
   $('volMusic').oninput = (e) => Sound.setVolume(+e.target.value / 100, null);
   $('volFx').oninput = (e) => Sound.setVolume(null, +e.target.value / 100);
@@ -480,10 +483,11 @@ function loop(now) {
     if (Game.groundT > 0.9) Game.combo = 0;
     Sound.update(dt, { alt: p.pos.y - terrainAt(p.pos.x, p.pos.z), combo: Game.combo || 0, grindH: p.mode === 'grind' ? p.pos.y - terrainAt(p.pos.x, p.pos.z) : 0, zone: zoneAt(p.pos.x, p.pos.z), dawn: Math.max(0, 1 - Math.abs(Sky.phase - 0.27) / 0.07), speed: p.speed, grinding: p.mode === 'grind', air: p.mode === 'air' && p.airTime > 0.25, airTime: p.airTime, grounded: p.mode === 'ground', listen: Game.listen, night: Sky.night, train: ground && ground.train ? 1 : 0, under: (W.metro && p.ground && p.ground.slab && isCovered(p.pos)) ? 1 : 0, water: Game.swim > 0 ? 1 : 0, spots: Game.spots || {}, crowd: Life.crowdNear });
     updateHints(dt);
-  } else if (Game.state === 'title') {
+  } else if (Game.state === 'photo') Photo.frame();
+  else if (Game.state === 'title') {
     titleView();
   }
-  if (Game.state !== 'paused') {
+  if (Game.state !== 'paused' && Game.state !== 'photo') {
     for (const d of W.dyn) d.update(dt, bi);
     Life.update(dt, bi, Game.state === 'play' ? p.pos : G.camera.position); Fauna.update(dt, bi, Game.state === 'play' ? p.pos : G.camera.position);
     if (Game.state === 'play') { updateWorld(dt, bi); updateGrindHint(dt, bi); }
@@ -493,7 +497,7 @@ function loop(now) {
   }
   BANK.step(Game.state === 'title' ? 9 : 3);
   Game.cellT = (Game.cellT || 0) - dt;
-  if (Game.cellT <= 0) { Game.cellT = 0.25; W.updateCells(G.camera.position.x, G.camera.position.z, Game.cellR || 360); }
+  if (Game.cellT <= 0 && Game.state !== 'photo') { Game.cellT = 0.25; W.updateCells(G.camera.position.x, G.camera.position.z, Game.cellR || 360); }
   if (!Game.noRender) { if (Paint.on) Paint.render(G.scene, G.camera); else G.renderer.render(G.scene, G.camera); }
   // adaptive resolution
   Game.dprAcc += dt; Game.dprN++;

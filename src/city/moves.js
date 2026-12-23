@@ -217,14 +217,14 @@ const MOVES = (() => {
   }
   function grind(c) {
     const S = c.S, R = E.R;
-    if (G.end) { const q = G.end; G.end = null; cadence(c, q); return; }
+    if (G.end) { const q = G.end; G.end = null; cadence(c, q); if (G.n > c.per * 1.4 && G.lick) M.echo = { lick: G.lick, sub: S.sub, key: E.dom.key, inv: G.inv, at: null }; return; }
     if (!G.on || !R.grinding) return;
     const pos = (c.bar % 2) * c.per + c.s;
     if (G.i0 < 0) G.i0 = c.i - pos;                  // phrases are counted from the bar pair the grind began in
     G.n++; G.h = R.grindH ?? G.h;
     const sp = R.speed || 0, vc = G.voice, lvl = sp < 5 ? 0 : sp < 10 ? 1 : 2;
     const ph = Math.floor((c.i - G.i0) / (2 * c.per)), part = ph % 4;      // 0 the lick · 1 with a second voice · 2 a third higher · 3 with bass and stabs
-    const licks = S.licks, lick = licks[(G.seed + Math.floor(ph / 4)) % licks.length];
+    const licks = S.licks, lick = licks[(G.seed + Math.floor(ph / 4)) % licks.length]; G.lick = lick; M.echo = null;
     M.last = `lick ${(G.seed + Math.floor(ph / 4)) % licks.length + 1}, part ${part + 1}${G.inv ? ', upside down' : ''}`;
     // what runs under it
     const pv = 0.3 + Math.min(0.35, sp / 40);
@@ -247,6 +247,17 @@ const MOVES = (() => {
       if (vc === 'pipe' && strong) I.metal(c.t, m - 12, v * 0.4, out(), 0.35);
       if (part >= 1 && lv === 0) S.lead(c.t, pitch(p + S.harm, oct), v * 0.4, dur, false);
     }
+  }
+
+  // after a long grind the band takes up what you played: a bar or two later, two bars of it on the place's second voice,
+  // then two bars a third higher with everyone joining in, softer
+  function echo(c) {
+    const e = M.echo; if (!e) return; if (e.key !== E.dom.key || e.sub !== c.S.sub) { M.echo = null; return; }
+    if (e.at === null) { if (c.s === 0 && c.bar % 2 === 0) e.at = c.i; else return; }
+    const n = c.i - e.at, len = 2 * c.per; if (n >= 2 * len) { M.echo = null; return; }
+    const two = n >= len, pos = n % len;
+    for (const [st, p0, l, lv] of e.lick) if (st === pos && lv < 2) { const p = (e.inv ? 8 - p0 : p0) + (two ? 2 : 0), d = l * c.sd; c.S.trick(c.t, pitch(p, c.S.oct, 90), two ? 0.42 : 0.5, d); if (two) c.S.lead(c.t, pitch(p - 2, c.S.oct), 0.34, d, false); }
+    if (two && pos === 0) I.strings && I.strings(c.t, ch(3, 0), c.sd * len * 0.95, 0.4); M.last = 'the band has your tune';
   }
 
   // ---------- tricks ----------
@@ -328,7 +339,7 @@ const MOVES = (() => {
     const i = T / stepT, per = d.beats * S.sub, s = i % per, sd = stepT * td;
     const c = { t: d.swing && S.sub === 4 && s % 2 === 1 ? t + d.swing * sd : t, s, bar: Math.floor(i / per), i, sd, per, S };
     while (M.q.length) { const f = M.q.shift(); try { f(c); } catch (e) { console.warn('moves', e); } }
-    try { grind(c); combo(c); air(c); } catch (e) { console.warn('moves', e); }
+    try { grind(c); combo(c); air(c); echo(c); } catch (e) { console.warn('moves', e); }
   }
   // the other sounds that use a district's lead (hint, ripple, bounce) take the new one
   function install(engine) {

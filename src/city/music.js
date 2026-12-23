@@ -879,6 +879,7 @@ const Sound = (() => {
       const f = filt('bandpass', 500, 5, g); f.frequency.setValueAtTime(dir > 0 ? 400 : 2400, t); f.frequency.linearRampToValueAtTime(dir > 0 ? 2600 : 500, t + 0.08); f.frequency.linearRampToValueAtTime(dir > 0 ? 700 : 2000, t + 0.18);
       noise(t, 0.24, f); const o = osc('sawtooth', 160, t, 0.2, gain(g, 0.2)); o.frequency.linearRampToValueAtTime(420, t + 0.08); o.frequency.linearRampToValueAtTime(120, t + 0.18);
     },
+    shutter() { if (!ctx) return; const t = T0(); for (const [o, f] of [[0, 2600], [0.055, 1700]]) { const g = gain(sfxOut, 0); env(g, t + o, 0.001, 0.3, 0.03); noise(t + o, 0.04, filt('bandpass', f, 1.2, g)); } },
     // soft, musical feedback for moves (no "scores")
     jump(onBeat) { if (_E.moves) return _E.moves.jump(onBeat); if (!ctx) return; const t = T0(), g = gain(sfxOut, 0); env(g, t, 0.01, 0.25, 0.18); const f = filt('bandpass', 700, 1.6, g); f.frequency.exponentialRampToValueAtTime(onBeat ? 2600 : 1600, t + 0.18); noise(t, 0.22, f); },
     land(h = 1, info) { if (_E.moves && info) return _E.moves.land(h, info); if (!ctx) return; const t = T0(), g = gain(sfxOut, 0); env(g, t, 0.002, 0.22 * Math.min(1.3, h), 0.1); const o = osc('sine', 110, t, 0.13, g); o.frequency.exponentialRampToValueAtTime(50, t + 0.09); if (h > 0.5) quant((tt) => withKits((k, w) => k.land(tt, 0.5 * Math.min(1.3, h) * w))); },

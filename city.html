@@ -64,6 +64,17 @@ body.touch
 @keyframes breathe { 50% { opacity: .35 } }
 #loading { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: #b0cce0; font-family: var(--f-title); font-weight: 300; font-size: 20px; color: #24323e; letter-spacing: .06em; }
 
+/* photo */
+body.photo #btnPause, body.photo #touch, body.photo #buttons, body.photo #stickbase { display: none !important; }
+#photo { position: fixed; inset: 0; z-index: 7; } #photo[hidden], #print[hidden] { display: none; }
+#photoPad { position: absolute; inset: 0; touch-action: none; cursor: grab; }
+#photo > button { position: absolute; bottom: calc(22px + env(safe-area-inset-bottom)); padding: 11px 18px; min-width: 96px; border-radius: 22px; border: 1.5px solid rgba(255,255,255,.55); background: rgba(14,20,30,.38); color: #fff; font: 500 14px var(--f-ui); }
+#phBack { left: calc(20px + env(safe-area-inset-left)); } #phLook { right: calc(20px + env(safe-area-inset-right)); }
+#photo > #phShot { left: 50%; margin-left: -33px; width: 66px; min-width: 0; height: 66px; padding: 0; border-radius: 50%; border: 4px solid #fff; background: rgba(255,255,255,.28); box-shadow: 0 2px 16px rgba(0,0,0,.35); } #phShot:active { transform: scale(.93); }
+#phFlash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; } #phFlash.go { animation: shot .35s ease-out; } @keyframes shot { 0% { opacity: .85 } 100% { opacity: 0 } }
+#print { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: rgba(14,20,30,.6); }
+#print img { max-width: 84vw; max-height: 68vh; box-shadow: 0 14px 50px rgba(0,0,0,.5); transform: rotate(-1.2deg); -webkit-touch-callout: default; -webkit-user-select: auto; user-select: auto; }
+.prow { display: flex; gap: 12px; } .prow button { padding: 10px 20px; border-radius: 20px; border: 0; background: #f6f1e7; color: #1b1a24; font: 500 14px var(--f-ui); } #print small { color: #fff; opacity: .75; font-size: 12px; }
 /* pause */
 #pause { z-index: 8; background: rgba(14,20,30,.55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 .card { box-sizing: border-box; width: min(400px, 92vw); padding: 26px 26px 22px; border-radius: 18px; background: rgba(246,241,231,.94); color: var(--ink); text-align: left; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
@@ -107,6 +118,11 @@ body.touch
     <div class="small">headphones on</div>
   </div>
 </div>
+<div id="photo" hidden>
+  <div id="photoPad"></div><div id="phFlash"></div>
+  <button id="phBack" type="button">back</button><button id="phLook" type="button">as it is</button><button id="phShot" type="button" aria-label="Take the picture"></button>
+  <div id="print" hidden><img id="printImg" alt="Your photo"><div class="prow"><button id="phAgain" type="button">another</button><button id="phKeep" type="button">keep it</button></div><small>or press and hold the picture to save it</small></div>
+</div>
 <div id="pause" class="overlay" hidden>
   <div class="card">
     <h2>Resting</h2>
@@ -117,7 +133,7 @@ body.touch
     <label>Time of day <input id="tod" type="range" min="0" max="100" value="60"></label>
     <label>Weather <select id="wx"><option value="auto">as it comes</option><option value="clear">clear</option><option value="cloud">clouds</option><option value="rain">rain</option><option value="storm">thunderstorm</option><option value="fog">fog</option><option value="snow">snow</option></select></label>
     <label>Graphics <button id="btnLook" type="button"></button></label>
-    <div class="row"><button class="main" id="btnResume">Carry on</button></div>
+    <div class="row"><button class="main" id="btnResume">Carry on</button><button id="btnPhoto" type="button">Take a photo</button></div>
     <ul class="howto" id="howto"></ul>
     <small>Nothing to win, nothing to collect. Stop on a bench, or just stand still, to listen.</small>
   </div>
@@ -6253,6 +6269,7 @@ const Sound = (() => {
       const f = filt('bandpass', 500, 5, g); f.frequency.setValueAtTime(dir > 0 ? 400 : 2400, t); f.frequency.linearRampToValueAtTime(dir > 0 ? 2600 : 500, t + 0.08); f.frequency.linearRampToValueAtTime(dir > 0 ? 700 : 2000, t + 0.18);
       noise(t, 0.24, f); const o = osc('sawtooth', 160, t, 0.2, gain(g, 0.2)); o.frequency.linearRampToValueAtTime(420, t + 0.08); o.frequency.linearRampToValueAtTime(120, t + 0.18);
     },
+    shutter() { if (!ctx) return; const t = T0(); for (const [o, f] of [[0, 2600], [0.055, 1700]]) { const g = gain(sfxOut, 0); env(g, t + o, 0.001, 0.3, 0.03); noise(t + o, 0.04, filt('bandpass', f, 1.2, g)); } },
     // soft, musical feedback for moves (no "scores")
     jump(onBeat) { if (_E.moves) return _E.moves.jump(onBeat); if (!ctx) return; const t = T0(), g = gain(sfxOut, 0); env(g, t, 0.01, 0.25, 0.18); const f = filt('bandpass', 700, 1.6, g); f.frequency.exponentialRampToValueAtTime(onBeat ? 2600 : 1600, t + 0.18); noise(t, 0.22, f); },
     land(h = 1, info) { if (_E.moves && info) return _E.moves.land(h, info); if (!ctx) return; const t = T0(), g = gain(sfxOut, 0); env(g, t, 0.002, 0.22 * Math.min(1.3, h), 0.1); const o = osc('sine', 110, t, 0.13, g); o.frequency.exponentialRampToValueAtTime(50, t + 0.09); if (h > 0.5) quant((tt) => withKits((k, w) => k.land(tt, 0.5 * Math.min(1.3, h) * w))); },
@@ -6564,14 +6581,14 @@ const MOVES = (() => {
   }
   function grind(c) {
     const S = c.S, R = E.R;
-    if (G.end) { const q = G.end; G.end = null; cadence(c, q); return; }
+    if (G.end) { const q = G.end; G.end = null; cadence(c, q); if (G.n > c.per * 1.4 && G.lick) M.echo = { lick: G.lick, sub: S.sub, key: E.dom.key, inv: G.inv, at: null }; return; }
     if (!G.on || !R.grinding) return;
     const pos = (c.bar % 2) * c.per + c.s;
     if (G.i0 < 0) G.i0 = c.i - pos;                  // phrases are counted from the bar pair the grind began in
     G.n++; G.h = R.grindH ?? G.h;
     const sp = R.speed || 0, vc = G.voice, lvl = sp < 5 ? 0 : sp < 10 ? 1 : 2;
     const ph = Math.floor((c.i - G.i0) / (2 * c.per)), part = ph % 4;      // 0 the lick · 1 with a second voice · 2 a third higher · 3 with bass and stabs
-    const licks = S.licks, lick = licks[(G.seed + Math.floor(ph / 4)) % licks.length];
+    const licks = S.licks, lick = licks[(G.seed + Math.floor(ph / 4)) % licks.length]; G.lick = lick; M.echo = null;
     M.last = `lick ${(G.seed + Math.floor(ph / 4)) % licks.length + 1}, part ${part + 1}${G.inv ? ', upside down' : ''}`;
     // what runs under it
     const pv = 0.3 + Math.min(0.35, sp / 40);
@@ -6594,6 +6611,17 @@ const MOVES = (() => {
       if (vc === 'pipe' && strong) I.metal(c.t, m - 12, v * 0.4, out(), 0.35);
       if (part >= 1 && lv === 0) S.lead(c.t, pitch(p + S.harm, oct), v * 0.4, dur, false);
     }
+  }
+
+  // after a long grind the band takes up what you played: a bar or two later, two bars of it on the place's second voice,
+  // then two bars a third higher with everyone joining in, softer
+  function echo(c) {
+    const e = M.echo; if (!e) return; if (e.key !== E.dom.key || e.sub !== c.S.sub) { M.echo = null; return; }
+    if (e.at === null) { if (c.s === 0 && c.bar % 2 === 0) e.at = c.i; else return; }
+    const n = c.i - e.at, len = 2 * c.per; if (n >= 2 * len) { M.echo = null; return; }
+    const two = n >= len, pos = n % len;
+    for (const [st, p0, l, lv] of e.lick) if (st === pos && lv < 2) { const p = (e.inv ? 8 - p0 : p0) + (two ? 2 : 0), d = l * c.sd; c.S.trick(c.t, pitch(p, c.S.oct, 90), two ? 0.42 : 0.5, d); if (two) c.S.lead(c.t, pitch(p - 2, c.S.oct), 0.34, d, false); }
+    if (two && pos === 0) I.strings && I.strings(c.t, ch(3, 0), c.sd * len * 0.95, 0.4); M.last = 'the band has your tune';
   }
 
   // ---------- tricks ----------
@@ -6675,7 +6703,7 @@ const MOVES = (() => {
     const i = T / stepT, per = d.beats * S.sub, s = i % per, sd = stepT * td;
     const c = { t: d.swing && S.sub === 4 && s % 2 === 1 ? t + d.swing * sd : t, s, bar: Math.floor(i / per), i, sd, per, S };
     while (M.q.length) { const f = M.q.shift(); try { f(c); } catch (e) { console.warn('moves', e); } }
-    try { grind(c); combo(c); air(c); } catch (e) { console.warn('moves', e); }
+    try { grind(c); combo(c); air(c); echo(c); } catch (e) { console.warn('moves', e); }
   }
   // the other sounds that use a district's lead (hint, ripple, bounce) take the new one
   function install(engine) {
@@ -14920,6 +14948,53 @@ const Fauna = (() => {
 })();
 
 // ============================================================
+//  PHOTO — from the pause menu: the moment holds still, drag to walk the camera round, pinch or scroll to move closer,
+//  try a print, press the shutter. The picture comes out on paper with the place and the hour under it.
+// ============================================================
+const Photo = (() => {
+  const LOOKS = [['as it is', ''], ['warm print', 'sepia(.28) saturate(1.25) contrast(1.04) brightness(1.03)'], ['postcard', 'saturate(1.55) contrast(1.08)'], ['faded', 'saturate(.62) contrast(.88) brightness(1.1)'], ['ink', 'grayscale(1) contrast(1.35) brightness(1.06)'], ['blue hour', 'saturate(.8) hue-rotate(-14deg) contrast(1.05) brightness(.96)']];
+  const C = { yaw: 0, pitch: 0.12, dist: 5, fov: 55, up: 1.2, side: 0, look: 0 }; let P = null, ui = null, wasFov = 0, blobUrl = null;
+  const $p = (id) => document.getElementById(id);
+  function open() {
+    if (Game.state !== 'paused') return; $p('pause').hidden = true; Game.state = 'photo'; ui = $p('photo'); ui.hidden = false; $p('print').hidden = true; document.body.classList.add('photo');
+    const c = G.camera.position, n = Game.player.pos; C.dist = U.clamp(Math.hypot(c.x - n.x, c.z - n.z), 2.5, 8); C.yaw = Math.atan2(c.x - n.x, c.z - n.z); C.pitch = 0.1; C.up = 1.2; wasFov = G.camera.fov; C.fov = wasFov; look(0);
+    if (!P) { P = new Map(); const el = $p('photoPad');
+      el.addEventListener('pointerdown', e => { P.set(e.pointerId, [e.clientX, e.clientY]); try { el.setPointerCapture(e.pointerId); } catch (_) {} });
+      el.addEventListener('pointermove', e => { const q = P.get(e.pointerId); if (!q) return; const dx = e.clientX - q[0], dy = e.clientY - q[1];
+        if (P.size === 1) { C.yaw -= dx * 0.006; C.pitch = U.clamp(C.pitch + dy * 0.005, -0.45, 1.35); }
+        else { const o = [...P.entries()].find(([k]) => k !== e.pointerId)[1], d0 = Math.hypot(q[0] - o[0], q[1] - o[1]), d1 = Math.hypot(e.clientX - o[0], e.clientY - o[1]); if (d0 > 10) C.dist = U.clamp(C.dist * d0 / d1, 1.3, 40); C.up = U.clamp(C.up + dy * 0.004 * C.dist * 0.4, 0.2, 14); }
+        q[0] = e.clientX; q[1] = e.clientY; });
+      for (const ev of ['pointerup', 'pointercancel']) el.addEventListener(ev, e => P.delete(e.pointerId));
+      el.addEventListener('wheel', e => { C.dist = U.clamp(C.dist * Math.exp(e.deltaY * 0.0012), 1.3, 40); }, { passive: true });
+      $p('phLook').onclick = () => look(C.look + 1); $p('phShot').onclick = shoot; $p('phBack').onclick = close; $p('phKeep').onclick = keep; $p('phAgain').onclick = () => { $p('print').hidden = true; }; }
+    P.clear();
+  }
+  function look(i) { C.look = i % LOOKS.length; $p('phLook').textContent = LOOKS[C.look][0]; $p('gl').style.filter = LOOKS[C.look][1]; }
+  function close() { ui.hidden = true; document.body.classList.remove('photo'); $p('gl').style.filter = ''; G.camera.fov = wasFov; G.camera.updateProjectionMatrix(); Game.state = 'paused'; pause(false); Game.cam.snap(Game.player); }
+  // (called by the loop instead of the game's camera)
+  function frame() {
+    const n = Game.player.pos, t = _t.set(n.x, n.y + C.up, n.z), c = G.camera; c.position.set(t.x + Math.sin(C.yaw) * Math.cos(C.pitch) * C.dist, t.y + Math.sin(C.pitch) * C.dist, t.z + Math.cos(C.yaw) * Math.cos(C.pitch) * C.dist);
+    const g = Game.W.groundAt(c.position.x, c.position.z, c.position.y + 1.5).y; if (c.position.y < g + 0.35) c.position.y = g + 0.35; c.lookAt(t); c.updateMatrixWorld();
+    if (Math.abs(C.cx - c.position.x) + Math.abs(C.cz - c.position.z) > 8 || C.cx === undefined) { C.cx = c.position.x; C.cz = c.position.z; Game.W.updateCells(C.cx, C.cz, Game.cellR || 360); }
+  }
+  const _t = V3();
+  function when() { const h = Sky.phase, S = WX.S; const w = S.rain > 0.4 ? 'in the rain' : S.white > 0.5 ? 'in the snow' : S.fog > 0.5 ? 'in the fog' : ''; return (h < 0.21 || h > 0.82 ? 'at night' : h < 0.30 ? 'at dawn' : h < 0.45 ? 'in the morning' : h < 0.56 ? 'at noon' : h < 0.69 ? 'in the afternoon' : 'at golden hour') + (w ? ', ' + w : ''); }
+  function shoot() {
+    const cv = $p('gl'); for (let i = 0; i < 10; i++) { frame(); if (Paint.on) Paint.render(G.scene, G.camera); else G.renderer.render(G.scene, G.camera); }      // (still for a few frames: the finest it can draw)
+    const m = Math.round(Math.min(cv.width, cv.height) * 0.05), b = Math.round(m * 2.6), o = document.createElement('canvas'); o.width = cv.width + m * 2; o.height = cv.height + m + b; const x = o.getContext('2d');
+    x.fillStyle = '#f8f4ea'; x.fillRect(0, 0, o.width, o.height); if ('filter' in x) x.filter = LOOKS[C.look][1] || 'none'; x.drawImage(cv, m, m); if ('filter' in x) x.filter = 'none';
+    const d = PLAN.byKey[Sound.place]; x.fillStyle = '#2a2a34'; x.textBaseline = 'middle'; x.font = `400 ${Math.round(b * 0.36)}px ${FONT.title}`; x.fillText(`${d ? d.name : 'Downtone'}, ${when()}`, m * 1.1, m + cv.height + b * 0.52); x.textAlign = 'right'; x.globalAlpha = 0.55; x.fillText('Downtone', o.width - m * 1.1, m + cv.height + b * 0.52);
+    const f = $p('phFlash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); if (Sound.ready) { Sound.suspend(false); Sound.sfx.shutter && Sound.sfx.shutter(); setTimeout(() => { if (Game.state === 'photo') Sound.suspend(true); }, 350); }
+    o.toBlob(bl => { if (!bl) return; C.blob = bl; if (blobUrl) URL.revokeObjectURL(blobUrl); blobUrl = URL.createObjectURL(bl); $p('printImg').src = blobUrl; $p('print').hidden = false; }, 'image/jpeg', 0.93);
+  }
+  async function keep() {
+    const name = 'downtone.jpg'; try { const f = new File([C.blob], name, { type: 'image/jpeg' }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+    const a = document.createElement('a'); a.href = blobUrl; a.download = name; a.click();
+  }
+  return { open, close, frame, C, LOOKS };
+})();
+
+// ============================================================
 //  RUBATO — the city game: wander, listen, play the city
 // ============================================================
 const $ = (id) => document.getElementById(id);
@@ -15089,6 +15164,9 @@ async function boot() {
   Game.cam.snap(Game.player);
   Sky.init(W, 0.6);
   Fauna.init(W); Life.init(W);
+  // crowds are drawn as instances of a few merged shapes: their parts' own colours (boots, belts, beaks, brass…) sit on the
+  // vertices, and an instance that was given no tint is white, not black
+  G.scene.traverse(o => { if (!o.isInstancedMesh || !o.geometry.attributes.color || !o.material.isMeshToonMaterial) return; o.material.vertexColors = true; const c = o.instanceColor && o.instanceColor.array; if (c) for (let i = 0; i < c.length; i += 3) if (c[i] === 0 && c[i + 1] === 0 && c[i + 2] === 0) c[i] = c[i + 1] = c[i + 2] = 1; });
   // the camera's no-go boxes (tree canopies, gallery roofs…), filed in a grid so it only checks nearby ones
   W.camGrid = makeGrid(32); for (const b of (W.camBoxes || [])) W.camGrid.add(b, b.x0, b.z0, b.x1, b.z1);
   W.soundGrid = makeGrid(32); W.sounds.forEach((s, i) => { s.i = i; W.soundGrid.add(s, s.x - s.r, s.z - s.r, s.x + s.r, s.z + s.r); });
@@ -15129,7 +15207,7 @@ function bindUI() {
   $('title').addEventListener('pointerdown', begin);
   window.addEventListener('keydown', (e) => { if (Game.state === 'title' && (e.code === 'Space' || e.code === 'Enter')) begin(); if (e.code === 'Escape' || e.code === 'KeyP') pause(Game.state === 'play'); });
   $('btnPause').onclick = () => pause(true);
-  $('btnResume').onclick = () => pause(false);
+  $('btnResume').onclick = () => pause(false); $('btnPhoto').onclick = () => Photo.open();
   $('btnLook').textContent = Paint.on ? 'Painted' : 'Simple'; $('btnLook').onclick = () => Paint.set(Paint.on ? 'classic' : 'painted');       // (reloads the page)
   $('volMusic').oninput = (e) => Sound.setVolume(+e.target.value / 100, null);
   $('volFx').oninput = (e) => Sound.setVolume(null, +e.target.value / 100);
@@ -15401,10 +15479,11 @@ function loop(now) {
     if (Game.groundT > 0.9) Game.combo = 0;
     Sound.update(dt, { alt: p.pos.y - terrainAt(p.pos.x, p.pos.z), combo: Game.combo || 0, grindH: p.mode === 'grind' ? p.pos.y - terrainAt(p.pos.x, p.pos.z) : 0, zone: zoneAt(p.pos.x, p.pos.z), dawn: Math.max(0, 1 - Math.abs(Sky.phase - 0.27) / 0.07), speed: p.speed, grinding: p.mode === 'grind', air: p.mode === 'air' && p.airTime > 0.25, airTime: p.airTime, grounded: p.mode === 'ground', listen: Game.listen, night: Sky.night, train: ground && ground.train ? 1 : 0, under: (W.metro && p.ground && p.ground.slab && isCovered(p.pos)) ? 1 : 0, water: Game.swim > 0 ? 1 : 0, spots: Game.spots || {}, crowd: Life.crowdNear });
     updateHints(dt);
-  } else if (Game.state === 'title') {
+  } else if (Game.state === 'photo') Photo.frame();
+  else if (Game.state === 'title') {
     titleView();
   }
-  if (Game.state !== 'paused') {
+  if (Game.state !== 'paused' && Game.state !== 'photo') {
     for (const d of W.dyn) d.update(dt, bi);
     Life.update(dt, bi, Game.state === 'play' ? p.pos : G.camera.position); Fauna.update(dt, bi, Game.state === 'play' ? p.pos : G.camera.position);
     if (Game.state === 'play') { updateWorld(dt, bi); updateGrindHint(dt, bi); }
@@ -15414,7 +15493,7 @@ function loop(now) {
   }
   BANK.step(Game.state === 'title' ? 9 : 3);
   Game.cellT = (Game.cellT || 0) - dt;
-  if (Game.cellT <= 0) { Game.cellT = 0.25; W.updateCells(G.camera.position.x, G.camera.position.z, Game.cellR || 360); }
+  if (Game.cellT <= 0 && Game.state !== 'photo') { Game.cellT = 0.25; W.updateCells(G.camera.position.x, G.camera.position.z, Game.cellR || 360); }
   if (!Game.noRender) { if (Paint.on) Paint.render(G.scene, G.camera); else G.renderer.render(G.scene, G.camera); }
   // adaptive resolution
   Game.dprAcc += dt; Game.dprN++;
