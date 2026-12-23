@@ -128,7 +128,7 @@ function districtKit(K, S, F) {
       _tm.compose(_tv.set(x, y + h, z), _tq.setFromEuler(_te.set(0, rot * 2, 0)), _ts.set(r * k, r * (o.squash ?? 0.85) * 1.12 * k, r * k)); B.addShape(Trees.SH[v], _tm, c, 'plain');
       _tm.compose(_tv.set(x, y - 0.3, z), _tq, _ts.set(0.38 * s, h + 0.5, 0.38 * s)); B.addShape(Trees.SH.trunk, _tm, o.trunk || '#6b4a35', 'plain');
       _tm.compose(_tv.set(x, y - 0.3 + (h + 0.6) / 2, z), _tq.identity(), _ts.set(0.4 * s, h + 0.6, 0.4 * s)); B.addShape(HID(TRUNK), _tm, col, 'bark');
-      if (h - r * 0.45 > 1.7) for (const [bx, by, bz, br] of (_tq.setFromEuler(_te.set(rot, rot * 2, 0)), blobs))      // (a crown too low to stand under would shut you in against the trunk)
+      if (h - r * 0.45 > 2.05) for (const [bx, by, bz, br] of (_tq.setFromEuler(_te.set(rot, rot * 2, 0)), blobs))      // (a crown too low to stand under would shut you in against the trunk)
         { _tm.compose(_tv.set(bx, by, bz), _tq, _ts.set(br, br * (o.squash ?? 0.85), br)); B.addShape(HID(ICO), _tm, col, 'leafy'); }
     } else {
       _tm.compose(_tv.set(x, y - 0.3 + (h + 0.6) / 2, z), _tq.identity(), _ts.set(0.4 * s, h + 0.6, 0.4 * s));

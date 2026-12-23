@@ -177,7 +177,7 @@ vec3 crown(vec3 a, vec3 n, vec3 w, float sn){
           vec2 gi = q+pv*.42*nr; float on = mix(smoothstep(0.,.08,uNight*.62-r2-.04), uNight*.55, .7*smoothstep(.5,1.5,aa)), dr = hs.x*mix(.25,.75,r), cu = step(dr,abs(gi.x))*step(.25,h1(id+5.)); vec3 rf = reflect(V,n);
           vec3 sky = mix(uHor,uTop,smoothstep(.02,.65,rf.y))*mix(.35,1.,smoothstep(-.06,.05,rf.y)), dk = mix(vec3(.13,.16,.22),vec3(.60,.58,.55),cu*.75)*(uSunC*.55+uShadeC*.35);
           float f = .30+.55*pow(1.-clamp(-dot(V,n),0.,1.),3.), gl = step(abs(fract((g.x*.9+g.y*.55+r*3.)*.55)-.5),.13); vec3 G = mix(dk, sky, clamp(f+gl*.20,0.,.9)); G *= mix(1.,.70,sg*sunny);
-          if (on > .0) { vec2 qr = q+pv*1.7*nr; vec3 lc = r < .55 ? vec3(1.,.74,.38) : r < .8 ? vec3(1.,.84,.56) : vec3(.95,.62,.34); float up = smoothstep(-1.5,1.4,qr.y); vec3 L = lc*mix(.50,1.25,up)*(1.-.35*step(1.25,abs(qr.x)))*(1.-.45*step(qr.y,-.75+.5*step(.3,fract(qr.x*.6+r2)))*nr); L = mix(L, lc*vec3(1.,.93,.88)*.95, cu*.8); G = mix(G, L, on); }
+          if (on > .0) { vec2 qr = q+pv*1.7*nr; vec3 lc = r < .55 ? vec3(1.12,.74,.34) : r < .8 ? vec3(1.10,.84,.48) : vec3(1.04,.60,.30); float up = smoothstep(-1.5,1.4,qr.y); vec3 L = lc*mix(.50,1.25,up)*(1.-.35*step(1.25,abs(qr.x)))*(1.-.45*step(qr.y,-.75+.5*step(.3,fract(qr.x*.6+r2)))*nr); L = mix(L, lc*vec3(1.,.93,.88)*.95, cu*.8); G = mix(G, L, on); }
           e = G*in1*(1.-bar); o = mix(rev, wd*mix(1.,.72,sg*sunny)*bar, in1);
         }
         a = mix(a, o, op); totalEmissiveRadiance = e*op/1.3; ik = .06*op*nr;
@@ -247,7 +247,7 @@ vec3 crown(vec3 a, vec3 n, vec3 w, float sn){
         float bl = st == 1. ? step(.86,r2)*.5 : step(.62,r2)*(r*.8+.2), bd = step(hs.y-2.*hs.y*bl, qd.y)*step(.01,bl), fl = h1(vec2(sd+2.,c.y)), on = mix(smoothstep(0.,.08,uNight*mix(.42,.85,step(.72,fl))-r-.03), uNight*.45, .7*smoothstep(.6,1.8,aa));
         vec3 tint = mix(vec3(1.), base*1.25, st == 1. ? .55 : .15), dk = (uSunC*.5+uShadeC*.4)*vec3(.13,.17,.23), G = mix(dk, sky*tint, clamp((st == 1. ? .62 : .42)+.42*fr3,0.,.95)); G = mix(G, (uSunC*.5+uShadeC*.42)*vec3(.80,.78,.72), bd*.72);
         G += sky*.16*step(abs(fract((qd.x*.8+qd.y*.5+r*2.)*.42)-.5),.10)*(1.-uNight); G *= mix(1.,.74,sg*sunny);
-        if (on > 0.) { vec2 qr = q+pv*2.6*nr; vec3 lc = fl < .5 ? vec3(1.,.82,.52) : fl < .8 ? vec3(1.,.90,.70) : vec3(.80,.92,1.); vec3 L = lc*mix(.55,1.10,smoothstep(-1.6,1.6,qr.y)); vec2 cl = vec2(fract(qr.x/1.6+r)-.5, qr.y-1.35); L = mix(L, lc*1.5, step(abs(cl.x),.32)*step(abs(cl.y),.07)*nr); L *= 1.-.5*step(qr.y,-.95+.45*step(.45,h1(vec2(floor(qr.x/.8),id.x))))*nr; L = mix(L, lc*.85, bd*.8); G = mix(G, L, on); }
+        if (on > 0.) { vec2 qr = q+pv*2.6*nr; vec3 lc = fl < .55 ? vec3(1.10,.80,.44) : fl < .86 ? vec3(1.08,.88,.60) : vec3(.80,.92,1.); vec3 L = lc*mix(.55,1.10,smoothstep(-1.6,1.6,qr.y)); vec2 cl = vec2(fract(qr.x/1.6+r)-.5, qr.y-1.35); L = mix(L, lc*1.5, step(abs(cl.x),.32)*step(abs(cl.y),.07)*nr); L *= 1.-.5*step(qr.y,-.95+.45*step(.45,h1(vec2(floor(qr.x/.8),id.x))))*nr; L = mix(L, lc*.85, bd*.8); G = mix(G, L, on); }
         totalEmissiveRadiance = G*in1*(1.-bar)*op/1.3; a = mix(a, o*(1.-in1*(1.-bar)), op); ik = .045*op*nr;
       }
     } }
