@@ -540,11 +540,25 @@ function fillObservatory(H) {
   for (const [dx, dz, ds, remote] of [[22, -1332, 7, 'market'], [186, -1340, 6, 'docks'], [12, -1228, 6, 'canals']]) {
     const y = terrainAt(dx, dz);
     (W.dishes = W.dishes || []).push({ x: dx, z: dz, r: ds, remote });
-    K.cyl(dx, y - 0.3, dz, 1.2, 5.3, '#d9d4c8', { outline: 0.05, seg: 10 });
+    const mh = Paint.on ? 4.9 - 0.21 * ds : 5;      // (up to the bowl's underside; it stood up inside it)
+    K.cyl(dx, y - 0.3, dz, 1.2, mh + 0.3, '#d9d4c8', { outline: 0.05, seg: 10 });
     const tilt = 0.6, yaw = Math.atan2(dx - 90, dz + 1200);
     const dish = new THREE.SphereGeometry(ds, 16, 6, 0, Math.PI * 2, Math.PI * 0.62, Math.PI * 0.38);
     const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(tilt, yaw, 0, 'YXZ')); m.setPosition(dx, y + 5 + ds * 0.79, dz);
-    B.add(dish, m, '#f2efe6', 'plain', { outlineT: 0.1 });
+    if (!Paint.on) B.add(dish, m, '#f2efe6', 'plain', { outlineT: 0.1 });
+    else {      // a real dish: a smooth bowl with an inside, ribs and hoops behind it, a yoke, and its horn on four legs
+      const P0 = Math.PI * 0.62, P = (a, ph, rad) => V3(Math.cos(a) * Math.sin(ph) * rad, Math.cos(ph) * rad, Math.sin(a) * Math.sin(ph) * rad).applyMatrix4(m);
+      B.add(new THREE.SphereGeometry(ds, 32, 8, 0, Math.PI * 2, P0, Math.PI - P0), m, '#e6e2d8', 'plain', { outlineT: 0, edges: false });
+      const inn = new THREE.SphereGeometry(ds - 0.12, 32, 8, 0, Math.PI * 2, P0, Math.PI - P0), ix = inn.index.array, nn = inn.attributes.normal; for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; } for (let i = 0; i < nn.count; i++) nn.setXYZ(i, -nn.getX(i), -nn.getY(i), -nn.getZ(i));
+      B.add(inn, m, '#f6f3ea', 'plain', { outlineT: 0, edges: false });
+      for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; for (let k = 0; k < 4; k++) K.rod(P(a, P0 + (Math.PI * 0.93 - P0) * k / 4, ds + 0.1), P(a, P0 + (Math.PI * 0.93 - P0) * (k + 1) / 4, ds + 0.1), 0.09, '#a9b1b8', 0); }
+      for (const ph of [0.72, 0.84]) for (let i = 0; i < 24; i++) K.rod(P(i / 24 * Math.PI * 2, Math.PI * ph, ds + 0.1), P((i + 1) / 24 * Math.PI * 2, Math.PI * ph, ds + 0.1), 0.07, '#a9b1b8', 0);
+      K.cyl(dx, y + mh - 0.75, dz, 1.5, 0.6, '#8f99a3', { outline: 0.04, seg: 12 }); K.cyl(dx, y - 0.3, dz, 1.9, 0.8, '#b9b0a0', { outline: 0.04, seg: 12, kind: 'concrete' });
+      for (const a of [0, Math.PI]) for (const o of [-0.5, 0.5]) { const q0 = V3(dx + Math.cos(-yaw + a) * 1.4, y + mh - 0.5, dz + Math.sin(-yaw + a) * 1.4), q1 = P(a + o, Math.PI * 0.84, ds + 0.15), C0 = V3(0, 0, 0).applyMatrix4(m); if ([0.4, 0.6, 0.8].every(t => q0.clone().lerp(q1, t).distanceTo(C0) > ds + 0.05)) K.rod(q0, q1, 0.16, '#8f99a3', 0.03); }      // (only those that stay under the bowl)
+      const hub = V3(0, -ds * 0.42, 0).applyMatrix4(m), tip = V3(0, -ds * 0.27, 0).applyMatrix4(m);
+      for (let i = 0; i < 4; i++) K.rod(P(i * Math.PI / 2 + 0.4, Math.PI * 0.7, ds - 0.15), tip, 0.07, '#6f7a86', 0.015);
+      K.rod(hub, tip, 0.42, '#d5563a', 0.03);
+    }
     // the rim: a tilted ring (grindable)
     const rim = [], rr = ds * Math.sin(Math.PI * 0.38), hy = -ds * Math.cos(Math.PI * 0.38);
     for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2, p = V3(Math.cos(a) * rr, hy + 0.15, Math.sin(a) * rr).applyMatrix4(m); rim.push([p.x, p.y, p.z]); }

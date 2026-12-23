@@ -948,9 +948,24 @@ function buildObservatory(H) {
   K.cyl(ox, oy - 2, oz, 9, 9, '#efe8dc', { outline: 0.12, seg: 20 });
   W.boxes.push({ x0: ox - 8.5, y0: oy - 2, z0: oz - 8.5, x1: ox + 8.5, y1: oy + 7, z1: oz + 8.5, tag: 'obs' });
   K.sphere(ox, oy + 7, oz, 9.2, '#c9d2dc', { outline: 0.14, seg: 20, sy: 0.85 });
-  B.box(ox - 1.2, oy + 9, oz - 9.5, ox + 1.2, oy + 15, oz - 5, '#3a4458', 'plain', { outlineT: 0.04 });
+  if (!Paint.on) B.box(ox - 1.2, oy + 9, oz - 9.5, ox + 1.2, oy + 15, oz - 5, '#3a4458', 'plain', { outlineT: 0.04 });
+  else {      // where the game starts: a plinth and cornice, pilasters and tall windows, a door to the terrace, a ribbed dome open on the city side
+    const at = (a, rad, y) => new THREE.Matrix4().makeRotationY(a).setPosition(ox + Math.sin(a) * rad, y, oz + Math.cos(a) * rad), put = (a, rad, y, w, h, d, c) => B.add(new THREE.BoxGeometry(w, h, d), at(a, rad, y), c, 'plain', { outlineT: 0.03 });
+    K.cyl(ox, oy - 2, oz, 9.35, 2.9, '#b9ae9a', { outline: 0.06, seg: 40, kind: 'concrete' }); K.cyl(ox, oy + 6.1, oz, 9.45, 0.35, '#d8cdb8', { outline: 0.04, seg: 40 }); K.cyl(ox, oy + 6.45, oz, 9.75, 0.5, '#f4eee2', { outline: 0.06, seg: 40 });
+    for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6, b = a + Math.PI / 12; put(b, 9.02, oy + 3.5, 0.75, 5.3, 0.4, '#f7f1e6'); put(b, 9.05, oy + 5.95, 1.05, 0.35, 0.5, '#d8cdb8');
+      if (k) { put(a, 8.98, oy + 3.6, 1.9, 3.7, 0.2, '#f7f1e6'); put(a, 9.05, oy + 3.6, 1.45, 3.25, 0.16, '#4a6a80'); put(a, 9.1, oy + 3.6, 0.1, 3.25, 0.16, '#f7f1e6'); for (const yy of [2.7, 4.3]) put(a, 9.1, oy + yy, 1.45, 0.09, 0.16, '#f7f1e6'); put(a, 9.15, oy + 1.65, 2.2, 0.2, 0.5, '#d8cdb8'); } }
+    put(0, 9.1, oy + 2.4, 3.4, 5.2, 0.5, '#f7f1e6'); put(0, 9.25, oy + 1.75, 2.3, 3.7, 0.36, '#2f5d62'); put(0, 9.42, oy + 1.75, 0.08, 3.7, 0.08, '#1f4246'); put(0, 9.35, oy + 4.15, 2.3, 0.7, 0.2, '#8fb4c4'); put(0, 9.5, oy + 5.15, 4.0, 0.4, 1.3, '#d8cdb8'); for (const sx of [-0.3, 0.3]) put(sx / 9.4, 9.46, oy + 1.8, 0.12, 0.5, 0.12, '#c9a24a');
+    const D = (a, e, rad) => V3(ox + Math.sin(a) * Math.cos(e) * rad, oy + 7 + Math.sin(e) * rad * 0.85, oz + Math.cos(a) * Math.cos(e) * rad);
+    for (let k = 1; k < 16; k++) { const a = k * Math.PI / 8; for (let i = 0; i < 6; i++) K.rod(D(a, i * 0.235, 9.24), D(a, (i + 1) * 0.235, 9.24), 0.09, '#a3b0be', 0); }
+    // the opening: a dark band from the drum over the top between two rails, its two shutters slid aside, the telescope looking out
+    { const pos = [], hw = 1.5, Q = (s, e, rad) => { const p = D(0, e, rad); return [ox + s, p.y, p.z]; }; for (let i = 0; i < 12; i++) { const e0 = 0.2 + i * 0.125, e1 = e0 + 0.125; for (const [s, e] of [[-hw, e0], [hw, e0], [hw, e1], [-hw, e0], [hw, e1], [-hw, e1]]) pos.push(...Q(s, e, 9.36)); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); B.add(g, new THREE.Matrix4(), '#27304a', 'plain', { outlineT: 0, edges: false });
+      for (const s of [-hw, hw]) for (let i = 0; i < 12; i++) { const e0 = 0.2 + i * 0.125; K.rod(V3(...Q(s, e0, 9.45)), V3(...Q(s, e0 + 0.125, 9.45)), 0.2, '#eef0f2', 0.03); }
+      K.rod(V3(...Q(-hw, 0.2, 9.45)), V3(...Q(hw, 0.2, 9.45)), 0.2, '#eef0f2', 0.03);
+      const c = V3(ox, oy + 7, oz), d = V3(0, Math.sin(0.72), Math.cos(0.72)), T = k => c.clone().addScaledVector(d, k); K.rod(T(5), T(10.6), 0.95, '#f4eee2', 0.05); K.rod(T(10.4), T(11.2), 1.08, '#c9a24a', 0.05); K.rod(T(11.18), T(11.24), 0.88, '#2f4a78', 0); }
+  }
   F.add(new THREE.CylinderGeometry(8.8, 8.8, 9, 12), new THREE.Matrix4().makeTranslation(ox, oy + 2.5, oz), '#efe8dc');
-  F.add(new THREE.SphereGeometry(8.9, 12, 6), new THREE.Matrix4().makeTranslation(ox, oy + 7, oz), '#c9d2dc');
+  F.add(new THREE.SphereGeometry(8.9, 12, 6), new THREE.Matrix4().makeScale(1, 0.83, 1).setPosition(ox, oy + 7, oz), '#c9d2dc');      // (as flat as the near one: taller, it poked through it)
   // the terrace: a low wall around a stone platform looking south over the city
   const tx = 96, tz = -1180, ty = cityHeight(tx, tz) + 0.3;
   S.add(tx - 30, ty, tz - 6, tx + 30, ty, tz - 6, 12);

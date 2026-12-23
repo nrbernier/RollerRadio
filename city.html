@@ -8464,9 +8464,24 @@ function buildObservatory(H) {
   K.cyl(ox, oy - 2, oz, 9, 9, '#efe8dc', { outline: 0.12, seg: 20 });
   W.boxes.push({ x0: ox - 8.5, y0: oy - 2, z0: oz - 8.5, x1: ox + 8.5, y1: oy + 7, z1: oz + 8.5, tag: 'obs' });
   K.sphere(ox, oy + 7, oz, 9.2, '#c9d2dc', { outline: 0.14, seg: 20, sy: 0.85 });
-  B.box(ox - 1.2, oy + 9, oz - 9.5, ox + 1.2, oy + 15, oz - 5, '#3a4458', 'plain', { outlineT: 0.04 });
+  if (!Paint.on) B.box(ox - 1.2, oy + 9, oz - 9.5, ox + 1.2, oy + 15, oz - 5, '#3a4458', 'plain', { outlineT: 0.04 });
+  else {      // where the game starts: a plinth and cornice, pilasters and tall windows, a door to the terrace, a ribbed dome open on the city side
+    const at = (a, rad, y) => new THREE.Matrix4().makeRotationY(a).setPosition(ox + Math.sin(a) * rad, y, oz + Math.cos(a) * rad), put = (a, rad, y, w, h, d, c) => B.add(new THREE.BoxGeometry(w, h, d), at(a, rad, y), c, 'plain', { outlineT: 0.03 });
+    K.cyl(ox, oy - 2, oz, 9.35, 2.9, '#b9ae9a', { outline: 0.06, seg: 40, kind: 'concrete' }); K.cyl(ox, oy + 6.1, oz, 9.45, 0.35, '#d8cdb8', { outline: 0.04, seg: 40 }); K.cyl(ox, oy + 6.45, oz, 9.75, 0.5, '#f4eee2', { outline: 0.06, seg: 40 });
+    for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6, b = a + Math.PI / 12; put(b, 9.02, oy + 3.5, 0.75, 5.3, 0.4, '#f7f1e6'); put(b, 9.05, oy + 5.95, 1.05, 0.35, 0.5, '#d8cdb8');
+      if (k) { put(a, 8.98, oy + 3.6, 1.9, 3.7, 0.2, '#f7f1e6'); put(a, 9.05, oy + 3.6, 1.45, 3.25, 0.16, '#4a6a80'); put(a, 9.1, oy + 3.6, 0.1, 3.25, 0.16, '#f7f1e6'); for (const yy of [2.7, 4.3]) put(a, 9.1, oy + yy, 1.45, 0.09, 0.16, '#f7f1e6'); put(a, 9.15, oy + 1.65, 2.2, 0.2, 0.5, '#d8cdb8'); } }
+    put(0, 9.1, oy + 2.4, 3.4, 5.2, 0.5, '#f7f1e6'); put(0, 9.25, oy + 1.75, 2.3, 3.7, 0.36, '#2f5d62'); put(0, 9.42, oy + 1.75, 0.08, 3.7, 0.08, '#1f4246'); put(0, 9.35, oy + 4.15, 2.3, 0.7, 0.2, '#8fb4c4'); put(0, 9.5, oy + 5.15, 4.0, 0.4, 1.3, '#d8cdb8'); for (const sx of [-0.3, 0.3]) put(sx / 9.4, 9.46, oy + 1.8, 0.12, 0.5, 0.12, '#c9a24a');
+    const D = (a, e, rad) => V3(ox + Math.sin(a) * Math.cos(e) * rad, oy + 7 + Math.sin(e) * rad * 0.85, oz + Math.cos(a) * Math.cos(e) * rad);
+    for (let k = 1; k < 16; k++) { const a = k * Math.PI / 8; for (let i = 0; i < 6; i++) K.rod(D(a, i * 0.235, 9.24), D(a, (i + 1) * 0.235, 9.24), 0.09, '#a3b0be', 0); }
+    // the opening: a dark band from the drum over the top between two rails, its two shutters slid aside, the telescope looking out
+    { const pos = [], hw = 1.5, Q = (s, e, rad) => { const p = D(0, e, rad); return [ox + s, p.y, p.z]; }; for (let i = 0; i < 12; i++) { const e0 = 0.2 + i * 0.125, e1 = e0 + 0.125; for (const [s, e] of [[-hw, e0], [hw, e0], [hw, e1], [-hw, e0], [hw, e1], [-hw, e1]]) pos.push(...Q(s, e, 9.36)); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); B.add(g, new THREE.Matrix4(), '#27304a', 'plain', { outlineT: 0, edges: false });
+      for (const s of [-hw, hw]) for (let i = 0; i < 12; i++) { const e0 = 0.2 + i * 0.125; K.rod(V3(...Q(s, e0, 9.45)), V3(...Q(s, e0 + 0.125, 9.45)), 0.2, '#eef0f2', 0.03); }
+      K.rod(V3(...Q(-hw, 0.2, 9.45)), V3(...Q(hw, 0.2, 9.45)), 0.2, '#eef0f2', 0.03);
+      const c = V3(ox, oy + 7, oz), d = V3(0, Math.sin(0.72), Math.cos(0.72)), T = k => c.clone().addScaledVector(d, k); K.rod(T(5), T(10.6), 0.95, '#f4eee2', 0.05); K.rod(T(10.4), T(11.2), 1.08, '#c9a24a', 0.05); K.rod(T(11.18), T(11.24), 0.88, '#2f4a78', 0); }
+  }
   F.add(new THREE.CylinderGeometry(8.8, 8.8, 9, 12), new THREE.Matrix4().makeTranslation(ox, oy + 2.5, oz), '#efe8dc');
-  F.add(new THREE.SphereGeometry(8.9, 12, 6), new THREE.Matrix4().makeTranslation(ox, oy + 7, oz), '#c9d2dc');
+  F.add(new THREE.SphereGeometry(8.9, 12, 6), new THREE.Matrix4().makeScale(1, 0.83, 1).setPosition(ox, oy + 7, oz), '#c9d2dc');      // (as flat as the near one: taller, it poked through it)
   // the terrace: a low wall around a stone platform looking south over the city
   const tx = 96, tz = -1180, ty = cityHeight(tx, tz) + 0.3;
   S.add(tx - 30, ty, tz - 6, tx + 30, ty, tz - 6, 12);
@@ -11205,11 +11220,25 @@ function fillObservatory(H) {
   for (const [dx, dz, ds, remote] of [[22, -1332, 7, 'market'], [186, -1340, 6, 'docks'], [12, -1228, 6, 'canals']]) {
     const y = terrainAt(dx, dz);
     (W.dishes = W.dishes || []).push({ x: dx, z: dz, r: ds, remote });
-    K.cyl(dx, y - 0.3, dz, 1.2, 5.3, '#d9d4c8', { outline: 0.05, seg: 10 });
+    const mh = Paint.on ? 4.9 - 0.21 * ds : 5;      // (up to the bowl's underside; it stood up inside it)
+    K.cyl(dx, y - 0.3, dz, 1.2, mh + 0.3, '#d9d4c8', { outline: 0.05, seg: 10 });
     const tilt = 0.6, yaw = Math.atan2(dx - 90, dz + 1200);
     const dish = new THREE.SphereGeometry(ds, 16, 6, 0, Math.PI * 2, Math.PI * 0.62, Math.PI * 0.38);
     const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(tilt, yaw, 0, 'YXZ')); m.setPosition(dx, y + 5 + ds * 0.79, dz);
-    B.add(dish, m, '#f2efe6', 'plain', { outlineT: 0.1 });
+    if (!Paint.on) B.add(dish, m, '#f2efe6', 'plain', { outlineT: 0.1 });
+    else {      // a real dish: a smooth bowl with an inside, ribs and hoops behind it, a yoke, and its horn on four legs
+      const P0 = Math.PI * 0.62, P = (a, ph, rad) => V3(Math.cos(a) * Math.sin(ph) * rad, Math.cos(ph) * rad, Math.sin(a) * Math.sin(ph) * rad).applyMatrix4(m);
+      B.add(new THREE.SphereGeometry(ds, 32, 8, 0, Math.PI * 2, P0, Math.PI - P0), m, '#e6e2d8', 'plain', { outlineT: 0, edges: false });
+      const inn = new THREE.SphereGeometry(ds - 0.12, 32, 8, 0, Math.PI * 2, P0, Math.PI - P0), ix = inn.index.array, nn = inn.attributes.normal; for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; } for (let i = 0; i < nn.count; i++) nn.setXYZ(i, -nn.getX(i), -nn.getY(i), -nn.getZ(i));
+      B.add(inn, m, '#f6f3ea', 'plain', { outlineT: 0, edges: false });
+      for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; for (let k = 0; k < 4; k++) K.rod(P(a, P0 + (Math.PI * 0.93 - P0) * k / 4, ds + 0.1), P(a, P0 + (Math.PI * 0.93 - P0) * (k + 1) / 4, ds + 0.1), 0.09, '#a9b1b8', 0); }
+      for (const ph of [0.72, 0.84]) for (let i = 0; i < 24; i++) K.rod(P(i / 24 * Math.PI * 2, Math.PI * ph, ds + 0.1), P((i + 1) / 24 * Math.PI * 2, Math.PI * ph, ds + 0.1), 0.07, '#a9b1b8', 0);
+      K.cyl(dx, y + mh - 0.75, dz, 1.5, 0.6, '#8f99a3', { outline: 0.04, seg: 12 }); K.cyl(dx, y - 0.3, dz, 1.9, 0.8, '#b9b0a0', { outline: 0.04, seg: 12, kind: 'concrete' });
+      for (const a of [0, Math.PI]) for (const o of [-0.5, 0.5]) { const q0 = V3(dx + Math.cos(-yaw + a) * 1.4, y + mh - 0.5, dz + Math.sin(-yaw + a) * 1.4), q1 = P(a + o, Math.PI * 0.84, ds + 0.15), C0 = V3(0, 0, 0).applyMatrix4(m); if ([0.4, 0.6, 0.8].every(t => q0.clone().lerp(q1, t).distanceTo(C0) > ds + 0.05)) K.rod(q0, q1, 0.16, '#8f99a3', 0.03); }      // (only those that stay under the bowl)
+      const hub = V3(0, -ds * 0.42, 0).applyMatrix4(m), tip = V3(0, -ds * 0.27, 0).applyMatrix4(m);
+      for (let i = 0; i < 4; i++) K.rod(P(i * Math.PI / 2 + 0.4, Math.PI * 0.7, ds - 0.15), tip, 0.07, '#6f7a86', 0.015);
+      K.rod(hub, tip, 0.42, '#d5563a', 0.03);
+    }
     // the rim: a tilted ring (grindable)
     const rim = [], rr = ds * Math.sin(Math.PI * 0.38), hy = -ds * Math.cos(Math.PI * 0.38);
     for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2, p = V3(Math.cos(a) * rr, hy + 0.15, Math.sin(a) * rr).applyMatrix4(m); rim.push([p.x, p.y, p.z]); }
