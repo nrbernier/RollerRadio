@@ -79,7 +79,7 @@ function buildIsland(H) {
       for (const m of [-1.5, 1.5]) { const [x, z] = at(L * gm, m); B.add(new THREE.TorusGeometry(2.3, 0.26, 6, 16, Math.PI), M4(x, g + 1.95, z, ry + Math.PI / 2), cap, 'plain', { outlineT: 0, edges: false, solid: false }); } H.pool(...at(L * gm, -5), 6, '#ffc870'); }
     // the walk along the top, its coping, the battlements outside (the wall's little windows below them)
     ob(at(0), at(L), th + 0.4, wt, wy, cap, 'stone'); S.add(A[0], wy, A[1], Q[0], wy, Q[1], 1.5); S.add(A[0] - 1.3, wy, A[1], A[0] + 1.3, wy, A[1], 1.4);
-    ob(at(0), at(L), 0.42, wy, wy + 0.42, stone, 'stone', false, 0); for (let i = B.solids.length; 0;) i--;
+    ob(at(0, -1.28), at(L, -1.28), 0.42, wy, wy + 0.42, stone, 'stone', false, 0);
     const nm = Math.floor(L / 1.9); for (let i = 0; i <= nm; i++) { const [x, z] = at((i + 0.5) * L / (nm + 1), -1.28); H.put(H.SH.BOX, x, wy + 0.75, z, 0.5, 1.5, 1.0, stone, 'stone', 0, ry); H.put(H.SH.BOX, x, wy + 1.54, z, 0.62, 0.14, 1.12, cap, 'stone', 0, ry); }
     for (let s = 5; s < L - 4; s += 5.5) if (!(k === gate && Math.abs(s - L * gm) < 7)) { const [x, z] = at(s, -th / 2 - 0.02); B.add(new THREE.BoxGeometry(0.1, 1.3, 0.32), M4(x, g + 2.6, z, ry), '#2a2430', 'plain', { outlineT: 0, edges: false, solid: false }); }
     // a corner tower, standing out from the wall

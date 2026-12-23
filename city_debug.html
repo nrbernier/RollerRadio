@@ -13229,7 +13229,7 @@ function buildIsland(H) {
       for (const m of [-1.5, 1.5]) { const [x, z] = at(L * gm, m); B.add(new THREE.TorusGeometry(2.3, 0.26, 6, 16, Math.PI), M4(x, g + 1.95, z, ry + Math.PI / 2), cap, 'plain', { outlineT: 0, edges: false, solid: false }); } H.pool(...at(L * gm, -5), 6, '#ffc870'); }
     // the walk along the top, its coping, the battlements outside (the wall's little windows below them)
     ob(at(0), at(L), th + 0.4, wt, wy, cap, 'stone'); S.add(A[0], wy, A[1], Q[0], wy, Q[1], 1.5); S.add(A[0] - 1.3, wy, A[1], A[0] + 1.3, wy, A[1], 1.4);
-    ob(at(0), at(L), 0.42, wy, wy + 0.42, stone, 'stone', false, 0); for (let i = B.solids.length; 0;) i--;
+    ob(at(0, -1.28), at(L, -1.28), 0.42, wy, wy + 0.42, stone, 'stone', false, 0);
     const nm = Math.floor(L / 1.9); for (let i = 0; i <= nm; i++) { const [x, z] = at((i + 0.5) * L / (nm + 1), -1.28); H.put(H.SH.BOX, x, wy + 0.75, z, 0.5, 1.5, 1.0, stone, 'stone', 0, ry); H.put(H.SH.BOX, x, wy + 1.54, z, 0.62, 0.14, 1.12, cap, 'stone', 0, ry); }
     for (let s = 5; s < L - 4; s += 5.5) if (!(k === gate && Math.abs(s - L * gm) < 7)) { const [x, z] = at(s, -th / 2 - 0.02); B.add(new THREE.BoxGeometry(0.1, 1.3, 0.32), M4(x, g + 2.6, z, ry), '#2a2430', 'plain', { outlineT: 0, edges: false, solid: false }); }
     // a corner tower, standing out from the wall
@@ -16068,13 +16068,13 @@ function drawMap(cv) {
   // the lake
   c.fillStyle = '#8fbcd0'; c.beginPath(); c.moveTo(X(x0), Z(z1)); for (let x = x0; x <= x1; x += 20) c.lineTo(X(x), Z(shoreZ(x))); c.lineTo(X(x1), Z(z1)); c.fill();
   { const C = PLAN.canal; c.strokeStyle = '#8fbcd0'; c.lineWidth = Math.max(2, C.half * 2 * k); c.lineJoin = 'round'; c.beginPath(); C.path.pts.forEach(([x, z], i) => i ? c.lineTo(X(x), Z(z)) : c.moveTo(X(x), Z(z))); c.stroke(); }
-  if (far) drawIsle(c, X, Z, S);
+  if (far) drawIsle(c, X, Z, S); c.fillStyle = '#8fbcd0';
   if (PLAN.pond) { c.beginPath(); c.arc(X(PLAN.pond.x), Z(PLAN.pond.z), PLAN.pond.r * k, 0, 7); c.fill(); }
   // roads
   c.strokeStyle = '#8a8698'; c.lineCap = 'round';
   const line = (P, w) => { c.lineWidth = Math.max(1.5, w * k); c.beginPath(); P.forEach(([x, z], i) => i ? c.lineTo(X(x), Z(z)) : c.moveTo(X(x), Z(z))); c.stroke(); };
   for (const r of Object.values(W.roads || {})) line(r.pts, r.width);
-  for (const s of (W.bizStreets || [])) line([[s.x, s.z0], [s.x, s.z1]], 10);
+  for (const s of (W.bizStreets || [])) line([[s.x, s.z0], [s.x, Math.min(s.z1, shoreZ(s.x) - 40)]], 10);
   // metro
   const M = W.metro; if (M) { c.strokeStyle = '#e4572e'; c.lineWidth = 3; c.setLineDash([]); c.beginPath(); M.pts.forEach((p, i) => { if (i % 3) return; const sx = X(p.x), sz = Z(p.z); i ? c.lineTo(sx, sz) : c.moveTo(sx, sz); }); c.closePath(); c.stroke();
     c.font = `600 ${Math.round(S / 34)}px ${FONT.body}`; c.textBaseline = 'middle';
@@ -16086,7 +16086,7 @@ function drawMap(cv) {
   // the rides: the balloon by the terrace, the steamer wherever it is (at the map's edge when it is further out), the winter fair
   c.font = `600 ${Math.round(S / 34)}px ${FONT.body}`; c.lineWidth = 1.5; c.strokeStyle = '#1b1a24';
   { const PL = PLAN.places.lighthouse; c.fillStyle = '#8a6a48'; c.fillRect(X(PL[0]) - 1.5, Z(shoreZ(PL[0])), 3, Z(Math.min(z1, 692)) - Z(shoreZ(PL[0])));
-    if (far) { c.fillStyle = '#1b1a24'; c.fillText('The Isle', X(ISLE.x + 84), Z(ISLE.z)); } else { const ix = X(ISLE.x + 150), iz = Z(z1) - S / 60; c.fillStyle = '#1b1a24'; c.fillText('The Isle', ix, iz - S / 90); c.beginPath(); c.moveTo(ix - S / 34, iz - S / 50); c.lineTo(ix - S / 70, iz - S / 50); c.lineTo(ix - S / 46, iz); c.closePath(); c.fillStyle = '#e4572e'; c.fill(); }
+    if (far) { c.fillStyle = '#1b1a24'; c.fillText('The Isle', X(ISLE.x + 84), Z(ISLE.z)); } else { const ix = X(ISLE.x + 330), iz = Z(z1) - S / 60; c.fillStyle = '#1b1a24'; c.fillText('The Isle', ix, iz - S / 90); c.beginPath(); c.moveTo(ix - S / 34, iz - S / 50); c.lineTo(ix - S / 70, iz - S / 50); c.lineTo(ix - S / 46, iz); c.closePath(); c.fillStyle = '#e4572e'; c.fill(); }
     const T = Rides.tie, bx = X(T.x0), bz = Z(T.z0), r = S / 62; c.fillStyle = '#e4572e'; c.beginPath(); c.arc(bx, bz - r, r, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#6b3f26'; c.fillRect(bx - r / 3, bz + r * 0.3, r * 0.66, r * 0.6); c.fillStyle = '#1b1a24'; c.fillText('Balloon', bx + S / 45, bz - r / 2);
     const B = Rides.steam, sx = X(U.clamp(B.x, x0 + 30, x1 - 30)), sz = Z(Math.min(B.z, z1 - 26)), q = S / 46; c.fillStyle = '#fff'; c.beginPath(); c.moveTo(sx - q, sz); c.lineTo(sx + q, sz); c.lineTo(sx + q * 0.7, sz + q * 0.55); c.lineTo(sx - q * 0.7, sz + q * 0.55); c.closePath(); c.fill(); c.stroke(); c.fillRect(sx - q * 0.5, sz - q * 0.35, q, q * 0.35); c.fillStyle = '#d9a03a'; c.fillRect(sx - q * 0.12, sz - q * 0.9, q * 0.26, q * 0.55); c.fillStyle = '#1b1a24'; c.fillText('Steamer', sx + q * 1.25, sz);
     if (Fair.k > 0.5) { const fx = X(Fair.x), fz = Z(Fair.z), t = S / 50; c.fillStyle = '#2f6a42'; c.beginPath(); c.moveTo(fx, fz - t * 1.4); c.lineTo(fx + t * 0.8, fz + t * 0.5); c.lineTo(fx - t * 0.8, fz + t * 0.5); c.closePath(); c.fill(); c.stroke(); } }
