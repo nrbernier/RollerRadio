@@ -63,14 +63,18 @@ function buildCanals(H) {
       // the bridge runs along the street, from its last point clear of the canal to the first one past it
       const clear = (j) => pathDist(C.path, R[j][0], R[j][1], 40).d > C.half + 16;       // (past the quay apron too)
       let a = k; while (a > 0 && !clear(a)) a--; let b = k; while (b < R.length - 1 && !clear(b)) b++;
-      crossings.push({ key, s: d.s, width: rd.width, a: R[a], b: R[b] }); }
+      crossings.push({ key, s: d.s, width: rd.width, a: R[a], b: R[b], a2: R[Math.max(0, a - 2)], b2: R[Math.min(R.length - 1, b + 2)] }); }
       prev = inside; }
   }
   const bridgeAt = (s, width, rise, o) => { const a = off(s, -(C.half + 5)), b = off(s, C.half + 5); bridge(H.K, S, F, a[0], a[1], b[0], b[1], width, rise, o); H.line([off(s, -(C.half + 22)), off(s, C.half + 22)], width / 2 + 2); };
   for (const c of crossings) {
     const o = Object.assign(c.key === 'main' ? { color: '#a89a82', wall: '#8a7a64' } : {}, { road: c.width }), rise = c.key === 'main' ? 2.8 : 1.6;
     // (as wide as the street with its sidewalks, which carry on across)
-    if (c.a && c.b && Math.hypot(c.b[0] - c.a[0], c.b[1] - c.a[1]) > C.half * 2) { bridge(H.K, S, F, c.a[0], c.a[1], c.b[0], c.b[1], c.width + 7, rise, o); H.line([c.a, c.b], (c.width + 7) / 2 + 2); }
+    if (c.a && c.b && Math.hypot(c.b[0] - c.a[0], c.b[1] - c.a[1]) > C.half * 2) { bridge(H.K, S, F, c.a[0], c.a[1], c.b[0], c.b[1], c.width + 7, rise, o); H.line([c.a, c.b], (c.width + 7) / 2 + 2);
+      // (the street comes up to it at an angle: a knee under each end fills the wedge that was left open between the two)
+      const ux = c.b[0] - c.a[0], uz = c.b[1] - c.a[1], ul = Math.hypot(ux, uz); groundRibbon.noLog = groundRibbon.inCut = true;
+      for (const [E, T, s] of [[c.a, c.a2, -1], [c.b, c.b2, 1]]) { const tx = T[0] - E[0], tz = T[1] - E[1], tl = Math.hypot(tx, tz); if (tl < 0.5) continue; const pts = [[E[0] - ux / ul * s * 1.5, E[1] - uz / ul * s * 1.5], E, [E[0] + tx / tl * 5, E[1] + tz / tl * 5]]; groundRibbon(B, pts, c.width + 7, '#c8c1b4', 'walk', 0.055, 2); groundRibbon(B, pts, c.width, '#5a5868', 'road', 0.085, 2); }
+      groundRibbon.noLog = groundRibbon.inCut = false; }
     else bridgeAt(c.s, c.width + 7, rise, o);
   }
   // footbridges between them, about every 160 m
