@@ -80,7 +80,7 @@ const xfOver = (x, z) => { const d = shapeDist(PLAN_REAL.byKey[XF.keep].shape, x
 function xfKeepPoint(x, z) {
   if (XF.drop) return false;
   if (x < TER.x0 + 4 || x > TER.x0 + TER.nx * TER.cell - 4 || z < TER.z0 + 4 || z > TER.z0 + TER.nz * TER.cell - 4) return false;
-  if (XF.keep && xfOver(x, z) > 0) return false;      // (the pond whole: its east bank, and the last 25 m of its boardwalk, lay past the outline)
+  if (XF.keep && !XF.all && xfOver(x, z) > 0) return false;      // (the pond whole: its east bank, and the last 25 m of its boardwalk, lay past the outline)
   if (XF_REAL.inCanal(x, z)) return false;
   return true;
 }
@@ -130,6 +130,7 @@ function xfInside(x0, z0, x1, z1, inset) {
 // Something made of many pieces (a house with its roof, its garden): built whole if its footprint lies inside the
 // district, not at all if it crosses the outline. Trimmed piece by piece, houses on the edge lost their walls and left
 // half a roof hanging in the air. (Built and thrown away, not skipped: the dice fall the same for everything after it.)
+const xfKept = (x0, z0, x1, z1) => !XF.g || !XF.drop && [[x0, z0], [x1, z0], [x0, z1], [x1, z1]].every(([x, z]) => xfKeepPoint(x + XF.dx, z + XF.dz));
 function xfWhole(W, x0, z0, x1, z1, fn) {
   const ok = (x, z) => xfKeepPoint(x + XF.dx, z + XF.dz);
   if (!XF.g || XF.drop || (ok(x0, z0) && ok(x1, z0) && ok(x0, z1) && ok(x1, z1))) return fn();
@@ -227,6 +228,10 @@ function xfInstall(H) {
   H.clearOf = sh(H.clearOf); H.clearPts = sh(H.clearPts);
   { const f = H.block; H.block = (x, z, r) => XF.g ? f(x + XF.dx, z + XF.dz, r) : f(x, z, r); }
   { const f = H.reserve; H.reserve = (r) => XF.g ? f([r[0] + XF.dx, r[1] + XF.dz, r[2] + XF.dx, r[3] + XF.dz]) : f(r); }
+  // a thing of several parts stands wholly on the side its middle is on (street lamps on the edge lost their posts, and the
+  // lit heads hung there alone)
+  for (const k of ['lamp', 'bench', 'bin', 'bikes', 'planter', 'shelter', 'kiosk', 'picnic', 'statue', 'playground', 'stump']) if (H[k]) { const f = H[k]; H[k] = (x, z, ...a) => {
+    if (!XF.g || !XF.keep || XF.drop || XF.all) return f(x, z, ...a); if (!xfKeepPoint(x + XF.dx, z + XF.dz)) return xfWhole(W, x, z, x, z, () => f(x, z, ...a)); XF.all = true; try { return f(x, z, ...a); } finally { XF.all = false; } }; }
   { const f = H.line; H.line = (P, hw) => XF.g ? f(P.map(p => [p[0] + XF.dx, p[1] + XF.dz]), hw) : f(P, hw); }
 }
 

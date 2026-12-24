@@ -326,7 +326,7 @@ function buildWalledTown(H, r) {
   const top = (x, z) => terrainAt(x, z) + 7.5;
   const ob = (ax, az, bx, bz, thick, y0, y1, col, kind, ol = 0.06) => { const L = Math.hypot(bx - ax, bz - az), m = new THREE.Matrix4().makeRotationY(Math.atan2(bx - ax, bz - az)).setPosition((ax + bx) / 2, (y0 + y1) / 2, (az + bz) / 2); B.add(new THREE.BoxGeometry(thick, y1 - y0, L + 0.25), m, col, kind, { outlineT: ol, edges: false }); };
   let walk = [];
-  const flushWalk = () => { if (walk.length > 3) K.rail(walk, { color: '#5a4636', postColor: '#4a3a2c', postMax: 0.9, round: 2 }); walk = []; };
+  const flushWalk = () => { if (walk.length > 3) K.rail(walk, { color: '#5a4636', postColor: '#4a3a2c', postMax: 1.5, round: 2 }); walk = []; };
   for (let k = 0; k < N; k++) {
     const A = P[k], Bp = P[(k + 1) % N], am = (A.a + Bp.a + (k === N - 1 ? Math.PI * 2 : 0)) / 2;
     if (near(am, OW.gates, 0.075)) { flushWalk(); continue; }       // the gateway
@@ -772,7 +772,7 @@ function buildMarket(H) {
       const z0 = side > 0 ? z + off : z - off - d, z1 = side > 0 ? z + off + d : z - off;
       if (H.clearOf(x + 0.05, z0 + 0.05, x + w - 0.05, z1 - 0.05, 0)) {
         flatHouse(H, x, z0, x + w, z1, o.covered ? 6.6 + r() * 1.8 : 5.5 + r() * 5.5, pick(r, shopCols), r, { list: roofs, front: side > 0 ? 'n' : 's', covered: o.covered });
-        built.push([x, x + w]);
+        if (xfKept(x - 0.5, z0 - 0.5, x + w + 0.5, z1 + 0.5)) built.push([x, x + w]);      // (not where the house fell outside the market: the shades hung on nothing there)
       }
       x += w;
     }
@@ -885,7 +885,7 @@ function flatHouse1(H, x0, z0, x1, z1, h, col, r, o) {
     if (!o.covered && bb.top - gh > 8.6 && r() < 0.5 && c.way !== 'shades') gallery(H, fr, gh + 6.2, r, { rail: '#2f6f9d', floor: '#f6f1e7' });      // (not across shades set out as steps: it stood in their way)
   }
   H.reserve([x0, z0, x1, z1]);
-  if (o.list) o.list.push(c);
+  if (o.list && !XF.drop) o.list.push(c);
   return c;
 }
 

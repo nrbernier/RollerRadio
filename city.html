@@ -10410,7 +10410,7 @@ function buildLido(H) {
     for (const [h, len, w] of [[3, 5, 1.6], [5, 6, 1.6], [10, 7, 2.2]]) {
       const side = h === 5 ? -1 : 1;
       K.box(tx - w / 2 + side * (h === 5 ? 2.25 : 0), y + h - 0.25, tz, tx + w / 2 + side * (h === 5 ? 2.25 : 0), y + h, tz + len, h === 10 ? '#2f8f9d' : '#ffffff', 'plain', { outlineT: 0.05 });
-      K.rail([[tx - w / 2 + side * (h === 5 ? 2.5 : 0), y + h + 1, tz], [tx - w / 2 + side * (h === 5 ? 2.5 : 0), y + h + 1, tz + len * 0.6]], { color: '#c9d2dc', postMax: 1.2, round: 0 });
+      K.rail([[tx - w / 2 + 0.08 + side * (h === 5 ? 2.25 : 0), y + h + 1, tz], [tx - w / 2 + 0.08 + side * (h === 5 ? 2.25 : 0), y + h + 1, tz + len * 0.6]], { color: '#c9d2dc', postMax: 1.2, round: 0 });
     }
     // stairs: up the back in flights, a landing at each board (you went up them on thin air: only their rails were drawn)
     B.noSolid++; for (const [xa, ya, xb, yb, zz] of [[tx - 8, y, tx - 1.6, y + 5, tz - 6], [tx + 1.6, y + 5, tx + 8, y + 10, tz - 4]]) { const n = 16; for (let k = 0; k < n; k++) B.box(U.lerp(xa, xb, k / n), U.lerp(ya, yb, (k + 0.45) / n) - 0.1, zz - 1.15, U.lerp(xa, xb, (k + 1) / n) + 0.04, U.lerp(ya, yb, (k + 0.45) / n), zz + 1.15, '#ffffff', 'plain', { outlineT: 0, edges: false });
@@ -11293,7 +11293,7 @@ function buildWalledTown(H, r) {
   const top = (x, z) => terrainAt(x, z) + 7.5;
   const ob = (ax, az, bx, bz, thick, y0, y1, col, kind, ol = 0.06) => { const L = Math.hypot(bx - ax, bz - az), m = new THREE.Matrix4().makeRotationY(Math.atan2(bx - ax, bz - az)).setPosition((ax + bx) / 2, (y0 + y1) / 2, (az + bz) / 2); B.add(new THREE.BoxGeometry(thick, y1 - y0, L + 0.25), m, col, kind, { outlineT: ol, edges: false }); };
   let walk = [];
-  const flushWalk = () => { if (walk.length > 3) K.rail(walk, { color: '#5a4636', postColor: '#4a3a2c', postMax: 0.9, round: 2 }); walk = []; };
+  const flushWalk = () => { if (walk.length > 3) K.rail(walk, { color: '#5a4636', postColor: '#4a3a2c', postMax: 1.5, round: 2 }); walk = []; };
   for (let k = 0; k < N; k++) {
     const A = P[k], Bp = P[(k + 1) % N], am = (A.a + Bp.a + (k === N - 1 ? Math.PI * 2 : 0)) / 2;
     if (near(am, OW.gates, 0.075)) { flushWalk(); continue; }       // the gateway
@@ -11739,7 +11739,7 @@ function buildMarket(H) {
       const z0 = side > 0 ? z + off : z - off - d, z1 = side > 0 ? z + off + d : z - off;
       if (H.clearOf(x + 0.05, z0 + 0.05, x + w - 0.05, z1 - 0.05, 0)) {
         flatHouse(H, x, z0, x + w, z1, o.covered ? 6.6 + r() * 1.8 : 5.5 + r() * 5.5, pick(r, shopCols), r, { list: roofs, front: side > 0 ? 'n' : 's', covered: o.covered });
-        built.push([x, x + w]);
+        if (xfKept(x - 0.5, z0 - 0.5, x + w + 0.5, z1 + 0.5)) built.push([x, x + w]);      // (not where the house fell outside the market: the shades hung on nothing there)
       }
       x += w;
     }
@@ -11852,7 +11852,7 @@ function flatHouse1(H, x0, z0, x1, z1, h, col, r, o) {
     if (!o.covered && bb.top - gh > 8.6 && r() < 0.5 && c.way !== 'shades') gallery(H, fr, gh + 6.2, r, { rail: '#2f6f9d', floor: '#f6f1e7' });      // (not across shades set out as steps: it stood in their way)
   }
   H.reserve([x0, z0, x1, z1]);
-  if (o.list) o.list.push(c);
+  if (o.list && !XF.drop) o.list.push(c);
   return c;
 }
 
@@ -14257,7 +14257,7 @@ const xfOver = (x, z) => { const d = shapeDist(PLAN_REAL.byKey[XF.keep].shape, x
 function xfKeepPoint(x, z) {
   if (XF.drop) return false;
   if (x < TER.x0 + 4 || x > TER.x0 + TER.nx * TER.cell - 4 || z < TER.z0 + 4 || z > TER.z0 + TER.nz * TER.cell - 4) return false;
-  if (XF.keep && xfOver(x, z) > 0) return false;      // (the pond whole: its east bank, and the last 25 m of its boardwalk, lay past the outline)
+  if (XF.keep && !XF.all && xfOver(x, z) > 0) return false;      // (the pond whole: its east bank, and the last 25 m of its boardwalk, lay past the outline)
   if (XF_REAL.inCanal(x, z)) return false;
   return true;
 }
@@ -14307,6 +14307,7 @@ function xfInside(x0, z0, x1, z1, inset) {
 // Something made of many pieces (a house with its roof, its garden): built whole if its footprint lies inside the
 // district, not at all if it crosses the outline. Trimmed piece by piece, houses on the edge lost their walls and left
 // half a roof hanging in the air. (Built and thrown away, not skipped: the dice fall the same for everything after it.)
+const xfKept = (x0, z0, x1, z1) => !XF.g || !XF.drop && [[x0, z0], [x1, z0], [x0, z1], [x1, z1]].every(([x, z]) => xfKeepPoint(x + XF.dx, z + XF.dz));
 function xfWhole(W, x0, z0, x1, z1, fn) {
   const ok = (x, z) => xfKeepPoint(x + XF.dx, z + XF.dz);
   if (!XF.g || XF.drop || (ok(x0, z0) && ok(x1, z0) && ok(x0, z1) && ok(x1, z1))) return fn();
@@ -14404,6 +14405,10 @@ function xfInstall(H) {
   H.clearOf = sh(H.clearOf); H.clearPts = sh(H.clearPts);
   { const f = H.block; H.block = (x, z, r) => XF.g ? f(x + XF.dx, z + XF.dz, r) : f(x, z, r); }
   { const f = H.reserve; H.reserve = (r) => XF.g ? f([r[0] + XF.dx, r[1] + XF.dz, r[2] + XF.dx, r[3] + XF.dz]) : f(r); }
+  // a thing of several parts stands wholly on the side its middle is on (street lamps on the edge lost their posts, and the
+  // lit heads hung there alone)
+  for (const k of ['lamp', 'bench', 'bin', 'bikes', 'planter', 'shelter', 'kiosk', 'picnic', 'statue', 'playground', 'stump']) if (H[k]) { const f = H[k]; H[k] = (x, z, ...a) => {
+    if (!XF.g || !XF.keep || XF.drop || XF.all) return f(x, z, ...a); if (!xfKeepPoint(x + XF.dx, z + XF.dz)) return xfWhole(W, x, z, x, z, () => f(x, z, ...a)); XF.all = true; try { return f(x, z, ...a); } finally { XF.all = false; } }; }
   { const f = H.line; H.line = (P, hw) => XF.g ? f(P.map(p => [p[0] + XF.dx, p[1] + XF.dz]), hw) : f(P, hw); }
 }
 

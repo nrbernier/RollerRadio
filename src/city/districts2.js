@@ -420,7 +420,7 @@ function buildLido(H) {
     for (const [h, len, w] of [[3, 5, 1.6], [5, 6, 1.6], [10, 7, 2.2]]) {
       const side = h === 5 ? -1 : 1;
       K.box(tx - w / 2 + side * (h === 5 ? 2.25 : 0), y + h - 0.25, tz, tx + w / 2 + side * (h === 5 ? 2.25 : 0), y + h, tz + len, h === 10 ? '#2f8f9d' : '#ffffff', 'plain', { outlineT: 0.05 });
-      K.rail([[tx - w / 2 + side * (h === 5 ? 2.5 : 0), y + h + 1, tz], [tx - w / 2 + side * (h === 5 ? 2.5 : 0), y + h + 1, tz + len * 0.6]], { color: '#c9d2dc', postMax: 1.2, round: 0 });
+      K.rail([[tx - w / 2 + 0.08 + side * (h === 5 ? 2.25 : 0), y + h + 1, tz], [tx - w / 2 + 0.08 + side * (h === 5 ? 2.25 : 0), y + h + 1, tz + len * 0.6]], { color: '#c9d2dc', postMax: 1.2, round: 0 });
     }
     // stairs: up the back in flights, a landing at each board (you went up them on thin air: only their rails were drawn)
     B.noSolid++; for (const [xa, ya, xb, yb, zz] of [[tx - 8, y, tx - 1.6, y + 5, tz - 6], [tx + 1.6, y + 5, tx + 8, y + 10, tz - 4]]) { const n = 16; for (let k = 0; k < n; k++) B.box(U.lerp(xa, xb, k / n), U.lerp(ya, yb, (k + 0.45) / n) - 0.1, zz - 1.15, U.lerp(xa, xb, (k + 1) / n) + 0.04, U.lerp(ya, yb, (k + 0.45) / n), zz + 1.15, '#ffffff', 'plain', { outlineT: 0, edges: false });
