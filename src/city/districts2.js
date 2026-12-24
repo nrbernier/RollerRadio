@@ -174,7 +174,7 @@ function buildCanals(H) {
 function buildDocks(H) {
   const { K, W, B, F, S } = H, r = U.rng(707);
   const R = PLAN.byKey.docks.rect, QZ = PLAN.docksQuayZ;
-  H.patch([Math.max(R[0] - 4, 232 - XF.dx), R[1] - 6, R[2] + 20, QZ], '#8c877e', 'walk', 0.02);      // (from the siding east: west of it the paving ran under the canal quarter's houses and paths)
+  H.patch([Math.max(R[0] - 4, 232 - XF.dx), R[1] - 6, R[2] + 20, QZ], '#8c877e', 'walk', 0.012);      // (from the siding east: west of it the paving ran under the canal quarter's houses and paths)
   // the quay's edge (its wall is built with the canal's: world.js): bollards
   for (let x = R[0] + 10; x < Math.min(R[2] + 10, PLAN_REAL.docksX[1] - XF.dx - 4); x += 18) { const y = terrainAt(x, QZ - 1.5) + 0.16, QE = QZ + 2.6; K.cyl(x, y - 0.2, QE, 0.35, 0.9, '#c4b23a', { outline: 0.03, seg: 8 }); W.boxes.push({ x0: x - 0.35, y0: y - 1, z0: QE - 0.35, x1: x + 0.35, y1: y + 0.7, z1: QE + 0.35, tag: 'bollard' }); H.sound(x, y, QE, 1.6, 'bollard'); }
   W.waters.push({ x0: R[0] - 20, z0: QZ + 3.7, x1: R[2] + 40, z1: QZ + 400, y: 0, deep: true, harbour: true });

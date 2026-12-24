@@ -184,6 +184,7 @@ class Player {
       let dx = p.x - cx, dz = p.z - cz; const d2 = dx * dx + dz * dz;
       let nx, nz, pen;
       if (d2 > 1e-9) { const d = Math.sqrt(d2); if (d >= R) continue; nx = dx / d; nz = dz / d; pen = R - d; }
+      else if (this.vel.y > 0 && b.y0 > p.y + 1.0) { p.y = b.y0 - PH.H - 0.001; this.vel.y = 0; continue; }      // (the head against a ceiling: down again. It was taken for a wall, and she was put out through the side of the room, and the world)
       else {
         const opts = [[p.x - b.x0, -1, 0], [b.x1 - p.x, 1, 0], [p.z - b.z0, 0, -1], [b.z1 - p.z, 0, 1]];
         opts.sort((a, c) => a[0] - c[0]);
