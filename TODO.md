@@ -76,7 +76,7 @@ From the four pictures of 24 Dec, and then everything the new detectors and abou
 - [x] Paving that lay on other paving within a finger's width (flicker): market square, docks, downtown
 - [x] People step round trees, benches, planters and posts
 - [x] No sunbeams in the forest in a storm; dry ground under trees and awnings lies in shade
-- [ ] Skating into a wall while high up can put a shoulder in it for a moment (roam.py: 20 to 50 places in 2,200 tries)
+- [x] Skating into a wall while high up can put a shoulder in it for a moment (roam.py: 20 to 50 places in 2,200 tries)
 - [x] A few tree crowns grow into each other or into a roof edge (geom.py: trees)
 
 ## Round three (23 Dec 2026, branch `round-three`)
