@@ -351,6 +351,13 @@ async function buildDistricts(K, S, F, step) {
   await step('unloading the docks', 0.56);
   X('docks', buildDocks, fillDocks);
   buildContainerTrail(H);          // (real coordinates)
+  // and on the sidewalks of the city's big streets, by district (they were empty: only downtown's side streets had people)
+  for (const [k, rd] of Object.entries(PLAN_REAL.roads)) { const P = rd.path.pts, off = rd.width / 2 + 1.9;
+    for (const s of [-1, 1]) { let run = [], key = null; const flush = () => { let L = 0; for (let i = 0; i < run.length - 1; i++) L += Math.hypot(run[i + 1][0] - run[i][0], run[i + 1][1] - run[i][1]); if (L > 40) H.walkers([run], Math.max(2, Math.round(L / (key === 'business' ? 30 : key === 'docks' ? 90 : 60))), key); run = run.slice(-1); };
+      for (let i = 0; i < P.length; i++) { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = P[i][0] - (b[1] - a[1]) / l * off * s, z = P[i][1] + (b[0] - a[0]) / l * off * s, d = districtAt(x, z), q = d ? d.key : 'park'; if (key && q !== key) flush(); key = q; run.push([x, z]); } flush(); } void k; }
+  // people about the docks: along the quay, by the sheds, down the lanes between the stacks
+  H.walkers([[[244, 494], [642, 494]], [[250, 470], [640, 470]], [[262, 300], [640, 300]], [[445, 290], [445, 490]], [[600, 290], [600, 490]]], 16, 'docks');
+  for (const r of groundRibbon.log || []) H.line(r.pts, r.full / 2 + 1);      // (downtown's own streets too, now that they are down: trees came up in the middle of one)
   // the lawn in the metro loop's corner (where the skatepark used to be): a small park of scattered trees
   { const r = U.rng(6262);
     for (let i = 0; i < 500; i++) {
@@ -375,7 +382,7 @@ async function buildDistricts(K, S, F, step) {
   vineyards(H, U.rng(2027));          // (laid out on the real outline: no frame)
   await step('planting the forest', 0.60);
   groves(H, U.rng(5353)); lap('groves');
-  fillRoutes(H); lap('routes');
+  fillRoutes(H); broughtBack(H); lap('routes');
   // the elevated stations: a paved forecourt under each, along the line (they stood on bare lawn)
   for (const st of H.W.stations || []) {
     if (st.under || !st.p) continue;
@@ -419,14 +426,21 @@ function buildBusiness(H) {
     const x = xs[i] + jog[i][j], za = j === 0 ? R[1] + 4 : zs[j] - street / 2, zb = j === zs.length - 2 ? R[3] - 4 : zs[j + 1] + street / 2;
     // (north of downtown the metro runs in a cutting: the street crosses it on a bridge)
     const cut = j === 0 ? cuttingSpan(W.metro, x, za, zb) : null;
-    for (const [a, b] of (cut ? [[za, cut[0]], [cut[1], zb]] : [[za, zb]])) { groundRibbon(B, [[x, a], [x, b]], street + 6, '#c8c1b4', 'walk', 0.07); const P = groundRibbon(B, [[x, a], [x, b]], street - 4, '#5a5868', 'road', 0.1); roadDashes(B, P); }
+    for (const [a, b] of (cut ? [[za, cut[0]], [cut[1], zb]] : [[za, zb]])) { groundRibbon(B, [[x, a], [x, b]], street + 6, '#c8c1b4', 'walk', 0.07); const P = groundRibbon(B, [[x, a === za && j > 0 ? a + 2 : a], [x, b === zb && j < zs.length - 2 ? b - 2 : b]], street - 4, '#5a5868', 'road', 0.1); roadDashes(B, P); }      // (its asphalt stops at the far kerb of the street it runs into)
     if (cut) { deckBridge(H, x, cut[0], x, cut[1], street + 6, { piers: [0.2, 0.8], lamps: false }); H.reserve([x - 14, cut[0] - 2, x + 14, cut[1] + 2]); }
     W.walkLines.push([[x - street / 2 - 1, za + 4], [x - street / 2 - 1, zb - 4]], [[x + street / 2 + 1, za + 4], [x + street / 2 + 1, zb - 4]]);
     W.bizStreets.push({ x, z0: za, z1: zb });
   }
-  for (const z of zs.slice(1, -1)) { if (z === -492) continue;      /* (the cross street runs here) */ for (const [a, b] of cutSpans(VALLEY.bridges.includes(z) ? [[R[0] + 4, VALLEY.x - VALLEY.rimHalf], [VALLEY.x + VALLEY.rimHalf, R[2] - 4]] : [[R[0] + 4, R[2] - 4]], placeRects().filter(q => z + street / 2 > q[1] && z - street / 2 < q[3]).map(q => [q[0], q[2]]))) { groundRibbon(B, [[a, z], [b, z]], street + 6, '#c8c1b4', 'walk', 0.07); groundRibbon(B, [[a, z], [b, z]], street - 4, '#5a5868', 'road', 0.1); } W.walkLines.push([[R[0] + 10, z - street / 2 - 1], [R[2] - 10, z - street / 2 - 1]]); }
+  for (const z of zs.slice(1, -1)) { if (z === -492) continue;      /* (the cross street runs here) */
+    // (cut short by a place — the plaza, the building site — it ends on the last street before it: a stub of a few metres with a zebra across it led nowhere)
+    const jz = zs.indexOf(z), across = [VALLEY.x]; for (let i = 1; i < xs.length - 1; i++) across.push(xs[i] + jog[i][jz - 1], xs[i] + jog[i][jz]);
+    { let bd = 1e9, bx = 0; for (const [x, q] of PLAN_REAL.roads.main.path.pts) if (Math.abs(q - XF.dz - z) < bd) { bd = Math.abs(q - XF.dz - z); bx = x - XF.dx; } if (bd < 6) across.push(bx); }
+    const toStreet = ([a, b]) => { for (const c of across) if (a > R[0] + 5 && c > a - 1 && c - a < 27) { a = c + 7; break; } for (const c of across) if (b < R[2] - 5 && c < b + 1 && b - c < 27) { b = c - 7; break; } return [a, b]; };
+    for (const [a, b] of cutSpans(VALLEY.bridges.includes(z) ? [[R[0] + 4, VALLEY.x - VALLEY.rimHalf], [VALLEY.x + VALLEY.rimHalf, R[2] - 4]] : [[R[0] + 4, R[2] - 4]], placeRects().filter(q => z + street / 2 > q[1] && z - street / 2 < q[3]).map(q => [q[0], q[2]])).map(toStreet)) { if (b - a < 4) continue; groundRibbon(B, [[a, z], [b, z]], street + 6, '#c8c1b4', 'walk', 0.07); groundRibbon(B, [[a, z], [b, z]], street - 4, '#5a5868', 'road', 0.1); } W.walkLines.push([[R[0] + 10, z - street / 2 - 1], [R[2] - 10, z - street / 2 - 1]]); }
+  // (the sunken street is wider: its sidewalks run along its walls)
+  H.walkers([-1, 1].map(s => [[VALLEY.x + s * 13.7, VALLEY.z0 + 4], [VALLEY.x + s * 13.7, VALLEY.z3 - 4]]), 34, 'business');
   // (the old oblique avenue up to Hilltop is gone: the compact city's old town has its own streets)
-  H.patch(plaza, '#d8cfbf', 'tiles', 0.09); H.reserve(plaza);
+  if (xfKept(...plaza)) { H.patch(plaza, '#d8cfbf', 'tiles', 0.09); H.reserve(plaza); }      // (in the compact city only a strip of it was left, half of it inside the building site's fence)
   // fountain in the plaza
   const fx = cs[0] + 40, fz = cs[1] + 32, fy = terrainAt(fx, fz);
   K.cyl(fx, fy - 0.2, fz, 6, 0.8, '#bdb4a4', { outline: 0.08, seg: 24 }); K.cyl(fx, fy - 0.2, fz, 1.0, 2.6, '#bdb4a4', { outline: 0.06, seg: 12 });
@@ -581,7 +595,7 @@ function groves(H, r) {
     && Object.values(PLAN.roads).every(rd => pathDist(rd.path, x, z, 40).d > rd.width / 2 + 6) && shapeDist(PLAN_REAL.byKey.business.shape, x, z) > 6 && !nearVines(x, z, 8);
   const cols = ['#4f8f4a', '#5a9a4a', '#6fa85a', '#3f7a3a', '#7aa85a'];
   let n = 0;
-  for (const [x0, z0, x1, z1, k0] of [[-200, -560, -30, -215, 26], [-20, -470, 200, -215, 30], [-250, 215, 200, 280, 10]]) {
+  for (const [x0, z0, x1, z1, k0] of [[-200, -560, -30, -215, 26], [-20, -470, 200, -215, 30], [-250, 215, 200, 280, 10], [644, 200, 760, 500, 16]]) {
     let k = k0;
     for (let i = 0; i < k0 * 6 && i < 400; i++) {
       const cx = U.lerp(x0, x1, r()), cz = U.lerp(z0, z1, r());
@@ -1030,7 +1044,7 @@ function buildObservatory(H) {
   }
   for (let i = 0; i < 40; i++) { const a = r() * Math.PI * 2, d = 45 + r() * 100, x = ox + Math.cos(a) * d, z = oz + Math.sin(a) * d * 0.7;      // (the compact summit: pines round the dome, not far off down the old slopes)
     if (H.clearOf(x - 2, z - 2, x + 2, z + 2, 2) && rectDist([tx - 40, tz - 30, tx + 40, tz + 20], x, z) > 4) H.pine(x, z, { s: 1.1 + r() * 0.6 }); }
-  const paths = [[[tx, tz + 6], [tx - 40, tz + 60], [tx + 30, tz + 130], [tx - 10, tz + 200], [40, -900]], [[ox, oz + 24], [ox + 60, oz + 80], [tx + 30, tz - 10]], [[216, -1044], [180, -1090], [tx + 31, tz - 6]], [[ox - 20, oz], [-120, -1250], [-260, -1200], [-380, -1300]]];
+  const paths = [[[tx, tz + 6], [tx - 40, tz + 60], [tx + 30, tz + 130], [tx - 10, tz + 200], [40, -900]], [[ox, oz + 16], [ox + 14, oz + 32], [ox + 60, oz + 80], [tx + 30, tz - 10]], [[216, -1044], [180, -1090], [tx + 31, tz - 6]], [[ox - 16, oz], [-120, -1250], [-260, -1200], [-380, -1300]]];
   for (const p of paths) H.path(p, 3.6, '#d8cba8');
   H.walkers(paths, 6, 'park');
 }

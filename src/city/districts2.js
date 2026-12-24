@@ -174,13 +174,10 @@ function buildCanals(H) {
 function buildDocks(H) {
   const { K, W, B, F, S } = H, r = U.rng(707);
   const R = PLAN.byKey.docks.rect, QZ = PLAN.docksQuayZ;
-  H.patch([Math.max(R[0] - 4, 232 - XF.dx), R[1] - 6, R[2] + 20, QZ], '#8c877e', 'walk', 0.02);      // (from the siding east: west of it the paving ran under the canal quarter's houses and paths)
-  // quay edge: a stone wall down into the harbour, bollards
-  for (let x = R[0] - 4; x < R[2] + 20; x += 40) {
-    B.box(x, -6, QZ, Math.min(R[2] + 20, x + 40), 3.9, QZ + 1, '#6f6a62', 'brick', { outlineT: 0, edges: false });
-  }
-  for (let x = R[0] + 10; x < R[2] + 10; x += 18) { const y = terrainAt(x, QZ - 1.5); K.cyl(x, y - 0.2, QZ - 1.5, 0.35, 0.9, '#c4b23a', { outline: 0.03, seg: 8 }); W.boxes.push({ x0: x - 0.35, y0: y - 1, z0: QZ - 1.85, x1: x + 0.35, y1: y + 0.7, z1: QZ - 1.15, tag: 'bollard' }); H.sound(x, y, QZ - 1.5, 1.6, 'bollard'); }
-  W.waters.push({ x0: R[0] - 20, z0: QZ, x1: R[2] + 40, z1: QZ + 400, y: 0, deep: true, harbour: true });
+  H.patch([Math.max(R[0] - 4, 232 - XF.dx), R[1] - 6, R[2] + 20, QZ], '#8c877e', 'walk', 0.012);      // (from the siding east: west of it the paving ran under the canal quarter's houses and paths)
+  // the quay's edge (its wall is built with the canal's: world.js): bollards
+  for (let x = R[0] + 10; x < Math.min(R[2] + 10, PLAN_REAL.docksX[1] - XF.dx - 4); x += 18) { const y = terrainAt(x, QZ - 1.5) + 0.16, QE = QZ + 2.6; K.cyl(x, y - 0.2, QE, 0.35, 0.9, '#c4b23a', { outline: 0.03, seg: 8 }); W.boxes.push({ x0: x - 0.35, y0: y - 1, z0: QE - 0.35, x1: x + 0.35, y1: y + 0.7, z1: QE + 0.35, tag: 'bollard' }); H.sound(x, y, QE, 1.6, 'bollard'); }
+  W.waters.push({ x0: R[0] - 20, z0: QZ + 3.7, x1: R[2] + 40, z1: QZ + 400, y: 0, deep: true, harbour: true });
   // warehouses
   const wcols = ['#a0522d', '#3a6a6a', '#8a4a3a', '#7a7a7a', '#5a6a4a', '#b8864a'];
   const sheds = [[480, 420, 600, 470], [640, 420, 780, 470], [830, 420, 1020, 470], [480, 520, 560, 640], [880, 520, 1020, 600], [480, 700, 560, 820]];
@@ -399,6 +396,7 @@ function buildLido(H) {
     const gx = L.x1 + 2, gz = (ez0 + ez1) / 2, gy = terrainAt(L.x1 + 16, gz);
     S.add(L.x1 + 16, gy, gz, L.x1, y, gz, 4.5);
     B.add(new THREE.BoxGeometry(16.5, 0.4, 9), new THREE.Matrix4().makeRotationZ(Math.atan2(y - gy, 16)).setPosition(L.x1 + 8, (gy + y) / 2 - 0.2, gz), deck, 'tiles', { outlineT: 0.04, edges: false });
+    H.patch([L.x1 + 14, gz - 4.5, L.x1 + 24, gz + 4.5], '#c8c1b4', 'walk', 0.06);      // (on to the turning circle at the end of the promenade)
     void gx; }
   // sunshades and deckchairs on the east deck, by the lake
   const shade = ['#e4572e', '#f2c14e', '#2f8f9d', '#ffffff', '#d9779a'];
@@ -472,12 +470,12 @@ function buildContainerTrail(H) {
       const ya = y + k * Hc, yb = y + (k + 1) * Hc;
       K.box(x0, ya - (k ? 0 : 0.4), z0, x1, yb, z1, c, 'plain', { outlineT: 0.05, edges: k === h - 1 });
       // ribs on the long sides (corrugation reads from afar)
-      if (along === 'x') for (let x = x0 + 1; x < x1 - 0.5; x += 1.5) for (const z of [z0 - 0.06, z1 - 0.02]) B.box(x, ya + 0.15, z, x + 0.35, yb - 0.15, z + 0.08, dk, 'plain', { outlineT: 0, edges: false });
-      else for (let z = z0 + 1; z < z1 - 0.5; z += 1.5) for (const x of [x0 - 0.06, x1 - 0.02]) B.box(x, ya + 0.15, z, x + 0.08, yb - 0.15, z + 0.35, dk, 'plain', { outlineT: 0, edges: false });
+      if (along === 'x') for (let x = x0 + 1; x < x1 - 0.5; x += 1.5) for (const z of [z0 - 0.06, z1 - 0.02]) B.box(x, ya + 0.15, z, x + 0.35, yb - 0.15, z + 0.08, dk, 'plain', { outlineT: 0, edges: false, solid: false });
+      else for (let z = z0 + 1; z < z1 - 0.5; z += 1.5) for (const x of [x0 - 0.06, x1 - 0.02]) B.box(x, ya + 0.15, z, x + 0.08, yb - 0.15, z + 0.35, dk, 'plain', { outlineT: 0, edges: false, solid: false });
       // the doors on one end: two leaves (a dark seam down the middle), four locking bars, a frame; the other end ribbed
       const dEnd = hsh * 7 % 1 < 0.5 ? 0 : 1, w2 = along === 'x' ? z1 - z0 : x1 - x0;
       for (const e of [0, 1]) {
-        const at = (u0, u1, yy0, yy1, t) => along === 'x' ? B.box(e ? x1 - 0.02 : x0 - t, yy0, z0 + u0, e ? x1 + t : x0 + 0.02, yy1, z0 + u1, t > 0.1 ? dk2 : dk, 'plain', { outlineT: 0, edges: false }) : B.box(x0 + u0, yy0, e ? z1 - 0.02 : z0 - t, x0 + u1, yy1, e ? z1 + t : z0 + 0.02, t > 0.1 ? dk2 : dk, 'plain', { outlineT: 0, edges: false });
+        const at = (u0, u1, yy0, yy1, t) => along === 'x' ? B.box(e ? x1 - 0.02 : x0 - t, yy0, z0 + u0, e ? x1 + t : x0 + 0.02, yy1, z0 + u1, t > 0.1 ? dk2 : dk, 'plain', { outlineT: 0, edges: false, solid: false }) : B.box(x0 + u0, yy0, e ? z1 - 0.02 : z0 - t, x0 + u1, yy1, e ? z1 + t : z0 + 0.02, t > 0.1 ? dk2 : dk, 'plain', { outlineT: 0, edges: false, solid: false });
         if (e === dEnd) {
           at(0.12, w2 - 0.12, ya + 0.12, ya + 0.3, 0.07); at(0.12, w2 - 0.12, yb - 0.3, yb - 0.12, 0.07);      // sill and header
           at(w2 / 2 - 0.04, w2 / 2 + 0.04, ya + 0.3, yb - 0.3, 0.12);      // the seam
@@ -496,8 +494,8 @@ function buildContainerTrail(H) {
     const rails = [];      // the trail's two edge grinds, broken where the height changes
     for (let i = 0; i < P.length - 1; i++) {
       const [ax, az] = P[i], [bx, bz] = P[i + 1], alongX = Math.abs(bx - ax) > Math.abs(bz - az), sgn = Math.sign(alongX ? bx - ax : bz - az), len = Math.abs(alongX ? bx - ax : bz - az);
-      let t = i === 0 ? 0 : Wd * 2 + 2;
-      const stop = i < P.length - 2 ? len - (Wd * 2 + 2) : len;      // (leave the corner to its pad)
+      let t = i === 0 ? 0 : Wd * 2 + 2.8;      // (0.9 m between a pad and the next stack: just wide enough to fall into and never get out)
+      const stop = i < P.length - 2 ? len - (Wd * 2 + 2.8) : len;      // (leave the corner to its pad)
       while (t + L <= stop) {
         const h = prof[idx++ % prof.length], c0 = t, c1 = t + L;
         let x0, z0, x1, z1;
@@ -590,6 +588,11 @@ function buildContainerTrail(H) {
     if (r() < 0.25) { const off = (r() - 0.5) * 3; if (along) stack(x0 + off + 1, z0, x1 + off - 1, z1, 0, 'x'); }
     void ty; n++;
   }
+  // the yard's east edge, above the slope: a kerb and a guard rail along the paving (a long grind)
+  { const P = PLAN_REAL.byKey.docks.shape.poly, n = P.length, on = (p) => p[0] > 606 && p[1] > 262 && p[1] < PLAN.docksQuayZ - 8, c = [440, 390]; let run = [], best = [];
+    for (let k = 0; k < n * 2; k++) { const p = P[k % n]; if (on(p)) run.push(p); else { if (run.length > best.length) best = run; run = []; } }
+    const E = best.map(([x, z]) => { const L = Math.hypot(x - c[0], z - c[1]), at = (s) => [x + (x - c[0]) / L * s, z + (z - c[1]) / L * s]; let a = 0, b = 60; for (let k = 0; k < 14; k++) { const m = (a + b) / 2; if (shapeDist(PLAN_REAL.byKey.docks.shape, ...at(m)) < 14.5) a = m; else b = m; } const q = at(a); return [Math.min(q[0], 647.5), q[1]]; });      // (the paving reaches 20 m past the district's line)
+    if (E.length > 2) { K.rail(E.map(([x, z]) => [x, Math.max(terrainAt(x, z), 3.4) + 1.0, z]), { color: '#d9a13a', postColor: '#5b6078', postMax: 1.6, round: 3 }); } }
   // bollards and pallets about the yard
   for (let i = 0; i < 26; i++) { const x = U.lerp(300, 630, r()), z = U.lerp(280, 470, r()); if (!H.clearOf(x - 1, z - 1, x + 1, z + 1, 0.5)) continue; const y = terrainAt(x, z); K.box(x - 0.6, y, z - 0.6, x + 0.6, y + 0.15 + 0.15 * Math.floor(r() * 4), z + 0.6, '#a27a4a', 'wood', { outlineT: 0.03 }); }
 }

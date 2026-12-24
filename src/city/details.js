@@ -14,6 +14,13 @@ function streetDetails(H, T) {
   // a flat quad on the ground between four corners (wound to face up)
   const quad = (P, a, b, c, d) => { const up = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]); if (up > 0) P.push(...a, ...b, ...c, ...a, ...c, ...d); else P.push(...a, ...c, ...b, ...a, ...d, ...c); };
 
+  // the kerb stops where a corner's curve begins (its own stones go round it, below); at shallow merges, a little before the crossing
+  const inTri = (p, a, b, c, m) => { const cr = (u, v, w) => (v[0] - u[0]) * (w[1] - u[1]) - (v[1] - u[1]) * (w[0] - u[0]), A = cr(a, b, c), s = Math.sign(A) || 1, L = (u, v) => Math.hypot(v[0] - u[0], v[1] - u[1]) || 1; return cr(a, b, p) * s / L(a, b) > -m && cr(b, c, p) * s / L(b, c) > -m && cr(c, a, p) * s / L(c, a) > -m; };
+  const atCorner = (ex, ez, mx, mz, d) => H.inIsle(mx, mz, -99) || (W.junctions || []).some(J => { const D = Math.hypot(J.C[0] - mx, J.C[1] - mz); if (D > 40) return false; if (!J.corners || !J.corners.length) return D < d + Math.max(J.wA, J.wB) / 2; return J.corners.some(q => inTri([ex, ez], q.P, q.T1, q.T2, 0.62)); });
+  { const arcs = []; for (const J of W.junctions || []) for (const q of J.corners || []) { if (q.open) continue; const n = 9, at3 = (u, rr, y) => { const x = q.O[0] + Math.cos(u) * rr, z = q.O[1] + Math.sin(u) * rr; return [x, terrainAt(x, z) + y, z]; };
+      for (let k = 0; k < n; k++) { const u0 = q.a1 + q.da * k / n, u1 = q.a1 + q.da * (k + 1) / n, um = (u0 + u1) / 2; if (!sideOf(q.O[0] + Math.cos(um) * (q.R - 0.5), q.O[1] + Math.sin(um) * (q.R - 0.5)) || inCut(q.O[0], q.O[1])) continue; const a = at3(u0, q.R + 0.06, 0.215), b = at3(u1, q.R + 0.06, 0.215), c = at3(u1, q.R - 0.24, 0.215), d = at3(u0, q.R - 0.24, 0.215), e = at3(u0, q.R + 0.06, 0.08), f = at3(u1, q.R + 0.06, 0.08); quad(arcs, a, b, c, d); arcs.push(...e, ...a, ...f, ...f, ...a, ...b, ...e, ...f, ...a, ...f, ...b, ...a); } }
+    if (arcs.length) tri(arcs, '#cfc9bb', 'concrete'); }
+
   // ---------- along every street ----------
   let nCar = 0; const cars = ['City car', 'Saloon', 'City car', 'Delivery van', 'City car', 'Saloon', 'City car', 'Saloon', 'Taxi'].map(n => KIT.VEHICLES.find(v => v.name === n)), built = new Map(), parked = [], columns = [];
   const stops = W.shelters || [];
@@ -24,7 +31,7 @@ function streetDetails(H, T) {
       for (let i = 0; i < L.pts.length - 1; i++) {
         const [ax, az] = L.pts[i], [cx, cz] = L.pts[i + 1], l = Math.hypot(cx - ax, cz - az); if (l < 1e-6) continue; const ux = (cx - ax) / l, uz = (cz - az) / l, nx = uz * side, nz = -ux * side, n = Math.max(1, Math.round(l / 2.5));
         for (let k = 0; k < n; k++) {
-          const t = (k + 0.5) / n * l, mx = ax + ux * t, mz = az + uz * t, off = L.w / 2, ex = mx + nx * (off + 0.45), ez = mz + nz * (off + 0.45), sd = sideOf(ex, ez), jn = nearJunction(mx, mz, 5.5);
+          const t = (k + 0.5) / n * l, mx = ax + ux * t, mz = az + uz * t, off = L.w / 2, ex = mx + nx * (off + 0.45), ez = mz + nz * (off + 0.45), sd = sideOf(ex, ez), jn = atCorner(ex, ez, mx, mz, 5.5);
           if (!sd || inCut(ex, ez) || inCanal(ex, ez) || jn || H.inIsle(ex, ez, -0.3)) { prev = null; continue; }
           const P = (o, y) => (e) => { const x = mx + ux * e + nx * o, z = mz + uz * e + nz * o; return [x, terrainAt(x, z) + y, z]; }, h = l / n / 2 + 0.03, a = P(off - 0.06, 0.215), b = P(off + 0.24, 0.215), c = P(off - 0.06, 0.08);
           quad(kerb, a(-h), a(h), b(h), b(-h)); { const p = c(-h), q = c(h), u = a(h), v = a(-h); const f = side > 0; kerb.push(...(f ? [...p, ...v, ...q, ...q, ...v, ...u] : [...p, ...q, ...v, ...q, ...u, ...v])); }

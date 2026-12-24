@@ -41,6 +41,28 @@ In `src/city/paint.js`, on by default; the pause menu's Graphics button (or `cit
   the terrace's compass is an inlay in the paving (a split star, a ring of ticks, an N).
 - [x] The metro met its platforms with a step (2.2 m at Old Town): the difference is spread over the last 70 m.
 
+## Second bug hunt (24 Dec 2026, branch `bug-hunt-2`)
+Lost when the map was made compact (21 Nov), found again on 24 Dec:
+- [x] The forest crag (the hill with the cliff) lay flat: its rise was looked up where the forest used to be. It stands again,
+  with painted rock; the zip line now goes from the prow over the treetops to the pond (its old landing is across the
+  railway), the Vineyards station's long ramp goes round the foot, the crag is on the pause map
+- [x] The bandstand with its brass band (now on the lawn above the lake road), the saxophone (tower plaza), the flute (by the
+  pond), gulls sitting on the quay
+- [x] Way to check: compare `W.spots` with an older build; `debug.js` jump list, one picture of each place
+Fixed:
+- [x] Harbour quay runs straight into the water; street junctions, turning circles and kerbs clean; nothing stands in the road
+- [x] Town wall, canal walls and sunken street walls each in one skin (no black seams)
+- [x] Jumping into a ceiling no longer puts you out through the wall (you fell out of the world in the record shop); no gap
+  under its ramp; wall hits in mid-air push you out on the free side
+- [x] Fast into a cliff no longer goes through the ground; the camera stays out of hillsides, station roofs and tunnels are solid
+  for it, and posts and lamps no longer make it jump
+- [x] Tree crowns trimmed out of houses and roofs; lamplight no longer burns out; paving no longer turns to grass far off
+- [x] Walkers keep off the asphalt; pause map shows the real streets, names don't overlap
+- [x] Container yard: no gap you can fall into and not get out of; its east edge ends in a guard rail and grass, not a bare apron
+Still open:
+- [ ] Walking up against a parked car on a slope, you can stand partly in its bonnet for a moment (-83, -394), (-38, -457)
+- [ ] The two smaller inns of the market (Caravanserai, Fig Tree) don't fit on the compact map
+
 ## Bug hunt (24 Dec 2026, branch `bug-hunt`)
 From the four pictures of 24 Dec, and then everything the new detectors and about 200 random street views turned up.
 - [x] Tunnel mouths: no hollow under the track, walls level with the block, no loose black lines beside the opening
@@ -54,8 +76,8 @@ From the four pictures of 24 Dec, and then everything the new detectors and abou
 - [x] Paving that lay on other paving within a finger's width (flicker): market square, docks, downtown
 - [x] People step round trees, benches, planters and posts
 - [x] No sunbeams in the forest in a storm; dry ground under trees and awnings lies in shade
-- [ ] Skating into a wall while high up can put a shoulder in it for a moment (roam.py: 20 to 50 places in 2,200 tries)
-- [ ] A few tree crowns grow into each other or into a roof edge (geom.py: trees)
+- [x] Skating into a wall while high up can put a shoulder in it for a moment (roam.py: 20 to 50 places in 2,200 tries)
+- [x] A few tree crowns grow into each other or into a roof edge (geom.py: trees)
 
 ## Round three (23 Dec 2026, branch `round-three`)
 - [x] The isle across the lake (`island.js`), second steamer stop, its own tune; paraglider from the balloon (`glide.js`).

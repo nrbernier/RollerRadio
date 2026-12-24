@@ -23,8 +23,8 @@ function fillKit(H) {
 
   // an organic patch of ground (a noisy ellipse that follows the terrain), instead of a rectangle
   H.blob = (x, z, rx, rz, color, kind = 'gravel', lift = 0.07, seed = 1, round = false) => {      // round: a true circle (turning circles)
-    const rr = U.rng(seed + ((x * 7 + z * 3) | 0)), ph = [rr() * 6, rr() * 6, rr() * 6], N = round ? 48 : 36, rings = 5, pos = [];
-    const R = round ? () => 1 : (a) => 1 + 0.12 * Math.sin(3 * a + ph[0]) + 0.07 * Math.sin(5 * a + ph[1]) + 0.04 * Math.sin(9 * a + ph[2]);
+    const rr = U.rng(seed + ((x * 7 + z * 3) | 0)), ph = [rr() * 6, rr() * 6, rr() * 6], N = round ? 48 : 52, rings = 5, pos = [];
+    const R = round ? () => 1 : (a) => 1 + 0.10 * Math.sin(2 * a + ph[0]) + 0.06 * Math.sin(3 * a + ph[1]) + 0.02 * Math.sin(5 * a + ph[2]);      // (soft curves: with nine small bumps round it, paving looked like a crumpled sheet)
     const P = (k, i) => { const a = i / N * Math.PI * 2, f = k / rings * R(a), px = x + Math.cos(a) * rx * f, pz = z + Math.sin(a) * rz * f; return [px, terrainAt(px, pz) + lift, pz]; };
     for (let k = 0; k < rings; k++) for (let i = 0; i < N; i++) {
       const a = P(k, i), b = P(k, i + 1), c = P(k + 1, i + 1), d = P(k + 1, i);
@@ -255,7 +255,7 @@ function fillRoutes(H) {
       if (roads.some(([k2, r2]) => k2 !== k && distTo(x, z, r2.pts) < r2.width / 2 + rd.width)) continue;
       if (inCanal(x, z)) continue;
       // (a street that ends at a place — a station, the observatory's terrace, the lido — needs no turning circle)
-      if (PLAN.stations.some(st => Math.hypot(st.at[0] - x, st.at[1] - z) < 45) || ['summit', 'lido'].some(q => !(q === 'summit' && k === 'main') && Math.hypot(PLAN.places[q][0] - x, PLAN.places[q][1] - z) < 45)) continue;
+      if (PLAN.stations.some(st => Math.hypot(st.at[0] - x, st.at[1] - z) < 45) || ['summit', 'lido'].some(q => !(q === 'summit' && k === 'main') && !(q === 'lido' && k === 'promenade') && Math.hypot(PLAN.places[q][0] - x, PLAN.places[q][1] - z) < 45)) continue;
       const R = rd.width * 0.95 + 4; (W.isles = W.isles || []).push([x, z, R]);      // (cars go round it: traffic.js)
       H.blob(x, z, R + 3.5, R + 3.5, '#c8c1b4', 'walk', 0.075, 3, true);
       H.blob(x, z, R, R, '#5a5868', 'road', 0.105, 5, true);
@@ -266,6 +266,7 @@ function fillRoutes(H) {
       H.block(x, z, R + 2);
     }
   }
+  H.patch([-291.5, 1.2, -284, 22.8], '#c8c1b4', 'walk', 0.072);      // (the cross street's west end, by the Forest station: the sidewalk goes round it)
   const hill = PLAN.roads.main.path.pts.slice(4, 64);     // the main street's top, from the summit downhill
   const side = (pts, off, h) => { const out = []; for (let i = 0; i < pts.length - 1; i++) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1], L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L; for (let t = 0; t < L; t += 3) { const x = ax + ux * t - uz * off, z = az + uz * t + ux * off; out.push([x, terrainAt(x, z) + h, z]); } } return out; };
   const gr = side(hill, 6.4, 0.85);
@@ -312,7 +313,8 @@ function fillBusiness(H) {
   // a ribbon sculpture to ride (the plaza was reserved whole, so only the viaduct and roads are avoided)
   const cs = PLAN.stations.find(s => s.key === 'central').at;
   const px = cs[0], pz = cs[1], used = [];
-  const free = (x0, z0, x1, z1) => H.clearPts(x0, z0, x1, z1, 1) && !used.some(u => x1 > u[0] && x0 < u[2] && z1 > u[1] && z0 < u[3]) && Math.hypot((x0 + x1) / 2 - (px + 40), (z0 + z1) / 2 - (pz + 32)) > 14;
+  const whole = xfKept(px - 70, pz - 60, px + 70, pz + 60);      // (is the plaza there at all? if not, its things only go where nothing else is: a bench stood inside the building site's fence)
+  const free = (x0, z0, x1, z1) => H.clearPts(x0, z0, x1, z1, 1) && (whole || H.clearOf(x0, z0, x1, z1, 0.5)) && !used.some(u => x1 > u[0] && x0 < u[2] && z1 > u[1] && z0 < u[3]) && Math.hypot((x0 + x1) / 2 - (px + 40), (z0 + z1) / 2 - (pz + 32)) > 14;
   const take = (x0, z0, x1, z1) => used.push([x0 - 1, z0 - 1, x1 + 1, z1 + 1]);
   for (let gx = px + 22; gx < px + 68; gx += 10) for (let gz = pz - 54; gz < pz - 20; gz += 10) if (free(gx - 1.5, gz - 1.5, gx + 1.5, gz + 1.5)) { H.planter(gx, gz, 3, 3, { h: 0.5, tree: pick(r, ['#5aa35a', '#6fb25e', '#4a8f4a']) }); take(gx - 1.5, gz - 1.5, gx + 1.5, gz + 1.5); }
   if (free(px + 46, pz + 6, px + 68, pz + 20)) { H.cafe(px + 46, pz + 6, px + 68, pz + 20, 'business', r, { parasol: ['#f2efe6', '#2f5f8a', '#c9a24a'], busy: 0.7 }); take(px + 46, pz + 6, px + 68, pz + 20); }
@@ -411,6 +413,45 @@ function fillCanalQuarter(H) {
   (W.gullSpots = W.gullSpots || []).push([-300, qS + 1, 4, C.quayY + 0.4], [-760, qN - 1, 4, C.quayY + 0.4]);
 }
 
+// the bandstand: a round deck with a rail round its edge, a roof on posts
+function bandstand(H, bx, bz, r) {
+  const { K, W, B } = H, by = terrainAt(bx, bz) + 0.9, br = 9;
+  K.cyl(bx, by - 1.4, bz, br, 1.4, '#e8e2d4', { outline: 0.08, seg: 16 });
+  W.boxes.push({ x0: bx - br * 0.72, y0: by - 3, z0: bz - br * 0.72, x1: bx + br * 0.72, y1: by, z1: bz + br * 0.72, tag: 'deck' });
+  const ring = []; for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; ring.push([bx + Math.cos(a) * (br - 0.3), by + 0.02, bz + Math.sin(a) * (br - 0.3)]); }
+  K.rail(ring, { hidden: true, loop: true, round: 1 });
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + 0.2; K.cyl(bx + Math.cos(a) * (br - 1), by, bz + Math.sin(a) * (br - 1), 0.18, 3.4, '#f2efe6', { outline: 0.03, seg: 6 }); }
+  B.add(new THREE.ConeGeometry(br + 0.8, 3, 8), new THREE.Matrix4().makeTranslation(bx, by + 4.9, bz), '#3e8f86', 'plain', { outlineT: 0.08 });
+  K.ramp(bx - 2, bz + br - 0.6, bx + 2, bz + br + 4, 'z', by, terrainAt(bx, bz + br + 4), '#e8e2d4', false, by - 2);
+  H.reserve([bx - br - 4, bz - br - 4, bx + br + 4, bz + br + 6]);
+  // a finial, a scalloped valance under the eaves, a balustrade between the posts (open at the steps)
+  B.add(new THREE.SphereGeometry(0.42, 10, 8), new THREE.Matrix4().makeTranslation(bx, by + 6.6, bz), '#e8b53a', 'plain', { outlineT: 0.04, solid: false });
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + 0.2, a1 = a + Math.PI / 4, p = [bx + Math.cos(a) * (br - 1), bz + Math.sin(a) * (br - 1)], q = [bx + Math.cos(a1) * (br - 1), bz + Math.sin(a1) * (br - 1)], L = Math.hypot(q[0] - p[0], q[1] - p[1]), ry = -Math.atan2(q[1] - p[1], q[0] - p[0]);
+    const at = (t, y) => new THREE.Matrix4().makeRotationY(ry).setPosition(U.lerp(p[0], q[0], t), by + y, U.lerp(p[1], q[1], t));
+    B.add(new THREE.BoxGeometry(L, 0.3, 0.14), at(0.5, 3.4), '#f2efe6', 'plain', { outlineT: 0.03, solid: false }); for (let k = 0; k < 7; k++) B.add(new THREE.CylinderGeometry(L / 14, L / 14, 0.1, 10).rotateX(Math.PI / 2), at((k + 0.5) / 7, 3.27), k % 2 ? '#e4572e' : '#f2efe6', 'plain', { outlineT: 0.02, solid: false });
+    if (Math.sin((a + a1) / 2) > 0.8) continue; B.add(new THREE.BoxGeometry(L, 0.1, 0.12), at(0.5, 0.85), '#3e8f86', 'plain', { outlineT: 0.02, edges: false }); for (let k = 1; k < 8; k++) B.add(new THREE.BoxGeometry(0.07, 0.8, 0.07), at(k / 8, 0.42), '#f2efe6', 'plain', { outlineT: 0.015, edges: false, solid: false }); }
+  // a lantern under the roof, a bulb at each post; the camera stays under the roof with you
+  B.box(bx - 0.28, by + 2.9, bz - 0.28, bx + 0.28, by + 3.45, bz + 0.28, '#ffe2a6', 'lamp', { outlineT: 0.03, edges: false }); K.cyl(bx, by + 3.45, bz, 0.04, 1.0, '#2a2838', { outline: 0, seg: 5 }); W.lamps.push([bx, by + 3.1, bz]); if (H.pool) H.pool(bx, bz, 8, '#ffc870', by);
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + 0.2; B.add(new THREE.SphereGeometry(0.13, 8, 6), new THREE.Matrix4().makeTranslation(bx + Math.cos(a) * (br - 0.6), by + 2.75, bz + Math.sin(a) * (br - 0.6)), '#ffe2a6', 'lamp', { outlineT: 0.015, solid: false }); }
+  (W.camBoxes = W.camBoxes || []).push({ x0: bx - br - 2, y0: by + 2.62, z0: bz - br - 2, x1: bx + br + 2, y1: by + 4.4, z1: bz + br + 2 });
+  // three players, all in brass: a tuba and two horns
+  const band = [[bx - 2.4, bz - 0.6, 0.35, by], [bx + 2.4, bz - 0.6, -0.35, by], [bx, bz - 2.2, 0, by]]; H.standers(band, 'lake');
+  band.forEach(([x, z, yaw, y], i) => { const fx = Math.sin(yaw), fz = Math.cos(yaw), put = (g, up, f, side = 0) => B.add(g, new THREE.Matrix4().makeRotationY(yaw).setPosition(x + fx * f + fz * side, y + up, z + fz * f - fx * side), '#e8b53a', 'plain', { outlineT: 0.025, edges: false, solid: false });
+    if (i === 2) { put(new THREE.TorusGeometry(0.3, 0.09, 6, 14), 1.05, 0.42); put(new THREE.CylinderGeometry(0.42, 0.08, 0.75, 12), 1.75, 0.45, 0.2); }
+    else { put(new THREE.CylinderGeometry(0.045, 0.045, 0.7, 6).rotateX(Math.PI / 2), 1.46, 0.55); put(new THREE.CylinderGeometry(0.05, 0.2, 0.3, 10).rotateX(-Math.PI / 2), 1.46, 1.0); } });
+  H.spot('bandstand', bx, bz, 14);
+  for (let i = 0; i < 10; i++) { const a = r() * 6.28, d = br + 6 + r() * 10; const x = bx + Math.cos(a) * d, z = bz + Math.sin(a) * d; if (H.clearOf(x - 1.5, z - 1.5, x + 1.5, z + 1.5, 0)) H.picnic(x, z, 'lake', r); }
+}
+// What had fallen off the edge when the map was drawn together, and was missed: the bandstand and its brass band (on the lawn
+// above the lake road), the saxophone on the tower's plaza, the flute by the forest pond, gulls sitting on the quay and the pier.
+// In real coordinates
+function broughtBack(H) {
+  const W = H.W; bandstand(H, -116, 466, U.rng(1911)); H.path([[-116, 478.5], [-116, 491]], 3.4, '#d9cdb0');
+  H.busker('sax', 134, -80, 0.5); H.busker('flute', -311, 130, -Math.PI / 2);
+  const y = terrainAt(400, PLAN.docksQuayZ - 1.5) + 0.02;
+  (W.gullSpots = W.gullSpots || []).push([330, PLAN.docksQuayZ - 1, 5, y], [505, PLAN.docksQuayZ - 1, 6, y], [612, PLAN.docksQuayZ - 1, 4, y]);
+}
+
 function fillLakeshore(H) {
   const { K, W, B } = H, r = U.rng(1303);
   const R = PLAN.byKey.lake.rect;
@@ -437,19 +478,7 @@ function fillLakeshore(H) {
       }
     }
   }
-  // the bandstand: a round deck with a rail round its edge, a roof on posts
-  const bx = -620, bz = 1040, by = terrainAt(bx, bz) + 0.9, br = 9;
-  K.cyl(bx, by - 1.4, bz, br, 1.4, '#e8e2d4', { outline: 0.08, seg: 16 });
-  W.boxes.push({ x0: bx - br * 0.72, y0: by - 3, z0: bz - br * 0.72, x1: bx + br * 0.72, y1: by, z1: bz + br * 0.72, tag: 'deck' });
-  const ring = []; for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; ring.push([bx + Math.cos(a) * (br - 0.3), by + 0.02, bz + Math.sin(a) * (br - 0.3)]); }
-  K.rail(ring, { hidden: true, loop: true, round: 1 });
-  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + 0.2; K.cyl(bx + Math.cos(a) * (br - 1), by, bz + Math.sin(a) * (br - 1), 0.18, 3.4, '#f2efe6', { outline: 0.03, seg: 6 }); }
-  B.add(new THREE.ConeGeometry(br + 0.8, 3, 8), new THREE.Matrix4().makeTranslation(bx, by + 4.9, bz), '#3e8f86', 'plain', { outlineT: 0.08 });
-  K.ramp(bx - 2, bz + br - 0.6, bx + 2, bz + br + 4, 'z', by, terrainAt(bx, bz + br + 4), '#e8e2d4', false, by - 2);
-  H.reserve([bx - br - 4, bz - br - 4, bx + br + 4, bz + br + 6]);
-  H.standers([[bx - 2, bz - 2, 0.6, by], [bx + 2, bz - 3, -0.4, by], [bx, bz + 1, 3.1, by]], 'lake');
-  H.spot('bandstand', bx, bz, 14);
-  for (let i = 0; i < 10; i++) { const a = r() * 6.28, d = br + 6 + r() * 10; const x = bx + Math.cos(a) * d, z = bz + Math.sin(a) * d; if (H.clearOf(x - 1.5, z - 1.5, x + 1.5, z + 1.5, 0)) H.picnic(x, z, 'lake', r); }
+  bandstand(H, -620, 1040, r);      // (off the compact map: it plays by the lake now, see broughtBack)
   // groves: clumps of trees with open meadows between
   for (let g = 0; g < 18; g++) {
     const gx = R[0] + 40 + r() * (R[2] - R[0] - 80), gz = R[1] + 30 + r() * 230, n = 6 + Math.floor(r() * 9), col = pick(r, ['#5f8f45', '#4f7f42', '#6f9a50', '#7aa04a', '#3f7a45']);
@@ -590,13 +619,13 @@ function fillObservatory(H) {
     H.group(cx, cz, 3, 'obs');
   }
   // dry stone walls along the slope (long ledges)
-  for (const W2 of [[[2, -1262], [40, -1286], [56, -1330], [48, -1358]], [[132, -1262], [160, -1290], [204, -1296]], [[150, -1350], [200, -1356]]]) H.ledge(W2, { h: 0.7, w: 0.8, color: '#a8a296', kind: 'paving' });
+  for (const W2 of [[[2, -1262], [40, -1286], [41.4, -1289.8]], [[44.2, -1297.4], [56, -1330], [48, -1358]], [[132, -1262], [160, -1290], [204, -1296]], [[150, -1350], [200, -1356]]]) H.ledge(W2, { h: 0.7, w: 0.8, color: '#a8a296', kind: 'paving' });
   // wildflowers, picnics, a few people looking at the view
   for (let i = 0; i < 40; i++) { const x = R[0] + 20 + r() * (R[2] - R[0] - 40), z = R[1] + 20 + r() * (R[3] - R[1] - 40); if (H.clearOf(x - 3, z - 3, x + 3, z + 3, 1)) { H.flowerBed(x, z, 2.5 + r() * 2, r); H.reserve([x - 3, z - 3, x + 3, z + 3]); } }
   for (let i = 0; i < 16; i++) { const x = R[0] + 20 + r() * (R[2] - R[0] - 40), z = R[1] + 60 + r() * (R[3] - R[1] - 80); if (H.clearOf(x - 2, z - 2, x + 2, z + 2, 1)) { H.picnic(x, z, 'obs', r); H.reserve([x - 2, z - 2, x + 2, z + 2]); } }
   // sheep, grazing
   for (let i = 0; i < 26; i++) { const x = 120 + r() * 85, z = -1360 + r() * 60; if (!H.clearOf(x - 1, z - 1, x + 1, z + 1, 0)) continue; const y = terrainAt(x, z); const a = r() * 6, fx = Math.sin(a), fz = Math.cos(a); H.put(H.SH.ICO, x, y + 0.72, z, 0.6, 0.48, 0.8, '#f2efe6', 'flat', 0.04, a); H.put(H.SH.BOX, x + fx * 0.75, y + 0.78, z + fz * 0.75, 0.3, 0.32, 0.38, '#2a2a32', 'plain', 0.02, a); for (const [lx, lz] of [[-0.25, 0.4], [0.25, 0.4], [-0.25, -0.4], [0.25, -0.4]]) H.put(H.SH.BOX, x + fz * lx + fx * lz, y + 0.2, z - fx * lx + fz * lz, 0.1, 0.45, 0.1, '#2a2a32', 'plain', 0, a); }
-  H.walkers([[[10, -1170], [50, -1200], [96, -1250], [150, -1270], [200, -1300]]], 8, 'obs');
+  H.walkers([[[10, -1170], [50, -1200], [96, -1250], [148, -1268]]], 8, 'obs');
 }
 
 function fillPark(H) {

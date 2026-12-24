@@ -85,7 +85,7 @@ body.photo #btnPause, body.photo #touch, body.photo #buttons, body.photo #stickb
 .card .howto { margin: 14px 0 0; padding: 0; list-style: none; font-size: 13px; line-height: 1.55; }
 .card .howto li { display: grid; grid-template-columns: 7.5em 1fr; gap: 10px; }
 .card .howto b { font-weight: 500; opacity: .7; }
-#pause { overflow-y: auto; }
+#pause { overflow-y: auto; overflow-x: hidden; padding: 16px 4vw; }      /* (the card is 92vw: with 24 px each side it hung out over the right) */
 #map { display: block; width: min(100%, 34vh); aspect-ratio: 1; margin: 4px auto 6px; border-radius: 12px; background: #e8dfcc; }
 /* landscape phones: map on the left, the rest of the menu beside it */
 @media (orientation: landscape) and (max-height: 560px) {

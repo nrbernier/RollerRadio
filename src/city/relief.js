@@ -34,9 +34,14 @@ function cragAt(t, out = [0, 0]) {
   out[0] = U.lerp(S[i][0], S[i + 1][0], u); out[1] = U.lerp(S[i][1], S[i + 1][1], u); return out;
 }
 const _cn = [0, 0];
+// the land it takes up (from the spine itself: the forest was moved once, and with the old numbers written here the whole crag stayed flat)
+function cragBox() {
+  const S = CRAG.spine; if (CRAG.box && CRAG.box.k === S[0][0] + S[0][1]) return CRAG.box;
+  const X = S.map(p => p[0]), Z = S.map(p => p[1]), m = CRAG.w1 + 12 + 0.3 * CRAG.rise; CRAG.box = [Math.min(...X) - m, Math.min(...Z) - m, Math.max(...X) + m, Math.max(...Z) + m]; CRAG.box.k = S[0][0] + S[0][1]; return CRAG.box;
+}
 // how much of the crag's full height stands at (x, z): 1 on the ridge top, falling off down the cliffs
 function cragShape(x, z, nat) {
-  if (x < -960 || x > -700 || z < -900 || z > -540) return null;
+  const b = cragBox(); if (x < b[0] || x > b[2] || z < b[1] || z > b[3]) return null;
   const [d, t] = cragNear(x, z, _cn), top = U.lerp(CRAG.y0, CRAG.y1, t);
   if (top <= nat) return null;
   const w = U.lerp(CRAG.w0, CRAG.w1, t), fall = 6 + 0.3 * (top - nat);
@@ -68,7 +73,7 @@ function prepRelief() {
   // the crag
   CRAG.y0 = cityHeight(CRAG.spine[0][0], CRAG.spine[0][1]);
   const sm = CRAG.spine[CRAG.spine.length - 1]; CRAG.y1 = cityHeight(sm[0], sm[1]) + CRAG.rise;
-  each([-960, -900, -700, -540], (x, z, idx) => { const c = cragShape(x, z, H[idx]); if (c) H[idx] = c.y; });
+  each(cragBox(), (x, z, idx) => { const c = cragShape(x, z, H[idx]); if (c) H[idx] = c.y; });
   // the building site and the tower's foot: levelled
   const mean = (r) => (cityHeight(r[0], r[1]) + cityHeight(r[2], r[1]) + cityHeight(r[0], r[3]) + cityHeight(r[2], r[3])) / 4;
   SITE.y = mean(SITE); flattenRect([SITE[0] + 8, SITE[1] + 8, SITE[2] - 8, SITE[3] - 8], SITE.y, 10, 'set');
@@ -160,7 +165,7 @@ function buildValley(H) {
     const P = groundRibbon(B, pts, V.floorHalf * 2 - 9, '#5a5868', 'road', 0.1, 3); groundRibbon.inCut = false; roadDashes(B, P); }
   for (const sd of [-1, 1]) {
     const xe = V.x + sd * V.floorHalf, xr = V.x + sd * V.rimHalf, xa = Math.min(xe, xr), xb = Math.max(xe, xr);
-    let rail = [], walk = [], coping = []; const flushC = () => { stripZ(B, xe + sd * 0.35 - 0.5, xe + sd * 0.35 + 0.5, coping, 0.9, cope, 'paving'); coping = []; }, flushW = () => { stripZ(B, xa, xb, walk, 0.4, '#cfc8bb', 'walk'); walk = []; };
+    const wallV = []; let rail = [], walk = [], coping = []; const flushC = () => { stripZ(B, xe + sd * 0.35 - 0.5, xe + sd * 0.35 + 0.5, coping, 0.9, cope, 'paving'); coping = []; }, flushW = () => { stripZ(B, xa, xb, walk, 0.4, '#cfc8bb', 'walk'); walk = []; };
     const flush = () => { if (rail.length > 1) K.rail(rail, { color: '#e9e4f5', postColor: '#6a6458', postMax: 0.7, round: 0, radius: 0.07 }); rail = []; };
     for (let z = V.z0; z < V.z3 - 1; z += 8) {
       const z1 = z + 8, f0 = terrainAt(V.x, z), f1 = terrainAt(V.x, z1), r0 = terrainAt(xr, z), r1 = terrainAt(xr, z1);
@@ -172,7 +177,7 @@ function buildValley(H) {
       if (!walk.length) walk.push([z, r0 + 0.03]); walk.push([z1, r1 + 0.03]); void pitch; void SL; void ym;
       // the wall itself, and its coping
       const top = Math.min(r0, r1);
-      B.box(xe - (sd > 0 ? 0 : 0.7), Math.min(f0, f1) - 1, z, xe + (sd > 0 ? 0.7 : 0), top + 0.1, z1, stone, 'brick', { outlineT: 0, edges: false });
+      { const a = [xe, f0 - 1, z], b = [xe, f1 - 1, z1], c = [xe, r1 + 0.1, z1], e = [xe, r0 + 0.1, z]; if (sd > 0) wallV.push(...a, ...b, ...c, ...a, ...c, ...e); else wallV.push(...a, ...c, ...b, ...a, ...e, ...c); }      // (one skin: box by box, the hidden ends drew a dashed line at every joint)
       // (solid all the way back to the rim, so nothing ends up inside the bank)
       W.boxes.push({ x0: xa, y0: Math.min(f0, f1) - 1, z0: z, x1: xb, y1: top - 0.25, z1, tag: 'retain' });
       const atBridge = V.bridges.some(bz => z1 > bz - 11.5 && z < bz + 11.5) || (sd > 0 && z <= VALLEY_RAMP[1] && z1 > VALLEY_RAMP[1]);
@@ -191,6 +196,7 @@ function buildValley(H) {
       }
     }
     flush(); flushC(); flushW();
+    for (let o = 0; o < wallV.length; o += 18 * 8) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(wallV.slice(o, o + 18 * 8), 3)); g.computeVertexNormals(); g.userData.wedge = true; B.add(g, new THREE.Matrix4(), stone, 'brick', { outlineT: 0, edges: false, solid: false }); }
   }
   // the bridges: each cross street strides over on two piers
   for (const bz of V.bridges) {
