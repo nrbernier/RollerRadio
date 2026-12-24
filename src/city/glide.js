@@ -46,8 +46,8 @@ const Glide = (() => {
     // wind blowing up a hillside carries you too
     const g = [0, 0]; terrainAt(x, z, g); w += Math.max(0, g[0]) * WX.S.wind * 5 * U.clamp(1 - (y - terrainAt(x, z)) / 45, 0, 1); return Math.min(w, 5);
   }
-  function open(p, quiet) {
-    if (p.mode !== 'air' || Q.cd > 0 || (Game.down || 0) > 0 || (Game.swim || 0) > 0 || p.pos.y - floor(p.pos) < 11 || Game.cam && Game.cam.indoor) return false;
+  function open(p, out) {      // (out: over the side of the balloon, whose basket may still be right below)
+    if (p.mode !== 'air' || Q.cd > 0 || (Game.down || 0) > 0 || (Game.swim || 0) > 0 || (!out && p.pos.y - floor(p.pos) < 11) || Game.cam && Game.cam.indoor) return false;
     p.mode = 'glide'; p.rail = null; p.trick = null; p.spinX = p.spinY = p.spinZ = 0; Q.head = p.speed > 1.5 ? Math.atan2(p.vel.x, p.vel.z) : p.yaw; Q.spd = Math.max(8, p.speed); Q.open = 0; Q.turn = Q.bank = Q.roll = Q.bar = 0; Q.t = 0; Q.drop = p.vel.y;
     whoosh(0.5, 900); if (Sound.ready) { Sound.quant((t, s) => { for (let i = 0; i < 6; i++) Sound._E.I.harp(t + i * 0.07, Sound._E.deg([0, 2, 4, 6, 7, 9][i], 0), 0.5); }); if (Q.first) { Q.first = false; SONGS.theme('gold'); } } return true;
   }
@@ -76,7 +76,7 @@ const Glide = (() => {
   function update(dt) {
     if (!W) return; const p = Game.player, on = p.mode === 'glide' && Game.state !== 'title'; Q.cd -= dt; Q.k = U.damp(Q.k, on ? 1 : 0, on ? 1.4 : 2.6, dt); const root = p.rig.root;
     if (Game.state === 'play') {
-      const b = Rides.tie; if (p.mode === 'air' && b && b.h > 16 && p.vel.y < -3.5 && !b.on && Math.abs(p.pos.x - b.x) < 8 && Math.abs(p.pos.z - b.z) < 8 && p.pos.y > b.y - 14) open(p);
+      const b = Rides.tie, far = b ? Math.hypot(p.pos.x - b.x, p.pos.z - b.z) : 99; if (p.mode === 'air' && b && b.h > 13 && p.vel.y < -2.5 && far > 1.9 && far < 16 && p.pos.y > b.y - 16) open(p, true);
       Q.air = U.damp(Q.air, on ? U.smooth(U.clamp((Q.h - 6) / 26, 0, 1)) : 0, on ? 0.8 : 1.6, dt); if (!on) { Q.lift = 0; Q.flare = 0; }
     }
     // the wing over your head, both leaning into the turn

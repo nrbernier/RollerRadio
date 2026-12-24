@@ -92,8 +92,14 @@ function reliefPaint(x, z, y, steep, out) {
 
 // people and animals walk over bridges, not through the air under them
 const DECKS = [];
+// (an arched bridge, set at any angle: where along it and how far off its middle)
+const _dk = {};
+function deckAt(d, x, z) {
+  const ux = d.bx - d.ax, uz = d.bz - d.az, L2 = ux * ux + uz * uz, L = Math.sqrt(L2), t = ((x - d.ax) * ux + (z - d.az) * uz) / L2; if (t < 0 || t > 1) return null;
+  _dk.t = t; _dk.lat = ((x - d.ax) * -uz + (z - d.az) * ux) / L; _dk.y = t < 0.5 ? U.lerp(d.ya, d.ym, U.smooth(t * 2)) : U.lerp(d.ym, d.yb, U.smooth(t * 2 - 1)); return _dk;
+}
 function walkY(x, z) {
-  for (const d of DECKS) if (x > d.x0 && x < d.x1 && z > d.z0 && z < d.z1) { const t = d.ax ? (x - d.x0) / (d.x1 - d.x0) : (z - d.z0) / (d.z1 - d.z0); return U.lerp(d.ya, d.yb, t); }
+  for (const d of DECKS) if (x > d.x0 && x < d.x1 && z > d.z0 && z < d.z1) { if (d.br) { const q = deckAt(d, x, z); if (q && Math.abs(q.lat) < d.hw) return Math.max(q.y, terrainAt(x, z)); continue; } const t = d.ax ? (x - d.x0) / (d.x1 - d.x0) : (z - d.z0) / (d.z1 - d.z0); return U.lerp(d.ya, d.yb, t); }
   return terrainAt(x, z);
 }
 

@@ -839,7 +839,7 @@ function flatHouse1(H, x0, z0, x1, z1, h, col, r, o) {
   const c = { x0, z0, x1, z1, top: bb.top, lo: bb.lo, hi: bb.hi, rise: 0, flat: true, type: 'flat', noWay: o.bare };
   roofTerrace(H, c, r, { wall: '#f6f1e7', mkt: true, bare: o.bare, ph: o.ph, dome: !o.bare && r() < 0.14 ? pick(r, ['#f6f1e7', '#2f6f9d', '#3e8f86', '#e8c890']) : null });
   if (o.front) {
-    const fr = faceFrame(o.front, x0, z0, x1, z1), [gl, gh] = frGround(fr, 0.6), hw = fr.L / 2 - 0.8;
+    const fr = faceFrame(o.front, x0, z0, x1, z1), [gl, gh] = frGround(fr, 0.6), hw = fr.L / 2 - 0.8; c.used = { [o.front]: true };
     // a band of colour along the foot of the wall
     const bd = frBox(fr, -fr.L / 2, fr.L / 2, 0, 0.06); B.box(bd[0], gl - 0.5, bd[1], bd[2], gh + 0.5, bd[3], pick(r, ['#2f6f9d', '#c4523a', '#3e8f86', '#e8b84a', '#8a5a9e']), 'plain', { outlineT: 0, edges: false });
     if (o.covered) {

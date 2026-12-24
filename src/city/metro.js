@@ -213,6 +213,9 @@ function buildMetro(K, M, S, F) {
     const a = M.pts[i], b = M.pts[(i + 1) % N], mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, my = (a.y + b.y) / 2, g = terrainAt(mx, mz);
     if (my - g < 3.4 && my - g > 0.4) B.solidBox(mx, (my + g - 0.5) / 2, mz, hw * 2, my - g + 0.5, Math.hypot(b.x - a.x, b.z - a.z) + 0.05, Math.atan2(b.x - a.x, b.z - a.z), true);
   }
+  // (every face of it was wound the wrong way: you looked through the top into the trough of its underside, and the ballast
+  // and the rails' bright heads never showed)
+  turn(pos);
   // split the deck triangles: top/sides go to concrete, ballast strips darker
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
   B.add(g, null, deckCol, 'concrete', { outlineT: 0, edges: false });
@@ -233,7 +236,7 @@ function buildMetro(K, M, S, F) {
         uv2.push(0, va, 0, vb, 1, vb, 0, va, 1, vb, 1, va);
       }
     }
-    const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(pos2, 3)); g2.setAttribute('uv', new THREE.Float32BufferAttribute(uv2, 2)); g2.computeVertexNormals();
+    const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(turn(pos2), 3)); g2.setAttribute('uv', new THREE.Float32BufferAttribute(turn(uv2, 2), 2)); g2.computeVertexNormals();
     const mid = M.pts[Math.min(N - 1, c0 + 20)];
     (W.cellExtras || (W.cellExtras = [])).push({ mesh: new THREE.Mesh(g2, bedMat), x: mid.x, z: mid.z });
   }
@@ -248,9 +251,9 @@ function buildMetro(K, M, S, F) {
       web.push(...L(a, c - 0.07, f), ...L(b, c - 0.07, f), ...L(b, c - 0.07, h), ...L(a, c - 0.07, f), ...L(b, c - 0.07, h), ...L(a, c - 0.07, h));
     }
   }
-  const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(top, 3)); tg.computeVertexNormals();
+  const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(turn(top), 3)); tg.computeVertexNormals();
   B.add(tg, null, '#e6e9ef', 'plain', { outlineT: 0, edges: false });
-  const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(web, 3)); wg.computeVertexNormals();
+  const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(turn(web), 3)); wg.computeVertexNormals();
   B.add(wg, null, '#4a4e58', 'plain', { outlineT: 0, edges: false });
   // grindable running rails (in long runs, so grinding carries you far)
   const run = (side, r) => { const P = []; for (let i = 0; i <= N; i++) { const p = M.pts[i % N]; P.push(L(p, side * METRO.trackOff + r, 0.38)); } return P; };
@@ -287,7 +290,7 @@ function buildMetro(K, M, S, F) {
   }
   // far deck (a simple band)
   const fp = []; for (let i = 0; i < N; i += 4) { const a = M.pts[i], b = M.pts[(i + 4) % N]; const fq = (A, Bb, C, D) => fp.push(...A, ...Bb, ...C, ...A, ...C, ...D); fq(L(a, -hw + 0.4, -0.2), L(b, -hw + 0.4, -0.2), L(b, hw - 0.4, -0.2), L(a, hw - 0.4, -0.2)); fq(L(a, hw - 0.4, -0.2), L(b, hw - 0.4, -0.2), L(b, hw - 0.4, -1.3), L(a, hw - 0.4, -1.3)); fq(L(a, -hw + 0.4, -1.3), L(b, -hw + 0.4, -1.3), L(b, -hw + 0.4, -0.2), L(a, -hw + 0.4, -0.2)); }
-  const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(fp, 3)); F.add(fg, null, sideCol);
+  const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(turn(fp), 3)); F.add(fg, null, sideCol);
   // solid (and camera-proof) walls for everything underground: little boxes strung along the wall line
   W.camBoxes = W.camBoxes || [];
   W.tunnelWall = (a, b, o, y0, y1) => { const s = Math.sign(o), oo = o + s * 1.0; for (const t of [0, 0.5]) { const x = a.x + (b.x - a.x) * t - (a.dz + (b.dz - a.dz) * t) * oo, z = a.z + (b.z - a.z) * t + (a.dx + (b.dx - a.dx) * t) * oo; const bx = { x0: x - 1, y0: a.y + y0, z0: z - 1, x1: x + 1, y1: a.y + y1, z1: z + 1, tag: 'wall' }; W.boxes.push(bx); W.camBoxes.push(bx); } };
@@ -314,6 +317,16 @@ function buildMetro(K, M, S, F) {
     const ins = (x, z) => P.every((u, i) => { const w = P[(i + 1) % P.length]; return (w[0] - u[0]) * (z - u[1]) - (w[1] - u[1]) * (x - u[0]) <= 0.05; }), st = 0.7;
     for (let x = x0; x < x1; x += st) for (let z = z0; z < z1; z += st) { const X = Math.min(x + st, x1), Z = Math.min(z + st, z1); if (ins((x + X) / 2, (z + Z) / 2)) { const bx = { x0: x, y0, z0: z, x1: X, y1, z1: Z, tag: 'wall' }; W.boxes.push(bx); W.camBoxes.push(bx); } }
   };
+  // under the deck too: the track comes out of the hill a metre or two above the grass, and below it the block was open: a
+  // dark hollow you could crawl into. A wall from side to side, a little behind the block's face, down into the ground
+  const sill = (q, a, b) => {
+    const at2 = (p, o) => [p.x - p.dz * o, p.z + p.dx * o], o = hw + 0.5, P = clipRect([at2(a, -o), at2(b, -o), at2(b, o), at2(a, o)], q.hole); if (!P) return; let ar = 0; for (let i = 0; i < P.length; i++) { const u = P[i], w = P[(i + 1) % P.length]; ar += u[0] * w[1] - w[0] * u[1]; } if (ar > 0) P.reverse();
+    const y1 = Math.min(a.y, b.y) - 0.62, y0 = y1 - 7, v = [], h = q.hole, on = (k, u, w) => Math.abs(u - h[k]) < 1e-6 && Math.abs(w - h[k]) < 1e-6; for (let i = 0; i < P.length; i++) { const [ax, az] = P[i], [bx, bz] = P[(i + 1) % P.length]; if (on(0, ax, bx) || on(2, ax, bx) || on(1, az, bz) || on(3, az, bz)) v.push(ax, y0, az, bx, y1, bz, ax, y1, az, ax, y0, az, bx, y0, bz, bx, y1, bz); }
+    if (v.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); B.add(g, null, '#9d968a', 'paving', { outlineT: 0, edges: false }); }
+    let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const [x, z] of P) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); } const st = 1.0;
+    for (let x = x0; x < x1; x += st) for (let z = z0; z < z1; z += st) { const X = Math.min(x + st, x1), Z = Math.min(z + st, z1); W.boxes.push({ x0: x, y0, z0: z, x1: X, y1: y1 - 0.9, z1: Z, tag: 'wall' }); }
+  };
+  for (const q of (M.portals || [])) for (let i = 0; i < N; i++) { const a = M.pts[i], h = q.hole; if (a.x > h[0] - 9 && a.x < h[2] + 9 && a.z > h[1] - 9 && a.z < h[3] + 9) sill(q, a, M.pts[(i + 1) % N]); }
   // (from a little outside the block, which trims them: the track meets its face at an angle)
   for (const q of (M.portals || [])) for (let i = 0; i < N; i++) { const a = M.pts[i], h = q.hole; if (a.x > h[0] - 9 && a.x < h[2] + 9 && a.z > h[1] - 9 && a.z < h[3] + 9) for (const side of [-1, 1]) jamb(q, a, M.pts[(i + 1) % N], side); }
   for (let i = 0; i < N; i++) {
@@ -347,13 +360,11 @@ function buildMetro(K, M, S, F) {
         let x, z; const a = t % per, W2 = hx1 - hx0, D2 = hz1 - hz0;
         if (a < W2) { x = hx0 + a; z = hz0 + 1.2; } else if (a < W2 + D2) { x = hx1 - 1.2; z = hz0 + a - W2; } else if (a < 2 * W2 + D2) { x = hx1 - (a - W2 - D2); z = hz1 - 1.2; } else { x = hx0 + 1.2; z = hz1 - (a - 2 * W2 - D2); }
         const s2 = 0.6 + rr() * 0.5;
-        B.add(new THREE.IcosahedronGeometry(1, 0), new THREE.Matrix4().compose(V3(x, gy + s2 * 0.55, z), new THREE.Quaternion(), V3(s2 * 1.2, s2 * 0.9, s2 * 1.2)), pick(rr, ['#5a8f4a', '#4f8545', '#66984e']), 'flat', { outlineT: 0.04, edges: false });
+        (W.lateBushes || (W.lateBushes = [])).push([x, gy, z, s2]);      // (planted with the rest of the greenery, which knows how to draw leaves)
       }
       for (const [fx, fz] of [[0.3, 0.35], [0.7, 0.65]]) {
         const x = U.lerp(hx0 + 4, hx1 - 4, fx), z = U.lerp(hz0 + 4, hz1 - 4, fz);
-        K.cyl(x, gy, z, 0.22, 2.6, '#6b4a35', { outline: 0.04, seg: 6 });
-        B.add(new THREE.IcosahedronGeometry(1.9, 0), new THREE.Matrix4().makeTranslation(x, gy + 3.6, z), pick(rr, ['#4f8a4a', '#5aa35a']), 'flat', { outlineT: 0.06, edges: false });
-        W.boxes.push({ x0: x - 0.3, y0: gy, z0: z - 0.3, x1: x + 0.3, y1: gy + 3, z1: z + 0.3, tag: 'tree' });
+        (W.lateTrees || (W.lateTrees = [])).push([x, gy, z]);
       }
     }
     const near = (x, z) => { let bi = 0, bd = 1e9; for (let i = 0; i < N; i++) { const p = M.pts[i], d = (p.x - x) ** 2 + (p.z - z) ** 2; if (d < bd) { bd = d; bi = i; } } const p = M.pts[bi]; return Math.abs((x - p.x) * -p.dz + (z - p.z) * p.dx); };
@@ -374,6 +385,8 @@ function stationSign(name) {
 }
 // is (x, z) on a street or its sidewalk (with a margin)? Posts and piers keep off them
 const onStreet = (x, z, m = 0) => Object.values(PLAN.roads).some(rd => pathDist(rd.path, x, z, 40).d < rd.width / 2 + 3.5 + m);
+// (turns triangles round, so they face the other way)
+const turn = (P, n = 3) => { for (let i = 0; i < P.length; i += 3 * n) for (let k = 0; k < n; k++) { const t = P[i + n + k]; P[i + n + k] = P[i + 2 * n + k]; P[i + 2 * n + k] = t; } return P; };
 function buildStations(K, M, S, F) {
   const W = K.W, B = K.B, N = M.N;
   W.stations = [];
@@ -498,6 +511,7 @@ function buildStations(K, M, S, F) {
     W.stations.push(Object.assign(st, { p, yaw, ramps, platY: p.y + PH, platOff: IN + WIDTH / 2 }));
   }
   const mk = (arr, col, kind) => { if (!arr.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); g.computeVertexNormals(); g.userData.wedge = true; B.add(g, new THREE.Matrix4(), col, kind, { outlineT: 0, edges: false }); };
+  for (const k in quads) turn(quads[k]);      // (they were laid facing down and inwards: platforms you stood on without seeing them)
   mk(quads.plat, '#d8d0c0', 'paving'); mk(quads.edge, '#e8c84a', 'paint'); mk(quads.side, '#b9b1a2', 'concrete'); mk(quads.can, '#7aa6b8', 'plain');
 }
 

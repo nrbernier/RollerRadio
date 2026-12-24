@@ -4756,7 +4756,7 @@ class Player {
     const jumps = Input.jumpQ.splice(0), tricks = Input.trickQ.splice(0);
     for (const t of jumps) {
       if (this.mode === 'grind') { const q = Sound.judge(t); this.leaveRail(true, q, ctl); this.hooks.jump?.(q, true); }
-      else if (this.mode === 'ground' || this.coyote > 0) this.doJump(t);
+      else if (this.mode === 'ground' || this.coyote > 0) { this.doJump(t); if (W.leap && W.leap(this, ctl.tank ? null : { x: ctl.dx, z: ctl.dz })) this.jumpHold = false; }
       else if (W.glide) { if (this.mode === 'glide') W.glide.fold(this); else W.glide.open(this); }
     }
     for (const t of tricks) this.doTrick(t);

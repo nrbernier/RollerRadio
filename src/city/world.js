@@ -661,8 +661,10 @@ function bridge(K, S, F, ax, az, bx, bz, width, rise = 1.4, o = {}) {
   const endY = (x, z) => Math.max(terrainAt(x, z) + 0.05, pathDist(C.path, x, z, 60).d < C.half + 15.5 ? C.quayY + 0.14 : -1e9);
   const ya = endY(ax, az), yb = endY(bx, bz), mx = (ax + bx) / 2, mz = (az + bz) / 2, ym = Math.max(ya, yb) + rise;
   const L = Math.hypot(bx - ax, bz - az), yaw = Math.atan2(bx - ax, bz - az);
-  S.add(ax, ya, az, mx, ym, mz, width / 2 - 0.3); S.add(mx, ym, mz, bx, yb, bz, width / 2 - 0.3);
-  const n = 8, col = o.color || '#b0a18a';
+  // (you ride the arch as it is drawn: two straight slopes ran up to 0.25 m over and under it; cars and people keep to it too)
+  { const m = 16, py = (t) => t < 0.5 ? U.lerp(ya, ym, U.smooth(t * 2)) : U.lerp(ym, yb, U.smooth(t * 2 - 1)); for (let k = 0; k < m; k++) S.add(U.lerp(ax, bx, k / m), py(k / m), U.lerp(az, bz, k / m), U.lerp(ax, bx, (k + 1) / m), py((k + 1) / m), U.lerp(az, bz, (k + 1) / m), width / 2 - 0.3);
+    const ex = width / 2; DECKS.push({ br: true, road: !!o.road, ax, az, bx, bz, ya, ym, yb, hw: ex, x0: Math.min(ax, bx) - ex, x1: Math.max(ax, bx) + ex, z0: Math.min(az, bz) - ex, z1: Math.max(az, bz) + ex }); }
+  const n = 16, col = o.color || '#b0a18a';
   for (let k = 0; k < n; k++) {
     const t0 = k / n, t1 = (k + 1) / n, y0 = t0 < 0.5 ? U.lerp(ya, ym, U.smooth(t0 * 2)) : U.lerp(ym, yb, U.smooth(t0 * 2 - 1)), y1 = t1 < 0.5 ? U.lerp(ya, ym, U.smooth(t1 * 2)) : U.lerp(ym, yb, U.smooth(t1 * 2 - 1));
     const x0 = U.lerp(ax, bx, t0), z0 = U.lerp(az, bz, t0), x1 = U.lerp(ax, bx, t1), z1 = U.lerp(az, bz, t1);
@@ -675,7 +677,7 @@ function bridge(K, S, F, ax, az, bx, bz, width, rise = 1.4, o = {}) {
       B.add(new THREE.BoxGeometry(o.road, 0.06, segL + 0.08), at(0.02, 0), '#5a5868', 'road', { outlineT: 0, edges: false });
       const sw = (width - o.road) / 2 - 0.45;
       if (sw > 0.6) for (const sd of [-1, 1]) B.add(new THREE.BoxGeometry(sw, 0.16, segL + 0.08), at(0.07, sd * (o.road / 2 + sw / 2)), '#c8c1b4', 'walk', { outlineT: 0.02, edges: false });
-      if (k % 2 === 0) B.add(new THREE.BoxGeometry(0.25, 0.02, segL * 0.5), at(0.06, 0), '#f2ead0', 'paint', { outlineT: 0, edges: false });
+      if (k % 2 === 0) B.add(new THREE.BoxGeometry(0.25, 0.02, segL * 0.9), at(0.06, 0), '#f2ead0', 'paint', { outlineT: 0, edges: false });
     }
   }
   // abutments on each bank: where the bridge meets the canal's walls (a long bridge also spans the quays)

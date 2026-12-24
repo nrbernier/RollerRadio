@@ -395,16 +395,16 @@ const Life = (() => {
       const road = W.roads[key]; if (!road) continue;
       const loop = !!(PLAN.roads[key] && PLAN.roads[key].loop), P = road.pts.slice();
       if (loop && Math.hypot(P[0][0] - P[P.length - 1][0], P[0][1] - P[P.length - 1][1]) > 1) P.push(P[0]);
-      const segs = []; let len = 0; for (let j = 0; j < P.length - 1; j++) { const l = Math.hypot(P[j + 1][0] - P[j][0], P[j + 1][1] - P[j][1]); if (l < 1e-6) continue; segs.push({ a: P[j], b: P[j + 1], l, s0: len }); len += l; }
-      const n = nCar + nBus, lane = road.width <= 10 ? 2.6 : 3.2, perDir = Math.ceil(n / 2);
+      const n = nCar + nBus, lane = road.width <= 10 ? 2.6 : 3.2, tracks = Traffic.add({ pts: P, key }, loop, lane, v), lists = tracks.map(() => []);
       for (let i = 0; i < n; i++) {
         const bus = nBus && i % Math.ceil(n / nBus) === 1, g = bus ? busMesh(buses.length) : carMesh(cars.length);
-        const s0 = loop ? ((i >> 1) / perDir + (i & 1) * 0.37 / perDir) * len : (i / n) * len * 2;
-        const c = { g, segs, len, loop, dir: loop && i & 1 ? -1 : 1, s: s0, v, lane, x: 0, z: 0, y: 0, fx: 0, fz: 1, vx: 0, vz: 0, slope: 0 };
+        const c = { g, s: 0, v, x: 0, z: 0, y: 0, fx: 0, fz: 1, vx: 0, vz: 0, slope: 0, roll: 0 };
         if (bus) { c.bus = true; c.hit = { tag: 'bus', vx: 0, vz: 0 }; buses.push(c); }
-        cars.push(c);
+        cars.push(c); lists[i % tracks.length].push(c);
       }
+      tracks.forEach((t, k) => Traffic.spread(t, lists[k]));
     }
+    Traffic.init(W, cars);
     // long boats on the canal: slow, low, you can ride on them (and fall off)
     const C = PLAN.canal;
     for (let i = 0; i < 4; i++) {
@@ -670,19 +670,11 @@ const Life = (() => {
       duckIM.setMatrixAt(d.i, _m);
     }
     duckIM.instanceMatrix.needsUpdate = true;
-    // cars
+    // cars (where they are: traffic.js)
+    if (dt > 0) Traffic.update(dt, pl, walkers);
     for (const c of cars) {
-      // slow down behind you
-      let s, d;
-      if (c.loop) { c.s = (c.s + c.v * dt) % c.len; d = c.dir; s = d > 0 ? c.s : c.len - c.s; }
-      else { c.s = (c.s + c.v * dt) % (c.len * 2); const back = c.s > c.len; s = back ? c.len * 2 - c.s : c.s; d = back ? -1 : 1; }
-      pathPos(c.segs, s, _pp);
-      const lx = -_pp.fz * d * c.lane, lz = _pp.fx * d * c.lane;
-      c.x = _pp.x + lx; c.z = _pp.z + lz; c.fx = _pp.fx * d; c.fz = _pp.fz * d;
-      const y = walkY(c.x, c.z), y2 = walkY(c.x + c.fx * 2, c.z + c.fz * 2);       // (over a bridge: on its deck)
-      c.y = y; c.vx = c.fx * c.v; c.vz = c.fz * c.v; c.slope = (y2 - y) / 2;
       if (c.hit) { c.hit.vx = c.vx; c.hit.vz = c.vz; }
-      c.g.position.set(c.x, y, c.z); c.g.rotation.set(0, 0, 0); c.g.rotation.order = 'YXZ'; c.g.rotation.y = Math.atan2(c.fx, c.fz); c.g.rotation.x = -Math.atan2(y2 - y, 2);
+      c.g.position.set(c.x, c.y, c.z); c.g.rotation.order = 'YXZ'; c.g.rotation.set(-Math.atan(c.slope), Math.atan2(c.fx, c.fz), -c.roll);
       c.g.visible = Math.abs(c.x - fx) < 600 && Math.abs(c.z - fz) < 600;
       c.g.kit.write(c.g);
       // a friendly toot (in key) if you're on the road in front of it

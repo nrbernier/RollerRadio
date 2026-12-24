@@ -117,7 +117,7 @@ function oldHouse1(H, x0, z0, x1, z1, r, o) {
     if (type === 'timber') timbers(H, c);
   }
   if (o.front) {
-    const fr = faceFrame(o.front, x0, z0, x1, z1), [gl, gh] = frGround(fr, 0.6);
+    const fr = faceFrame(o.front, x0, z0, x1, z1), [gl, gh] = frGround(fr, 0.6); c.used = { [o.front]: true };      // (no stair or lean-to in front of the door and the shop)
     if (type !== 'tower' && r() < (o.shop ?? 0.28)) oldShopFront(H, fr, gh, r, c);
     else if (type !== 'tower' && fr.L > 4.5 && bb.top - gh > 4.2) kitFront(H, fr, gh, bb.top, c, Q, r);
     else {
@@ -227,6 +227,7 @@ function terraceRow(H, alongX, a0, a1, c, dir, r, o = {}) {
 // ---------- fronts ----------
 // a shop: a window, a canvas shade over it (it bounces), sometimes a sign. Some shops' shades are set out as steps up the wall.
 function shopFront(H, fr, gh, r, c, o = {}) {
+  (c.used || (c.used = {}))[fr.f] = true;      // (no stair up this wall: it ran through the shade and over the sign)
   const { W, B } = H, hw = fr.L / 2 - 0.7, col = pick(r, SHADES);
   let b = frBox(fr, -hw, hw, 0, 0.1); B.box(b[0], gh + 0.5, b[1], b[2], gh + 2.6, b[3], '#2e3c4c', 'shop', { outlineT: 0, edges: false });
   if (r() < (o.steps ?? 0.3) && shadeSteps(H, fr, c.top, r, [col, '#f6f1e7'])) { c.way = 'shades'; c.wayAt = frPt(fr, 0, 3); return; }
@@ -237,6 +238,7 @@ function shopFront(H, fr, gh, r, c, o = {}) {
 // a medieval shop: a timber-framed opening, its lower shutter let down as a counter (a little ledge), a sign
 // on an iron bracket over it — no canvas, no plate glass
 function oldShopFront(H, fr, gh, r, c) {
+  (c.used || (c.used = {}))[fr.f] = true;
   if (Paint.on) return oldShop(H, fr, gh, r, c);
   const { K, B } = H, hw = Math.min(1.8, fr.L / 2 - 0.9), wood = pick(r, ['#5a4030', '#4a3426', '#6a4a32']);
   let b = frBox(fr, -hw - 0.2, hw + 0.2, 0, 0.12); B.box(b[0], gh + 0.7, b[1], b[2], gh + 2.6, b[3], wood, 'wood', { outlineT: 0.02, edges: false });
@@ -292,7 +294,7 @@ function gallery(H, fr, y, r, o = {}) {
 function outStair(H, c, r, o = {}) {
   const { K } = H, wd = 1.7;
   for (const f of shuffled(r, c.flat ? ['n', 's', 'w', 'e'] : c.slopeX ? ['w', 'e'] : ['n', 's'])) {
-    const fr = faceFrame(f, c.x0, c.z0, c.x1, c.z1), ax = fr.nx === 0; if (fr.L < 7) continue;
+    const fr = faceFrame(f, c.x0, c.z0, c.x1, c.z1), ax = fr.nx === 0; if (fr.L < 7 || c.used && c.used[f]) continue;
     for (const dir of (r() < 0.5 ? [1, -1] : [-1, 1])) {
       const b = frBox(fr, -fr.L / 2, fr.L / 2, 0.1, 0.1 + wd), foot = frPt(fr, -dir * fr.L / 2, 0.1 + wd / 2), g = terrainAt(foot[0], foot[1]) + 0.04, sl = (c.top - g) / fr.L;
       if (sl > 0.8 || sl < 0.12 || !H.clearOf(b[0] + 0.08, b[1] + 0.08, b[2] - 0.08, b[3] - 0.08, 0)) continue;
@@ -310,6 +312,7 @@ function catslide(H, c, r, col, rc) {
   const { K, W, B } = H, dep = 6.5;
   for (const f of shuffled(r, c.slopeX ? ['w', 'e'] : ['n', 's'])) {
     const fr = faceFrame(f, c.x0, c.z0, c.x1, c.z1), b = frBox(fr, -fr.L / 2, fr.L / 2, 0, dep);
+    if (c.used && c.used[f]) continue;
     const [ox, oz] = frPt(fr, 0, dep), lip = terrainAt(ox, oz) + 1.0, sl = (c.top - lip) / dep;
     if (sl > 0.98 || sl < 0.3 || !H.clearOf(b[0] + 0.08, b[1] + 0.08, b[2] - 0.08, b[3] - 0.08, 0)) continue;
     const ax = fr.nx !== 0, out = f === 'e' || f === 's', h0 = out ? c.top : lip, h1 = out ? lip : c.top, g = groundSpan(b[0], b[1], b[2], b[3])[0];
