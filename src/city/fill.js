@@ -623,8 +623,19 @@ function fillObservatory(H) {
   // wildflowers, picnics, a few people looking at the view
   for (let i = 0; i < 40; i++) { const x = R[0] + 20 + r() * (R[2] - R[0] - 40), z = R[1] + 20 + r() * (R[3] - R[1] - 40); if (H.clearOf(x - 3, z - 3, x + 3, z + 3, 1)) { H.flowerBed(x, z, 2.5 + r() * 2, r); H.reserve([x - 3, z - 3, x + 3, z + 3]); } }
   for (let i = 0; i < 16; i++) { const x = R[0] + 20 + r() * (R[2] - R[0] - 40), z = R[1] + 60 + r() * (R[3] - R[1] - 80); if (H.clearOf(x - 2, z - 2, x + 2, z + 2, 1)) { H.picnic(x, z, 'obs', r); H.reserve([x - 2, z - 2, x + 2, z + 2]); } }
-  // sheep, grazing
-  for (let i = 0; i < 26; i++) { const x = 120 + r() * 85, z = -1360 + r() * 60; if (!H.clearOf(x - 1, z - 1, x + 1, z + 1, 0)) continue; const y = terrainAt(x, z); const a = r() * 6, fx = Math.sin(a), fz = Math.cos(a); H.put(H.SH.ICO, x, y + 0.72, z, 0.6, 0.48, 0.8, '#f2efe6', 'flat', 0.04, a); H.put(H.SH.BOX, x + fx * 0.75, y + 0.78, z + fz * 0.75, 0.3, 0.32, 0.38, '#2a2a32', 'plain', 0.02, a); for (const [lx, lz] of [[-0.25, 0.4], [0.25, 0.4], [-0.25, -0.4], [0.25, -0.4]]) H.put(H.SH.BOX, x + fz * lx + fx * lz, y + 0.2, z - fx * lx + fz * lz, 0.1, 0.45, 0.1, '#2a2a32', 'plain', 0, a); }
+  // sheep, grazing: a cloud of wool on dark legs, the head down in the grass or up to look at you
+  { const B0 = Animals.ball, wool = '#f4efe4', wool2 = '#e6dfd2', face = '#3a3438', LG = Animals.limb;
+    const flock = (up) => mergeParts([B0(0.40, 0.36, 0.56, 0, 0.72, 0, wool), B0(0.34, 0.32, 0.32, 0, 0.80, 0.30, wool), B0(0.36, 0.33, 0.32, 0, 0.78, -0.32, wool2), B0(0.28, 0.22, 0.30, 0.15, 0.90, 0.02, wool), B0(0.28, 0.22, 0.30, -0.15, 0.90, -0.06, wool2), B0(0.09, 0.11, 0.08, 0, 0.74, -0.62, wool2),
+      ...(up ? [LG([0, 0.86, 0.48], [0, 1.02, 0.66], 0.16, 0.10, wool), B0(0.095, 0.11, 0.16, 0, 1.06, 0.76, face, 0.35), B0(0.11, 0.07, 0.09, 0, 1.17, 0.68, wool), ...Animals.both(s => [B0(0.085, 0.022, 0.045, s * 0.15, 1.08, 0.68, face, 0, 0, -s * 0.35)])]
+        : [LG([0, 0.72, 0.50], [0, 0.46, 0.76], 0.16, 0.10, wool), B0(0.09, 0.15, 0.11, 0, 0.32, 0.86, face, -0.35), B0(0.11, 0.08, 0.09, 0, 0.47, 0.80, wool), ...Animals.both(s => [B0(0.085, 0.022, 0.045, s * 0.15, 0.41, 0.82, face, 0, 0, -s * 0.35)])]),
+      ...[-1, 1].flatMap(s => [LG([s * 0.17, 0.52, 0.30], [s * 0.17, 0, 0.31], 0.052, 0.036, face, 6), LG([s * 0.17, 0.52, -0.32], [s * 0.17, 0, -0.33], 0.052, 0.036, face, 6)])]);
+    const G2 = [flock(false), flock(true)], c = new THREE.Color();
+    for (let i = 0; i < 26; i++) { const x = 120 + r() * 85, z = -1360 + r() * 60; if (!H.clearOf(x - 1, z - 1, x + 1, z + 1, 0)) continue; const y = terrainAt(x, z), a = r() * 6, g = G2[i % 3 === 0 ? 1 : 0], M = new THREE.Matrix4().makeRotationY(a).setPosition(x, y - 0.02, z), P = g.attributes.color.array;
+      // (one piece per colour: the batch gives each piece a single one)
+      const by = {}; for (let v = 0; v < P.length; v += 9) { const k = [P[v], P[v + 1], P[v + 2]].map(q => q.toFixed(3)).join(); (by[k] = by[k] || []).push(v); }
+      for (const k in by) { const idx = by[k], pos = new Float32Array(idx.length * 9), nor = new Float32Array(idx.length * 9); idx.forEach((v, n) => { for (let q = 0; q < 9; q++) { pos[n * 9 + q] = g.attributes.position.array[v + q]; nor[n * 9 + q] = g.attributes.normal.array[v + q]; } }); const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); gg.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); const [cr, cg, cb] = k.split(',').map(Number); B.add(gg, M, '#' + c.setRGB(cr, cg, cb).getHexString(), 'plain', { outlineT: 0, edges: false, solid: false }); }
+      W.boxes.push({ x0: x - 0.45, y0: y - 0.5, z0: z - 0.45, x1: x + 0.45, y1: y + 1.0, z1: z + 0.45, tag: 'sheep' }); }
+  }
   H.walkers([[[10, -1170], [50, -1200], [96, -1250], [148, -1268]]], 8, 'obs');
 }
 

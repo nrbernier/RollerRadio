@@ -172,7 +172,7 @@ async function boot() {
   Game.cam = new CamRig(G.camera, W);
   Game.cam.snap(Game.player);
   Sky.init(W, 0.6);
-  Fauna.init(W); Rides.init(W); Isle.init(W); Glide.init(W); Fair.init(W); Life.init(W); Town.init(W); Night.init(W);
+  Fauna.init(W); Rides.init(W); Isle.init(W); Glide.init(W); Fair.init(W); Life.init(W); Town.init(W); Night.init(W); Shore.init(W);
   // crowds are drawn as instances of a few merged shapes: their parts' own colours (boots, belts, beaks, brass…) sit on the
   // vertices, and an instance that was given no tint is white, not black
   G.scene.traverse(o => { if (!o.isInstancedMesh || !o.geometry.attributes.color || !o.material.isMeshToonMaterial) return; o.material.vertexColors = true; const c = o.instanceColor && o.instanceColor.array; if (c) for (let i = 0; i < c.length; i += 3) if (c[i] === 0 && c[i + 1] === 0 && c[i + 2] === 0) c[i] = c[i + 1] = c[i + 2] = 1; });
