@@ -157,7 +157,7 @@ const PLAN = {
   spots: [
     { key: 'glasshouse', at: [-472, -584] },      // (west of the cable car's line: the gondolas used to pass through its roof)
     { key: 'belltower',  at: [344, -450] },
-    { key: 'rooftop',    at: [136, 150] },
+    { key: 'rooftop',    at: [136, 166.5] },      // (clear of the cross street at z 138: the car park stood right on it)
     { key: 'cellar',     at: [522, 170] },
     { key: 'arch',       at: [90, 400] },       // where the main street crosses the canal (set exactly below)
     { key: 'watertower', at: [262, 322] },

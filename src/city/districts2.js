@@ -175,12 +175,9 @@ function buildDocks(H) {
   const { K, W, B, F, S } = H, r = U.rng(707);
   const R = PLAN.byKey.docks.rect, QZ = PLAN.docksQuayZ;
   H.patch([Math.max(R[0] - 4, 232 - XF.dx), R[1] - 6, R[2] + 20, QZ], '#8c877e', 'walk', 0.02);      // (from the siding east: west of it the paving ran under the canal quarter's houses and paths)
-  // quay edge: a stone wall down into the harbour, bollards
-  for (let x = R[0] - 4; x < R[2] + 20; x += 40) {
-    B.box(x, -6, QZ, Math.min(R[2] + 20, x + 40), 3.9, QZ + 1, '#6f6a62', 'brick', { outlineT: 0, edges: false });
-  }
-  for (let x = R[0] + 10; x < R[2] + 10; x += 18) { const y = terrainAt(x, QZ - 1.5); K.cyl(x, y - 0.2, QZ - 1.5, 0.35, 0.9, '#c4b23a', { outline: 0.03, seg: 8 }); W.boxes.push({ x0: x - 0.35, y0: y - 1, z0: QZ - 1.85, x1: x + 0.35, y1: y + 0.7, z1: QZ - 1.15, tag: 'bollard' }); H.sound(x, y, QZ - 1.5, 1.6, 'bollard'); }
-  W.waters.push({ x0: R[0] - 20, z0: QZ, x1: R[2] + 40, z1: QZ + 400, y: 0, deep: true, harbour: true });
+  // the quay's edge (its wall is built with the canal's: world.js): bollards
+  for (let x = R[0] + 10; x < Math.min(R[2] + 10, PLAN_REAL.docksX[1] - XF.dx - 4); x += 18) { const y = terrainAt(x, QZ - 1.5) + 0.16, QE = QZ + 2.6; K.cyl(x, y - 0.2, QE, 0.35, 0.9, '#c4b23a', { outline: 0.03, seg: 8 }); W.boxes.push({ x0: x - 0.35, y0: y - 1, z0: QE - 0.35, x1: x + 0.35, y1: y + 0.7, z1: QE + 0.35, tag: 'bollard' }); H.sound(x, y, QE, 1.6, 'bollard'); }
+  W.waters.push({ x0: R[0] - 20, z0: QZ + 3.7, x1: R[2] + 40, z1: QZ + 400, y: 0, deep: true, harbour: true });
   // warehouses
   const wcols = ['#a0522d', '#3a6a6a', '#8a4a3a', '#7a7a7a', '#5a6a4a', '#b8864a'];
   const sheds = [[480, 420, 600, 470], [640, 420, 780, 470], [830, 420, 1020, 470], [480, 520, 560, 640], [880, 520, 1020, 600], [480, 700, 560, 820]];

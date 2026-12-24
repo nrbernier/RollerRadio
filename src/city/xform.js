@@ -228,9 +228,12 @@ function xfInstall(H) {
   H.clearOf = sh(H.clearOf); H.clearPts = sh(H.clearPts);
   { const f = H.block; H.block = (x, z, r) => XF.g ? f(x + XF.dx, z + XF.dz, r) : f(x, z, r); }
   { const f = H.reserve; H.reserve = (r) => XF.g ? f([r[0] + XF.dx, r[1] + XF.dz, r[2] + XF.dx, r[3] + XF.dz]) : f(r); }
+  // is there a street here? (the plan's, and downtown's own as far as they are laid)
+  const onAsphalt = (x, z) => { for (const r of Object.values(PLAN_REAL.roads)) if (pathDist(r.path, x, z, 40).d < r.width / 2 - 0.3) return true; for (const r of groundRibbon.log || []) { for (let i = 0; i < r.pts.length - 1; i++) { const a = r.pts[i], b = r.pts[i + 1]; if (Math.abs(a[0] - x) > 30 || Math.abs(a[1] - z) > 30) continue; const dx = b[0] - a[0], dz = b[1] - a[1], t = U.clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1), 0, 1); if (Math.hypot(a[0] + dx * t - x, a[1] + dz * t - z) < r.w / 2 - 0.3) return true; } } return false; };
   // a thing of several parts stands wholly on the side its middle is on (street lamps on the edge lost their posts, and the
   // lit heads hung there alone)
   for (const k of ['lamp', 'bench', 'bin', 'bikes', 'planter', 'shelter', 'kiosk', 'picnic', 'statue', 'playground', 'stump']) if (H[k]) { const f = H[k]; H[k] = (x, z, ...a) => {
+    if (onAsphalt(x + (XF.g ? XF.dx : 0), z + (XF.g ? XF.dz : 0)) && !(a[a.length - 1] && a[a.length - 1].y !== undefined)) return;      // (never in a street, whoever puts it there)
     if (!XF.g || !XF.keep || XF.drop || XF.all) return f(x, z, ...a); if (!xfKeepPoint(x + XF.dx, z + XF.dz)) return xfWhole(W, x, z, x, z, () => f(x, z, ...a)); XF.all = true; try { return f(x, z, ...a); } finally { XF.all = false; } }; }
   { const f = H.line; H.line = (P, hw) => XF.g ? f(P.map(p => [p[0] + XF.dx, p[1] + XF.dz]), hw) : f(P, hw); }
 }

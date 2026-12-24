@@ -122,11 +122,17 @@ function buildJunctions(K) {
     if (a.bb[2] < b.bb[0] - pad || a.bb[0] > b.bb[2] + pad || a.bb[3] < b.bb[1] - pad || a.bb[1] > b.bb[3] + pad) continue;
     // a's ends running into b (T)
     for (const end of [0, a.pts.length - 1]) {
-      const E = a.pts[end], [d, C] = near(b.pts, E[0], E[1]);
+      const E = a.pts[end]; let [d, C] = near(b.pts, E[0], E[1]);
       if (d > b.full / 2 + 3 || d < 0.5 || inCanal(C[0], C[1]) || seen(C[0] + i * 1e-3, C[1])) continue;
       const back = a.pts[end === 0 ? 1 : a.pts.length - 2], ux = E[0] - back[0], uz = E[1] - back[1], l = Math.hypot(ux, uz) || 1;
-      lay([[E[0] - ux / l * 2, E[1] - uz / l * 2], C], a.w, a.color);
-      { const [bd, bq, bi] = nearSeg(b.pts, C[0], C[1]); const db = dirOf(b.pts, bi); done.push([C[0] + i * 1e-3, C[1], Math.max(a.w, b.w), a.color, { C, dA: [ux / l, uz / l], wA: a.w, dB: db, wB: b.w, fA: a.full, fB: b.full, T: true }]); void bd; void bq; }
+      { const p0 = b.pts[0], p1 = b.pts[b.pts.length - 1]; if (Math.min(Math.hypot(C[0] - p0[0], C[1] - p0[1]), Math.hypot(C[0] - p1[0], C[1] - p1[1])) < 1 && Math.abs((C[0] - E[0]) * ux + (C[1] - E[1]) * uz) / l < 0.9 * d) continue; }      // (nor is the end of a street that runs into this one a street to run into)
+      // (two streets side by side, ending on the same cross street from either side of it, don't run into each other)
+      { const [, , bi] = nearSeg(b.pts, C[0], C[1]), db = dirOf(b.pts, bi); if (Math.abs(ux * db[1] - uz * db[0]) / l < 0.3 && Math.abs((C[0] - E[0]) * ux + (C[1] - E[1]) * uz) / l < 0.3 * d) { if (window.JLOG) console.log('ms side by side ' + E + ' ' + C); continue; } }
+      // (where its own line meets the other's, not the point nearest its end: at a slant that lay to one side, and the corners' curves with it)
+      { const [, , bi] = nearSeg(b.pts, C[0], C[1]), db = dirOf(b.pts, bi), den = (ux * db[1] - uz * db[0]) / l, t = ((C[0] - E[0]) * db[1] - (C[1] - E[1]) * db[0]) / (den || 1e-9); if (Math.abs(den) > 0.5 && t > 0 && t < 30) C = [E[0] + ux / l * t, E[1] + uz / l * t]; }
+      // (as far as the middle; at a slant, not so far that its corner comes out over the far kerb)
+      { const [, , bi] = nearSeg(b.pts, C[0], C[1]), db = dirOf(b.pts, bi), g2 = Math.abs(ux * db[0] + uz * db[1]) / l * a.w / 2; lay([[E[0] - ux / l * 2, E[1] - uz / l * 2], [C[0] - ux / l * g2, C[1] - uz / l * g2]], a.w, a.color); }
+      { const [bd, bq, bi] = nearSeg(b.pts, C[0], C[1]); const db = dirOf(b.pts, bi); done.push([C[0] + i * 1e-3, C[1], Math.max(a.w, b.w), a.color, { pa: end === 0 ? [[C[0] + ux / l * 14, C[1] + uz / l * 14], C, ...a.pts] : [...a.pts, C, [C[0] + ux / l * 14, C[1] + uz / l * 14]], pb: b.pts, C, dA: [ux / l, uz / l], wA: a.w, dB: db, wB: b.w, fA: a.full, fB: b.full, T: true }]); void bd; void bq; }
     }
     // a and b crossing (X): each is carried across the other's full width
     if (i < j) for (let p = 0; p < a.pts.length - 1; p++) for (let q = 0; q < b.pts.length - 1; q++) {
@@ -136,7 +142,7 @@ function buildJunctions(K) {
       if (ea < b.full / 2 + 2 || eb < a.full / 2 + 2) continue;          // (that's a T, laid above)
       lay([at(a.pts, a.A, sa - b.full / 2 - 0.5), at(a.pts, a.A, sa + b.full / 2 + 0.5)], a.w, a.color);
       lay([at(b.pts, b.A, sb - a.full / 2 - 0.5), at(b.pts, b.A, sb + a.full / 2 + 0.5)], b.w, b.color);
-      done.push([I[0], I[1], Math.max(a.w, b.w), a.color, { C: [I[0], I[1]], dA: dirOf(a.pts, p), wA: a.w, dB: dirOf(b.pts, q), wB: b.w, fA: a.full, fB: b.full, T: false }]);
+      done.push([I[0], I[1], Math.max(a.w, b.w), a.color, { pa: a.pts, pb: b.pts, C: [I[0], I[1]], dA: dirOf(a.pts, p), wA: a.w, dB: dirOf(b.pts, q), wB: b.w, fA: a.full, fB: b.full, T: false }]);
     }
   }
   for (const [, , w, color, J] of done) if (w && J) junctionFillets(B, J, color, 4.5);
@@ -151,7 +157,7 @@ function buildJunctions(K) {
     if (R.some(r => { const [d2] = near(r.pts, px, pz); return d2 < r.w / 2 + 0.5 && !(Math.abs(d2) < 0.01) && Math.abs(near(r.pts, px + d[0] * 3, pz + d[1] * 3)[0] - d2) > 2.5; })) return;
     zDone.push([px, pz]);
     groundRibbon.noLog = true;
-    for (let k = -wRoad / 2 + 0.7; k <= wRoad / 2 - 0.6; k += 1.25) { const cx = px + nx * k, cz = pz + nz * k; groundRibbon(B, [[cx - d[0] * 1.5, cz - d[1] * 1.5], [cx + d[0] * 1.5, cz + d[1] * 1.5]], 0.6, '#f2efe6', 'paint', 0.19, 1); }
+    for (let k = -wRoad / 2 + 0.7; k <= wRoad / 2 - 0.6; k += 1.25) { const cx = px + nx * k, cz = pz + nz * k; if (![-1.3, 0, 1.3].every(e => R.some(r => near(r.pts, cx + d[0] * e, cz + d[1] * e)[0] < r.w / 2 - 0.25) || Math.hypot(cx - C[0], cz - C[1]) < wRoad / 2)) continue; groundRibbon(B, [[cx - d[0] * 1.5, cz - d[1] * 1.5], [cx + d[0] * 1.5, cz + d[1] * 1.5]], 0.6, '#f2efe6', 'paint', 0.19, 1); }
     groundRibbon.noLog = false;
   };
   for (const [, , w, , J] of done) {
@@ -178,23 +184,24 @@ function junctionFillets(B, J, color, R) {
   const meet = (oa, ob) => {        // the point on A's line offset oa and B's line offset ob
     const p = [C[0] + nA[0] * oa, C[1] + nA[1] * oa], q = [C[0] + nB[0] * ob, C[1] + nB[1] * ob];
     const den = cr(J.dA, J.dB), t = cr([q[0] - p[0], q[1] - p[1]], J.dB) / den; return [p[0] + J.dA[0] * t, p[1] + J.dA[1] * t]; };
-  const pos = [], Y = (x, z) => terrainAt(x, z) + 0.16;
+  const pos = [], Y = (x, z) => terrainAt(x, z) + 0.16; J.corners = [];
+  const foot = (P, x, z) => { let bd = 1e9, q = null; for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], u = U.clamp(((x - a[0]) * dx + (z - a[1]) * dz) / ((dx * dx + dz * dz) || 1), 0, 1), X = a[0] + dx * u, Z = a[1] + dz * u, d = Math.hypot(X - x, Z - z); if (d < bd) { bd = d; q = [X, Z]; } } return [bd, q]; };
+  // (the point so far from the one street and so far from the other: they curve, so it is found step by step from where it would be if they were straight)
+  const settle = (p, ta, tb) => { let [x, z] = p; for (let k = 0; k < 14; k++) { const [da, qa] = foot(J.pa, x, z), [db, qb] = foot(J.pb, x, z); if (da < 0.1 || db < 0.1) return p; const ax = (x - qa[0]) / da, az = (z - qa[1]) / da, bx = (x - qb[0]) / db, bz = (z - qb[1]) / db, den = ax * bz - az * bx; if (Math.abs(den) < 0.2) return p; const ea = ta - da, eb = tb - db; x += (ea * bz - az * eb) / den; z += (ax * eb - ea * bx) / den; } return Math.hypot(x - p[0], z - p[1]) < 9 ? [x, z] : p; };
   for (const sa of [-1, 1]) for (const sb of [-1, 1]) {
     // a T: only the corners on the side street A comes from
     if (J.T && Math.sign(-(J.dA[0] * nB[0] + J.dA[1] * nB[1])) !== sb) continue;
-    const P = meet(sa * J.wA / 2, sb * J.wB / 2), O = meet(sa * (J.wA / 2 + R), sb * (J.wB / 2 + R));
-    const T1 = [O[0] - nA[0] * sa * R, O[1] - nA[1] * sa * R], T2 = [O[0] - nB[0] * sb * R, O[1] - nB[1] * sb * R];
+    const P = settle(meet(sa * J.wA / 2, sb * J.wB / 2), J.wA / 2 - 0.3, J.wB / 2 - 0.3), O = settle(meet(sa * (J.wA / 2 + R), sb * (J.wB / 2 + R)), J.wA / 2 + R, J.wB / 2 + R);
+    const [ga, qa] = foot(J.pa, O[0], O[1]), [gb, qb] = foot(J.pb, O[0], O[1]), T1 = [O[0] + (qa[0] - O[0]) / ga * R, O[1] + (qa[1] - O[1]) / ga * R], T2 = [O[0] + (qb[0] - O[0]) / gb * R, O[1] + (qb[1] - O[1]) / gb * R];
     let a1 = Math.atan2(T1[1] - O[1], T1[0] - O[0]), a2 = Math.atan2(T2[1] - O[1], T2[0] - O[0]);
     let da = a2 - a1; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2;
-    const n = 8;
-    for (let k = 0; k < n; k++) {
-      const u0 = a1 + da * k / n, u1 = a1 + da * (k + 1) / n;
-      const p0 = [O[0] + Math.cos(u0) * R, O[1] + Math.sin(u0) * R], p1 = [O[0] + Math.cos(u1) * R, O[1] + Math.sin(u1) * R];
-      const tri = [[P[0], Y(P[0], P[1]), P[1]], [p0[0], Y(p0[0], p0[1]), p0[1]], [p1[0], Y(p1[0], p1[1]), p1[1]]];
-      // face up
-      const ux = tri[1][0] - tri[0][0], uz = tri[1][2] - tri[0][2], vx = tri[2][0] - tri[0][0], vz = tri[2][2] - tri[0][2];
-      if (uz * vx - ux * vz > 0) pos.push(...tri[0], ...tri[1], ...tri[2]); else pos.push(...tri[0], ...tri[2], ...tri[1]);
-    }
+    J.corners.push({ O, R, a1, da, T1, T2, P, open: inCanal(T1[0], T1[1]) || inCanal(T2[0], T2[1]) });
+    const n = 10, push = (p, q, t) => { const T = [p, q, t].map(v => [v[0], Y(v[0], v[1]), v[1]]), ux = T[1][0] - T[0][0], uz = T[1][2] - T[0][2], vx = T[2][0] - T[0][0], vz = T[2][2] - T[0][2]; if (uz * vx - ux * vz > 0) pos.push(...T[0], ...T[1], ...T[2]); else pos.push(...T[0], ...T[2], ...T[1]); };
+    const arc = (k) => { const u = a1 + da * k / n; return [O[0] + Math.cos(u) * R, O[1] + Math.sin(u) * R]; };
+    for (let k = 0; k < n; k++) push(P, arc(k), arc(k + 1));
+    // (and from there along either street's edge, half a metre in from it, so no sliver of sidewalk is left between)
+    const inn = (T, q, g, w) => { const l = (w / 2 - 0.4) / g; return [q[0] + (T[0] - q[0]) * (w / 2 > 0 ? (w / 2 - 0.4) / (w / 2) : l), q[1] + (T[1] - q[1]) * ((w / 2 - 0.4) / (w / 2))]; };
+    push(P, T1, inn(T1, qa, ga, J.wA)); push(P, T2, inn(T2, qb, gb, J.wB));
   }
   if (!pos.length) return;
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
@@ -536,7 +543,7 @@ function buildCanal(K, S, F) {
   // everything stops on the harbour's quay line: there the canal opens into the basin
   const dry = (k) => P[k][1] < PLAN.docksQuayZ, pier = dry;
   for (let i = 0; i < n - 1; i += 2) {
-    const j = Math.min(n - 1, i + 2);
+    let j = Math.min(n - 1, i + 2); if (pier(i) && !pier(j)) j = i + 1;
     if (!pier(i) || !pier(j)) continue;
     for (const sd of [-1, 1]) {
       const o = C.half + 0.5, ax = P[i][0] + N[i][0] * o * sd, az = P[i][1] + N[i][1] * o * sd, bx = P[j][0] + N[j][0] * o * sd, bz = P[j][1] + N[j][1] * o * sd;
@@ -546,10 +553,10 @@ function buildCanal(K, S, F) {
     }
   }
   // strips along the path: (inner offset, outer offset, y at inner, y at outer or null = on the terrain)
-  const strip = (o0, o1, y0, y1, col, kind, mesh) => {
+  const strip = (o0, o1, y0, y1, col, kind, mesh, far = 0) => {
     const pos = [], uv = [];
     for (let i = 0; i < n - 1; i++) for (const sd of (o0 === -o1 ? [1] : [-1, 1])) {
-      if (!dry(i + 1)) continue;
+      if (P[i + 1][1] >= PLAN.docksQuayZ + far) continue;
       const q = (k, o) => { const x = P[k][0] + N[k][0] * o * sd, z = P[k][1] + N[k][1] * o * sd; return [x, o === o1 && y1 === null ? terrainAt(x, z) + 0.05 : (o === o0 ? (y1 === null ? Math.max(y0, terrainAt(x, z) + 0.05) : y0) : y1), z]; };      // (an apron never dips under the ground)
       const a = q(i, o0), b = q(i, o1), c = q(i + 1, o0), d = q(i + 1, o1);
       // (on a tight bend the inner offset folds back over the water: drop those pieces)
@@ -572,15 +579,30 @@ function buildCanal(K, S, F) {
     const z1 = Math.max(z0 + 6, za + 8);
     K.cyl(x, 4.15, z1 - 0.8, 0.5, 2.2, '#e9e4f5', { seg: 8, outline: 0.04 }); B.box(x - 0.35, 6.35, z1 - 1.15, x + 0.35, 6.9, z1 - 0.45, '#5fc46a', 'lamp', { outlineT: 0.03, edges: false }); W.lamps.push([x, 6.6, z1 - 0.8]);
     K.box(x - 1.6, -6.5, z0, x + 1.6, 3.9, z1, wall, 'brick', { outlineT: 0.06 }); B.box(x - 1.9, 3.85, z0, x + 1.9, 4.15, z1 + 0.3, top, 'paving', { outlineT: 0.04, edges: false });
-    // and the quay from it to the canal's west wall
-    let k = n - 1; while (k > 0 && !dry(k)) k--;
-    const xw = Math.min(P[k][0] + N[k][0] * (C.half + 1), P[k][0] - N[k][0] * (C.half + 1)), zq = PLAN.docksQuayZ;
-    K.box(x, -6.5, zq - 1.6, xw, C.quayY - 0.05, zq + 1.6, wall, 'brick', { outlineT: 0.06 }); B.box(x, C.quayY - 0.05, zq - 1.9, xw, C.quayY + 0.2, zq + 1.9, top, 'paving', { outlineT: 0.04, edges: false }); }
-  strip(-C.half - 1, C.half + 1, C.bedY, C.bedY, '#4a5a50', 'plain');             // the bed
+  }
+  // the harbour's quay: a wall straight down into the water, west of the canal's mouth and all along the docks. (The ground
+  // runs from quay to harbour bed in one 8 m slope: with the wall at its top a bank of earth lay in front of it, right across
+  // the canal's mouth as well.) So the quay reaches out to where that slope is under water, and the mouth is open
+  { const zq = PLAN.docksQuayZ, z0 = zq - 3.4, z1 = zq + 3.7, k = P.reduce((m, p, i) => Math.abs(p[1] - zq) < Math.abs(P[m][1] - zq) ? i : m, 0);
+    const xm = [P[k][0] - C.half, P[k][0] + C.half], X = PLAN.docksX, hi = (x) => { let y = 0; for (let z = zq - 6; z <= zq - 0.5; z += 1.5) y = Math.max(y, terrainAt(x, z)); return y + 0.16; };
+    const yq = (x) => x < xm[0] ? U.lerp(4.15, C.quayY + 0.2, U.smooth(U.clamp((x - X[0]) / 22, 0, 1))) : Math.max(hi(x), U.lerp(C.quayY + 0.2, 3.9, U.smooth(U.clamp((x - xm[1] - 3) / 34, 0, 1))));
+    for (const [xa, xb] of [[X[0], xm[0]], [xm[1], X[1]]]) {
+      const n2 = Math.ceil((xb - xa) / 8), T = [], V = [], L = [], quad = (A, a, b, c, d) => A.push(...a, ...b, ...c, ...a, ...c, ...d);
+      for (let i = 0; i < n2; i++) { const x0 = U.lerp(xa, xb, i / n2), x1 = U.lerp(xa, xb, (i + 1) / n2), y0 = yq(x0), y1 = yq(x1), e = 0.14;
+        quad(T, [x0, y0, z0], [x0, y0, z1 + e], [x1, y1, z1 + e], [x1, y1, z0]);                                                        // the top
+        quad(V, [x0, -6.5, z1], [x1, -6.5, z1], [x1, y1 - 0.4, z1], [x0, y0 - 0.4, z1]);                                               // the wall
+        quad(L, [x0, y0 - 0.45, z1 + e], [x1, y1 - 0.45, z1 + e], [x1, y1, z1 + e], [x0, y0, z1 + e]); quad(L, [x0, y0 - 0.45, z1], [x1, y1 - 0.45, z1], [x1, y1 - 0.45, z1 + e], [x0, y0 - 0.45, z1 + e]);      // the coping's edge
+        quad(L, [x1, y1 - 0.6, z0], [x0, y0 - 0.6, z0], [x0, y0, z0], [x1, y1, z0]);                                                   // (and its back, where it stands a step above the grass)
+        S.add(x0, y0, (z0 + z1) / 2, x1, y1, (z0 + z1) / 2, (z1 - z0) / 2 + 0.1); W.boxes.push({ x0, y0: -6.5, z0: z0 + 0.1, x1, y1: Math.min(y0, y1) - 0.05, z1, tag: 'quay' }); F.box(x0, -6.5, z0, x1, Math.min(y0, y1), z1, wall, 0.3);
+      }
+      for (const [x, s] of [[xa, -1], [xb, 1]]) { const y = yq(x), a = [x, -6.5, z0], b = [x, -6.5, z1], c = [x, y, z1], d = [x, y, z0]; if (s > 0) quad(V, b, a, d, c); else quad(V, a, b, c, d); }
+      for (const [A, col, kind] of [[T, top, 'paving'], [V, wall, 'brick'], [L, '#a39a8a', 'plain']]) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(A, 3)); g.computeVertexNormals(); g.userData.wedge = true; B.add(g, new THREE.Matrix4(), col, kind, { outlineT: 0, edges: false }); }
+    } }
+  strip(-C.half - 1, C.half + 1, C.bedY, C.bedY, '#4a5a50', 'plain', null, 12);             // the bed
   // water: one mesh (always drawn) + a deep-water zone (game.js checks inCanal inside its box)
   const wm = new THREE.MeshBasicMaterial({ color: 0x5f9fa0, map: W.mats.waterTex, transparent: true, opacity: 0.8, depthWrite: false });
   if (Paint.on) Paint.water(wm);
-  { const g = strip(-C.half - 0.6, C.half + 0.6, C.waterY + 0.03, C.waterY + 0.03, null, null, true), m = new THREE.Mesh(g, wm); m.renderOrder = 4; W.group.add(m); }     // (drawn over the lake's sheet)
+  { const g = strip(-C.half - 0.6, C.half + 0.6, C.waterY + 0.03, C.waterY + 0.03, null, null, true, 6), m = new THREE.Mesh(g, wm); m.renderOrder = 4; W.group.add(m); }     // (drawn over the lake's sheet)
   { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const [x, z] of P) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
     W.waters.push({ x0: x0 - C.half - 12, z0: z0 - C.half, x1: x1 + C.half, z1: z1 + C.half, y: C.waterY, deep: true, canal: true }); }
   // the tunnel mouth (the path starts heading east): a stone portal across canal and quays, a dark arch, a keystone, a lamp each side
@@ -655,6 +677,22 @@ function paveDowntown(B) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
   B.add(g, null, '#a39d92', 'paving', { outlineT: 0, edges: false });
 }
+// a street that joins another one at a slant is drawn on until it has slipped under it (it began with a square end beside it)
+function leadIn(key, rp, width) {
+  rp = rp.slice(); let out = rp; const ends = (P, back) => { const n = P.length - 1, E = P[n], A = P[Math.max(0, n - 2)], l = Math.hypot(E[0] - A[0], E[1] - A[1]) || 1, u = [(E[0] - A[0]) / l, (E[1] - A[1]) / l];
+    for (const [k2, r2] of Object.entries(PLAN.roads)) { if (k2 === key) continue; const Q = r2.path.pts; let bi = -1, bd = r2.width / 2 + 2; for (let i = 0; i < Q.length; i++) { const d = Math.hypot(Q[i][0] - E[0], Q[i][1] - E[1]); if (d < bd) { bd = d; bi = i; } } if (bi < 0) continue;
+      const at = (i) => Q[(i % Q.length + Q.length) % Q.length], q0 = at(bi - 1), q1 = at(bi + 1), ql = Math.hypot(q1[0] - q0[0], q1[1] - q0[1]) || 1, v = [(q1[0] - q0[0]) / ql, (q1[1] - q0[1]) / ql]; if (Math.abs(u[0] * v[1] - u[1] * v[0]) > 0.5) continue;
+      const s = u[0] * v[0] + u[1] * v[1] > 0 ? 1 : -1, off = (E[0] - at(bi)[0]) * -v[1] + (E[1] - at(bi)[1]) * v[0], add = []; for (let i = 1; i <= 9; i++) { const c = at(bi + s * i), a = at(bi + s * i - 1), b = at(bi + s * i + 1), m = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, o = off * (1 - U.smooth(i / 9)); if (m > 40) break; add.push([c[0] - (b[1] - a[1]) / m * o, c[1] + (b[0] - a[0]) / m * o]); }
+      return add; } return []; };
+  // (and one that ends across another stops at its near kerb: its corners came out on the far side)
+  const trim = (P) => { const n = P.length - 1; for (const [k2, r2] of Object.entries(PLAN.roads)) { if (k2 === key) continue;
+      let m = -1, md = r2.width / 2; for (let i = n; i > Math.max(1, n - 5); i--) { const d = pathDist(r2.path, P[i][0], P[i][1], 40).d; if (d < md) { md = d; m = i; } } if (m < 0) continue;
+      const Q = r2.path.pts; let j = 0, bd = 1e9; Q.forEach((q, i) => { const d = Math.hypot(q[0] - P[m][0], q[1] - P[m][1]); if (i < Q.length - 1 && d < bd) { bd = d; j = i; } });
+      const u = [P[m][0] - P[m - 1][0], P[m][1] - P[m - 1][1]], v = [Q[j + 1][0] - Q[j][0], Q[j + 1][1] - Q[j][1]]; if (Math.abs(u[0] * v[1] - u[1] * v[0]) / (Math.hypot(...u) * Math.hypot(...v) || 1) < 0.6) continue;
+      while (m > 2 && pathDist(r2.path, P[m][0], P[m][1], 40).d < r2.width / 2 - 0.5) m--; return P.slice(0, m + 1); } return P; };
+  rp = trim(trim(rp).reverse()).reverse(); out = rp;
+  const tail = ends(rp), head = ends([...rp].reverse()); if (tail.length || head.length) out = [...head.reverse(), ...rp, ...tail]; return out;
+}
 function buildRoads(K, S, F) {
   const W = K.W, B = K.B;
   W.roads = {};
@@ -668,9 +706,9 @@ function buildRoads(K, S, F) {
     if (run.length > 1) runs.push(run);
     const P = [];
     for (const rp of runs) {
-      groundRibbon(B, rp, width + 7, '#c8c1b4', 'walk', 0.07);
-      const Pr = groundRibbon(B, rp, width, '#5a5868', 'road', 0.1);
-      roadDashes(B, Pr); P.push(...Pr);
+      const lp = leadIn(key, rp, width); groundRibbon(B, lp, width + 7, '#c8c1b4', 'walk', 0.07);
+      const Pr = groundRibbon(B, lp, width, '#5a5868', 'road', 0.1);
+      roadDashes(B, lp === rp ? Pr : rp); P.push(...Pr);
     }
     W.roads[key] = { pts, width, P };
   }

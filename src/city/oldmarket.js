@@ -325,25 +325,30 @@ function buildWalledTown(H, r) {
   const towers = [Math.PI / 4, Math.PI * 3 / 4, -Math.PI / 4, -Math.PI * 3 / 4, Math.PI / 8 * 3, -Math.PI / 8 * 3, Math.PI / 8 * 5, -Math.PI / 8 * 5];
   const top = (x, z) => terrainAt(x, z) + 7.5;
   const ob = (ax, az, bx, bz, thick, y0, y1, col, kind, ol = 0.06) => { const L = Math.hypot(bx - ax, bz - az), m = new THREE.Matrix4().makeRotationY(Math.atan2(bx - ax, bz - az)).setPosition((ax + bx) / 2, (y0 + y1) / 2, (az + bz) / 2); B.add(new THREE.BoxGeometry(thick, y1 - y0, L + 0.25), m, col, kind, { outlineT: ol, edges: false }); };
+  // the wall itself is one skin round the ring (as a box per piece, the hidden ends came through at every joint as thin black lines)
+  const skin = { stone: [], cap: [] }, nor = (p) => { const nx = Math.cos(p.a) / OW.rx, nz = Math.sin(p.a) / OW.rz, l = Math.hypot(nx, nz); return [nx / l, nz / l]; };
+  const face = (T, a, b, c, d, out) => { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2], q = (uy * vz - uz * vy) * out[0] + (uz * vx - ux * vz) * out[1] + (ux * vy - uy * vx) * out[2]; if (q > 0) T.push(...a, ...b, ...c, ...a, ...c, ...d); else T.push(...a, ...c, ...b, ...a, ...d, ...c); };
+  const ringPiece = (A, Bp, ya, yb) => { const na = nor(A), nb = nor(Bp), at = (p, n, o, y) => [p.x + n[0] * o, y, p.z + n[1] * o], ga = terrainAt(A.x, A.z) - 2.2, gb = terrainAt(Bp.x, Bp.z) - 2.2;
+    for (const s of [-1, 1]) { const out = [na[0] * s, 0, na[1] * s]; face(skin.stone, at(A, na, s * 1.6, ga), at(Bp, nb, s * 1.6, gb), at(Bp, nb, s * 1.6, yb), at(A, na, s * 1.6, ya), out); face(skin.cap, at(A, na, s * 1.8, ya - 0.05), at(Bp, nb, s * 1.8, yb - 0.05), at(Bp, nb, s * 1.8, yb + 0.25), at(A, na, s * 1.8, ya + 0.25), out); face(skin.cap, at(A, na, s * 1.6, ya - 0.05), at(Bp, nb, s * 1.6, yb - 0.05), at(Bp, nb, s * 1.8, yb - 0.05), at(A, na, s * 1.8, ya - 0.05), [0, -1, 0]); }
+    face(skin.cap, at(A, na, -1.8, ya + 0.25), at(Bp, nb, -1.8, yb + 0.25), at(Bp, nb, 1.8, yb + 0.25), at(A, na, 1.8, ya + 0.25), [0, 1, 0]); };
   let walk = [];
   const flushWalk = () => { if (walk.length > 3) K.rail(walk, { color: '#5a4636', postColor: '#4a3a2c', postMax: 1.5, round: 2 }); walk = []; };
   for (let k = 0; k < N; k++) {
     const A = P[k], Bp = P[(k + 1) % N], am = (A.a + Bp.a + (k === N - 1 ? Math.PI * 2 : 0)) / 2;
     if (near(am, OW.gates, 0.075)) { flushWalk(); continue; }       // the gateway
     const ya = top(A.x, A.z), yb = top(Bp.x, Bp.z), yt = (ya + yb) / 2, y0 = Math.min(terrainAt(A.x, A.z), terrainAt(Bp.x, Bp.z)) - 1.5;
-    ob(A.x, A.z, Bp.x, Bp.z, 3.2, y0, yt, stone, 'stone', 0);          // (no outline: each piece's would draw a dark seam up the face)
-    ob(A.x, A.z, Bp.x, Bp.z, 3.6, yt - 0.05, yt + 0.25, cap, 'stone', 0.04);
-    S.add(A.x, yt + 0.25, A.z, Bp.x, yt + 0.25, Bp.z, 1.5);
-    F.add(new THREE.BoxGeometry(2.8, yt - y0 - 0.3, Math.hypot(Bp.x - A.x, Bp.z - A.z) + 0.25), new THREE.Matrix4().makeRotationY(Math.atan2(Bp.x - A.x, Bp.z - A.z)).setPosition((A.x + Bp.x) / 2, (y0 + yt) / 2, (A.z + Bp.z) / 2), stone, { mat: 'stone' });
+    ringPiece(A, Bp, ya, yb); S.add(A.x, ya + 0.25, A.z, Bp.x, yb + 0.25, Bp.z, 1.5);
+    F.add(new THREE.BoxGeometry(2.8, yt - y0 - 0.3, Math.hypot(Bp.x - A.x, Bp.z - A.z) + 0.25), new THREE.Matrix4().makeRotationY(Math.atan2(Bp.x - A.x, Bp.z - A.z)).setPosition((A.x + Bp.x) / 2, (y0 + yt) / 2 - 0.1, (A.z + Bp.z) / 2), stone, { mat: 'stone' });
     // the sides are solid (in short pieces, so the boxes hug the curve)
-    for (let t = 0; t < 1; t += 0.5) { const x = U.lerp(A.x, Bp.x, t + 0.25), z = U.lerp(A.z, Bp.z, t + 0.25); W.boxes.push({ x0: x - 1.6, y0, z0: z - 1.6, x1: x + 1.6, y1: yt, z1: z + 1.6, tag: 'wall' }); }
+    for (let t = 0; t < 1; t += 0.5) { const x = U.lerp(A.x, Bp.x, t + 0.25), z = U.lerp(A.z, Bp.z, t + 0.25); W.boxes.push({ x0: x - 1.6, y0, z0: z - 1.6, x1: x + 1.6, y1: Math.min(ya, yb) + 0.1, z1: z + 1.6, tag: 'wall' }); }
     // battlements on the outer edge, the walk's rail on the inner one
     const nx = Math.cos(am) / OW.rx, nz = Math.sin(am) / OW.rz, nl = Math.hypot(nx, nz), ux = nx / nl, uz = nz / nl;
-    for (const t of [0.25, 0.75]) { const x = U.lerp(A.x, Bp.x, t) + ux * 1.45, z = U.lerp(A.z, Bp.z, t) + uz * 1.45; H.put(H.SH.BOX, x, yt + 0.95, z, 0.7, 1.4, 1.4, stone, 'stone', 0.04, Math.atan2(Bp.x - A.x, Bp.z - A.z)); }
+    for (const t of [0.25, 0.75]) { const x = U.lerp(A.x, Bp.x, t) + ux * 1.45, z = U.lerp(A.z, Bp.z, t) + uz * 1.45; H.put(H.SH.BOX, x, U.lerp(ya, yb, t) + 0.95, z, 0.7, 1.4, 1.4, stone, 'stone', 0.04, Math.atan2(Bp.x - A.x, Bp.z - A.z)); }
     if (near(am, towers, 0.07) || near(am, OLD_STAIRS, 0.045)) { flushWalk(); continue; }      // (gaps in the walk's rail: at towers, and where a stair comes up)
-    walk.push([A.x - ux * 1.3, yt + 1.25, A.z - uz * 1.3]);
+    walk.push([A.x - ux * 1.3, ya + 1.25, A.z - uz * 1.3]);
   }
   flushWalk();
+  for (const [T, col] of [[skin.stone, stone], [skin.cap, cap]]) { const per = 9 * 2 * 48; for (let o = 0; o < T.length; o += per) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(T.slice(o, o + per), 3)); g.computeVertexNormals(); g.userData.wedge = true; B.add(g, new THREE.Matrix4(), col, 'stone', { outlineT: 0, edges: false, solid: false }); } }
   // round towers
   for (const a of towers) {
     const x = cx0 + Math.cos(a) * OW.rx, z = cz0 + Math.sin(a) * OW.rz, g = terrainAt(x, z), h = 12;

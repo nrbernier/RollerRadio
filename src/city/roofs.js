@@ -315,6 +315,7 @@ function catslide(H, c, r, col, rc) {
     if (c.used && c.used[f]) continue;
     const [ox, oz] = frPt(fr, 0, dep), lip = terrainAt(ox, oz) + 1.0, sl = (c.top - lip) / dep;
     if (sl > 0.98 || sl < 0.3 || !H.clearOf(b[0] + 0.08, b[1] + 0.08, b[2] - 0.08, b[3] - 0.08, 0)) continue;
+    if (XF.g === 'oldtown') { const cs = [[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]]]; if (!cs.every(([x, z]) => oldWallIn(x, z, 2.2)) && cs.some(([x, z]) => oldWallIn(x, z, -2.6))) continue; }      // (one came out through the town wall)
     const ax = fr.nx !== 0, out = f === 'e' || f === 's', h0 = out ? c.top : lip, h1 = out ? lip : c.top, g = groundSpan(b[0], b[1], b[2], b[3])[0];
     xfWhole(H.W, Math.min(b[0], c.x0), Math.min(b[1], c.z0), Math.max(b[2], c.x1), Math.max(b[3], c.z1), () => {
     B.add(wedgeGeo(b[0] + 0.15, b[1] + 0.15, b[2] - 0.15, b[3] - 0.15, ax ? 'x' : 'z', h0 - 0.3, h1 - 0.3, g - 0.4, false), new THREE.Matrix4(), col, Paint.on ? 'plain' : 'oldhouse', { outlineT: 0.08 });      // (plastered and windowed like the house: plain, it read as a blank wedge)
