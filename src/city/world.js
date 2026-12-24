@@ -9,7 +9,9 @@ const _gc = new THREE.Color(), _gc2 = new THREE.Color(), _gw = {};
 function paintGround(x, z, y, steep, out) {
   districtWeights(x, z, _gw, 90);
   out.setRGB(0, 0, 0);
-  for (const k in _gw) { if (_gw[k] < 0.001) continue; _gc.set(GROUND_COLS[k]); out.r += _gc.r * _gw[k]; out.g += _gc.g * _gw[k]; out.b += _gc.b * _gw[k]; }
+  for (const k in _gw) { if (_gw[k] < 0.001) continue; _gc.set(GROUND_COLS[k]);
+    if (k === 'docks') { const d = Math.max(shapeDist(PLAN_REAL.byKey.docks.shape, x, z), x - 650); if (d > 7) _gc.lerp(_gc2.set('#74904f'), U.smooth(U.clamp((d - 7) / 9, 0, 1))); }      // (the yard ends where its paving does: grass beyond, not a wide bare apron)
+    out.r += _gc.r * _gw[k]; out.g += _gc.g * _gw[k]; out.b += _gc.b * _gw[k]; }
   // beaches and wet sand
   const dz = z - shoreZ(x);
   if (dz > -45 && !(x > PLAN.docksX[0] && x < PLAN.docksX[1])) { _gc.set(dz > 0 ? '#c9b98a' : '#e6d7a8'); out.lerp(_gc, U.smooth(U.clamp((dz + 45) / 25, 0, 1))); }

@@ -243,6 +243,10 @@ function drawMap(cv) {
   { const C = PLAN.canal; c.strokeStyle = '#8fbcd0'; c.lineWidth = Math.max(2, C.half * 2 * k); c.lineJoin = 'round'; c.beginPath(); C.path.pts.forEach(([x, z], i) => i ? c.lineTo(X(x), Z(z)) : c.moveTo(X(x), Z(z))); c.stroke(); }
   if (far) drawIsle(c, X, Z, S); c.fillStyle = '#8fbcd0';
   if (PLAN.pond) { c.beginPath(); c.arc(X(PLAN.pond.x), Z(PLAN.pond.z), PLAN.pond.r * k, 0, 7); c.fill(); }
+  // the crag in the forest: a slab of rock, short strokes down its cliffs
+  { const q = [0, 0], N = 26, side = (s, more) => Array.from({ length: N + 1 }, (_, i) => { const t = i / N, [ax, az] = cragAt(Math.max(0, t - 0.02), q).slice(), [bx, bz] = cragAt(Math.min(1, t + 0.02), q), L = Math.hypot(bx - ax, bz - az), w = (U.lerp(CRAG.w0, CRAG.w1, t) + more * (0.35 + 0.65 * t)) * s, [x, z] = cragAt(t, q); return [X(x - (bz - az) / L * w), Z(z + (bx - ax) / L * w)]; });
+    const a = side(1, 0), b = side(-1, 0), a2 = side(1, 13), b2 = side(-1, 13); c.fillStyle = '#b9ad98'; c.beginPath(); [...a, ...b.reverse()].forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.fill(); b.reverse();
+    c.strokeStyle = '#7d7264'; c.lineWidth = Math.max(1, S / 420); c.beginPath(); for (let i = 3; i <= N; i++) for (const [p, r] of [[a, a2], [b, b2]]) { c.moveTo(...p[i]); c.lineTo(...r[i]); } c.stroke(); }
   // roads
   c.strokeStyle = '#8a8698'; c.lineCap = 'round';
   const line = (P, w) => { c.lineWidth = Math.max(1.5, w * k); c.beginPath(); P.forEach(([x, z], i) => i ? c.lineTo(X(x), Z(z)) : c.moveTo(X(x), Z(z))); c.stroke(); };
@@ -263,6 +267,7 @@ function drawMap(cv) {
   c.font = `600 ${Math.round(S / 34)}px ${FONT.body}`; c.lineWidth = 1.5; c.strokeStyle = '#1b1a24';
   { const PL = PLAN.places.lighthouse; c.fillStyle = '#8a6a48'; c.fillRect(X(PL[0]) - 1.5, Z(shoreZ(PL[0])), 3, Z(Math.min(z1, 692)) - Z(shoreZ(PL[0])));
     if (far) { c.fillStyle = '#1b1a24'; word('The Isle', X(ISLE.x + 84), Z(ISLE.z)); } else { const ix = X(ISLE.x + 330), iz = Z(z1) - S / 60; c.fillStyle = '#1b1a24'; word('The Isle', ix, iz - S / 90); c.beginPath(); c.moveTo(ix - S / 34, iz - S / 50); c.lineTo(ix - S / 70, iz - S / 50); c.lineTo(ix - S / 46, iz); c.closePath(); c.fillStyle = '#e4572e'; c.fill(); }
+    if (!far) { const [x, z] = cragAt(0.62); c.fillStyle = '#1b1a24'; word('The Crag', X(x) - S / 40 - c.measureText('The Crag').width, Z(z)); }
     const T = Rides.tie, bx = X(T.x0), bz = Z(T.z0), r = S / 62; c.fillStyle = '#e4572e'; c.beginPath(); c.arc(bx, bz - r, r, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#6b3f26'; c.fillRect(bx - r / 3, bz + r * 0.3, r * 0.66, r * 0.6); c.fillStyle = '#1b1a24'; word('Balloon', bx + S / 45, bz - r / 2);
     const B = Rides.steam, sx = X(U.clamp(B.x, x0 + 30, x1 - 30)), sz = Z(Math.min(B.z, z1 - 26)), q = S / 46; c.fillStyle = '#fff'; c.beginPath(); c.moveTo(sx - q, sz); c.lineTo(sx + q, sz); c.lineTo(sx + q * 0.7, sz + q * 0.55); c.lineTo(sx - q * 0.7, sz + q * 0.55); c.closePath(); c.fill(); c.stroke(); c.fillRect(sx - q * 0.5, sz - q * 0.35, q, q * 0.35); c.fillStyle = '#d9a03a'; c.fillRect(sx - q * 0.12, sz - q * 0.9, q * 0.26, q * 0.55); c.fillStyle = '#1b1a24'; { const w = c.measureText('Steamer').width; word('Steamer', sx + q * 1.25 + w > S - 4 ? sx - q * 1.25 - w : sx + q * 1.25, sz); }
     if (Fair.k > 0.5) { const fx = X(Fair.x), fz = Z(Fair.z), t = S / 50; c.fillStyle = '#2f6a42'; c.beginPath(); c.moveTo(fx, fz - t * 1.4); c.lineTo(fx + t * 0.8, fz + t * 0.5); c.lineTo(fx - t * 0.8, fz + t * 0.5); c.closePath(); c.fill(); c.stroke(); } }

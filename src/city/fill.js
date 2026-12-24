@@ -413,6 +413,45 @@ function fillCanalQuarter(H) {
   (W.gullSpots = W.gullSpots || []).push([-300, qS + 1, 4, C.quayY + 0.4], [-760, qN - 1, 4, C.quayY + 0.4]);
 }
 
+// the bandstand: a round deck with a rail round its edge, a roof on posts
+function bandstand(H, bx, bz, r) {
+  const { K, W, B } = H, by = terrainAt(bx, bz) + 0.9, br = 9;
+  K.cyl(bx, by - 1.4, bz, br, 1.4, '#e8e2d4', { outline: 0.08, seg: 16 });
+  W.boxes.push({ x0: bx - br * 0.72, y0: by - 3, z0: bz - br * 0.72, x1: bx + br * 0.72, y1: by, z1: bz + br * 0.72, tag: 'deck' });
+  const ring = []; for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; ring.push([bx + Math.cos(a) * (br - 0.3), by + 0.02, bz + Math.sin(a) * (br - 0.3)]); }
+  K.rail(ring, { hidden: true, loop: true, round: 1 });
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + 0.2; K.cyl(bx + Math.cos(a) * (br - 1), by, bz + Math.sin(a) * (br - 1), 0.18, 3.4, '#f2efe6', { outline: 0.03, seg: 6 }); }
+  B.add(new THREE.ConeGeometry(br + 0.8, 3, 8), new THREE.Matrix4().makeTranslation(bx, by + 4.9, bz), '#3e8f86', 'plain', { outlineT: 0.08 });
+  K.ramp(bx - 2, bz + br - 0.6, bx + 2, bz + br + 4, 'z', by, terrainAt(bx, bz + br + 4), '#e8e2d4', false, by - 2);
+  H.reserve([bx - br - 4, bz - br - 4, bx + br + 4, bz + br + 6]);
+  // a finial, a scalloped valance under the eaves, a balustrade between the posts (open at the steps)
+  B.add(new THREE.SphereGeometry(0.42, 10, 8), new THREE.Matrix4().makeTranslation(bx, by + 6.6, bz), '#e8b53a', 'plain', { outlineT: 0.04, solid: false });
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + 0.2, a1 = a + Math.PI / 4, p = [bx + Math.cos(a) * (br - 1), bz + Math.sin(a) * (br - 1)], q = [bx + Math.cos(a1) * (br - 1), bz + Math.sin(a1) * (br - 1)], L = Math.hypot(q[0] - p[0], q[1] - p[1]), ry = -Math.atan2(q[1] - p[1], q[0] - p[0]);
+    const at = (t, y) => new THREE.Matrix4().makeRotationY(ry).setPosition(U.lerp(p[0], q[0], t), by + y, U.lerp(p[1], q[1], t));
+    B.add(new THREE.BoxGeometry(L, 0.3, 0.14), at(0.5, 3.4), '#f2efe6', 'plain', { outlineT: 0.03, solid: false }); for (let k = 0; k < 7; k++) B.add(new THREE.CylinderGeometry(L / 14, L / 14, 0.1, 10).rotateX(Math.PI / 2), at((k + 0.5) / 7, 3.27), k % 2 ? '#e4572e' : '#f2efe6', 'plain', { outlineT: 0.02, solid: false });
+    if (Math.sin((a + a1) / 2) > 0.8) continue; B.add(new THREE.BoxGeometry(L, 0.1, 0.12), at(0.5, 0.85), '#3e8f86', 'plain', { outlineT: 0.02, edges: false }); for (let k = 1; k < 8; k++) B.add(new THREE.BoxGeometry(0.07, 0.8, 0.07), at(k / 8, 0.42), '#f2efe6', 'plain', { outlineT: 0.015, edges: false, solid: false }); }
+  // a lantern under the roof, a bulb at each post; the camera stays under the roof with you
+  B.box(bx - 0.28, by + 2.9, bz - 0.28, bx + 0.28, by + 3.45, bz + 0.28, '#ffe2a6', 'lamp', { outlineT: 0.03, edges: false }); K.cyl(bx, by + 3.45, bz, 0.04, 1.0, '#2a2838', { outline: 0, seg: 5 }); W.lamps.push([bx, by + 3.1, bz]); if (H.pool) H.pool(bx, bz, 8, '#ffc870', by);
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + 0.2; B.add(new THREE.SphereGeometry(0.13, 8, 6), new THREE.Matrix4().makeTranslation(bx + Math.cos(a) * (br - 0.6), by + 2.75, bz + Math.sin(a) * (br - 0.6)), '#ffe2a6', 'lamp', { outlineT: 0.015, solid: false }); }
+  (W.camBoxes = W.camBoxes || []).push({ x0: bx - br - 2, y0: by + 2.62, z0: bz - br - 2, x1: bx + br + 2, y1: by + 4.4, z1: bz + br + 2 });
+  // three players, all in brass: a tuba and two horns
+  const band = [[bx - 2.4, bz - 0.6, 0.35, by], [bx + 2.4, bz - 0.6, -0.35, by], [bx, bz - 2.2, 0, by]]; H.standers(band, 'lake');
+  band.forEach(([x, z, yaw, y], i) => { const fx = Math.sin(yaw), fz = Math.cos(yaw), put = (g, up, f, side = 0) => B.add(g, new THREE.Matrix4().makeRotationY(yaw).setPosition(x + fx * f + fz * side, y + up, z + fz * f - fx * side), '#e8b53a', 'plain', { outlineT: 0.025, edges: false, solid: false });
+    if (i === 2) { put(new THREE.TorusGeometry(0.3, 0.09, 6, 14), 1.05, 0.42); put(new THREE.CylinderGeometry(0.42, 0.08, 0.75, 12), 1.75, 0.45, 0.2); }
+    else { put(new THREE.CylinderGeometry(0.045, 0.045, 0.7, 6).rotateX(Math.PI / 2), 1.46, 0.55); put(new THREE.CylinderGeometry(0.05, 0.2, 0.3, 10).rotateX(-Math.PI / 2), 1.46, 1.0); } });
+  H.spot('bandstand', bx, bz, 14);
+  for (let i = 0; i < 10; i++) { const a = r() * 6.28, d = br + 6 + r() * 10; const x = bx + Math.cos(a) * d, z = bz + Math.sin(a) * d; if (H.clearOf(x - 1.5, z - 1.5, x + 1.5, z + 1.5, 0)) H.picnic(x, z, 'lake', r); }
+}
+// What had fallen off the edge when the map was drawn together, and was missed: the bandstand and its brass band (on the lawn
+// above the lake road), the saxophone on the tower's plaza, the flute by the forest pond, gulls sitting on the quay and the pier.
+// In real coordinates
+function broughtBack(H) {
+  const W = H.W; bandstand(H, -116, 466, U.rng(1911)); H.path([[-116, 478.5], [-116, 491]], 3.4, '#d9cdb0');
+  H.busker('sax', 134, -80, 0.5); H.busker('flute', -311, 130, -Math.PI / 2);
+  const y = terrainAt(400, PLAN.docksQuayZ - 1.5) + 0.02;
+  (W.gullSpots = W.gullSpots || []).push([330, PLAN.docksQuayZ - 1, 5, y], [505, PLAN.docksQuayZ - 1, 6, y], [612, PLAN.docksQuayZ - 1, 4, y]);
+}
+
 function fillLakeshore(H) {
   const { K, W, B } = H, r = U.rng(1303);
   const R = PLAN.byKey.lake.rect;
@@ -439,19 +478,7 @@ function fillLakeshore(H) {
       }
     }
   }
-  // the bandstand: a round deck with a rail round its edge, a roof on posts
-  const bx = -620, bz = 1040, by = terrainAt(bx, bz) + 0.9, br = 9;
-  K.cyl(bx, by - 1.4, bz, br, 1.4, '#e8e2d4', { outline: 0.08, seg: 16 });
-  W.boxes.push({ x0: bx - br * 0.72, y0: by - 3, z0: bz - br * 0.72, x1: bx + br * 0.72, y1: by, z1: bz + br * 0.72, tag: 'deck' });
-  const ring = []; for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; ring.push([bx + Math.cos(a) * (br - 0.3), by + 0.02, bz + Math.sin(a) * (br - 0.3)]); }
-  K.rail(ring, { hidden: true, loop: true, round: 1 });
-  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + 0.2; K.cyl(bx + Math.cos(a) * (br - 1), by, bz + Math.sin(a) * (br - 1), 0.18, 3.4, '#f2efe6', { outline: 0.03, seg: 6 }); }
-  B.add(new THREE.ConeGeometry(br + 0.8, 3, 8), new THREE.Matrix4().makeTranslation(bx, by + 4.9, bz), '#3e8f86', 'plain', { outlineT: 0.08 });
-  K.ramp(bx - 2, bz + br - 0.6, bx + 2, bz + br + 4, 'z', by, terrainAt(bx, bz + br + 4), '#e8e2d4', false, by - 2);
-  H.reserve([bx - br - 4, bz - br - 4, bx + br + 4, bz + br + 6]);
-  H.standers([[bx - 2, bz - 2, 0.6, by], [bx + 2, bz - 3, -0.4, by], [bx, bz + 1, 3.1, by]], 'lake');
-  H.spot('bandstand', bx, bz, 14);
-  for (let i = 0; i < 10; i++) { const a = r() * 6.28, d = br + 6 + r() * 10; const x = bx + Math.cos(a) * d, z = bz + Math.sin(a) * d; if (H.clearOf(x - 1.5, z - 1.5, x + 1.5, z + 1.5, 0)) H.picnic(x, z, 'lake', r); }
+  bandstand(H, -620, 1040, r);      // (off the compact map: it plays by the lake now, see broughtBack)
   // groves: clumps of trees with open meadows between
   for (let g = 0; g < 18; g++) {
     const gx = R[0] + 40 + r() * (R[2] - R[0] - 80), gz = R[1] + 30 + r() * 230, n = 6 + Math.floor(r() * 9), col = pick(r, ['#5f8f45', '#4f7f42', '#6f9a50', '#7aa04a', '#3f7a45']);

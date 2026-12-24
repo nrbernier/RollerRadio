@@ -588,6 +588,11 @@ function buildContainerTrail(H) {
     if (r() < 0.25) { const off = (r() - 0.5) * 3; if (along) stack(x0 + off + 1, z0, x1 + off - 1, z1, 0, 'x'); }
     void ty; n++;
   }
+  // the yard's east edge, above the slope: a kerb and a guard rail along the paving (a long grind)
+  { const P = PLAN_REAL.byKey.docks.shape.poly, n = P.length, on = (p) => p[0] > 606 && p[1] > 262 && p[1] < PLAN.docksQuayZ - 8, c = [440, 390]; let run = [], best = [];
+    for (let k = 0; k < n * 2; k++) { const p = P[k % n]; if (on(p)) run.push(p); else { if (run.length > best.length) best = run; run = []; } }
+    const E = best.map(([x, z]) => { const L = Math.hypot(x - c[0], z - c[1]), at = (s) => [x + (x - c[0]) / L * s, z + (z - c[1]) / L * s]; let a = 0, b = 60; for (let k = 0; k < 14; k++) { const m = (a + b) / 2; if (shapeDist(PLAN_REAL.byKey.docks.shape, ...at(m)) < 14.5) a = m; else b = m; } const q = at(a); return [Math.min(q[0], 647.5), q[1]]; });      // (the paving reaches 20 m past the district's line)
+    if (E.length > 2) { K.rail(E.map(([x, z]) => [x, Math.max(terrainAt(x, z), 3.4) + 1.0, z]), { color: '#d9a13a', postColor: '#5b6078', postMax: 1.6, round: 3 }); } }
   // bollards and pallets about the yard
   for (let i = 0; i < 26; i++) { const x = U.lerp(300, 630, r()), z = U.lerp(280, 470, r()); if (!H.clearOf(x - 1, z - 1, x + 1, z + 1, 0.5)) continue; const y = terrainAt(x, z); K.box(x - 0.6, y, z - 0.6, x + 0.6, y + 0.15 + 0.15 * Math.floor(r() * 4), z + 0.6, '#a27a4a', 'wood', { outlineT: 0.03 }); }
 }

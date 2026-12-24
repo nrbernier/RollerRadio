@@ -2536,7 +2536,8 @@ class CamRig {
     const dist = (this.dist + U.clamp(sp - 10, 0, 12) * 0.12) * (1 - 0.42 * this.inK);
     // your back to a wall: there is no room behind you, so the camera goes up and looks down over your shoulder
     // (it used to be pressed into the back of your head)
-    const room = (pt) => { const cp = Math.cos(pt), o = _c5.copy(tgt), d = _c3.set(-fx * cp, Math.sin(pt), -fz * cp); let t0 = dist; for (const b of this.W.near(tgt.x - 7, tgt.z - 7, tgt.x + 7, tgt.z + 7, this._q2 || (this._q2 = []))) { if (b.nocam || b.hazard) continue; const t = rayBox(o, d, b, dist); if (t !== null && t < t0) t0 = t; } return t0; };
+    this.stillT = sp > 1 ? 0 : (this.stillT || 0) + dt; const slim = this.stillT < 0.7;      // (standing still behind a post is another matter)
+    const room = (pt) => { const cp = Math.cos(pt), o = _c5.copy(tgt), d = _c3.set(-fx * cp, Math.sin(pt), -fz * cp); let t0 = dist; for (const b of this.W.near(tgt.x - 7, tgt.z - 7, tgt.x + 7, tgt.z + 7, this._q2 || (this._q2 = []))) { if (b.nocam || b.hazard || (slim && thinPost(b))) continue; const t = rayBox(o, d, b, dist); if (t !== null && t < t0) t0 = t; } return t0; };
     const base = this.pitch * (1 - 0.45 * this.inK), r0 = room(base);
     if (r0 < 2.3) { if (!this.up) { const a = room(0.95), b = room(1.3); this.upP = a > 2.6 ? 0.95 : 1.3; this.up = Math.max(a, b) > r0 + 0.5; } } else if (r0 > 2.9) this.up = false;
     this.upK = instant ? +!!this.up : U.damp(this.upK || 0, this.up ? 1 : 0, this.up ? 7 : 2.5, dt);
@@ -2555,7 +2556,7 @@ class CamRig {
     // can't end up grazing a side wall and see through it
     const sx = -dir.z, sz = dir.x, sl = Math.hypot(sx, sz) || 1;
     for (const b of this.W.near(Math.min(tgt.x, want.x) - 1, Math.min(tgt.z, want.z) - 1, Math.max(tgt.x, want.x) + 1, Math.max(tgt.z, want.z) + 1, this._q || (this._q = []))) {
-      if (b.nocam || b.hazard) continue;
+      if (b.nocam || b.hazard || (slim && thinPost(b) && !inPost(b, want))) continue;
       for (const o of this.inK > 0.6 ? IN_RAYS : [0, -0.55, 0.55]) {      // (in a tunnel's curve the wider pair caught on the wall beside her, and the camera sat on her neck)
         const org = o ? _c5.set(tgt.x + sx / sl * o, tgt.y, tgt.z + sz / sl * o) : tgt;
         if (o && b.x0 < org.x && org.x < b.x1 && b.z0 < org.z && org.z < b.z1 && b.y0 < org.y && org.y < b.y1) continue;      // (that side is already inside a wall)
@@ -2576,7 +2577,7 @@ class CamRig {
       if (l2 > 0.7) {
         d2.divideScalar(l2); let t2 = l2;
         for (const b of this.W.near(Math.min(tgt.x, this.cam.position.x) - 0.5, Math.min(tgt.z, this.cam.position.z) - 0.5, Math.max(tgt.x, this.cam.position.x) + 0.5, Math.max(tgt.z, this.cam.position.z) + 0.5, this._q)) {
-          if (b.nocam || b.hazard) continue;
+          if (b.nocam || b.hazard || (slim && thinPost(b) && !inPost(b, this.cam.position))) continue;
           const t = rayBox(tgt, d2, b, l2); if (t !== null && t < t2) t2 = t;
         }
         if (decks) { const t = decks.ray(tgt, d2, l2); if (t !== null && t < t2) t2 = t; }
@@ -2596,6 +2597,10 @@ class CamRig {
   }
 }
 const IN_RAYS = [0, -0.25, 0.25];
+// a post or a lamp between you and the camera hides little: the camera stays where it is (it used to jump onto the back of your head
+// at every pillar), unless it would stand in the post itself
+const thinPost = (b) => b.x1 - b.x0 < 0.6 && b.z1 - b.z0 < 0.6;
+const inPost = (b, p) => p.x > b.x0 - 0.3 && p.x < b.x1 + 0.3 && p.z > b.z0 - 0.3 && p.z < b.z1 + 0.3 && p.y > b.y0 - 0.3 && p.y < b.y1 + 0.3;
 const _c1 = V3(), _c2 = V3(), _c3 = V3(), _c4 = V3(), _c5 = V3();
 function rayBox(o, d, b, maxT) {
   let tmin = 0, tmax = maxT;
@@ -8014,7 +8019,9 @@ const _gc = new THREE.Color(), _gc2 = new THREE.Color(), _gw = {};
 function paintGround(x, z, y, steep, out) {
   districtWeights(x, z, _gw, 90);
   out.setRGB(0, 0, 0);
-  for (const k in _gw) { if (_gw[k] < 0.001) continue; _gc.set(GROUND_COLS[k]); out.r += _gc.r * _gw[k]; out.g += _gc.g * _gw[k]; out.b += _gc.b * _gw[k]; }
+  for (const k in _gw) { if (_gw[k] < 0.001) continue; _gc.set(GROUND_COLS[k]);
+    if (k === 'docks') { const d = Math.max(shapeDist(PLAN_REAL.byKey.docks.shape, x, z), x - 650); if (d > 7) _gc.lerp(_gc2.set('#74904f'), U.smooth(U.clamp((d - 7) / 9, 0, 1))); }      // (the yard ends where its paving does: grass beyond, not a wide bare apron)
+    out.r += _gc.r * _gw[k]; out.g += _gc.g * _gw[k]; out.b += _gc.b * _gw[k]; }
   // beaches and wet sand
   const dz = z - shoreZ(x);
   if (dz > -45 && !(x > PLAN.docksX[0] && x < PLAN.docksX[1])) { _gc.set(dz > 0 ? '#c9b98a' : '#e6d7a8'); out.lerp(_gc, U.smooth(U.clamp((dz + 45) / 25, 0, 1))); }
@@ -9154,7 +9161,7 @@ async function buildDistricts(K, S, F, step) {
   vineyards(H, U.rng(2027));          // (laid out on the real outline: no frame)
   await step('planting the forest', 0.60);
   groves(H, U.rng(5353)); lap('groves');
-  fillRoutes(H); lap('routes');
+  fillRoutes(H); broughtBack(H); lap('routes');
   // the elevated stations: a paved forecourt under each, along the line (they stood on bare lawn)
   for (const st of H.W.stations || []) {
     if (st.under || !st.p) continue;
@@ -9367,7 +9374,7 @@ function groves(H, r) {
     && Object.values(PLAN.roads).every(rd => pathDist(rd.path, x, z, 40).d > rd.width / 2 + 6) && shapeDist(PLAN_REAL.byKey.business.shape, x, z) > 6 && !nearVines(x, z, 8);
   const cols = ['#4f8f4a', '#5a9a4a', '#6fa85a', '#3f7a3a', '#7aa85a'];
   let n = 0;
-  for (const [x0, z0, x1, z1, k0] of [[-200, -560, -30, -215, 26], [-20, -470, 200, -215, 30], [-250, 215, 200, 280, 10]]) {
+  for (const [x0, z0, x1, z1, k0] of [[-200, -560, -30, -215, 26], [-20, -470, 200, -215, 30], [-250, 215, 200, 280, 10], [644, 200, 760, 500, 16]]) {
     let k = k0;
     for (let i = 0; i < k0 * 6 && i < 400; i++) {
       const cx = U.lerp(x0, x1, r()), cz = U.lerp(z0, z1, r());
@@ -10695,6 +10702,11 @@ function buildContainerTrail(H) {
     if (r() < 0.25) { const off = (r() - 0.5) * 3; if (along) stack(x0 + off + 1, z0, x1 + off - 1, z1, 0, 'x'); }
     void ty; n++;
   }
+  // the yard's east edge, above the slope: a kerb and a guard rail along the paving (a long grind)
+  { const P = PLAN_REAL.byKey.docks.shape.poly, n = P.length, on = (p) => p[0] > 606 && p[1] > 262 && p[1] < PLAN.docksQuayZ - 8, c = [440, 390]; let run = [], best = [];
+    for (let k = 0; k < n * 2; k++) { const p = P[k % n]; if (on(p)) run.push(p); else { if (run.length > best.length) best = run; run = []; } }
+    const E = best.map(([x, z]) => { const L = Math.hypot(x - c[0], z - c[1]), at = (s) => [x + (x - c[0]) / L * s, z + (z - c[1]) / L * s]; let a = 0, b = 60; for (let k = 0; k < 14; k++) { const m = (a + b) / 2; if (shapeDist(PLAN_REAL.byKey.docks.shape, ...at(m)) < 14.5) a = m; else b = m; } const q = at(a); return [Math.min(q[0], 647.5), q[1]]; });      // (the paving reaches 20 m past the district's line)
+    if (E.length > 2) { K.rail(E.map(([x, z]) => [x, Math.max(terrainAt(x, z), 3.4) + 1.0, z]), { color: '#d9a13a', postColor: '#5b6078', postMax: 1.6, round: 3 }); } }
   // bollards and pallets about the yard
   for (let i = 0; i < 26; i++) { const x = U.lerp(300, 630, r()), z = U.lerp(280, 470, r()); if (!H.clearOf(x - 1, z - 1, x + 1, z + 1, 0.5)) continue; const y = terrainAt(x, z); K.box(x - 0.6, y, z - 0.6, x + 0.6, y + 0.15 + 0.15 * Math.floor(r() * 4), z + 0.6, '#a27a4a', 'wood', { outlineT: 0.03 }); }
 }
@@ -12528,6 +12540,45 @@ function fillCanalQuarter(H) {
   (W.gullSpots = W.gullSpots || []).push([-300, qS + 1, 4, C.quayY + 0.4], [-760, qN - 1, 4, C.quayY + 0.4]);
 }
 
+// the bandstand: a round deck with a rail round its edge, a roof on posts
+function bandstand(H, bx, bz, r) {
+  const { K, W, B } = H, by = terrainAt(bx, bz) + 0.9, br = 9;
+  K.cyl(bx, by - 1.4, bz, br, 1.4, '#e8e2d4', { outline: 0.08, seg: 16 });
+  W.boxes.push({ x0: bx - br * 0.72, y0: by - 3, z0: bz - br * 0.72, x1: bx + br * 0.72, y1: by, z1: bz + br * 0.72, tag: 'deck' });
+  const ring = []; for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; ring.push([bx + Math.cos(a) * (br - 0.3), by + 0.02, bz + Math.sin(a) * (br - 0.3)]); }
+  K.rail(ring, { hidden: true, loop: true, round: 1 });
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + 0.2; K.cyl(bx + Math.cos(a) * (br - 1), by, bz + Math.sin(a) * (br - 1), 0.18, 3.4, '#f2efe6', { outline: 0.03, seg: 6 }); }
+  B.add(new THREE.ConeGeometry(br + 0.8, 3, 8), new THREE.Matrix4().makeTranslation(bx, by + 4.9, bz), '#3e8f86', 'plain', { outlineT: 0.08 });
+  K.ramp(bx - 2, bz + br - 0.6, bx + 2, bz + br + 4, 'z', by, terrainAt(bx, bz + br + 4), '#e8e2d4', false, by - 2);
+  H.reserve([bx - br - 4, bz - br - 4, bx + br + 4, bz + br + 6]);
+  // a finial, a scalloped valance under the eaves, a balustrade between the posts (open at the steps)
+  B.add(new THREE.SphereGeometry(0.42, 10, 8), new THREE.Matrix4().makeTranslation(bx, by + 6.6, bz), '#e8b53a', 'plain', { outlineT: 0.04, solid: false });
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + 0.2, a1 = a + Math.PI / 4, p = [bx + Math.cos(a) * (br - 1), bz + Math.sin(a) * (br - 1)], q = [bx + Math.cos(a1) * (br - 1), bz + Math.sin(a1) * (br - 1)], L = Math.hypot(q[0] - p[0], q[1] - p[1]), ry = -Math.atan2(q[1] - p[1], q[0] - p[0]);
+    const at = (t, y) => new THREE.Matrix4().makeRotationY(ry).setPosition(U.lerp(p[0], q[0], t), by + y, U.lerp(p[1], q[1], t));
+    B.add(new THREE.BoxGeometry(L, 0.3, 0.14), at(0.5, 3.4), '#f2efe6', 'plain', { outlineT: 0.03, solid: false }); for (let k = 0; k < 7; k++) B.add(new THREE.CylinderGeometry(L / 14, L / 14, 0.1, 10).rotateX(Math.PI / 2), at((k + 0.5) / 7, 3.27), k % 2 ? '#e4572e' : '#f2efe6', 'plain', { outlineT: 0.02, solid: false });
+    if (Math.sin((a + a1) / 2) > 0.8) continue; B.add(new THREE.BoxGeometry(L, 0.1, 0.12), at(0.5, 0.85), '#3e8f86', 'plain', { outlineT: 0.02, edges: false }); for (let k = 1; k < 8; k++) B.add(new THREE.BoxGeometry(0.07, 0.8, 0.07), at(k / 8, 0.42), '#f2efe6', 'plain', { outlineT: 0.015, edges: false, solid: false }); }
+  // a lantern under the roof, a bulb at each post; the camera stays under the roof with you
+  B.box(bx - 0.28, by + 2.9, bz - 0.28, bx + 0.28, by + 3.45, bz + 0.28, '#ffe2a6', 'lamp', { outlineT: 0.03, edges: false }); K.cyl(bx, by + 3.45, bz, 0.04, 1.0, '#2a2838', { outline: 0, seg: 5 }); W.lamps.push([bx, by + 3.1, bz]); if (H.pool) H.pool(bx, bz, 8, '#ffc870', by);
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + 0.2; B.add(new THREE.SphereGeometry(0.13, 8, 6), new THREE.Matrix4().makeTranslation(bx + Math.cos(a) * (br - 0.6), by + 2.75, bz + Math.sin(a) * (br - 0.6)), '#ffe2a6', 'lamp', { outlineT: 0.015, solid: false }); }
+  (W.camBoxes = W.camBoxes || []).push({ x0: bx - br - 2, y0: by + 2.62, z0: bz - br - 2, x1: bx + br + 2, y1: by + 4.4, z1: bz + br + 2 });
+  // three players, all in brass: a tuba and two horns
+  const band = [[bx - 2.4, bz - 0.6, 0.35, by], [bx + 2.4, bz - 0.6, -0.35, by], [bx, bz - 2.2, 0, by]]; H.standers(band, 'lake');
+  band.forEach(([x, z, yaw, y], i) => { const fx = Math.sin(yaw), fz = Math.cos(yaw), put = (g, up, f, side = 0) => B.add(g, new THREE.Matrix4().makeRotationY(yaw).setPosition(x + fx * f + fz * side, y + up, z + fz * f - fx * side), '#e8b53a', 'plain', { outlineT: 0.025, edges: false, solid: false });
+    if (i === 2) { put(new THREE.TorusGeometry(0.3, 0.09, 6, 14), 1.05, 0.42); put(new THREE.CylinderGeometry(0.42, 0.08, 0.75, 12), 1.75, 0.45, 0.2); }
+    else { put(new THREE.CylinderGeometry(0.045, 0.045, 0.7, 6).rotateX(Math.PI / 2), 1.46, 0.55); put(new THREE.CylinderGeometry(0.05, 0.2, 0.3, 10).rotateX(-Math.PI / 2), 1.46, 1.0); } });
+  H.spot('bandstand', bx, bz, 14);
+  for (let i = 0; i < 10; i++) { const a = r() * 6.28, d = br + 6 + r() * 10; const x = bx + Math.cos(a) * d, z = bz + Math.sin(a) * d; if (H.clearOf(x - 1.5, z - 1.5, x + 1.5, z + 1.5, 0)) H.picnic(x, z, 'lake', r); }
+}
+// What had fallen off the edge when the map was drawn together, and was missed: the bandstand and its brass band (on the lawn
+// above the lake road), the saxophone on the tower's plaza, the flute by the forest pond, gulls sitting on the quay and the pier.
+// In real coordinates
+function broughtBack(H) {
+  const W = H.W; bandstand(H, -116, 466, U.rng(1911)); H.path([[-116, 478.5], [-116, 491]], 3.4, '#d9cdb0');
+  H.busker('sax', 134, -80, 0.5); H.busker('flute', -311, 130, -Math.PI / 2);
+  const y = terrainAt(400, PLAN.docksQuayZ - 1.5) + 0.02;
+  (W.gullSpots = W.gullSpots || []).push([330, PLAN.docksQuayZ - 1, 5, y], [505, PLAN.docksQuayZ - 1, 6, y], [612, PLAN.docksQuayZ - 1, 4, y]);
+}
+
 function fillLakeshore(H) {
   const { K, W, B } = H, r = U.rng(1303);
   const R = PLAN.byKey.lake.rect;
@@ -12554,19 +12605,7 @@ function fillLakeshore(H) {
       }
     }
   }
-  // the bandstand: a round deck with a rail round its edge, a roof on posts
-  const bx = -620, bz = 1040, by = terrainAt(bx, bz) + 0.9, br = 9;
-  K.cyl(bx, by - 1.4, bz, br, 1.4, '#e8e2d4', { outline: 0.08, seg: 16 });
-  W.boxes.push({ x0: bx - br * 0.72, y0: by - 3, z0: bz - br * 0.72, x1: bx + br * 0.72, y1: by, z1: bz + br * 0.72, tag: 'deck' });
-  const ring = []; for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; ring.push([bx + Math.cos(a) * (br - 0.3), by + 0.02, bz + Math.sin(a) * (br - 0.3)]); }
-  K.rail(ring, { hidden: true, loop: true, round: 1 });
-  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + 0.2; K.cyl(bx + Math.cos(a) * (br - 1), by, bz + Math.sin(a) * (br - 1), 0.18, 3.4, '#f2efe6', { outline: 0.03, seg: 6 }); }
-  B.add(new THREE.ConeGeometry(br + 0.8, 3, 8), new THREE.Matrix4().makeTranslation(bx, by + 4.9, bz), '#3e8f86', 'plain', { outlineT: 0.08 });
-  K.ramp(bx - 2, bz + br - 0.6, bx + 2, bz + br + 4, 'z', by, terrainAt(bx, bz + br + 4), '#e8e2d4', false, by - 2);
-  H.reserve([bx - br - 4, bz - br - 4, bx + br + 4, bz + br + 6]);
-  H.standers([[bx - 2, bz - 2, 0.6, by], [bx + 2, bz - 3, -0.4, by], [bx, bz + 1, 3.1, by]], 'lake');
-  H.spot('bandstand', bx, bz, 14);
-  for (let i = 0; i < 10; i++) { const a = r() * 6.28, d = br + 6 + r() * 10; const x = bx + Math.cos(a) * d, z = bz + Math.sin(a) * d; if (H.clearOf(x - 1.5, z - 1.5, x + 1.5, z + 1.5, 0)) H.picnic(x, z, 'lake', r); }
+  bandstand(H, -620, 1040, r);      // (off the compact map: it plays by the lake now, see broughtBack)
   // groves: clumps of trees with open meadows between
   for (let g = 0; g < 18; g++) {
     const gx = R[0] + 40 + r() * (R[2] - R[0] - 80), gz = R[1] + 30 + r() * 230, n = 6 + Math.floor(r() * 9), col = pick(r, ['#5f8f45', '#4f7f42', '#6f9a50', '#7aa04a', '#3f7a45']);
@@ -17495,6 +17534,10 @@ function drawMap(cv) {
   { const C = PLAN.canal; c.strokeStyle = '#8fbcd0'; c.lineWidth = Math.max(2, C.half * 2 * k); c.lineJoin = 'round'; c.beginPath(); C.path.pts.forEach(([x, z], i) => i ? c.lineTo(X(x), Z(z)) : c.moveTo(X(x), Z(z))); c.stroke(); }
   if (far) drawIsle(c, X, Z, S); c.fillStyle = '#8fbcd0';
   if (PLAN.pond) { c.beginPath(); c.arc(X(PLAN.pond.x), Z(PLAN.pond.z), PLAN.pond.r * k, 0, 7); c.fill(); }
+  // the crag in the forest: a slab of rock, short strokes down its cliffs
+  { const q = [0, 0], N = 26, side = (s, more) => Array.from({ length: N + 1 }, (_, i) => { const t = i / N, [ax, az] = cragAt(Math.max(0, t - 0.02), q).slice(), [bx, bz] = cragAt(Math.min(1, t + 0.02), q), L = Math.hypot(bx - ax, bz - az), w = (U.lerp(CRAG.w0, CRAG.w1, t) + more * (0.35 + 0.65 * t)) * s, [x, z] = cragAt(t, q); return [X(x - (bz - az) / L * w), Z(z + (bx - ax) / L * w)]; });
+    const a = side(1, 0), b = side(-1, 0), a2 = side(1, 13), b2 = side(-1, 13); c.fillStyle = '#b9ad98'; c.beginPath(); [...a, ...b.reverse()].forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.fill(); b.reverse();
+    c.strokeStyle = '#7d7264'; c.lineWidth = Math.max(1, S / 420); c.beginPath(); for (let i = 3; i <= N; i++) for (const [p, r] of [[a, a2], [b, b2]]) { c.moveTo(...p[i]); c.lineTo(...r[i]); } c.stroke(); }
   // roads
   c.strokeStyle = '#8a8698'; c.lineCap = 'round';
   const line = (P, w) => { c.lineWidth = Math.max(1.5, w * k); c.beginPath(); P.forEach(([x, z], i) => i ? c.lineTo(X(x), Z(z)) : c.moveTo(X(x), Z(z))); c.stroke(); };
@@ -17515,6 +17558,7 @@ function drawMap(cv) {
   c.font = `600 ${Math.round(S / 34)}px ${FONT.body}`; c.lineWidth = 1.5; c.strokeStyle = '#1b1a24';
   { const PL = PLAN.places.lighthouse; c.fillStyle = '#8a6a48'; c.fillRect(X(PL[0]) - 1.5, Z(shoreZ(PL[0])), 3, Z(Math.min(z1, 692)) - Z(shoreZ(PL[0])));
     if (far) { c.fillStyle = '#1b1a24'; word('The Isle', X(ISLE.x + 84), Z(ISLE.z)); } else { const ix = X(ISLE.x + 330), iz = Z(z1) - S / 60; c.fillStyle = '#1b1a24'; word('The Isle', ix, iz - S / 90); c.beginPath(); c.moveTo(ix - S / 34, iz - S / 50); c.lineTo(ix - S / 70, iz - S / 50); c.lineTo(ix - S / 46, iz); c.closePath(); c.fillStyle = '#e4572e'; c.fill(); }
+    if (!far) { const [x, z] = cragAt(0.62); c.fillStyle = '#1b1a24'; word('The Crag', X(x) - S / 40 - c.measureText('The Crag').width, Z(z)); }
     const T = Rides.tie, bx = X(T.x0), bz = Z(T.z0), r = S / 62; c.fillStyle = '#e4572e'; c.beginPath(); c.arc(bx, bz - r, r, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#6b3f26'; c.fillRect(bx - r / 3, bz + r * 0.3, r * 0.66, r * 0.6); c.fillStyle = '#1b1a24'; word('Balloon', bx + S / 45, bz - r / 2);
     const B = Rides.steam, sx = X(U.clamp(B.x, x0 + 30, x1 - 30)), sz = Z(Math.min(B.z, z1 - 26)), q = S / 46; c.fillStyle = '#fff'; c.beginPath(); c.moveTo(sx - q, sz); c.lineTo(sx + q, sz); c.lineTo(sx + q * 0.7, sz + q * 0.55); c.lineTo(sx - q * 0.7, sz + q * 0.55); c.closePath(); c.fill(); c.stroke(); c.fillRect(sx - q * 0.5, sz - q * 0.35, q, q * 0.35); c.fillStyle = '#d9a03a'; c.fillRect(sx - q * 0.12, sz - q * 0.9, q * 0.26, q * 0.55); c.fillStyle = '#1b1a24'; { const w = c.measureText('Steamer').width; word('Steamer', sx + q * 1.25 + w > S - 4 ? sx - q * 1.25 - w : sx + q * 1.25, sz); }
     if (Fair.k > 0.5) { const fx = X(Fair.x), fz = Z(Fair.z), t = S / 50; c.fillStyle = '#2f6a42'; c.beginPath(); c.moveTo(fx, fz - t * 1.4); c.lineTo(fx + t * 0.8, fz + t * 0.5); c.lineTo(fx - t * 0.8, fz + t * 0.5); c.closePath(); c.fill(); c.stroke(); } }
@@ -17896,7 +17940,7 @@ window.debugTopDown = (x0, z0, x1, z1, px = 1600) => {
     for (const way of ['stair', 'catslide', 'shades']) add('Old town', 'Way up: ' + way, () => { const L = (W.roofsOld || []).filter(q => q.way === way), c = L[Math.floor(Math.random() * L.length)]; if (c) { const dx = c.wayAt[0] - (c.x0 + c.x1) / 2, dz = c.wayAt[1] - (c.z0 + c.z1) / 2, l = Math.hypot(dx, dz) || 1; go(c.wayAt[0] + dx / l * 6, c.wayAt[1] + dz / l * 6, c.wayAt[0], c.wayAt[1]); } });
     add('Old town', 'On a roof', () => { const L = (W.roofsOld || []).filter(q => q.flat && q.type !== 'tower'), c = L[Math.floor(Math.random() * L.length)]; if (c) go((c.x0 + c.x1) / 2, (c.z0 + c.z1) / 2, c.x1 + 20, c.z1 + 20, c.top + 0.1); });
     add('Market', 'Great market (by the tower)', () => go(MKT.tower[0] - 14, MKT.tower[1] + 14, MKT.tower[0], MKT.tower[1]));
-    MKT.inns.forEach(n => add('Market', n[4], () => go((n[0] + n[2]) / 2, n[1] - 8, (n[0] + n[2]) / 2, n[3])));
+    MKT.inns.filter(n => W.boxes.some(b => b.tag === 'wall' && b.x0 >= n[0] - 2 && b.x1 <= n[2] + 2 && b.z0 >= n[1] - 2 && b.z1 <= n[3] + 2) || n[4] === 'THE BLUE INN').forEach(n => add('Market', n[4], () => go((n[0] + n[2]) / 2, n[1] - 8, (n[0] + n[2]) / 2, n[3])));
     add('Market', "Dyers' yard", () => go((MKT.dyers[0] + MKT.dyers[2]) / 2, MKT.dyers[1] - 8, (MKT.dyers[0] + MKT.dyers[2]) / 2, MKT.dyers[3]));
     for (const way of ['stair', 'shades']) add('Market', 'Way up: ' + way, () => { const L = (W.roofsMkt || []).filter(q => q.way === way), c = L[Math.floor(Math.random() * L.length)]; if (c) { const dx = c.wayAt[0] - (c.x0 + c.x1) / 2, dz = c.wayAt[1] - (c.z0 + c.z1) / 2, l = Math.hypot(dx, dz) || 1; go(c.wayAt[0] + dx / l * 6, c.wayAt[1] + dz / l * 6, c.wayAt[0], c.wayAt[1]); } });
     add('Market', 'On the roofs', () => { const L = W.roofsMkt || [], c = L[Math.floor(Math.random() * L.length)]; if (c) go((c.x0 + c.x1) / 2, (c.z0 + c.z1) / 2, c.x1 + 20, c.z1 + 20, c.top + 0.1); });

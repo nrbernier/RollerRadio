@@ -4973,7 +4973,8 @@ class CamRig {
     const dist = (this.dist + U.clamp(sp - 10, 0, 12) * 0.12) * (1 - 0.42 * this.inK);
     // your back to a wall: there is no room behind you, so the camera goes up and looks down over your shoulder
     // (it used to be pressed into the back of your head)
-    const room = (pt) => { const cp = Math.cos(pt), o = _c5.copy(tgt), d = _c3.set(-fx * cp, Math.sin(pt), -fz * cp); let t0 = dist; for (const b of this.W.near(tgt.x - 7, tgt.z - 7, tgt.x + 7, tgt.z + 7, this._q2 || (this._q2 = []))) { if (b.nocam || b.hazard) continue; const t = rayBox(o, d, b, dist); if (t !== null && t < t0) t0 = t; } return t0; };
+    this.stillT = sp > 1 ? 0 : (this.stillT || 0) + dt; const slim = this.stillT < 0.7;      // (standing still behind a post is another matter)
+    const room = (pt) => { const cp = Math.cos(pt), o = _c5.copy(tgt), d = _c3.set(-fx * cp, Math.sin(pt), -fz * cp); let t0 = dist; for (const b of this.W.near(tgt.x - 7, tgt.z - 7, tgt.x + 7, tgt.z + 7, this._q2 || (this._q2 = []))) { if (b.nocam || b.hazard || (slim && thinPost(b))) continue; const t = rayBox(o, d, b, dist); if (t !== null && t < t0) t0 = t; } return t0; };
     const base = this.pitch * (1 - 0.45 * this.inK), r0 = room(base);
     if (r0 < 2.3) { if (!this.up) { const a = room(0.95), b = room(1.3); this.upP = a > 2.6 ? 0.95 : 1.3; this.up = Math.max(a, b) > r0 + 0.5; } } else if (r0 > 2.9) this.up = false;
     this.upK = instant ? +!!this.up : U.damp(this.upK || 0, this.up ? 1 : 0, this.up ? 7 : 2.5, dt);
@@ -4992,7 +4993,7 @@ class CamRig {
     // can't end up grazing a side wall and see through it
     const sx = -dir.z, sz = dir.x, sl = Math.hypot(sx, sz) || 1;
     for (const b of this.W.near(Math.min(tgt.x, want.x) - 1, Math.min(tgt.z, want.z) - 1, Math.max(tgt.x, want.x) + 1, Math.max(tgt.z, want.z) + 1, this._q || (this._q = []))) {
-      if (b.nocam || b.hazard) continue;
+      if (b.nocam || b.hazard || (slim && thinPost(b) && !inPost(b, want))) continue;
       for (const o of this.inK > 0.6 ? IN_RAYS : [0, -0.55, 0.55]) {      // (in a tunnel's curve the wider pair caught on the wall beside her, and the camera sat on her neck)
         const org = o ? _c5.set(tgt.x + sx / sl * o, tgt.y, tgt.z + sz / sl * o) : tgt;
         if (o && b.x0 < org.x && org.x < b.x1 && b.z0 < org.z && org.z < b.z1 && b.y0 < org.y && org.y < b.y1) continue;      // (that side is already inside a wall)
@@ -5013,7 +5014,7 @@ class CamRig {
       if (l2 > 0.7) {
         d2.divideScalar(l2); let t2 = l2;
         for (const b of this.W.near(Math.min(tgt.x, this.cam.position.x) - 0.5, Math.min(tgt.z, this.cam.position.z) - 0.5, Math.max(tgt.x, this.cam.position.x) + 0.5, Math.max(tgt.z, this.cam.position.z) + 0.5, this._q)) {
-          if (b.nocam || b.hazard) continue;
+          if (b.nocam || b.hazard || (slim && thinPost(b) && !inPost(b, this.cam.position))) continue;
           const t = rayBox(tgt, d2, b, l2); if (t !== null && t < t2) t2 = t;
         }
         if (decks) { const t = decks.ray(tgt, d2, l2); if (t !== null && t < t2) t2 = t; }
@@ -5033,6 +5034,10 @@ class CamRig {
   }
 }
 const IN_RAYS = [0, -0.25, 0.25];
+// a post or a lamp between you and the camera hides little: the camera stays where it is (it used to jump onto the back of your head
+// at every pillar), unless it would stand in the post itself
+const thinPost = (b) => b.x1 - b.x0 < 0.6 && b.z1 - b.z0 < 0.6;
+const inPost = (b, p) => p.x > b.x0 - 0.3 && p.x < b.x1 + 0.3 && p.z > b.z0 - 0.3 && p.z < b.z1 + 0.3 && p.y > b.y0 - 0.3 && p.y < b.y1 + 0.3;
 const _c1 = V3(), _c2 = V3(), _c3 = V3(), _c4 = V3(), _c5 = V3();
 function rayBox(o, d, b, maxT) {
   let tmin = 0, tmax = maxT;

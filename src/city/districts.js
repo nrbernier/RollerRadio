@@ -382,7 +382,7 @@ async function buildDistricts(K, S, F, step) {
   vineyards(H, U.rng(2027));          // (laid out on the real outline: no frame)
   await step('planting the forest', 0.60);
   groves(H, U.rng(5353)); lap('groves');
-  fillRoutes(H); lap('routes');
+  fillRoutes(H); broughtBack(H); lap('routes');
   // the elevated stations: a paved forecourt under each, along the line (they stood on bare lawn)
   for (const st of H.W.stations || []) {
     if (st.under || !st.p) continue;
@@ -595,7 +595,7 @@ function groves(H, r) {
     && Object.values(PLAN.roads).every(rd => pathDist(rd.path, x, z, 40).d > rd.width / 2 + 6) && shapeDist(PLAN_REAL.byKey.business.shape, x, z) > 6 && !nearVines(x, z, 8);
   const cols = ['#4f8f4a', '#5a9a4a', '#6fa85a', '#3f7a3a', '#7aa85a'];
   let n = 0;
-  for (const [x0, z0, x1, z1, k0] of [[-200, -560, -30, -215, 26], [-20, -470, 200, -215, 30], [-250, 215, 200, 280, 10]]) {
+  for (const [x0, z0, x1, z1, k0] of [[-200, -560, -30, -215, 26], [-20, -470, 200, -215, 30], [-250, 215, 200, 280, 10], [644, 200, 760, 500, 16]]) {
     let k = k0;
     for (let i = 0; i < k0 * 6 && i < 400; i++) {
       const cx = U.lerp(x0, x1, r()), cz = U.lerp(z0, z1, r());
