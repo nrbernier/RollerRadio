@@ -63,7 +63,7 @@ vec3 light(vec3 alb, vec3 n, vec3 w){
   c += alb*alb*vec3(.34,.06,.02)*(1.-uNight)*s*(1.-s)*2.4*uSunK
     *mix(1.,smoothstep(.12,.4,nl),step(n.y,.8))                    // (the low sun along a wall left specks of it under every ledge)
     ;            // a warm rim where light turns to shade
-  if (uLampK > .02) { vec3 L = vec3(0.); for (int i=0;i<8;i++){ vec3 q = uLamps[i].xyz-w; float r = length(q), a = max(0.,1.-r/uLamps[i].w); a *= a; a = mix(a, floor(a*5.+.5)/5., .55); if (a > .004) a *= lamSeen(i,w+n*.06); float d = dot(n,q/r); L += a*(.35*smoothstep(-.3,.08,d)+.65*max(0.,d)); } c += alb*vec3(2.3,1.5,.72)*min(L,1.2)*uLampK; }
+  if (uLampK > .02) { vec3 L = vec3(0.); for (int i=0;i<8;i++){ vec3 q = uLamps[i].xyz-w; float r = length(q), a = max(0.,1.-r/uLamps[i].w); a *= a; a = mix(a, floor(a*5.+.5)/5., .55); if (a > .004) a *= lamSeen(i,w+n*.06); float d = dot(n,q/r); L += a*(.35*smoothstep(-.3,.08,d)+.65*max(0.,d)); } c += alb*vec3(2.3,1.5,.72)*.92*(1.-exp(-1.15*L))*uLampK; }
   return c;
 }
 float key(vec3 n, float id){ return .36+dot(n,vec3(.13,.09,.20))+id*.018; }         // which way a face looks, for the ink pass (alpha)
