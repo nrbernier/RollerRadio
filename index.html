@@ -4809,13 +4809,14 @@ class Player {
       // climbing slows the push a little (worlds opt in with phys.climb)
       const up = F.climb ? Math.max(0, sl[0] * Math.sin(head) + sl[1] * Math.cos(head)) : 0;
       const run = PH.RUN * (1 - Math.min(0.45, up * F.climb));
+      const aboard = this.ground && this.ground.vx !== undefined;      // (on a gondola's or a train's roof you brake to a stand: rolling on, you teetered at its edge)
       if (ctl.tank) {
         // skater steering: A/D carve, W pushes, S brakes
         const rate = U.lerp(3.4, 2.3, U.clamp(sp / 20, 0, 1));
         head -= ctl.turn * rate * dt;            // yaw decreases = turning right
         if (ctl.fwd > 0) { if (sp < run) sp = Math.min(run, sp + PH.ACC * dt); else sp = Math.max(run, sp - F.overDecay * dt); }
         else if (ctl.fwd < 0) sp = Math.max(0, sp - 20 * dt);
-        else sp = Math.max(0, sp - (sp > PH.RUN ? F.fastFriction : F.friction) * dt);
+        else sp = Math.max(0, sp - (aboard ? 9 : sp > PH.RUN ? F.fastFriction : F.friction) * dt);
       } else if (im > 0.08) {
         const tgt = Math.atan2(dx, dz);
         const diff = U.wrapAng(tgt - head);
@@ -4827,7 +4828,7 @@ class Player {
           if (sp < tsp) sp = Math.min(tsp, sp + PH.ACC * dt * (0.4 + im * 0.6));
           else sp = Math.max(tsp, sp - F.overDecay * dt);       // boosts fade: keep pushing on the beat
         }
-      } else sp = Math.max(0, sp - (sp > PH.RUN ? F.fastFriction : F.friction) * dt);
+      } else sp = Math.max(0, sp - (aboard ? 9 : sp > PH.RUN ? F.fastFriction : F.friction) * dt);
       if (F.drag) sp = Math.max(0, sp - F.drag * sp * sp * dt);
       v.x = Math.sin(head) * sp; v.z = Math.cos(head) * sp;
       // slope pull on ramps and hills

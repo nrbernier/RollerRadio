@@ -735,6 +735,10 @@ const Life = (() => {
     if (W.cable && W.cable.g) for (const g of W.cable.g) if (Math.abs(g.x - pl2.pos.x) < 4 && Math.abs(g.z - pl2.pos.z) < 4) pushOut(g.x, g.y - 3.4, g.y - 1.2, g.z, g.yaw, 1.15, 1.25);
     // the cable car
     const cb = W.cable;
+    // (sliding down its cable into a gondola: she hops off on to its roof. She used to go straight through it)
+    if (cb && cb.g && pl2.mode === 'grind' && pl2.rail) for (const g of cb.g) { const dx = g.x - pl2.pos.x, dz = g.z - pl2.pos.z, d = Math.hypot(dx, dz); if (d > 3.6 || d < 0.05 || Math.abs(g.y - pl2.pos.y) > 1.6) continue;
+      const ux = dx / d, uz = dz / d, v = (pl2.vel.x - g.vx) * ux + (pl2.vel.z - g.vz) * uz; if (v < 0.5 || Math.abs(pl2.vel.x * uz - pl2.vel.z * ux) > 0.35 * Math.hypot(pl2.vel.x, pl2.vel.z)) continue;
+      pl2.leaveRail(false); pl2.vel.set(g.vx + ux * d / 0.46, 3.5, g.vz + uz * d / 0.46); pl2.grindCD = 1.1; pl2.padLand = true; break; }
     if (cb && cb.g) {
       cb.s += cb.speed * dt;
       const pp = Game.player.pos; let near = null, nd = 2.5;
