@@ -23,8 +23,8 @@ function fillKit(H) {
 
   // an organic patch of ground (a noisy ellipse that follows the terrain), instead of a rectangle
   H.blob = (x, z, rx, rz, color, kind = 'gravel', lift = 0.07, seed = 1, round = false) => {      // round: a true circle (turning circles)
-    const rr = U.rng(seed + ((x * 7 + z * 3) | 0)), ph = [rr() * 6, rr() * 6, rr() * 6], N = round ? 48 : 36, rings = 5, pos = [];
-    const R = round ? () => 1 : (a) => 1 + 0.12 * Math.sin(3 * a + ph[0]) + 0.07 * Math.sin(5 * a + ph[1]) + 0.04 * Math.sin(9 * a + ph[2]);
+    const rr = U.rng(seed + ((x * 7 + z * 3) | 0)), ph = [rr() * 6, rr() * 6, rr() * 6], N = round ? 48 : 52, rings = 5, pos = [];
+    const R = round ? () => 1 : (a) => 1 + 0.10 * Math.sin(2 * a + ph[0]) + 0.06 * Math.sin(3 * a + ph[1]) + 0.02 * Math.sin(5 * a + ph[2]);      // (soft curves: with nine small bumps round it, paving looked like a crumpled sheet)
     const P = (k, i) => { const a = i / N * Math.PI * 2, f = k / rings * R(a), px = x + Math.cos(a) * rx * f, pz = z + Math.sin(a) * rz * f; return [px, terrainAt(px, pz) + lift, pz]; };
     for (let k = 0; k < rings; k++) for (let i = 0; i < N; i++) {
       const a = P(k, i), b = P(k, i + 1), c = P(k + 1, i + 1), d = P(k + 1, i);
@@ -590,13 +590,13 @@ function fillObservatory(H) {
     H.group(cx, cz, 3, 'obs');
   }
   // dry stone walls along the slope (long ledges)
-  for (const W2 of [[[2, -1262], [40, -1286], [56, -1330], [48, -1358]], [[132, -1262], [160, -1290], [204, -1296]], [[150, -1350], [200, -1356]]]) H.ledge(W2, { h: 0.7, w: 0.8, color: '#a8a296', kind: 'paving' });
+  for (const W2 of [[[2, -1262], [40, -1286], [41.4, -1289.8]], [[44.2, -1297.4], [56, -1330], [48, -1358]], [[132, -1262], [160, -1290], [204, -1296]], [[150, -1350], [200, -1356]]]) H.ledge(W2, { h: 0.7, w: 0.8, color: '#a8a296', kind: 'paving' });
   // wildflowers, picnics, a few people looking at the view
   for (let i = 0; i < 40; i++) { const x = R[0] + 20 + r() * (R[2] - R[0] - 40), z = R[1] + 20 + r() * (R[3] - R[1] - 40); if (H.clearOf(x - 3, z - 3, x + 3, z + 3, 1)) { H.flowerBed(x, z, 2.5 + r() * 2, r); H.reserve([x - 3, z - 3, x + 3, z + 3]); } }
   for (let i = 0; i < 16; i++) { const x = R[0] + 20 + r() * (R[2] - R[0] - 40), z = R[1] + 60 + r() * (R[3] - R[1] - 80); if (H.clearOf(x - 2, z - 2, x + 2, z + 2, 1)) { H.picnic(x, z, 'obs', r); H.reserve([x - 2, z - 2, x + 2, z + 2]); } }
   // sheep, grazing
   for (let i = 0; i < 26; i++) { const x = 120 + r() * 85, z = -1360 + r() * 60; if (!H.clearOf(x - 1, z - 1, x + 1, z + 1, 0)) continue; const y = terrainAt(x, z); const a = r() * 6, fx = Math.sin(a), fz = Math.cos(a); H.put(H.SH.ICO, x, y + 0.72, z, 0.6, 0.48, 0.8, '#f2efe6', 'flat', 0.04, a); H.put(H.SH.BOX, x + fx * 0.75, y + 0.78, z + fz * 0.75, 0.3, 0.32, 0.38, '#2a2a32', 'plain', 0.02, a); for (const [lx, lz] of [[-0.25, 0.4], [0.25, 0.4], [-0.25, -0.4], [0.25, -0.4]]) H.put(H.SH.BOX, x + fz * lx + fx * lz, y + 0.2, z - fx * lx + fz * lz, 0.1, 0.45, 0.1, '#2a2a32', 'plain', 0, a); }
-  H.walkers([[[10, -1170], [50, -1200], [96, -1250], [150, -1270], [200, -1300]]], 8, 'obs');
+  H.walkers([[[10, -1170], [50, -1200], [96, -1250], [148, -1268]]], 8, 'obs');
 }
 
 function fillPark(H) {
