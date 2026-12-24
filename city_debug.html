@@ -11489,7 +11489,7 @@ const MKT = { hall: [690, -80, 810, -10], field: [600, -124, 900, 44], tower: [8
 function buildMarket(H) {
   const { K, W, B, F, S } = H, r = U.rng(505), put = H.put;
   const R = PLAN.byKey.market.rect, roofs = W.roofsMkt = [];
-  H.patch([R[0] + 4, R[1] + 4, R[2] - 4, R[3] - 4], '#c9a983', 'walk', 0.045);
+  { const xm = 225 - XF.dx;      /* (the avenue between it and downtown: what shows on the far side of it is downtown's grey, not sand) */ H.patch([R[0] + 4, R[1] + 4, xm, R[3] - 4], '#c8c1b4', 'walk', 0.045); H.patch([xm, R[1] + 4, R[2] - 4, R[3] - 4], '#c9a983', 'walk', 0.045); }
   // the hall: columns, a big skateable gable roof
   const [hx0, hz0, hx1, hz1] = MKT.hall;
   const [hlo, hhi] = groundSpan(hx0, hz0, hx1, hz1), hy = hhi + 9;
