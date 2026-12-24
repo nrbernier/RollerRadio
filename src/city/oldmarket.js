@@ -116,9 +116,9 @@ function buildOldTown(H) {
     const pr = pe[0] ? [pe[0] > 0 ? x + w / 2 : x - w / 2 - 4.7, z - 0.8, pe[0] > 0 ? x + w / 2 + 4.7 : x - w / 2, z + 0.8] : [x - 0.8, pe[1] > 0 ? z + d / 2 : z - d / 2 - 4.7, x + 0.8, pe[1] > 0 ? z + d / 2 + 4.7 : z - d / 2];
     let gx = x + (r() < 0.5 ? -1 : 1) * (w / 2 + 3.5), gz = z + (r() - 0.5) * d;
     if (pe[0] && Math.sign(gx - x) === pe[0] && Math.abs(gz - z) < 2.6) gx = 2 * x - gx;      // (not on the path)
-    if (r() < 0.5) H.blob(gx, gz, 2.6, 1.8, '#6a5a3a', 'gravel', 0.06, i);
+    if (r() < 0.5) H.vegBed(x + Math.sign(gx - x) * (w / 2 + 2.6), gz, i, true);
     else H.tree(gx, gz, { s: 0.6, h: 2.4, color: pick(r, ['#6f9a4a', '#8aa04a', '#5f8f45']), far: false });
-    if (r() < 0.35) { const sx = x + (r() - 0.5) * w, sz = z + (r() < 0.5 ? -1 : 1) * (d / 2 + 3); const y = terrainAt(sx, sz); K.box(sx - 1.2, y - 0.3, sz - 1, sx + 1.2, y + 2.1, sz + 1, '#8a6a4a', 'wood', { outlineT: 0.05 }); }
+    if (r() < 0.35) { const sx = x + (r() - 0.5) * w, sz = z + (r() < 0.5 ? -1 : 1) * (d / 2 + 3); H.shed(sx, sz, sz > z ? -1 : 1, i); }
     // most gardens have a hedge round them (a ledge to grind), open on the side towards the town
     if (rh() < 0.6) {
       const a0 = x - w / 2 - 4.7, a1 = x + w / 2 + 4.7, b0 = z - d / 2 - 4.7, b1 = z + d / 2 + 4.7, tx = OLDWALL.c[0] - x, tz = OLDWALL.c[1] - z;
