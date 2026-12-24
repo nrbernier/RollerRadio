@@ -55,7 +55,8 @@ function streetFurniture(H) {
   const arms = (J) => { const A = [{ u: [-J.dA[0], -J.dA[1]], w: J.wA, wo: J.wB, a: 'A' }]; if (!J.T) A.push({ u: [J.dA[0], J.dA[1]], w: J.wA, wo: J.wB, a: 'A' }); A.push({ u: [J.dB[0], J.dB[1]], w: J.wB, wo: J.wA, a: 'B' }, { u: [-J.dB[0], -J.dB[1]], w: J.wB, wo: J.wA, a: 'B' }); return A; };
   const at = (J, A, along, lat) => { const n = [A.u[1], -A.u[0]]; return [J.C[0] + A.u[0] * along + n[0] * lat, J.C[1] + A.u[1] * along + n[1] * lat]; };
   const square = (J) => Math.abs(J.dA[0] * J.dB[1] - J.dA[1] * J.dB[0]) >= 0.6;
-  const nearJunction = (x, z, d) => junc.some(J => Math.hypot(J.C[0] - x, J.C[1] - z) < d + Math.max(J.wA, J.wB) / 2);
+  const inIsle = H.inIsle = (x, z, m = 0) => (W.isles || []).some(q => Math.hypot(q[0] - x, q[1] - z) < q[2] + m);      // (a turning circle)
+  const nearJunction = (x, z, d) => junc.some(J => Math.hypot(J.C[0] - x, J.C[1] - z) < d + Math.max(J.wA, J.wB) / 2) || inIsle(x, z, d > 5.6 ? 1 : -99);
 
   // ---------- traffic lights: the big crossings downtown, one at the right-hand kerb of every way in ----------
   const TL = KF['Traffic light'], dim = { red: '#5a2a2a', amber: '#5a4a2a', go: '#2a4a32' };

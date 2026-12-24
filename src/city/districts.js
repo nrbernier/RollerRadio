@@ -772,7 +772,7 @@ function buildGarage(H, x0, z0, x1, z1) {
       for (const [cx, cz] of [[fx0, z0 + 0.6], [fx0, z1 - 0.6], [fx1, z0 + 0.6], [fx1, z1 - 0.6]]) K.box(cx - 0.45, y - 0.3, cz - 0.45, cx + 0.45, y + lvl - 0.6, cz + 0.45, '#9a9386', 'plain', { outlineT: 0.04 });
     }
   }
-  F.box(fx0, lo, z0, fx1, g0 + nL * lvl, z1, '#bdb6a8');
+  F.frame(fx0, z0, fx1, z1, g0, lvl, nL, 0.6, '#bdb6a8');
   // the garden on top
   const ry = g0 + nL * lvl;
   for (let i = 0; i < 6; i++) { const tx = U.lerp(fx0 + 4, fx1 - 4, (i % 3) / 2), tz = U.lerp(z0 + 5, z1 - 5, Math.floor(i / 3)); K.box(tx - 1.6, ry, tz - 1.6, tx + 1.6, ry + 0.8, tz + 1.6, '#8a6a4a', 'wood', { outlineT: 0.04 }); H.tree(tx, tz, { y: ry + 0.8, s: 0.6, h: 2.5, color: ['#6fbf6a', '#d9779a', '#e8b84a'][i % 3], far: false }); }

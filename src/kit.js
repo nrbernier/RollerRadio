@@ -805,6 +805,7 @@ function makeKit(meta) {
     for (const b of W.boxes) { if (b.dyn) W.dynBoxes.push(b); else W.grid.add(b, b.x0, b.z0, b.x1, b.z1); }
     for (const rp of W.ramps) W.rampGrid.add(rp, rp.x0, rp.z0, rp.x1, rp.z1);
     const _q = [], _qr = [];
+    W.solid = (b) => { W.boxes.push(b); W.grid.add(b, b.x0, b.z0, b.x1, b.z1); };      // (something solid put up after the town was filed)
     W.near = (x0, z0, x1, z1, out = []) => { W.grid.query(x0, z0, x1, z1, out); for (const b of W.dynBoxes) out.push(b); return out; };
     W.addDyn = (b) => { b.dyn = true; W.boxes.push(b); W.dynBoxes.push(b); return b; };
     W.groundAt = (x, z, yMax = 1e9, r = 0.18) => {

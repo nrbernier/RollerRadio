@@ -128,7 +128,7 @@ const PLAN = {
   roads: {
     // the ring round downtown: its grid streets end on it
     downtown: { width: 14, loop: true, ctrl: [[-236, -184], [0, -198], [196, -182], [214, -20], [208, 178], [0, 212], [-206, 202], [-246, 0]] },
-    main: { width: 14, ctrl: [[-50, -556], [-24, -470], [-70, -404], [-96, -336], [-44, -262], [24, -244], [66, -230], [76, -212], [76, -194], [76, -60], [76, 80], [76, 212], [80, 300], [76, 360], [72, 420], [64, 474]] },      // (ends on the promenade)
+    main: { width: 14, ctrl: [[-39, -523], [-24, -470], [-70, -404], [-96, -336], [-44, -262], [24, -244], [66, -230], [76, -212], [76, -194], [76, -60], [76, 80], [76, 212], [80, 300], [76, 360], [72, 420], [64, 474]] },      // (ends on the promenade)
     // from Forest station's forecourt, through downtown, past the market to the docks road
     cross: { width: 14, ctrl: [[-284, 12], [-246, 12], [-60, 12], [180, 12], [330, 10], [470, 4], [560, 0]] },
     // along the lake from the lido to the docks road

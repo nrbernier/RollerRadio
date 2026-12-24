@@ -551,7 +551,7 @@ function undergroundHall(K, S, M, st, p, ramps, hn, PH) {
       // (its sides stop a little below its face: side by side, they showed through the cobbles as a grid of cracks. Nor are they cobble: that material is pulled towards the camera, an upright face by a lot)
       { const t = new THREE.BufferGeometry(), up = 0.04, A = [qx0, hs[0] + up, qz0], Bq = [qx1, hs[1] + up, qz0], C = [qx0, hs[2] + up, qz1], D = [qx1, hs[3] + up, qz1];      // (level with the town's cobbles)
         t.setAttribute('position', new THREE.Float32BufferAttribute([...A, ...C, ...D, ...A, ...D, ...Bq], 3)); t.computeVertexNormals(); t.userData.wedge = true; B.add(t, new THREE.Matrix4(), col, 'cobble', { outlineT: 0, edges: false }); }
-      (W.paved = W.paved || []).push([qx0, qz0, qx1, qz1]);
+      (W.paved = W.paved || [[-0.3, -519.3, 10.3, -508.7], [-58, -543, -20, -503], [-51, -558, -26, -538]]      /* (the balloon's stand, the turning circle and the paving by the terrace) */ ).push([qx0, qz0, qx1, qz1]);
       if (!noCol) W.boxes.push({ x0: qx0, y0: y0s, z0: qz0, x1: qx1, y1: (hs[0] + hs[1] + hs[2] + hs[3]) / 4, z1: qz1 });
     };
     // in town the opening runs back from the top only as far as the stairs lack headroom under the street (on a slope that is further)

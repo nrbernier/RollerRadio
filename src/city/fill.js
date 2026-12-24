@@ -58,10 +58,11 @@ function fillKit(H) {
     put(TUFT, x, y - sy * 0.95, z, s * 1.45, sy * 1.35, s * 1.45, (x * 3.1 + z * 1.7) % 1 > 0.5 ? '#4f8f48' : '#5f9d4c', 'plain', 0, x * 7 % 6.28); put(BLOOM, x, y - sy * 0.3, z, s * 1.3, sy * 1.25, s * 1.3, col, 'flat', 0, z * 5 % 6.28);
     B.fine--;
   };
+  const onPaving = (X, Z) => (W.paved || []).some(q => X > q[0] - 0.6 && X < q[2] + 0.6 && Z > q[1] - 0.6 && Z < q[3] + 0.6);
   // (not on a station's paving, which is laid before the woods are planted)
   H.fern = (x, y, z, sx, sy, sz, col, kind, ol, ry = 0) => {
     if (!Paint.on) return put(FERN, x, y, z, sx, sy, sz, col, 'flat', 0, ry);
-    const X = x + (XF.g ? XF.dx : 0), Z = z + (XF.g ? XF.dz : 0); if ((W.paved || []).some(q => X > q[0] - 0.6 && X < q[2] + 0.6 && Z > q[1] - 0.6 && Z < q[3] + 0.6)) return;
+    const X = x + (XF.g ? XF.dx : 0), Z = z + (XF.g ? XF.dz : 0); if (onPaving(X, Z)) return;
     for (const st of W.stations || []) if (!st.under && st.p) { const ex = X - st.p.x, ez = Z - st.p.z; if (Math.abs(ex * st.p.dx + ez * st.p.dz) < 41.5 && Math.abs(ez * st.p.dx - ex * st.p.dz) < 18.5) return; }
     put(FERNF, x, y - 0.3 + sy * 0.5, z, sx * 1.5, sy, sz * 1.5, col, 'wild', 0, ry + x * 3 % 6.28);
   };
@@ -69,7 +70,7 @@ function fillKit(H) {
   // a drift of wild flowers, mostly one colour, thinning outwards
   H.drift = (x, z, col) => { const rr = U.rng((x * 31 + z * 17) | 0), n = 4 + Math.floor(rr() * 6);
     for (let i = 0; i < n; i++) { const a = rr() * 6.283, d = i ? 0.5 + rr() * rr() * 4.5 : 0, fx = x + Math.cos(a) * d, fz = z + Math.sin(a) * d * 0.8; if (i && !H.clearOf(fx - 0.4, fz - 0.4, fx + 0.4, fz + 0.4, 0)) continue; H.wild(fx, terrainAt(fx, fz), fz, rr() < 0.82 ? col : '#f6f2e4'); } };
-  H.wild = (x, y, z, col) => { const ry = x * 7 % 6.28; put(WILD[0], x, y, z, 1.25, 1.15, 1.25, '#5c8f3c', 'wild', 0, ry); put(WILD[1], x, y, z, 1.25, 1.15, 1.25, col, 'wild', 0, ry); };
+  H.wild = (x, y, z, col) => { if (onPaving(x + (XF.g ? XF.dx : 0), z + (XF.g ? XF.dz : 0))) return; const ry = x * 7 % 6.28; put(WILD[0], x, y, z, 1.25, 1.15, 1.25, '#5c8f3c', 'wild', 0, ry); put(WILD[1], x, y, z, 1.25, 1.15, 1.25, col, 'wild', 0, ry); };
   // a raised planter: a ledge to land on and grind along its long edges
   H.planter = (x, z, w, d, o = {}) => {
     { const rx = x + (XF.g ? XF.dx : 0), rz = z + (XF.g ? XF.dz : 0), m = Math.max(w, d) / 2 + 0.3;      // (never on a road: squares laid out before the ring road crossed a corner of one)
@@ -254,8 +255,8 @@ function fillRoutes(H) {
       if (roads.some(([k2, r2]) => k2 !== k && distTo(x, z, r2.pts) < r2.width / 2 + rd.width)) continue;
       if (inCanal(x, z)) continue;
       // (a street that ends at a place — a station, the observatory's terrace, the lido — needs no turning circle)
-      if (PLAN.stations.some(st => Math.hypot(st.at[0] - x, st.at[1] - z) < 45) || ['summit', 'lido'].some(k => Math.hypot(PLAN.places[k][0] - x, PLAN.places[k][1] - z) < 45)) continue;
-      const R = rd.width * 0.95 + 4;
+      if (PLAN.stations.some(st => Math.hypot(st.at[0] - x, st.at[1] - z) < 45) || ['summit', 'lido'].some(q => !(q === 'summit' && k === 'main') && Math.hypot(PLAN.places[q][0] - x, PLAN.places[q][1] - z) < 45)) continue;
+      const R = rd.width * 0.95 + 4; (W.isles = W.isles || []).push([x, z, R]);      // (cars go round it: traffic.js)
       H.blob(x, z, R + 3.5, R + 3.5, '#c8c1b4', 'walk', 0.075, 3, true);
       H.blob(x, z, R, R, '#5a5868', 'road', 0.105, 5, true);
       // the island: a round kerb with grass on top (it was a square kerb in a lumpy grass blob)

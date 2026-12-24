@@ -73,6 +73,8 @@ function prepRelief() {
   const mean = (r) => (cityHeight(r[0], r[1]) + cityHeight(r[2], r[1]) + cityHeight(r[0], r[3]) + cityHeight(r[2], r[3])) / 4;
   SITE.y = mean(SITE); flattenRect([SITE[0] + 8, SITE[1] + 8, SITE[2] - 8, SITE[3] - 8], SITE.y, 10, 'set');
   TOWER.y = cityHeight(TOWER.x, TOWER.z + 24); flattenRect([TOWER.x - 24, TOWER.z - 24, TOWER.x + 24, TOWER.z + 26], TOWER.y, 14, 'set');
+  // the glasshouse too (it stood level on a slope: one end hung 4 m in the air, the other was sunk to its roof)
+  { const [gx, gz] = PLAN_REAL.places.glasshouse; flattenRect([gx - 17, gz - 28, gx + 17, gz + 28], cityHeight(gx, gz), 16, 'set'); }
   // the old town's squares and playgrounds sit on little terraces
   // (levelled out to the next terrain grid line, so the paving laid on them is flat right to its edge)
   const gdn = (v, o) => Math.floor((v - o) / cell) * cell + o, gup = (v, o) => Math.ceil((v - o) / cell) * cell + o;

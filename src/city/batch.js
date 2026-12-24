@@ -230,6 +230,7 @@ class CellBatch extends StaticBatch {
 // once a static mesh is on the GPU its arrays are only a second copy in memory (and phones run out of it): drop them.
 // The bounds are worked out first, for culling. Nothing raycasts against city meshes.
 function freeOnUpload(g) {
+  if (window.KEEPGEO) return;      // (tools/ground.py looks through them)
   if (!g.boundingSphere) g.computeBoundingSphere();
   if (!g.boundingBox) g.computeBoundingBox();
   for (const k in g.attributes) g.attributes[k].onUpload(function () { this.array = new this.array.constructor(0); });
@@ -289,6 +290,11 @@ class FarBatch {
     const geo = new THREE.BoxGeometry(Math.max(0.1, x1 - x0 - 2 * inset), Math.max(0.1, y1 - y0 - inset), Math.max(0.1, z1 - z0 - 2 * inset));
     if (o) geo.parameters.ins = inset;
     this.add(geo, new THREE.Matrix4().makeTranslation((x0 + x1) / 2, (y0 + y1 - inset) / 2, (z0 + z1) / 2), color, o);
+  }
+  // an open frame: its floors and corner posts (a solid box in its place filled the real one in, however near you were)
+  frame(x0, z0, x1, z1, y, lvl, n, th, color) {
+    for (let k = 1; k <= n; k++) this.box(x0, y + k * lvl - th, z0, x1, y + k * lvl, z1, color, 0.06);
+    for (const x of [x0 + 0.6, x1 - 0.6]) for (const z of [z0 + 0.6, z1 - 0.6]) this.box(x - 0.4, y - 1, z - 0.4, x + 0.4, y + n * lvl - th, z + 0.4, color, 0.08);
   }
   build(mat) {
     const group = new THREE.Group();

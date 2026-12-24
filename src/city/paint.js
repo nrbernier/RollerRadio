@@ -63,7 +63,7 @@ vec3 light(vec3 alb, vec3 n, vec3 w){
   c += alb*alb*vec3(.34,.06,.02)*(1.-uNight)*s*(1.-s)*2.4*uSunK
     *mix(1.,smoothstep(.12,.4,nl),step(n.y,.8))                    // (the low sun along a wall left specks of it under every ledge)
     ;            // a warm rim where light turns to shade
-  if (uLampK > .02) { vec3 L = vec3(0.); for (int i=0;i<8;i++){ vec3 q = uLamps[i].xyz-w; float r = length(q), a = max(0.,1.-r/uLamps[i].w); a *= a; a = mix(a, floor(a*5.+.5)/5., .55); if (a > .004) a *= lamSeen(i,w+n*.06); L += a*(.35+.65*max(0.,dot(n,q/r))); } c += alb*vec3(2.3,1.5,.72)*min(L,1.2)*uLampK; }
+  if (uLampK > .02) { vec3 L = vec3(0.); for (int i=0;i<8;i++){ vec3 q = uLamps[i].xyz-w; float r = length(q), a = max(0.,1.-r/uLamps[i].w); a *= a; a = mix(a, floor(a*5.+.5)/5., .55); if (a > .004) a *= lamSeen(i,w+n*.06); float d = dot(n,q/r); L += a*(.35*smoothstep(-.3,.08,d)+.65*max(0.,d)); } c += alb*vec3(2.3,1.5,.72)*min(L,1.2)*uLampK; }
   return c;
 }
 float key(vec3 n, float id){ return .36+dot(n,vec3(.13,.09,.20))+id*.018; }         // which way a face looks, for the ink pass (alpha)
@@ -552,7 +552,7 @@ void main(){ vec3 cur=texture2D(tN,vUv).rgb, m1=vec3(0.), m2=vec3(0.); float z=1
   // then of the lower one that throws the longest shadow. Worked out once per lamp, when you first come near it
   const NA = 128, FAR = 1e4, OPEN = new Float32Array(NA * 4).map((_, i) => i % 2 ? -FAR : FAR), lampRow = [], lampO = new THREE.DataTexture(new Float32Array(NA * 8 * 4), NA, 8, THREE.RGBAFormat, THREE.FloatType); X.uLampO.value = lampO; for (let i = 0; i < 8; i++) lampO.image.data.set(OPEN, i * NA * 4); lampO.needsUpdate = true;
   function occluders(l) {
-    if (l.occ) return l.occ; const W = Game.W; if (l.lx !== undefined || l[1] < -100 || !W.near) return OPEN; const [x, y, z] = l, R = 46, O = new Float32Array(OPEN), yg = Math.min(terrainAt(x, z), y - 0.5), reach = new Float32Array(NA);
+    if (l.occ) return l.occ; const W = Game.W; if (l.lx !== undefined || l[1] < -100 || !W.near) return OPEN; const [x, y, z] = l, R = 46, O = new Float32Array(OPEN), yg = Math.min(y - 0.5, Math.max(terrainAt(x, z), ...[[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => W.groundAt(x + a, z + b, y - 1.8).y).sort((a, b) => a - b).slice(0, 3))), reach = new Float32Array(NA);
     for (const b of W.near(x - R, z - R, x + R, z + R, [])) {
       if (b.dyn || b.nocam || b.hazard || b.tag === 'edge' || b.y1 < yg + 0.7 || b.y0 > yg + 1.6 || b.y0 > y - 0.6 || Math.max(b.x1 - b.x0, b.z1 - b.z0) < 0.7 || Math.min(b.x1 - b.x0, b.z1 - b.z0) < 0.12) continue;
       if (x > b.x0 - 0.35 && x < b.x1 + 0.35 && z > b.z0 - 0.35 && z < b.z1 + 0.35) continue;      // (its own post, or the wall it hangs on)

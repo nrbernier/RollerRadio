@@ -112,13 +112,13 @@ function buildSite(H) {
       // the ramp: along the north edge, east on even floors, west on odd ones
       const east = k % 2 === 0, ax = east ? fx0 + 4.5 : fx1 - 4.5, bx = east ? fx1 - 4.5 : fx0 + 4.5, rz = fz0 + 2.1;
       S.add(ax, fy + 0.03, rz, bx, fy + lv, rz, 1.9);
-      B.add(new THREE.BoxGeometry(Math.hypot(bx - ax, lv), 0.16, 3.8), new THREE.Matrix4().makeRotationZ(Math.atan2(lv, bx - ax) * (east ? 1 : -1) + (east ? 0 : Math.PI)).setPosition((ax + bx) / 2, fy + lv / 2 - 0.06, rz), '#c9a878', 'wood', { outlineT: 0.04, edges: false });
+      B.add(new THREE.BoxGeometry(Math.hypot(bx - ax, lv), 0.16, 3.8), new THREE.Matrix4().makeRotationZ(Math.atan2(lv, Math.abs(bx - ax)) * (east ? 1 : -1)).setPosition((ax + bx) / 2, fy + lv / 2 - 0.06, rz), '#c9a878', 'wood', { outlineT: 0.04, edges: false });
       K.rail([[ax, fy + 1.0, fz0 + 0.15], [bx, fy + lv + 1.0, fz0 + 0.15]], { color: '#e4572e', postMax: 1.2, round: 0, radius: 0.06 });
       S.add(east ? bx : bx - 4.5, fy + lv, rz, east ? bx + 4.5 : bx, fy + lv, rz, 2.1);
     }
   }
   const topY = y + nL * lv;
-  F.box(fx0, y, fz0, fx1, topY, fz1, conc);
+  F.frame(fx0, fz0 + 4.2, fx1, fz1, y, lv, nL, 0.4, conc);
   // rebar sprouting from the top floor, a stack of formwork, an orange safety rail on two sides
   for (let k = 0; k < 16; k++) { const rx = U.lerp(fx0 + 1, fx1 - 1, (k % 8) / 7), rz = k < 8 ? fz1 - 0.8 : fz0 + 6; put(H.SH.CYL, rx, topY + 0.8, rz, 0.04, 1.6, 0.04, '#8a4a3a', 'plain', 0); }
   K.box(fx0 + 14, topY, fz0 + 14, fx0 + 20, topY + 1.0, fz0 + 18, '#c9a878', 'wood', { outlineT: 0.05 });
