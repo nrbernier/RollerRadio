@@ -242,7 +242,7 @@ function streetFurniture(H) {
 
   // ---------- a double row of trees in planters along the docks road's far side, where the market's paving runs on
   // past the street to the district's edge (a broad empty band of paving) ----------
-  { const PL = KF['Tree in a planter'], rd = W.roads.docks, _dw = {}; let nT2 = 0;      // (where the ground is the market's stone)
+  { const PT = KF['Tree in a planter'], PL = Paint.on ? PT.filter(p => p.s === 'box') : PT, rd = W.roads.docks, _dw = {}; let nT2 = 0;      // (where the ground is the market's stone)
     if (rd) { const P = rd.pts; let s0 = 0;
       for (let i = 0; i < P.length - 1; i++) {
         const [ax, az] = P[i], [bx, bz] = P[i + 1], l = Math.hypot(bx - ax, bz - az); if (l < 1e-6) continue;
@@ -252,7 +252,8 @@ function streetFurniture(H) {
           for (const [row, off] of [[0, rd.width / 2 + 3.5 + 4], [1, rd.width / 2 + 3.5 + 13]]) {
             const x = cx + nx * off, z = cz + nz * off;
             if ((districtWeights(x, z, _dw).market || 0) < 0.7 || onStreet(x, z, 3) || !free(x, z, 1.6, { walk: 0.6 })) continue;
-            const y = put(PL, { leaf: pick(r, ['#5a9a52', '#4f8a4a', '#6aa85a']) }, x, z, 0, { y: terrainAt(x, z) });
+            const leaf = pick(r, ['#5a9a52', '#4f8a4a', '#6aa85a']), y = put(PL, { leaf }, x, z, 0, { y: terrainAt(x, z) });
+            if (Paint.on) H.tree(x, z, { y: y + 0.62, s: 0.62, h: 4.0, r: 2.7, color: leaf });      // (a painted crown like every other tree's: the model's was three green lumps)
             solid(x, z, 0, 0, 0, 1.4, 1.4, y - 0.5, y + 0.6, { tag: 'ledge' });
             solid(x, z, 0, 0, 0, 0.3, 0.3, y + 0.6, y + 3, { tag: 'tree' });
             for (const [p0, p1] of [[[-0.66, 0.66], [0.66, 0.66]], [[-0.66, -0.66], [0.66, -0.66]]]) K.rail([[x + p0[0], y + 0.69, z + p0[1]], [x + p1[0], y + 0.69, z + p1[1]]], { hidden: true });
