@@ -313,7 +313,8 @@ function fillBusiness(H) {
   // a ribbon sculpture to ride (the plaza was reserved whole, so only the viaduct and roads are avoided)
   const cs = PLAN.stations.find(s => s.key === 'central').at;
   const px = cs[0], pz = cs[1], used = [];
-  const free = (x0, z0, x1, z1) => H.clearPts(x0, z0, x1, z1, 1) && !used.some(u => x1 > u[0] && x0 < u[2] && z1 > u[1] && z0 < u[3]) && Math.hypot((x0 + x1) / 2 - (px + 40), (z0 + z1) / 2 - (pz + 32)) > 14;
+  const whole = xfKept(px - 70, pz - 60, px + 70, pz + 60);      // (is the plaza there at all? if not, its things only go where nothing else is: a bench stood inside the building site's fence)
+  const free = (x0, z0, x1, z1) => H.clearPts(x0, z0, x1, z1, 1) && (whole || H.clearOf(x0, z0, x1, z1, 0.5)) && !used.some(u => x1 > u[0] && x0 < u[2] && z1 > u[1] && z0 < u[3]) && Math.hypot((x0 + x1) / 2 - (px + 40), (z0 + z1) / 2 - (pz + 32)) > 14;
   const take = (x0, z0, x1, z1) => used.push([x0 - 1, z0 - 1, x1 + 1, z1 + 1]);
   for (let gx = px + 22; gx < px + 68; gx += 10) for (let gz = pz - 54; gz < pz - 20; gz += 10) if (free(gx - 1.5, gz - 1.5, gx + 1.5, gz + 1.5)) { H.planter(gx, gz, 3, 3, { h: 0.5, tree: pick(r, ['#5aa35a', '#6fb25e', '#4a8f4a']) }); take(gx - 1.5, gz - 1.5, gx + 1.5, gz + 1.5); }
   if (free(px + 46, pz + 6, px + 68, pz + 20)) { H.cafe(px + 46, pz + 6, px + 68, pz + 20, 'business', r, { parasol: ['#f2efe6', '#2f5f8a', '#c9a24a'], busy: 0.7 }); take(px + 46, pz + 6, px + 68, pz + 20); }

@@ -272,13 +272,16 @@ const Life = (() => {
     // turn back there instead of walking through it; little things (trees, lamps, rocks) they step past
     const SOFT = new Set(['tree', 'canopy', 'bounce', 'lamp', 'bollard', 'benchleg', 'rock', 'stump', 'log', 'table', 'edge', 'retain']), _nq = [];
     const blocked = (x, z, y) => { if ((W.stairWells || []).some(q => x > q[0] - 0.4 && x < q[2] + 0.4 && z > q[1] - 0.4 && z < q[3] + 0.4)) return true; if (!W.near) return false; _nq.length = 0; for (const b of W.near(x - 0.6, z - 0.6, x + 0.6, z + 0.6, _nq)) { if (b.dyn || SOFT.has(b.tag)) continue; if (x > b.x0 - 0.5 && x < b.x1 + 0.5 && z > b.z0 - 0.5 && z < b.z1 + 0.5 && b.y0 < y + 1.7 && b.y1 > y + 0.3) return true; } return false; };
+    // the streets' asphalt, in 2 m cells with the way the street runs: nobody walks along the middle of one (across is fine)
+    const tar = new Map(); for (const R of groundRibbon.log || []) for (let i = 0; i < R.pts.length - 1; i++) { const a = R.pts[i], b = R.pts[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l; for (let s = 0; s <= l; s += 1.5) for (let o = -R.w / 2 + 1.2; o <= R.w / 2 - 1.2; o += 1.5) tar.set(Math.floor((a[0] + ux * s - uz * o) / 2) * 100003 + Math.floor((a[1] + uz * s + ux * o) / 2), [ux, uz]); }
+    const inLane = (x, z, fx, fz) => { const q = tar.get(Math.floor(x / 2) * 100003 + Math.floor(z / 2)); return !!q && Math.abs(q[0] * fx + q[1] * fz) > 0.8; };
     function clearPaths(paths, yFix) {
       const out = [];
       for (const P of paths) {
         const pts = [];                                    // resampled every 0.5 m: [x, z, blocked, isVertex]
         for (let j = 0; j < P.length - 1; j++) {
           const [ax, az] = P[j], [bx, bz] = P[j + 1], L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(L / 0.5));
-          for (let k = 0; k < n; k++) { const u = k / n, x = ax + (bx - ax) * u, z = az + (bz - az) * u; pts.push([x, z, blocked(x, z, yFix ?? terrainAt(x, z)), k === 0]); }
+          for (let k = 0; k < n; k++) { const u = k / n, x = ax + (bx - ax) * u, z = az + (bz - az) * u; pts.push([x, z, blocked(x, z, yFix ?? terrainAt(x, z)) || yFix === undefined && inLane(x, z, (bx - ax) / (L || 1), (bz - az) / (L || 1)), k === 0]); }
         }
         const last = P[P.length - 1]; pts.push([last[0], last[1], blocked(last[0], last[1], yFix ?? terrainAt(last[0], last[1])), true]);
         // a single blocked sample is a graze, not a wall
