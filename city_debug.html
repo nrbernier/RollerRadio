@@ -2175,7 +2175,7 @@ class Player {
       let dx = p.x - cx, dz = p.z - cz; const d2 = dx * dx + dz * dz;
       let nx, nz, pen;
       if (d2 > 1e-9) { const d = Math.sqrt(d2); if (d >= R) continue; nx = dx / d; nz = dz / d; pen = R - d; }
-      else if (this.vel.y > 0 && b.y0 > p.y + 1.0) { p.y = b.y0 - PH.H - 0.001; this.vel.y = 0; continue; }      // (the head against a ceiling: down again. It was taken for a wall, and she was put out through the side of the room, and the world)
+      else if (this.mode === 'air' && this.vel.y > 0 && b.y0 > p.y + 1.0) { p.y = b.y0 - PH.H - 0.001; this.vel.y = 0; continue; }      // (the head against a ceiling: down again. It was taken for a wall, and she was put out through the side of the room, and the world)
       else {
         const opts = [[p.x - b.x0, -1, 0], [b.x1 - p.x, 1, 0], [p.z - b.z0, 0, -1], [b.z1 - p.z, 0, 1]];
         opts.sort((a, c) => a[0] - c[0]);
@@ -2541,6 +2541,9 @@ class CamRig {
     if (r0 < 2.3) { if (!this.up) { const a = room(0.95), b = room(1.3); this.upP = a > 2.6 ? 0.95 : 1.3; this.up = Math.max(a, b) > r0 + 0.5; } } else if (r0 > 2.9) this.up = false;
     this.upK = instant ? +!!this.up : U.damp(this.upK || 0, this.up ? 1 : 0, this.up ? 7 : 2.5, dt);
     let pit = U.lerp(base, Math.max(base, this.upP || 1.1), this.upK);
+    // with a steep hillside behind you the camera climbs until it sees over it (it sat inside the crag's rock)
+    const hill = this.W.hillRay;
+    if (hill) { let hp = base; const at = (a) => { const cp = Math.cos(a); return hill(tgt, _c3.set(-fx * cp, Math.sin(a), -fz * cp), dist); }; if (at(base) !== null) for (hp = Math.max(0.45, base + 0.1); hp < 1.35 && at(hp) !== null;) hp += 0.12; this.hillP = instant ? hp : U.damp(this.hillP ?? base, hp, hp > (this.hillP ?? base) ? 7 : 2.5, dt); pit = Math.max(pit, this.hillP); }
     // under a deck (a viaduct, a bridge): the camera ducks beneath it
     const decks = this.W.slabs && this.W.slabs.ray ? this.W.slabs : null;
     if (decks) { const cp = Math.cos(pit), d = _c3.set(-fx * cp, Math.sin(pit), -fz * cp), t = decks.ray(tgt, d, dist + 0.6), low = t !== null && decks.under ? Math.asin(U.clamp((d.y * t - 0.3) / dist, 0.02, 0.9)) : 1.5; this.lowP = instant || low > 1.4 && this.lowP > 1 ? low : U.damp(this.lowP ?? 1.5, low, low < 1.4 ? 10 : 2.5, dt); pit = Math.min(pit, this.lowP); }
@@ -2564,6 +2567,7 @@ class CamRig {
       const t = rayBox(tgt, dir, b, len); if (t !== null && t < tmin) tmin = t;
     }
     if (decks) { const t = decks.ray(tgt, dir, len); if (t !== null && t < tmin) tmin = t; }
+    if (hill) { const t = hill(tgt, dir, len); if (t !== null && t < tmin) tmin = t; }
     if (tmin < len) want.copy(tgt).addScaledVector(dir, Math.max(0.6, tmin - 0.45));
     if (instant) this.cam.position.copy(want); else this.cam.position.lerp(want, 1 - Math.exp(-14 * dt));
     // the easing itself must not carry the camera through a wall: check the eased position too
@@ -2576,6 +2580,7 @@ class CamRig {
           const t = rayBox(tgt, d2, b, l2); if (t !== null && t < t2) t2 = t;
         }
         if (decks) { const t = decks.ray(tgt, d2, l2); if (t !== null && t < t2) t2 = t; }
+        if (hill) { const t = hill(tgt, d2, l2); if (t !== null && t < t2) t2 = t; }
         if (t2 < l2) this.cam.position.copy(tgt).addScaledVector(d2, Math.max(0.6, t2 - 0.45));
       }
     }
@@ -3544,9 +3549,14 @@ function cragAt(t, out = [0, 0]) {
   out[0] = U.lerp(S[i][0], S[i + 1][0], u); out[1] = U.lerp(S[i][1], S[i + 1][1], u); return out;
 }
 const _cn = [0, 0];
+// the land it takes up (from the spine itself: the forest was moved once, and with the old numbers written here the whole crag stayed flat)
+function cragBox() {
+  const S = CRAG.spine; if (CRAG.box && CRAG.box.k === S[0][0] + S[0][1]) return CRAG.box;
+  const X = S.map(p => p[0]), Z = S.map(p => p[1]), m = CRAG.w1 + 12 + 0.3 * CRAG.rise; CRAG.box = [Math.min(...X) - m, Math.min(...Z) - m, Math.max(...X) + m, Math.max(...Z) + m]; CRAG.box.k = S[0][0] + S[0][1]; return CRAG.box;
+}
 // how much of the crag's full height stands at (x, z): 1 on the ridge top, falling off down the cliffs
 function cragShape(x, z, nat) {
-  if (x < -960 || x > -700 || z < -900 || z > -540) return null;
+  const b = cragBox(); if (x < b[0] || x > b[2] || z < b[1] || z > b[3]) return null;
   const [d, t] = cragNear(x, z, _cn), top = U.lerp(CRAG.y0, CRAG.y1, t);
   if (top <= nat) return null;
   const w = U.lerp(CRAG.w0, CRAG.w1, t), fall = 6 + 0.3 * (top - nat);
@@ -3578,7 +3588,7 @@ function prepRelief() {
   // the crag
   CRAG.y0 = cityHeight(CRAG.spine[0][0], CRAG.spine[0][1]);
   const sm = CRAG.spine[CRAG.spine.length - 1]; CRAG.y1 = cityHeight(sm[0], sm[1]) + CRAG.rise;
-  each([-960, -900, -700, -540], (x, z, idx) => { const c = cragShape(x, z, H[idx]); if (c) H[idx] = c.y; });
+  each(cragBox(), (x, z, idx) => { const c = cragShape(x, z, H[idx]); if (c) H[idx] = c.y; });
   // the building site and the tower's foot: levelled
   const mean = (r) => (cityHeight(r[0], r[1]) + cityHeight(r[2], r[1]) + cityHeight(r[0], r[3]) + cityHeight(r[2], r[3])) / 4;
   SITE.y = mean(SITE); flattenRect([SITE[0] + 8, SITE[1] + 8, SITE[2] - 8, SITE[3] - 8], SITE.y, 10, 'set');
@@ -3854,6 +3864,12 @@ vec3 crown(vec3 a, vec3 n, vec3 w, float sn){
   { float gr = smoothstep(-.01,.05,a.g-max(a.r,a.b)), g1 = vn(w.xz*.09), g2 = vn(w.xz*.45+7.); vec3 b = a*mix(vec3(1.),vec3(.97,1.02,.86),gr);
     b = mix(b, b*vec3(1.12,1.08,.88), smoothstep(.52,.56,g1)*gr); b = mix(b, b*vec3(.86,.93,.88), smoothstep(.60,.63,g2)*.7*gr);
     b *= .96+.08*smoothstep(.66,.78, vn(w.xz*vec2(5.,9.)))*fine(w.xz*vec2(5.,9.)); a = mix(b, grassy(b), gr);
+    float rk = (1.-gr)*smoothstep(.86,.66,n.y); if (rk > .01) {                                      // bare rock: beds of stone, a little tilted, broken into blocks; streaks run down it, moss on the ledges
+      float hw = smoothstep(-.12,.12,abs(n.x)-abs(n.z)), bd = 2.6, y0 = w.y+.10*(w.x-w.z*.6)+5.*vn(w.xz*.045)+.9*vn(w.xz*.3), y = y0+1.5*sin(y0*.45), row = floor(y/bd), fy = y/bd-row, k = 0., tn = 0.; float r0 = h1(vec2(row,2.));
+      for (int i=0;i<2;i++) { float u = i==0 ? w.z : w.x, m = i==0 ? hw : 1.-hw; if (m < .01) continue; float wd = 2.2+3.*r0, q = (u+.9*vn(vec2(u*.5,y*.9)))/wd+r0*9., c1 = floor(q), g = q-c1, cut = .5+.7*(h1(vec2(c1,row))-.5); tn += m*h1(vec2(c1+step(cut,g)*.37,row+5.)); k += m*max(ln(min(g,1.-g)*wd,.05), .7*ln((g-cut)*wd+.5*(fy-.5),.035)); }
+      float fr = fine(vec2(w.x+w.z,y)/bd); vec3 c = a*mix(.84,1.13,mix(.5,tn,.35+.65*fr))*mix(.88,1.08,r0); c = mix(c, c*vec3(1.05,.98,.88), step(.68,r0));
+      c = mix(c, c*vec3(.52,.48,.56), max(k*.6, ln(min(fy,1.-fy)*bd,.05+.07*vn(vec2(w.x+w.z,y)*.6))*mix(.25,.9,smoothstep(.3,.6,vn(vec2((w.x+w.z)*.16,row*3.1)))))*fr); c *= 1.+.10*smoothstep(.72,.9,fy)*fr; c *= 1.-.16*smoothstep(.55,.7,vn(vec2((w.x+w.z)*.42,w.y*.05)));
+      c = mix(c, mix(vec3(.36,.46,.20), vec3(.46,.55,.24), tn), smoothstep(.62,.70,vn(w.xz*.2+w.y*.06)*.6+vn(vec2(w.x+w.z,w.y)*.55)*.4)*smoothstep(.12,.45,n.y)*.8*(1.-uSeas.z*.5)); a = mix(a, c, rk); }
     if (gr > .3 && n.y > .7) { float bl = meadow(w.xz)*(1.-uSeas.z)*(1.-.75*uSeas.y)*(1.-min(1.,uSnow*3.)), f = fine(w.xz/.30); if (bl > .01) { float hue = vn(w.xz*.021+41.); vec3 fc = hue < .42 ? vec3(.97,.95,.88) : hue < .55 ? vec3(.97,.82,.30) : hue < .68 ? vec3(.86,.50,.66) : vec3(.62,.56,.88); a = mix(a, fc, bl*.13*(1.-f)); vec4 d = dab(w.xz, .30, .42*bl); a = mix(a, mix(fc, vec3(.98,.93,.80), step(.75,d.z)), d.x*d.w*f); }
       a = fallen(a, w.xz, uSeas.y*(.10+.55*smoothstep(.45,.7,vn(w.xz*.06)*.6+vn(w.xz*.4)*.4))); } }
 #elif KIND==2                                                     // paving: flags in running bond, seen from any side but below
@@ -7577,6 +7593,8 @@ function buildStations(K, M, S, F) {
         let hit = false;
         for (let d = 4; d <= len && !hit; d += 2) { const x = sx + ux * d, z = sz + uz * d, y = U.lerp(p.y + PH, gy, d / len); hit = [typeof MKT !== 'undefined' && MKT.hall, typeof SITE !== 'undefined' && SITE].some(R => R && x > R[0] - 3 && x < R[2] + 3 && z > R[1] - 3 && z < R[3] + 3) || W.boxes.some(b => b.tag !== 'pillar' && x > b.x0 - 2.2 && x < b.x1 + 2.2 && z > b.z0 - 2.2 && z < b.z1 + 2.2 && b.y1 > y - 1 && b.y0 < y + 3); }
         { const P = PLAN_REAL.pond; for (let d = 4; d <= len && !hit; d += 2) hit = Math.hypot(sx + ux * d - P.x, sz + uz * d - P.z) < P.r * 0.84; }      // (nor in the pond: Forest's came down in it)
+        // (nor against the crag's cliff)
+        for (let d = 4; d <= len + 4 && !hit; d += 2) { const x = sx + ux * d, z = sz + uz * d; hit = !!cragShape(x, z, -1e9) && terrainAt(x, z) > cityHeight(x, z) + 1.5; }
         // (nor land in a road: then it stops short of it, a little steeper)
         const inRoad = (l) => { const ex = sx + ux * l, ez = sz + uz * l; return Object.values(PLAN.roads).some(rd => pathDist(rd.path, ex, ez, 40).d < rd.width / 2 + 2.5); };
         // (nor cross a road too low to drive under: then it lands before the road, a little steeper)
@@ -8336,10 +8354,16 @@ async function buildCity(step = async () => {}) {
   const _rr = [];
   W.rise = (x, z, ox, oz, y) => {
     const t = terrainAt(x, z), d = Math.hypot(x - ox, z - oz); let up = -1e9;
-    if (!(t <= y || y < terrainAt(ox, oz) - 0.35 || inHole(x, z) || inCanal(x, z) || t - y > Math.max(1.0, 1.7 * d))) up = t + 0.02;
+    if (!(t <= y || y < terrainAt(ox, oz) - 0.35 || inHole(x, z) || inCanal(x, z) || t - y > Math.max(1.0, (cragShape(x, z, -1e9) ? 5 : 1.7) * d))) up = t + 0.02;      // (the crag's cliffs are three times as steep as any hill)
     for (const rp of W.rampGrid.query(x, z, x, z, _rr)) { if (x < rp.x0 || x > rp.x1 || z < rp.z0 || z > rp.z1) continue; const h = rampH(rp, x, z); if (h > y && h - y < 1.3 * d + 0.05 && h > up && rampH(rp, U.clamp(ox, rp.x0, rp.x1), U.clamp(oz, rp.z0, rp.z1)) <= y + 0.05) up = h + 0.02; }
     const s = S.query(x, z, y + 1.0 * d + 0.05); if (s && s.y > y && s.y > up) { const q = S.query(ox, oz, y + 0.05); if (q && s.y - q.y < 1.0 * d + 0.05) up = s.y + 0.02; }
     return up;
+  };
+  // how far a line of sight goes before it meets the hillside (not in tunnels, cuttings and the canal, where the ground overhead isn't there)
+  W.hillRay = (o, d, len) => {
+    if (o.y < terrainAt(o.x, o.z)) return null;
+    for (let t = 0.7; t < len + 0.6; t += 0.7) { const x = o.x + d.x * t, z = o.z + d.z * t; if (terrainAt(x, z) > o.y + d.y * t - 0.3) return inHole(x, z) || inCanal(x, z) ? null : t; }
+    return null;
   };
   W.trainsys = makeTrains(W, M, W.group);
   W.dyn.push({ update: (dt) => W.trainsys.update(dt) });
@@ -10553,12 +10577,12 @@ function buildContainerTrail(H) {
       const ya = y + k * Hc, yb = y + (k + 1) * Hc;
       K.box(x0, ya - (k ? 0 : 0.4), z0, x1, yb, z1, c, 'plain', { outlineT: 0.05, edges: k === h - 1 });
       // ribs on the long sides (corrugation reads from afar)
-      if (along === 'x') for (let x = x0 + 1; x < x1 - 0.5; x += 1.5) for (const z of [z0 - 0.06, z1 - 0.02]) B.box(x, ya + 0.15, z, x + 0.35, yb - 0.15, z + 0.08, dk, 'plain', { outlineT: 0, edges: false });
-      else for (let z = z0 + 1; z < z1 - 0.5; z += 1.5) for (const x of [x0 - 0.06, x1 - 0.02]) B.box(x, ya + 0.15, z, x + 0.08, yb - 0.15, z + 0.35, dk, 'plain', { outlineT: 0, edges: false });
+      if (along === 'x') for (let x = x0 + 1; x < x1 - 0.5; x += 1.5) for (const z of [z0 - 0.06, z1 - 0.02]) B.box(x, ya + 0.15, z, x + 0.35, yb - 0.15, z + 0.08, dk, 'plain', { outlineT: 0, edges: false, solid: false });
+      else for (let z = z0 + 1; z < z1 - 0.5; z += 1.5) for (const x of [x0 - 0.06, x1 - 0.02]) B.box(x, ya + 0.15, z, x + 0.08, yb - 0.15, z + 0.35, dk, 'plain', { outlineT: 0, edges: false, solid: false });
       // the doors on one end: two leaves (a dark seam down the middle), four locking bars, a frame; the other end ribbed
       const dEnd = hsh * 7 % 1 < 0.5 ? 0 : 1, w2 = along === 'x' ? z1 - z0 : x1 - x0;
       for (const e of [0, 1]) {
-        const at = (u0, u1, yy0, yy1, t) => along === 'x' ? B.box(e ? x1 - 0.02 : x0 - t, yy0, z0 + u0, e ? x1 + t : x0 + 0.02, yy1, z0 + u1, t > 0.1 ? dk2 : dk, 'plain', { outlineT: 0, edges: false }) : B.box(x0 + u0, yy0, e ? z1 - 0.02 : z0 - t, x0 + u1, yy1, e ? z1 + t : z0 + 0.02, t > 0.1 ? dk2 : dk, 'plain', { outlineT: 0, edges: false });
+        const at = (u0, u1, yy0, yy1, t) => along === 'x' ? B.box(e ? x1 - 0.02 : x0 - t, yy0, z0 + u0, e ? x1 + t : x0 + 0.02, yy1, z0 + u1, t > 0.1 ? dk2 : dk, 'plain', { outlineT: 0, edges: false, solid: false }) : B.box(x0 + u0, yy0, e ? z1 - 0.02 : z0 - t, x0 + u1, yy1, e ? z1 + t : z0 + 0.02, t > 0.1 ? dk2 : dk, 'plain', { outlineT: 0, edges: false, solid: false });
         if (e === dEnd) {
           at(0.12, w2 - 0.12, ya + 0.12, ya + 0.3, 0.07); at(0.12, w2 - 0.12, yb - 0.3, yb - 0.12, 0.07);      // sill and header
           at(w2 / 2 - 0.04, w2 / 2 + 0.04, ya + 0.3, yb - 0.3, 0.12);      // the seam
@@ -10577,8 +10601,8 @@ function buildContainerTrail(H) {
     const rails = [];      // the trail's two edge grinds, broken where the height changes
     for (let i = 0; i < P.length - 1; i++) {
       const [ax, az] = P[i], [bx, bz] = P[i + 1], alongX = Math.abs(bx - ax) > Math.abs(bz - az), sgn = Math.sign(alongX ? bx - ax : bz - az), len = Math.abs(alongX ? bx - ax : bz - az);
-      let t = i === 0 ? 0 : Wd * 2 + 2;
-      const stop = i < P.length - 2 ? len - (Wd * 2 + 2) : len;      // (leave the corner to its pad)
+      let t = i === 0 ? 0 : Wd * 2 + 2.8;      // (0.9 m between a pad and the next stack: just wide enough to fall into and never get out)
+      const stop = i < P.length - 2 ? len - (Wd * 2 + 2.8) : len;      // (leave the corner to its pad)
       while (t + L <= stop) {
         const h = prof[idx++ % prof.length], c0 = t, c1 = t + L;
         let x0, z0, x1, z1;
@@ -13241,16 +13265,22 @@ function beachHuts(H, r) {
 //  Each has its own musical ambience (see SPOTS in music.js: crag, site, skydeck).
 // ============================================================
 const CRAG_LINK = [[-900, -831], [-852, -842], [-800, -830]];           // from the glasshouse's path to the foot of the ridge
-// the zip line off the prow: from the tip, over the trees, down into the clearing by Park station
+// the zip line off the prow: from the tip, over the treetops, down to the forest's pond (its old landing, straight ahead, is the far side of
+// the railway since the town was drawn together). ux, uz: the way the prow points; wx, wz: the way the wire goes
 function cragZip() {
   const S = CRAG.spine, a = S[S.length - 2], b = S[S.length - 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L;
-  return { ux, uz, top: [b[0] + ux * (CRAG.w1 - 3), b[1] + uz * (CRAG.w1 - 3)], end: [b[0] + ux * 122, b[1] + uz * 122] };
+  const P = PLAN_REAL.pond, px = P.x - XF.dx, pz = P.z - XF.dz, D = Math.hypot(px - b[0], pz - b[1]), wx = (px - b[0]) / D, wz = (pz - b[1]) / D;
+  return { ux, uz, wx, wz, top: [b[0] + wx * (CRAG.w1 - 3), b[1] + wz * (CRAG.w1 - 3)], end: [px - wx * (P.r + 17), pz - wz * (P.r + 17)] };
 }
 // claim the ground first, so the districts build round the new places
 function prePark(H) {
   for (let t = 0; t <= 1.0001; t += 0.02) { const [x, z] = cragAt(t), nat = cityHeight(x, z), top = U.lerp(CRAG.y0, CRAG.y1, t); H.block(x, z, U.lerp(CRAG.w0, CRAG.w1, t) + 8 + 0.3 * Math.max(0, top - nat)); }
   H.line(CRAG_LINK, 4);
-  const zp = cragZip(); H.line([zp.top, zp.end], 7);
+  // (and the crowns off the long ramp down from Vineyards station, which passes among them at their height)
+  for (const st of H.W.stations || []) if (st.key === 'vineyards') for (const rp of st.ramps) H.line([rp.from, rp.to].map(p => [p[0] - XF.dx, p[1] - XF.dz]), 7.5);
+  // (trees keep off the wire where it comes down among them)
+  const zp = cragZip(), at = (t) => [U.lerp(zp.top[0], zp.end[0], t), U.lerp(zp.top[1], zp.end[1], t)], y0 = CRAG.y1 + 2.6, y1 = terrainAt(zp.end[0], zp.end[1]) + 3.2;
+  let t = 0.95; while (t > 0.1 && U.lerp(y0, y1, t) - terrainAt(...at(t)) < 31) t -= 0.05; H.line([at(t), zp.end], 14);
 }
 function buildPlaces(H) {
   buildCrag(H); buildSite(H); buildTower(H);
@@ -13269,6 +13299,7 @@ function buildCrag(H) {
   }
   // the summit: a cairn, a pole with a pennant, benches looking out over the city, a telescope
   const [sx, sz] = sp[N], sy = terrainAt(sx, sz), zp = cragZip();
+  H.blob(sx, sz, 8.5, 7, '#cdbf9e', 'gravel', 0.07, 13);
   for (let k = 0; k < 5; k++) H.put(H.SH.ICO, sx - 5 + (r() - 0.5) * 0.5, sy + 0.3 + k * 0.42, sz - 4 + (r() - 0.5) * 0.5, 0.95 - k * 0.15, 0.3, 0.9 - k * 0.14, pick(r, ['#8f8a80', '#a39d92', '#7f7a72']), 'flat', 0.04, r() * 6);
   W.boxes.push({ x0: sx - 5.8, y0: sy - 1, z0: sz - 4.8, x1: sx - 4.2, y1: sy + 1.9, z1: sz - 3.2, tag: 'rock' });
   K.cyl(sx + 4, sy - 0.3, sz - 5, 0.09, 6.3, '#e9e4f5', { outline: 0.03, seg: 6 });
@@ -13280,12 +13311,13 @@ function buildCrag(H) {
   // the zip line
   { const ty = terrainAt(zp.top[0], zp.top[1]), ey = terrainAt(zp.end[0], zp.end[1]);
     K.cyl(zp.top[0], ty - 0.5, zp.top[1], 0.16, 3.4, '#b5482e', { outline: 0.04, seg: 8 });
-    K.rail([[zp.top[0], ty + 2.6, zp.top[1]], [zp.end[0], ey + 3.2, zp.end[1]]], { kind: 'cable', color: '#2a2838', sag: 0.5, posts: false, endBoost: 1.5 });
+    K.rail([[zp.top[0], ty + 2.6, zp.top[1]], [zp.end[0], ey + 3.2, zp.end[1]]], { kind: 'cable', color: '#2a2838', sag: 0.3, posts: false, endBoost: 1.5 });
     K.cyl(zp.end[0], ey - 0.5, zp.end[1], 0.2, 4.2, '#b5482e', { outline: 0.04, seg: 8 });
     // a step up to the cable at the top
-    K.box(zp.top[0] - zp.ux * 2.6 - 0.9, ty - 0.5, zp.top[1] - zp.uz * 2.6 - 0.9, zp.top[0] - zp.ux * 2.6 + 0.9, ty + 1.0, zp.top[1] - zp.uz * 2.6 + 0.9, '#8f8a80', 'paving', { outlineT: 0.05 });
+    K.box(zp.top[0] - zp.wx * 2.6 - 0.9, ty - 0.5, zp.top[1] - zp.wz * 2.6 - 0.9, zp.top[0] - zp.wx * 2.6 + 0.9, ty + 1.0, zp.top[1] - zp.wz * 2.6 + 0.9, '#8f8a80', 'paving', { outlineT: 0.05 });
   }
   // the rail down the cliff: bolted to the west face, it drops from the summit to the forest floor
+  const line = [];
   { const pts = [], n = 44, mid = cragAt(0.5), sgn = side(N / 2, 1)[0] < mid[0] ? 1 : -1;
     for (let k = 0; k <= n; k++) {
       const u = k / n, t = 0.975 - 0.56 * u, i = Math.round(t * N / 0.985), w = U.lerp(CRAG.w0, CRAG.w1, t), [cx, cz] = cragAt(t), nat = cityHeight(cx, cz), fall = 6 + 0.3 * Math.max(0, U.lerp(CRAG.y0, CRAG.y1, t) - nat);
@@ -13300,13 +13332,13 @@ function buildCrag(H) {
       for (let s = 0.125; s < 1; s += 0.125) { const x = U.lerp(a[0], b[0], s), z = U.lerp(a[2], b[2], s); need = Math.max(need, terrainAt(x, z) + 0.8 - U.lerp(a[1], b[1], s)); }
       if (need > 0) { if (k > 0) a[1] += need; b[1] += need; }
     }
-    K.rail(pts, { color: '#b5482e', postColor: '#5a4a40', round: 3, postMax: 9, endBoost: 1 });
+    K.rail(pts, { color: '#b5482e', postColor: '#5a4a40', round: 3, postMax: 9, endBoost: 1 }); line.push(...pts);
   }
   // boulders at the foot of the cliffs, a few stunted pines on the ridge
   for (let k = 0; k < 70; k++) {
     const t = r(), [cx, cz] = cragAt(t), a = r() * 6.28, top = U.lerp(CRAG.y0, CRAG.y1, t), d = U.lerp(CRAG.w0, CRAG.w1, t) + 6 + 0.3 * Math.max(0, top - cityHeight(cx, cz)) + r() * 7, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d;
     if (cragShape(x, z, -1e9) && terrainAt(x, z) > cityHeight(x, z) + 1.5) continue;
-    if (Math.hypot(x - zp.end[0], z - zp.end[1]) < 8) continue;
+    if (line.some(p => Math.hypot(x - p[0], z - p[2]) < 6)) continue;      // (not in the rail's way)
     H.rock(x, z, 1.2 + r() * 2.6, r, { moss: r() < 0.5 });
   }
   for (let k = 0; k < 14; k++) { const i = 4 + Math.floor(r() * (N - 14)), [x, z] = side(i, (r() < 0.5 ? -1 : 1) * (6 + r() * 4)); if (Math.abs(terrainAt(x + 1, z) - terrainAt(x - 1, z)) < 1.2) H.pine(x, z, { s: 0.7 + r() * 0.5, color: '#2c5236', far: false }); }

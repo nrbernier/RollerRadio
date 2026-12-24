@@ -184,7 +184,7 @@ class Player {
       let dx = p.x - cx, dz = p.z - cz; const d2 = dx * dx + dz * dz;
       let nx, nz, pen;
       if (d2 > 1e-9) { const d = Math.sqrt(d2); if (d >= R) continue; nx = dx / d; nz = dz / d; pen = R - d; }
-      else if (this.vel.y > 0 && b.y0 > p.y + 1.0) { p.y = b.y0 - PH.H - 0.001; this.vel.y = 0; continue; }      // (the head against a ceiling: down again. It was taken for a wall, and she was put out through the side of the room, and the world)
+      else if (this.mode === 'air' && this.vel.y > 0 && b.y0 > p.y + 1.0) { p.y = b.y0 - PH.H - 0.001; this.vel.y = 0; continue; }      // (the head against a ceiling: down again. It was taken for a wall, and she was put out through the side of the room, and the world)
       else {
         const opts = [[p.x - b.x0, -1, 0], [b.x1 - p.x, 1, 0], [p.z - b.z0, 0, -1], [b.z1 - p.z, 0, 1]];
         opts.sort((a, c) => a[0] - c[0]);
@@ -550,6 +550,9 @@ class CamRig {
     if (r0 < 2.3) { if (!this.up) { const a = room(0.95), b = room(1.3); this.upP = a > 2.6 ? 0.95 : 1.3; this.up = Math.max(a, b) > r0 + 0.5; } } else if (r0 > 2.9) this.up = false;
     this.upK = instant ? +!!this.up : U.damp(this.upK || 0, this.up ? 1 : 0, this.up ? 7 : 2.5, dt);
     let pit = U.lerp(base, Math.max(base, this.upP || 1.1), this.upK);
+    // with a steep hillside behind you the camera climbs until it sees over it (it sat inside the crag's rock)
+    const hill = this.W.hillRay;
+    if (hill) { let hp = base; const at = (a) => { const cp = Math.cos(a); return hill(tgt, _c3.set(-fx * cp, Math.sin(a), -fz * cp), dist); }; if (at(base) !== null) for (hp = Math.max(0.45, base + 0.1); hp < 1.35 && at(hp) !== null;) hp += 0.12; this.hillP = instant ? hp : U.damp(this.hillP ?? base, hp, hp > (this.hillP ?? base) ? 7 : 2.5, dt); pit = Math.max(pit, this.hillP); }
     // under a deck (a viaduct, a bridge): the camera ducks beneath it
     const decks = this.W.slabs && this.W.slabs.ray ? this.W.slabs : null;
     if (decks) { const cp = Math.cos(pit), d = _c3.set(-fx * cp, Math.sin(pit), -fz * cp), t = decks.ray(tgt, d, dist + 0.6), low = t !== null && decks.under ? Math.asin(U.clamp((d.y * t - 0.3) / dist, 0.02, 0.9)) : 1.5; this.lowP = instant || low > 1.4 && this.lowP > 1 ? low : U.damp(this.lowP ?? 1.5, low, low < 1.4 ? 10 : 2.5, dt); pit = Math.min(pit, this.lowP); }
@@ -573,6 +576,7 @@ class CamRig {
       const t = rayBox(tgt, dir, b, len); if (t !== null && t < tmin) tmin = t;
     }
     if (decks) { const t = decks.ray(tgt, dir, len); if (t !== null && t < tmin) tmin = t; }
+    if (hill) { const t = hill(tgt, dir, len); if (t !== null && t < tmin) tmin = t; }
     if (tmin < len) want.copy(tgt).addScaledVector(dir, Math.max(0.6, tmin - 0.45));
     if (instant) this.cam.position.copy(want); else this.cam.position.lerp(want, 1 - Math.exp(-14 * dt));
     // the easing itself must not carry the camera through a wall: check the eased position too
@@ -585,6 +589,7 @@ class CamRig {
           const t = rayBox(tgt, d2, b, l2); if (t !== null && t < t2) t2 = t;
         }
         if (decks) { const t = decks.ray(tgt, d2, l2); if (t !== null && t < t2) t2 = t; }
+        if (hill) { const t = hill(tgt, d2, l2); if (t !== null && t < t2) t2 = t; }
         if (t2 < l2) this.cam.position.copy(tgt).addScaledVector(d2, Math.max(0.6, t2 - 0.45));
       }
     }

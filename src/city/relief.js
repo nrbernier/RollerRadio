@@ -34,9 +34,14 @@ function cragAt(t, out = [0, 0]) {
   out[0] = U.lerp(S[i][0], S[i + 1][0], u); out[1] = U.lerp(S[i][1], S[i + 1][1], u); return out;
 }
 const _cn = [0, 0];
+// the land it takes up (from the spine itself: the forest was moved once, and with the old numbers written here the whole crag stayed flat)
+function cragBox() {
+  const S = CRAG.spine; if (CRAG.box && CRAG.box.k === S[0][0] + S[0][1]) return CRAG.box;
+  const X = S.map(p => p[0]), Z = S.map(p => p[1]), m = CRAG.w1 + 12 + 0.3 * CRAG.rise; CRAG.box = [Math.min(...X) - m, Math.min(...Z) - m, Math.max(...X) + m, Math.max(...Z) + m]; CRAG.box.k = S[0][0] + S[0][1]; return CRAG.box;
+}
 // how much of the crag's full height stands at (x, z): 1 on the ridge top, falling off down the cliffs
 function cragShape(x, z, nat) {
-  if (x < -960 || x > -700 || z < -900 || z > -540) return null;
+  const b = cragBox(); if (x < b[0] || x > b[2] || z < b[1] || z > b[3]) return null;
   const [d, t] = cragNear(x, z, _cn), top = U.lerp(CRAG.y0, CRAG.y1, t);
   if (top <= nat) return null;
   const w = U.lerp(CRAG.w0, CRAG.w1, t), fall = 6 + 0.3 * (top - nat);
@@ -68,7 +73,7 @@ function prepRelief() {
   // the crag
   CRAG.y0 = cityHeight(CRAG.spine[0][0], CRAG.spine[0][1]);
   const sm = CRAG.spine[CRAG.spine.length - 1]; CRAG.y1 = cityHeight(sm[0], sm[1]) + CRAG.rise;
-  each([-960, -900, -700, -540], (x, z, idx) => { const c = cragShape(x, z, H[idx]); if (c) H[idx] = c.y; });
+  each(cragBox(), (x, z, idx) => { const c = cragShape(x, z, H[idx]); if (c) H[idx] = c.y; });
   // the building site and the tower's foot: levelled
   const mean = (r) => (cityHeight(r[0], r[1]) + cityHeight(r[2], r[1]) + cityHeight(r[0], r[3]) + cityHeight(r[2], r[3])) / 4;
   SITE.y = mean(SITE); flattenRect([SITE[0] + 8, SITE[1] + 8, SITE[2] - 8, SITE[3] - 8], SITE.y, 10, 'set');

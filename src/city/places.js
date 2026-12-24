@@ -3,16 +3,22 @@
 //  Each has its own musical ambience (see SPOTS in music.js: crag, site, skydeck).
 // ============================================================
 const CRAG_LINK = [[-900, -831], [-852, -842], [-800, -830]];           // from the glasshouse's path to the foot of the ridge
-// the zip line off the prow: from the tip, over the trees, down into the clearing by Park station
+// the zip line off the prow: from the tip, over the treetops, down to the forest's pond (its old landing, straight ahead, is the far side of
+// the railway since the town was drawn together). ux, uz: the way the prow points; wx, wz: the way the wire goes
 function cragZip() {
   const S = CRAG.spine, a = S[S.length - 2], b = S[S.length - 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L;
-  return { ux, uz, top: [b[0] + ux * (CRAG.w1 - 3), b[1] + uz * (CRAG.w1 - 3)], end: [b[0] + ux * 122, b[1] + uz * 122] };
+  const P = PLAN_REAL.pond, px = P.x - XF.dx, pz = P.z - XF.dz, D = Math.hypot(px - b[0], pz - b[1]), wx = (px - b[0]) / D, wz = (pz - b[1]) / D;
+  return { ux, uz, wx, wz, top: [b[0] + wx * (CRAG.w1 - 3), b[1] + wz * (CRAG.w1 - 3)], end: [px - wx * (P.r + 17), pz - wz * (P.r + 17)] };
 }
 // claim the ground first, so the districts build round the new places
 function prePark(H) {
   for (let t = 0; t <= 1.0001; t += 0.02) { const [x, z] = cragAt(t), nat = cityHeight(x, z), top = U.lerp(CRAG.y0, CRAG.y1, t); H.block(x, z, U.lerp(CRAG.w0, CRAG.w1, t) + 8 + 0.3 * Math.max(0, top - nat)); }
   H.line(CRAG_LINK, 4);
-  const zp = cragZip(); H.line([zp.top, zp.end], 7);
+  // (and the crowns off the long ramp down from Vineyards station, which passes among them at their height)
+  for (const st of H.W.stations || []) if (st.key === 'vineyards') for (const rp of st.ramps) H.line([rp.from, rp.to].map(p => [p[0] - XF.dx, p[1] - XF.dz]), 7.5);
+  // (trees keep off the wire where it comes down among them)
+  const zp = cragZip(), at = (t) => [U.lerp(zp.top[0], zp.end[0], t), U.lerp(zp.top[1], zp.end[1], t)], y0 = CRAG.y1 + 2.6, y1 = terrainAt(zp.end[0], zp.end[1]) + 3.2;
+  let t = 0.95; while (t > 0.1 && U.lerp(y0, y1, t) - terrainAt(...at(t)) < 31) t -= 0.05; H.line([at(t), zp.end], 14);
 }
 function buildPlaces(H) {
   buildCrag(H); buildSite(H); buildTower(H);
@@ -31,6 +37,7 @@ function buildCrag(H) {
   }
   // the summit: a cairn, a pole with a pennant, benches looking out over the city, a telescope
   const [sx, sz] = sp[N], sy = terrainAt(sx, sz), zp = cragZip();
+  H.blob(sx, sz, 8.5, 7, '#cdbf9e', 'gravel', 0.07, 13);
   for (let k = 0; k < 5; k++) H.put(H.SH.ICO, sx - 5 + (r() - 0.5) * 0.5, sy + 0.3 + k * 0.42, sz - 4 + (r() - 0.5) * 0.5, 0.95 - k * 0.15, 0.3, 0.9 - k * 0.14, pick(r, ['#8f8a80', '#a39d92', '#7f7a72']), 'flat', 0.04, r() * 6);
   W.boxes.push({ x0: sx - 5.8, y0: sy - 1, z0: sz - 4.8, x1: sx - 4.2, y1: sy + 1.9, z1: sz - 3.2, tag: 'rock' });
   K.cyl(sx + 4, sy - 0.3, sz - 5, 0.09, 6.3, '#e9e4f5', { outline: 0.03, seg: 6 });
@@ -42,12 +49,13 @@ function buildCrag(H) {
   // the zip line
   { const ty = terrainAt(zp.top[0], zp.top[1]), ey = terrainAt(zp.end[0], zp.end[1]);
     K.cyl(zp.top[0], ty - 0.5, zp.top[1], 0.16, 3.4, '#b5482e', { outline: 0.04, seg: 8 });
-    K.rail([[zp.top[0], ty + 2.6, zp.top[1]], [zp.end[0], ey + 3.2, zp.end[1]]], { kind: 'cable', color: '#2a2838', sag: 0.5, posts: false, endBoost: 1.5 });
+    K.rail([[zp.top[0], ty + 2.6, zp.top[1]], [zp.end[0], ey + 3.2, zp.end[1]]], { kind: 'cable', color: '#2a2838', sag: 0.3, posts: false, endBoost: 1.5 });
     K.cyl(zp.end[0], ey - 0.5, zp.end[1], 0.2, 4.2, '#b5482e', { outline: 0.04, seg: 8 });
     // a step up to the cable at the top
-    K.box(zp.top[0] - zp.ux * 2.6 - 0.9, ty - 0.5, zp.top[1] - zp.uz * 2.6 - 0.9, zp.top[0] - zp.ux * 2.6 + 0.9, ty + 1.0, zp.top[1] - zp.uz * 2.6 + 0.9, '#8f8a80', 'paving', { outlineT: 0.05 });
+    K.box(zp.top[0] - zp.wx * 2.6 - 0.9, ty - 0.5, zp.top[1] - zp.wz * 2.6 - 0.9, zp.top[0] - zp.wx * 2.6 + 0.9, ty + 1.0, zp.top[1] - zp.wz * 2.6 + 0.9, '#8f8a80', 'paving', { outlineT: 0.05 });
   }
   // the rail down the cliff: bolted to the west face, it drops from the summit to the forest floor
+  const line = [];
   { const pts = [], n = 44, mid = cragAt(0.5), sgn = side(N / 2, 1)[0] < mid[0] ? 1 : -1;
     for (let k = 0; k <= n; k++) {
       const u = k / n, t = 0.975 - 0.56 * u, i = Math.round(t * N / 0.985), w = U.lerp(CRAG.w0, CRAG.w1, t), [cx, cz] = cragAt(t), nat = cityHeight(cx, cz), fall = 6 + 0.3 * Math.max(0, U.lerp(CRAG.y0, CRAG.y1, t) - nat);
@@ -62,13 +70,13 @@ function buildCrag(H) {
       for (let s = 0.125; s < 1; s += 0.125) { const x = U.lerp(a[0], b[0], s), z = U.lerp(a[2], b[2], s); need = Math.max(need, terrainAt(x, z) + 0.8 - U.lerp(a[1], b[1], s)); }
       if (need > 0) { if (k > 0) a[1] += need; b[1] += need; }
     }
-    K.rail(pts, { color: '#b5482e', postColor: '#5a4a40', round: 3, postMax: 9, endBoost: 1 });
+    K.rail(pts, { color: '#b5482e', postColor: '#5a4a40', round: 3, postMax: 9, endBoost: 1 }); line.push(...pts);
   }
   // boulders at the foot of the cliffs, a few stunted pines on the ridge
   for (let k = 0; k < 70; k++) {
     const t = r(), [cx, cz] = cragAt(t), a = r() * 6.28, top = U.lerp(CRAG.y0, CRAG.y1, t), d = U.lerp(CRAG.w0, CRAG.w1, t) + 6 + 0.3 * Math.max(0, top - cityHeight(cx, cz)) + r() * 7, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d;
     if (cragShape(x, z, -1e9) && terrainAt(x, z) > cityHeight(x, z) + 1.5) continue;
-    if (Math.hypot(x - zp.end[0], z - zp.end[1]) < 8) continue;
+    if (line.some(p => Math.hypot(x - p[0], z - p[2]) < 6)) continue;      // (not in the rail's way)
     H.rock(x, z, 1.2 + r() * 2.6, r, { moss: r() < 0.5 });
   }
   for (let k = 0; k < 14; k++) { const i = 4 + Math.floor(r() * (N - 14)), [x, z] = side(i, (r() < 0.5 ? -1 : 1) * (6 + r() * 4)); if (Math.abs(terrainAt(x + 1, z) - terrainAt(x - 1, z)) < 1.2) H.pine(x, z, { s: 0.7 + r() * 0.5, color: '#2c5236', far: false }); }

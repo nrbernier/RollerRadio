@@ -349,10 +349,16 @@ async function buildCity(step = async () => {}) {
   const _rr = [];
   W.rise = (x, z, ox, oz, y) => {
     const t = terrainAt(x, z), d = Math.hypot(x - ox, z - oz); let up = -1e9;
-    if (!(t <= y || y < terrainAt(ox, oz) - 0.35 || inHole(x, z) || inCanal(x, z) || t - y > Math.max(1.0, 1.7 * d))) up = t + 0.02;
+    if (!(t <= y || y < terrainAt(ox, oz) - 0.35 || inHole(x, z) || inCanal(x, z) || t - y > Math.max(1.0, (cragShape(x, z, -1e9) ? 5 : 1.7) * d))) up = t + 0.02;      // (the crag's cliffs are three times as steep as any hill)
     for (const rp of W.rampGrid.query(x, z, x, z, _rr)) { if (x < rp.x0 || x > rp.x1 || z < rp.z0 || z > rp.z1) continue; const h = rampH(rp, x, z); if (h > y && h - y < 1.3 * d + 0.05 && h > up && rampH(rp, U.clamp(ox, rp.x0, rp.x1), U.clamp(oz, rp.z0, rp.z1)) <= y + 0.05) up = h + 0.02; }
     const s = S.query(x, z, y + 1.0 * d + 0.05); if (s && s.y > y && s.y > up) { const q = S.query(ox, oz, y + 0.05); if (q && s.y - q.y < 1.0 * d + 0.05) up = s.y + 0.02; }
     return up;
+  };
+  // how far a line of sight goes before it meets the hillside (not in tunnels, cuttings and the canal, where the ground overhead isn't there)
+  W.hillRay = (o, d, len) => {
+    if (o.y < terrainAt(o.x, o.z)) return null;
+    for (let t = 0.7; t < len + 0.6; t += 0.7) { const x = o.x + d.x * t, z = o.z + d.z * t; if (terrainAt(x, z) > o.y + d.y * t - 0.3) return inHole(x, z) || inCanal(x, z) ? null : t; }
+    return null;
   };
   W.trainsys = makeTrains(W, M, W.group);
   W.dyn.push({ update: (dt) => W.trainsys.update(dt) });
