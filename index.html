@@ -4988,7 +4988,7 @@ class CamRig {
     const sx = -dir.z, sz = dir.x, sl = Math.hypot(sx, sz) || 1;
     for (const b of this.W.near(Math.min(tgt.x, want.x) - 1, Math.min(tgt.z, want.z) - 1, Math.max(tgt.x, want.x) + 1, Math.max(tgt.z, want.z) + 1, this._q || (this._q = []))) {
       if (b.nocam || b.hazard) continue;
-      for (const o of [0, -0.55, 0.55]) {
+      for (const o of this.inK > 0.6 ? IN_RAYS : [0, -0.55, 0.55]) {      // (in a tunnel's curve the wider pair caught on the wall beside her, and the camera sat on her neck)
         const org = o ? _c5.set(tgt.x + sx / sl * o, tgt.y, tgt.z + sz / sl * o) : tgt;
         if (o && b.x0 < org.x && org.x < b.x1 && b.z0 < org.z && org.z < b.z1 && b.y0 < org.y && org.y < b.y1) continue;      // (that side is already inside a wall)
         const t = rayBox(org, dir, b, len); if (t !== null && t < tmin) tmin = t;
@@ -5025,6 +5025,7 @@ class CamRig {
     if (Math.abs(this.cam.fov - fov) > 0.05) { this.cam.fov = U.damp(this.cam.fov, fov, 6, dt); this.cam.updateProjectionMatrix(); }
   }
 }
+const IN_RAYS = [0, -0.25, 0.25];
 const _c1 = V3(), _c2 = V3(), _c3 = V3(), _c4 = V3(), _c5 = V3();
 function rayBox(o, d, b, maxT) {
   let tmin = 0, tmax = maxT;

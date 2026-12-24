@@ -422,6 +422,8 @@ function buildStations(K, M, S, F) {
           const c0 = sd * (IN + 0.3), c1 = sd * (IN + WIDTH + 0.6), C = sd > 0 ? [c0, c1] : [c1, c0];
           q(quads.can, L(a, C[0], CAN), L(b, C[0], CAN), L(b, C[1], CAN), L(a, C[1], CAN));
           q(quads.can, L(a, C[1], CAN - 0.3), L(b, C[1], CAN - 0.3), L(b, C[0], CAN - 0.3), L(a, C[0], CAN - 0.3));
+          // (solid: you dropped straight through it, and the camera rose up through it when you jumped)
+          { const cm = sd * (IN + WIDTH / 2 + 0.45), [ax, ay, az] = L(a, cm, CAN), [bx, by, bz] = L(b, cm, CAN); const s = S.add(ax, ay, az, bx, by, bz, WIDTH / 2 + 0.15); if (s) s.th = 0.35; B.solidBox((ax + bx) / 2, (ay + by) / 2 - 0.17, (az + bz) / 2, WIDTH + 0.3, 0.26, Math.hypot(bx - ax, bz - az) + 0.05, Math.atan2(bx - ax, bz - az)); }
           if (k % 4 === 0) { const [px, , pz] = L(a, sd * (IN + WIDTH - 0.6)); K.cyl(px, p.y + PH, pz, 0.14, CAN - PH, '#3a3550', { outline: 0.03, seg: 6 }); W.boxes.push({ x0: px - 0.2, y0: p.y + PH, z0: pz - 0.2, x1: px + 0.2, y1: p.y + CAN, z1: pz + 0.2 }); }
         }
         if (k % 3 === 0) { const [fx, , fz] = L(a, om); F.add(new THREE.BoxGeometry(WIDTH - 0.4, 2, M.step * 3), new THREE.Matrix4().makeRotationY(Math.atan2(a.dx, a.dz)).setPosition(fx, p.y - 0.2, fz), '#c8c0b0'); }
