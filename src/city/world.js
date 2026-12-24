@@ -689,7 +689,7 @@ function bridge(K, S, F, ax, az, bx, bz, width, rise = 1.4, o = {}) {
   // the deck, its asphalt and its sidewalks each in one piece from bank to bank (as a row of boxes their joints showed from
   // below as black slits). l0, l1: from which side to which; hi, lo: top and bottom, measured from the riding line
   const strip = (l0, l1, hi, lo, sides = true) => {
-    const P = [], c = Math.cos(yaw), s = -Math.sin(yaw), at = (t, l, d) => [U.lerp(ax, bx, t) + c * l, archY(t) + d, U.lerp(az, bz, t) + s * l], q = (A, B2, C2, D) => P.push(...A, ...B2, ...C2, ...A, ...C2, ...D);
+    const P = [], c = Math.cos(yaw), s = -Math.sin(yaw), at = (t, l, d) => [U.lerp(ax, bx, t) + c * l, archY(t) + (typeof d === 'function' ? d(t) : d), U.lerp(az, bz, t) + s * l], q = (A, B2, C2, D) => P.push(...A, ...B2, ...C2, ...A, ...C2, ...D);
     for (let k = 0; k < n; k++) { const t0 = k / n, t1 = (k + 1) / n; q(at(t0, l0, hi), at(t1, l0, hi), at(t1, l1, hi), at(t0, l1, hi)); if (sides) { q(at(t0, l1, lo), at(t1, l1, lo), at(t1, l0, lo), at(t0, l0, lo)); q(at(t0, l1, hi), at(t1, l1, hi), at(t1, l1, lo), at(t0, l1, lo)); q(at(t0, l0, lo), at(t1, l0, lo), at(t1, l0, hi), at(t0, l0, hi)); } }
     if (sides) for (const [t, f] of [[0, 1], [1, 0]]) { const A = at(t, l0, hi), B2 = at(t, l1, hi), C2 = at(t, l1, lo), D = at(t, l0, lo); if (f) q(A, B2, C2, D); else q(D, C2, B2, A); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); g.userData.wedge = true; return g;
@@ -698,7 +698,7 @@ function bridge(K, S, F, ax, az, bx, bz, width, rise = 1.4, o = {}) {
   B.add(strip(-hW, hW, 0, -0.9), I4, col, o.kind || 'paving', plain);
   if (o.road) {      // a street bridge carries the street: asphalt, the centre dashes, raised sidewalks either side
     const sw = hW - o.road / 2 - 0.45, hr = o.road / 2; B.add(strip(-hr, hr, 0.05, 0, false), I4, '#5a5868', 'road', plain);
-    if (sw > 0.6) for (const sd of [-1, 1]) B.add(strip(Math.min(sd * hr, sd * (hr + sw)), Math.max(sd * hr, sd * (hr + sw)), 0.15, -0.01), I4, '#c8c1b4', 'walk', plain);
+    if (sw > 0.6) for (const sd of [-1, 1]) B.add(strip(Math.min(sd * hr, sd * (hr + sw)), Math.max(sd * hr, sd * (hr + sw)), (t) => 0.02 + 0.13 * U.clamp(Math.min(t, 1 - t) * n - 0.02, 0, 1), -0.01), I4, '#c8c1b4', 'walk', plain);
     for (let k = 0; k < n; k += 2) { const t0 = k / n, t1 = (k + 1) / n, y0 = archY(t0), y1 = archY(t1), segL = Math.hypot(bx - ax, bz - az) / n; B.add(new THREE.BoxGeometry(0.25, 0.02, segL * 0.9), new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-Math.atan2(y1 - y0, segL), yaw, 0, 'YXZ')).setPosition(U.lerp(ax, bx, (t0 + t1) / 2), (y0 + y1) / 2 + 0.06, U.lerp(az, bz, (t0 + t1) / 2)), '#f2ead0', 'paint', plain); }
   }
   for (let k = 0; k < n; k++) { const t = (k + 0.5) / n; B.solidBox(U.lerp(ax, bx, t), archY(t) - 0.5, U.lerp(az, bz, t), width, 0.8, L / n + 0.1, yaw, true); }

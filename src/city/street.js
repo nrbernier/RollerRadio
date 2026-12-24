@@ -35,6 +35,7 @@ function streetFurniture(H) {
   }
   const junc = W.junctions || [];
   const free = (x, z, rad, o = {}) => {
+    if (Math.abs(walkY(x, z) - terrainAt(x, z)) > 0.18) return false;      // (nothing on a bridge: it would stand on the ground underneath, sunk into the deck)
     if (inCanal(x, z) || inCut(x, z)) return false;
     const y = terrainAt(x, z);
     for (const b of G.query(x - rad, z - rad, x + rad, z + rad, q)) if (b.x1 > x - rad && b.x0 < x + rad && b.z1 > z - rad && b.z0 < z + rad && b.y1 > y + 0.15 && b.y0 < y + (o.h ?? 3.2)) return false;
