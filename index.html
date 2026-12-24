@@ -2867,6 +2867,7 @@ function makeKit(meta) {
     for (const b of W.boxes) { if (b.dyn) W.dynBoxes.push(b); else W.grid.add(b, b.x0, b.z0, b.x1, b.z1); }
     for (const rp of W.ramps) W.rampGrid.add(rp, rp.x0, rp.z0, rp.x1, rp.z1);
     const _q = [], _qr = [];
+    W.solid = (b) => { W.boxes.push(b); W.grid.add(b, b.x0, b.z0, b.x1, b.z1); };      // (something solid put up after the town was filed)
     W.near = (x0, z0, x1, z1, out = []) => { W.grid.query(x0, z0, x1, z1, out); for (const b of W.dynBoxes) out.push(b); return out; };
     W.addDyn = (b) => { b.dyn = true; W.boxes.push(b); W.dynBoxes.push(b); return b; };
     W.groundAt = (x, z, yMax = 1e9, r = 0.18) => {
@@ -2931,7 +2932,7 @@ function makeKit(meta) {
       const color = d.color || (kind === 'pipe' ? '#8a8fa8' : kind === 'cable' ? '#14101f' : '#ffd23f');
       const VP = P.map(p => V3(p.x, p.y - rad * 0.7, p.z));
       const radial = kind === 'pipe' ? 10 : 6;
-      B.add(tubeGeo(VP, rad, radial), null, color, d.mat || 'plain', { outlineT: 0, edges: false });
+      B.add(tubeGeo(VP, rad, radial), null, color, d.mat || (kind === 'cable' && meta.wire ? 'wire' : 'plain'), { outlineT: 0, edges: false });
       B.addOutline(tubeGeo(VP, rad + (kind === 'pipe' ? 0.06 : 0.035), radial));
       if (kind === 'pipe' && !d.loop && d.stubs !== false) {   // pipes never just stop in mid-air: run each end into a wall, or down into the floor
         const solidAt = (x, y, z) => { for (const b of W.grid.query(x, z, x, z, _stubQ)) if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && y > b.y0 && y < b.y1) return true; return false; };
@@ -2960,8 +2961,8 @@ function makeKit(meta) {
         const n = Math.max(2, Math.ceil(L / 3.6)), pm = d.postMax ?? 7;
         for (let i = 0; i <= n; i++) {
           const pp = railPoint(r, L * i / n);
-          const g = W.groundAt(pp.x, pp.z, pp.y - 0.25, 0).y;
-          if (g > -1e8 && pp.y - g < pm && pp.y - g > 0.15) { K.cyl(pp.x, g, pp.z, 0.06, pp.y - g - 0.05, d.postColor || '#3a3550', { outline: 0.025, seg: 6 }); if (W.solidPosts && d.solidPosts !== false && W.grid) { const b = { x0: pp.x - 0.07, y0: g, z0: pp.z - 0.07, x1: pp.x + 0.07, y1: pp.y - 0.05, z1: pp.z + 0.07, tag: 'post', nocam: true }; W.boxes.push(b); W.grid.add(b, b.x0, b.z0, b.x1, b.z1); } }      // (posts stop you too)
+          let g = W.groundAt(pp.x, pp.z, pp.y - 0.25, 0).y, lim = pm; if (meta.under) { const u = meta.under(pp.x, pp.z, pp.y - 0.25); if (u > g + 0.05) { g = u; lim = Math.min(pm, 3.2); } }      // (open ground and ramps: a city's aren't boxes, and every rail over them hung in the air)
+          if (g > -1e8 && pp.y - g < lim && pp.y - g > 0.15) { K.cyl(pp.x, g, pp.z, 0.06, pp.y - g - 0.05, d.postColor || '#3a3550', { outline: 0.025, seg: 6 }); if (W.solidPosts && d.solidPosts !== false && W.grid) { const b = { x0: pp.x - 0.07, y0: g, z0: pp.z - 0.07, x1: pp.x + 0.07, y1: pp.y - 0.05, z1: pp.z + 0.07, tag: 'post', nocam: true }; W.boxes.push(b); W.grid.add(b, b.x0, b.z0, b.x1, b.z1); } }      // (posts stop you too)
         }
       } else if (kind === 'cable' && d.posts !== false) {
         for (const pp of [P[0], P[P.length - 1]]) {
@@ -4756,7 +4757,7 @@ class Player {
     const jumps = Input.jumpQ.splice(0), tricks = Input.trickQ.splice(0);
     for (const t of jumps) {
       if (this.mode === 'grind') { const q = Sound.judge(t); this.leaveRail(true, q, ctl); this.hooks.jump?.(q, true); }
-      else if (this.mode === 'ground' || this.coyote > 0) this.doJump(t);
+      else if (this.mode === 'ground' || this.coyote > 0) { this.doJump(t); if (W.leap && W.leap(this, ctl.tank ? null : { x: ctl.dx, z: ctl.dz })) this.jumpHold = false; }
       else if (W.glide) { if (this.mode === 'glide') W.glide.fold(this); else W.glide.open(this); }
     }
     for (const t of tricks) this.doTrick(t);
@@ -4970,7 +4971,10 @@ class CamRig {
     const base = this.pitch * (1 - 0.45 * this.inK), r0 = room(base);
     if (r0 < 2.3) { if (!this.up) { const a = room(0.95), b = room(1.3); this.upP = a > 2.6 ? 0.95 : 1.3; this.up = Math.max(a, b) > r0 + 0.5; } } else if (r0 > 2.9) this.up = false;
     this.upK = instant ? +!!this.up : U.damp(this.upK || 0, this.up ? 1 : 0, this.up ? 7 : 2.5, dt);
-    const pit = U.lerp(base, Math.max(base, this.upP || 1.1), this.upK);
+    let pit = U.lerp(base, Math.max(base, this.upP || 1.1), this.upK);
+    // under a deck (a viaduct, a bridge): the camera ducks beneath it
+    const decks = this.W.slabs && this.W.slabs.ray ? this.W.slabs : null;
+    if (decks) { const cp = Math.cos(pit), d = _c3.set(-fx * cp, Math.sin(pit), -fz * cp), t = decks.ray(tgt, d, dist + 0.6), low = t !== null && decks.under ? Math.asin(U.clamp((d.y * t - 0.3) / dist, 0.02, 0.9)) : 1.5; this.lowP = instant || low > 1.4 && this.lowP > 1 ? low : U.damp(this.lowP ?? 1.5, low, low < 1.4 ? 10 : 2.5, dt); pit = Math.min(pit, this.lowP); }
     const want = _c2.set(tgt.x - fx * dist * Math.cos(pit), tgt.y + dist * Math.sin(pit), tgt.z - fz * dist * Math.cos(pit));
     // occlusion: pull the camera in front of walls
     const dir = _c3.subVectors(want, tgt); const len = dir.length(); dir.divideScalar(len);
@@ -4990,6 +4994,7 @@ class CamRig {
     for (const b of cbs) {
       const t = rayBox(tgt, dir, b, len); if (t !== null && t < tmin) tmin = t;
     }
+    if (decks) { const t = decks.ray(tgt, dir, len); if (t !== null && t < tmin) tmin = t; }
     if (tmin < len) want.copy(tgt).addScaledVector(dir, Math.max(0.6, tmin - 0.45));
     if (instant) this.cam.position.copy(want); else this.cam.position.lerp(want, 1 - Math.exp(-14 * dt));
     // the easing itself must not carry the camera through a wall: check the eased position too
@@ -5001,6 +5006,7 @@ class CamRig {
           if (b.nocam || b.hazard) continue;
           const t = rayBox(tgt, d2, b, l2); if (t !== null && t < t2) t2 = t;
         }
+        if (decks) { const t = decks.ray(tgt, d2, l2); if (t !== null && t < t2) t2 = t; }
         if (t2 < l2) this.cam.position.copy(tgt).addScaledVector(d2, Math.max(0.6, t2 - 0.45));
       }
     }

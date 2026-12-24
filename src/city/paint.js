@@ -16,7 +16,7 @@ const Paint = (() => {
     uSunD: V(V3(0, 1, 0)), uSunC: V(new THREE.Color(1, 1, 1)), uShadeC: V(new THREE.Color(0.6, 0.65, 0.86)), uFogC: V(new THREE.Color()), uGlowC: V(new THREE.Color()), uCam: V(V3()),
     uSunK: V(1), uGlowK: V(1), uNight: V(0), uLampK: V(0), uT: V(0), uClip: V(-999), uCellR: V(360), uGold: V(0),
     uSh: V(null), uSh2: V(null), uShM: V(new THREE.Matrix4()), uSh2M: V(new THREE.Matrix4()), uShPx: V(1 / 2048),
-    uLamps: V(Array.from({ length: 8 }, () => new THREE.Vector4(0, -999, 0, 1))),
+    uLamps: V(Array.from({ length: 8 }, () => new THREE.Vector4(0, -999, 0, 1))), uLampO: V(null),
     uRef: V(null), uRes: V(new THREE.Vector2(1, 1)), uRefY: V(-999), uTop: V(new THREE.Color()), uHor: V(new THREE.Color()),
     uWet: V(0), uSnow: V(0), uRain: V(0), uOver: V(0), uMist: V(0), uBow: V(0), uFlash: V(0), uAurora: V(0), uSkyT: V(null), uSkyM: V(new THREE.Matrix4()), uTrail: V(null), uSeas: V(new THREE.Vector4(0, 0, 0, 0)), uIce: V(new THREE.Vector4(0, 0, 1, 0))      // (weather.js; uIce: the frozen pond's middle, radius, how frozen)
   };
@@ -25,8 +25,8 @@ const Paint = (() => {
 
   const LIGHT = `
 uniform vec3 uSunD, uSunC, uShadeC, uTop, uHor; uniform float uSunK, uNight, uLampK, uT, uShPx, uCellR, uRefY; uniform vec2 uRes;
-uniform highp sampler2D uSh, uSh2; uniform sampler2D uRef; uniform mat4 uShM, uSh2M; uniform vec4 uLamps[8];
-uniform float uWet, uSnow, uRain, uFlash; uniform highp sampler2D uSkyT; uniform mat4 uSkyM; uniform sampler2D uTrail; uniform vec4 uIce, uSeas;
+uniform highp sampler2D uSh, uSh2, uLampO; uniform sampler2D uRef; uniform mat4 uShM, uSh2M; uniform vec4 uLamps[8];
+uniform float uWet, uSnow, uRain, uFlash, uOver; uniform highp sampler2D uSkyT; uniform mat4 uSkyM; uniform sampler2D uTrail; uniform vec4 uIce, uSeas;
 float h1(vec2 p){ p = fract(p*vec2(.1031,.1030)); p += dot(p, p.yx+33.33); return fract((p.x+p.y)*p.x); }
 float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y); }
 float shadow(vec3 w, vec3 n){
@@ -46,6 +46,14 @@ float open(vec3 w){ vec4 q = uSkyM*vec4(w+vec3(0.,.45,0.),1.); vec3 c = q.xyz*.5
   for (int i=0;i<4;i++) { vec2 o = vec2(i<2?-1.:1., i==1||i==3?1.:-1.)*.0016; s += step(c.z-.0004, texture2D(uSkyT, c.xy+o+j).r); } return mix(s*.25, 1., smoothstep(.85,.98,e)); }
 // rings where drops land: each cell of the ground has its own, over and over
 float rings(vec2 p){ vec2 c = floor(p); float r = h1(c), t = fract(uT*(.9+r*.5)+r*7.); vec2 o = (vec2(h1(c+3.),h1(c+7.))-.5)*.45; float d = length(fract(p)-.5-o); return smoothstep(.06,0.,abs(d-t*.36))*(1.-t)*step(h1(c+floor(uT*(.9+r*.5)+r*7.)*1.7), uRain); }
+// does lamp i reach this spot, or is there a house in between? (round every lamp, in 128 directions: how far off the first
+// thing as tall as the lamp stands and how high it is, and the lower wall that throws the longest shadow. See occluders)
+float lamSeen(int i, vec3 w){
+  vec3 L = uLamps[i].xyz; vec2 d = w.xz-L.xz; float D = length(d); if (D < .6) return 1.; float u = (atan(d.y,d.x)*.15915494+.5)*128.-.5, f = fract(u); int k = int(floor(u))+128;
+  vec4 A = texelFetch(uLampO, ivec2(k%128,i), 0), B = texelFetch(uLampO, ivec2((k+1)%128,i), 0), M = mix(A,B,f); vec2 same = step(abs(A.xz-B.xz), vec2(.16*D+.2)); A.xy = mix(A.xy,M.xy,same.x); B.xy = mix(B.xy,M.xy,same.x); A.zw = mix(A.zw,M.zw,same.y); B.zw = mix(B.zw,M.zw,same.y);
+  float dy = w.y-L.y, a = max(step(A.x+.25,D)*step(L.y+dy*A.x/D,A.y-.05), step(A.z+.25,D)*step(L.y+dy*A.z/D,A.w-.05)), b = max(step(B.x+.25,D)*step(L.y+dy*B.x/D,B.y-.05), step(B.z+.25,D)*step(L.y+dy*B.z/D,B.w-.05));
+  return 1.-mix(a,b,smoothstep(.2,.8,f));
+}
 vec3 light(vec3 alb, vec3 n, vec3 w){
   float nl = dot(n,uSunD), s = smoothstep(-.02,.07,nl); if (s > 0. && uSunK > 0.) s *= shadow(w,n); s = mix(.5, s, uSunK);        // (uSunK: how much the sun or the moon picks a side. None once it is behind the mountains)
   vec3 shade = uShadeC*(.86+.26*n.y+.52*max(0.,-n.y)) + vec3(.09,.045,.0)*(1.-uNight)*(1.-.4*abs(n.y))*step(-1.1,n.y)*(1.-max(0.,n.y));      // (and from the ground on undersides: they were all but black)
@@ -55,7 +63,7 @@ vec3 light(vec3 alb, vec3 n, vec3 w){
   c += alb*alb*vec3(.34,.06,.02)*(1.-uNight)*s*(1.-s)*2.4*uSunK
     *mix(1.,smoothstep(.12,.4,nl),step(n.y,.8))                    // (the low sun along a wall left specks of it under every ledge)
     ;            // a warm rim where light turns to shade
-  if (uLampK > .02) { vec3 L = vec3(0.); for (int i=0;i<8;i++){ vec3 q = uLamps[i].xyz-w; float r = length(q), a = max(0.,1.-r/uLamps[i].w); a *= a; a = mix(a, floor(a*5.+.5)/5., .55); L += a*(.35+.65*max(0.,dot(n,q/r))); } c += alb*vec3(2.3,1.5,.72)*min(L,1.2)*uLampK; }
+  if (uLampK > .02) { vec3 L = vec3(0.); for (int i=0;i<8;i++){ vec3 q = uLamps[i].xyz-w; float r = length(q), a = max(0.,1.-r/uLamps[i].w); a *= a; a = mix(a, floor(a*5.+.5)/5., .55); if (a > .004) a *= lamSeen(i,w+n*.06); float d = dot(n,q/r); L += a*(.35*smoothstep(-.3,.08,d)+.65*max(0.,d)); } c += alb*vec3(2.3,1.5,.72)*min(L,1.2)*uLampK; }
   return c;
 }
 float key(vec3 n, float id){ return .36+dot(n,vec3(.13,.09,.20))+id*.018; }         // which way a face looks, for the ink pass (alpha)
@@ -109,7 +117,7 @@ vec3 crown(vec3 a, vec3 n, vec3 w, float sn){
   vec3 c = mix(a*uShadeC*vec3(.90,1.02,1.02), a*uSunC*vec3(.93,.97,.86), mid); c = mix(c, a*uSunC*mix(vec3(1.27,1.20,.92),vec3(1.05),sn)+vec3(.03,.03,0.)*(1.-uNight), hi);
   c *= mix(vec3(.64,.68,.78), vec3(1.), smoothstep(.12,.55,ao+(cl-.5)*.3)); c *= 1.-mix(.12,gap*.34,near);
   c += a*uSunC*vec3(.70,.66,.12)*pow(max(dot(v,uSunD),0.),4.)*(1.-mid*.5)*.7*(1.-uNight)*uSunK*(1.-sn);                 // light coming through against the sun
-  if (uLampK > .02) { vec3 L = vec3(0.); for (int i=0;i<8;i++){ vec3 q = uLamps[i].xyz-w; float r = length(q), k = max(0.,1.-r/uLamps[i].w); L += k*k*(.45+.55*max(0.,dot(n,q/r))); }
+  if (uLampK > .02) { vec3 L = vec3(0.); for (int i=0;i<8;i++){ vec3 q = uLamps[i].xyz-w; float r = length(q), k = max(0.,1.-r/uLamps[i].w); if (k > .05) k *= lamSeen(i,w); L += k*k*(.45+.55*max(0.,dot(n,q/r))); }
 #ifdef FAIR
     L *= .22;                                                         // (hung with lights, it doesn't have to be lit)
 #endif
@@ -308,6 +316,7 @@ void main() {
     a *= mix(vec3(1.), vec3(.80,.84,.86), uWet*wxO);
 #else
     a = mix(a, a*mix(vec3(.80,.80,.85),vec3(.60,.61,.68),up), uWet*wxO);
+    a *= 1.-vec3(.36,.34,.28)*up*uOver*min(1.,uWet*2.)*(1.-wxO);        // (the dry patch under a tree or an awning lies in its shade: it must not shine out as if the sun stood on it)
 #endif
 #if KIND==2 || KIND==3 || KIND==4 || KIND==12 || KIND==0
     wxF = uWet*wxO*smoothstep(.9,.97,n.y); wxP = wxF*smoothstep(.545,.565, d1*.35+vn(w.xz*.17+21.)*.65+uWet*.03)*(1.-smoothstep(.02,.2,uSnow));
@@ -334,7 +343,7 @@ void main() {
   vec3 col = light(a, n, w) + totalEmissiveRadiance*1.3;
   if (wxF > .01) { vec3 v = normalize(w-uCam); float rg = (rings(w.xz*1.35)+rings(w.xz*2.1+5.))*wxP; vec3 rv = reflect(v, normalize(vec3((vn(w.xz*3.)-.5)*.05*(1.-wxP)+rg*.12,1.,(vn(w.xz*3.+8.)-.5)*.05*(1.-wxP)+rg*.1))); float fr = pow(1.-max(0.,-v.y),3.); vec3 ref = mix(uHor,uTop,smoothstep(0.,.75,rv.y));
     col = mix(col, ref*.92, clamp((.16+.72*fr)*wxP + (.02+.42*fr)*(wxF-wxP), 0., .9)); col += rg*.10*(uShadeC+uSunC)*.5;
-    if (uLampK > .02) for (int i=0;i<8;i++) { vec3 q = uLamps[i].xyz-w; vec2 h = normalize(q.xz+1e-3), r2 = normalize(rv.xz+1e-3); float el = q.y/length(q.xz+1e-3)-rv.y/length(rv.xz+1e-3), k = pow(max(dot(h,r2),0.),700.)*exp(-el*el*2.2); col += vec3(2.0,1.25,.55)*k*uLampK*uLamps[i].w/15.*(wxP*.9+(wxF-wxP)*.42); } }
+    float wl = 0.; if (uLampK > .02) for (int i=0;i<8;i++) { vec3 q = uLamps[i].xyz-w; vec2 h = normalize(q.xz+1e-3), r2 = normalize(rv.xz+1e-3); float el = q.y/length(q.xz+1e-3)-rv.y/length(rv.xz+1e-3), k = pow(max(dot(h,r2),0.),700.)*exp(-el*el*2.2); if (k > .01) k *= lamSeen(i,w); wl += k*uLamps[i].w/15.; } col += vec3(1.5,.92,.40)*(1.-exp(-1.3*wl))*uLampK*(wxP*.9+(wxF-wxP)*.42); }
 #endif
   col += col*uFlash*.55*vec3(.85,.95,1.2);
 #ifdef OPAQUE
@@ -495,7 +504,8 @@ void main(){ vec3 cur=texture2D(tN,vUv).rgb, m1=vec3(0.), m2=vec3(0.); float z=1
       if (m.blending === THREE.AdditiveBlending) m.fog = false;      // (light adds itself only: the haze added on top made the lighthouse beam a solid slab)
       if (m.userData.paint === KIND.water) waters.push(o);
       if (!(m.isMeshToonMaterial || m.isMeshLambertMaterial) || m.transparent || no.has(m)) return;
-      const st = cells.has(o) || still.has(m); o.layers.enable(st ? 1 : 2); if (!st && !m.userData.paint && !Object.values(M).includes(m)) m.userData.paint = KIND.mover; });      // (snow doesn't settle on what moves)
+      const st = cells.has(o) || still.has(m); if (m !== M.wire) o.layers.enable(st ? 1 : 2);      // (a cable is thinner than the shadow map's grain: its shadow was a row of dots)
+      if (!st && !m.userData.paint && !Object.values(M).includes(m)) m.userData.paint = KIND.mover; });      // (snow doesn't settle on what moves)
     Trees.build(W.group);
   }
   function dome(d, uniforms) { d.material.fragmentShader = SKY; d.renderOrder = 50; d.material.vertexShader = d.material.vertexShader.replace('vec4(position,1.0);', 'vec4(position,1.0); gl_Position.z = gl_Position.w*.999999;');      // (drawn last of the solid things, as far off as can be: only where there is sky to see)
@@ -538,8 +548,25 @@ void main(){ vec3 cur=texture2D(tN,vUv).rgb, m1=vec3(0.), m2=vec3(0.); float z=1
   // the nearest lamps, faded in and out as the choice changes
   function lamps(p) {
     const L = []; for (const l of W.lamps) { const d = Math.hypot(l[0] - p.x, l[2] - p.z, (l[1] - p.y) * 2); if (d < 90) L.push([d, l]); } L.sort((a, b) => a[0] - b[0]);
-    const lim = L.length > 8 ? L[8][0] : 90; for (let i = 0; i < 8; i++) { const q = X.uLamps.value[i]; if (L[i]) { const l = L[i][1]; q.set(l[0], l[1], l[2], 15 * U.clamp((lim - L[i][0]) / 10, 0.001, 1)); } else q.set(0, -999, 0, 1); }
+    const lim = L.length > 8 ? L[8][0] : 90; for (let i = 0; i < 8; i++) { const q = X.uLamps.value[i]; if (L[i]) { const l = L[i][1]; q.set(l[0], l[1], l[2], 15 * U.clamp((lim - L[i][0]) / 10, 0.001, 1)); if (lampRow[i] !== l) { lampRow[i] = l; lampO.image.data.set(occluders(l), i * NA * 4); lampO.needsUpdate = true; } } else q.set(0, -999, 0, 1); }
   }
+  // what stands in a lamp's way, direction by direction: [how far, how high] of the first thing at least as tall as the lamp,
+  // then of the lower one that throws the longest shadow. Worked out once per lamp, when you first come near it
+  const NA = 128, FAR = 1e4, OPEN = new Float32Array(NA * 4).map((_, i) => i % 2 ? -FAR : FAR), lampRow = [], lampO = new THREE.DataTexture(new Float32Array(NA * 8 * 4), NA, 8, THREE.RGBAFormat, THREE.FloatType); X.uLampO.value = lampO; for (let i = 0; i < 8; i++) lampO.image.data.set(OPEN, i * NA * 4); lampO.needsUpdate = true;
+  function occluders(l) {
+    if (l.occ) return l.occ; const W = Game.W; if (l.lx !== undefined || l[1] < -100 || !W.near) return OPEN; const [x, y, z] = l, R = 46, O = new Float32Array(OPEN), yg = Math.min(y - 0.5, Math.max(terrainAt(x, z), ...[[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => W.groundAt(x + a, z + b, y - 1.8).y).sort((a, b) => a - b).slice(0, 3))), reach = new Float32Array(NA);
+    for (const b of W.near(x - R, z - R, x + R, z + R, [])) {
+      if (b.dyn || b.nocam || b.hazard || b.tag === 'edge' || b.y1 < yg + 0.7 || b.y0 > yg + 1.6 || b.y0 > y - 0.6 || Math.max(b.x1 - b.x0, b.z1 - b.z0) < 0.7 || Math.min(b.x1 - b.x0, b.z1 - b.z0) < 0.12) continue;
+      if (x > b.x0 - 0.35 && x < b.x1 + 0.35 && z > b.z0 - 0.35 && z < b.z1 + 0.35) continue;      // (its own post, or the wall it hangs on)
+      const am = Math.atan2((b.z0 + b.z1) / 2 - z, (b.x0 + b.x1) / 2 - x); let lo = 0, hi = 0; for (const [X, Z] of [[b.x0, b.z0], [b.x1, b.z0], [b.x1, b.z1], [b.x0, b.z1]]) { const d = U.wrapAng(Math.atan2(Z - z, X - x) - am); lo = Math.min(lo, d); hi = Math.max(hi, d); }
+      const st = Math.PI * 2 / NA, k0 = Math.ceil((am + lo + Math.PI) / st - 0.5), k1 = Math.floor((am + hi + Math.PI) / st - 0.5), tall = b.y1 >= y - 0.15;
+      for (let k = k0; k <= k1; k++) { const a = (k + 0.5) * st - Math.PI, c = Math.cos(a), s = Math.sin(a), tx0 = c ? (b.x0 - x) / c : -1e9, tx1 = c ? (b.x1 - x) / c : 1e9, tz0 = s ? (b.z0 - z) / s : -1e9, tz1 = s ? (b.z1 - z) / s : 1e9, t0 = Math.max(Math.min(tx0, tx1), Math.min(tz0, tz1)), t1 = Math.min(Math.max(tx0, tx1), Math.max(tz0, tz1)); if (t0 > t1 || t0 < 0.1) continue; const i = ((k % NA) + NA) % NA;
+        if (tall) { if (t0 < O[i * 4]) { O[i * 4] = t0; O[i * 4 + 1] = b.y1; } } else { const e = t1 * (y - yg) / (y - b.y1); if (e > reach[i]) { reach[i] = e; O[i * 4 + 2] = t0; O[i * 4 + 3] = b.y1; } } }
+    }
+    return l.occ = O;
+  }
+  // (the same question asked from the script: does lamp l reach this point?)
+  function lampSees(l, X1, Y1, Z1) { const O = occluders(l), dx = X1 - l[0], dz = Z1 - l[2], D = Math.hypot(dx, dz); if (D < 0.6) return true; const i = Math.floor((Math.atan2(dz, dx) / (Math.PI * 2) + 0.5) * NA) % NA * 4, h = (d) => l[1] + (Y1 - l[1]) * d / D; return !((D > O[i] + 0.25 && h(O[i]) < O[i + 1] - 0.05) || (D > O[i + 2] + 0.25 && h(O[i + 2]) < O[i + 3] - 0.05)); }
   // the water level mirrored at this spot (null: none near enough to matter)
   function waterNear(p) {
     const C = PLAN.canal; if (pathDist(C.path, p.x, p.z, 90).d < 85) return C.waterY + 0.03;
@@ -585,6 +612,6 @@ void main(){ vec3 cur=texture2D(tN,vUv).rgb, m1=vec3(0.), m2=vec3(0.); float z=1
   // a finished still picture (tests, debug views): several frames from one place
   function still(scene, cam) { for (let i = 0; i < 9; i++) render(scene, cam, { still: true, first: i === 0 }); fresh = true; at.x = 1e9; }
   function set(name) { try { localStorage.setItem('downtone_look', name); } catch (e) {} location.reload(); }
-  return { shaded, get on() { return on; }, set skyOn(v) { skyOn = v; }, install, init, own, materials, water, world, dome, sky, render, still, set, X, set level(v) { lvl = v; } };
+  return { shaded, get on() { return on; }, set skyOn(v) { skyOn = v; }, install, init, own, materials, water, world, dome, sky, render, still, set, X, lampSees, set level(v) { lvl = v; } };
 })();
 if (Paint.on) Paint.install();

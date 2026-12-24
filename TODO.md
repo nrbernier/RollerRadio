@@ -41,6 +41,22 @@ In `src/city/paint.js`, on by default; the pause menu's Graphics button (or `cit
   the terrace's compass is an inlay in the paving (a split star, a ring of ticks, an N).
 - [x] The metro met its platforms with a step (2.2 m at Old Town): the difference is spread over the last 70 m.
 
+## Bug hunt (24 Dec 2026, branch `bug-hunt`)
+From the four pictures of 24 Dec, and then everything the new detectors and about 200 random street views turned up.
+- [x] Tunnel mouths: no hollow under the track, walls level with the block, no loose black lines beside the opening
+- [x] Cars, buses and bikes keep to the road, on bridges too (each axle on the ground), stop for each other, go round the turning circles
+- [x] Bridges in one piece: deck, pavement and asphalt continuous, no lamps or benches sunk into them, no gap where the street meets them at an angle
+- [x] Lamplight stops at walls, and faces turned away from a lamp stay dark
+- [x] Balloon: the block under it is solid all round; a jump from 9 m up opens the paraglider by itself
+- [x] The camera ducks under low viaducts and bridges (it sat inside them)
+- [x] Things that hung in the air: rail posts, half shelters and lamps at the districts' edges, roofs without a house, crane legs, carousel ring, shop awnings
+- [x] Things inside each other: far copies poking out (building site, car park, Needle, bridges), market houses, dyers' yard, wild flowers on paving
+- [x] Paving that lay on other paving within a finger's width (flicker): market square, docks, downtown
+- [x] People step round trees, benches, planters and posts
+- [x] No sunbeams in the forest in a storm; dry ground under trees and awnings lies in shade
+- [ ] Skating into a wall while high up can put a shoulder in it for a moment (roam.py: 20 to 50 places in 2,200 tries)
+- [ ] A few tree crowns grow into each other or into a roof edge (geom.py: trees)
+
 ## Round three (23 Dec 2026, branch `round-three`)
 - [x] The isle across the lake (`island.js`), second steamer stop, its own tune; paraglider from the balloon (`glide.js`).
 - [x] Skater redrawn, five outfits (`skater.js`); people close up (`people.js`).

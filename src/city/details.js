@@ -25,7 +25,7 @@ function streetDetails(H, T) {
         const [ax, az] = L.pts[i], [cx, cz] = L.pts[i + 1], l = Math.hypot(cx - ax, cz - az); if (l < 1e-6) continue; const ux = (cx - ax) / l, uz = (cz - az) / l, nx = uz * side, nz = -ux * side, n = Math.max(1, Math.round(l / 2.5));
         for (let k = 0; k < n; k++) {
           const t = (k + 0.5) / n * l, mx = ax + ux * t, mz = az + uz * t, off = L.w / 2, ex = mx + nx * (off + 0.45), ez = mz + nz * (off + 0.45), sd = sideOf(ex, ez), jn = nearJunction(mx, mz, 5.5);
-          if (!sd || inCut(ex, ez) || inCanal(ex, ez) || jn) { prev = null; continue; }
+          if (!sd || inCut(ex, ez) || inCanal(ex, ez) || jn || H.inIsle(ex, ez, -0.3)) { prev = null; continue; }
           const P = (o, y) => (e) => { const x = mx + ux * e + nx * o, z = mz + uz * e + nz * o; return [x, terrainAt(x, z) + y, z]; }, h = l / n / 2 + 0.03, a = P(off - 0.06, 0.215), b = P(off + 0.24, 0.215), c = P(off - 0.06, 0.08);
           quad(kerb, a(-h), a(h), b(h), b(-h)); { const p = c(-h), q = c(h), u = a(h), v = a(-h); const f = side > 0; kerb.push(...(f ? [...p, ...v, ...q, ...q, ...v, ...u] : [...p, ...q, ...v, ...q, ...u, ...v])); }
           if (wide && !nearJunction(mx, mz, 9)) { const e = P(off - 0.52, 0.118), d = P(off - 0.38, 0.118); quad(line, e(-h), e(h), d(h), d(-h)); }

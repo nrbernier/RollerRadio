@@ -160,6 +160,14 @@ function buildJunctions(K) {
     zebra(J.C, [-J.dA[0], -J.dA[1]], J.wA, gapA); if (!J.T) zebra(J.C, J.dA, J.wA, gapA);
     zebra(J.C, J.dB, J.wB, gapB); zebra(J.C, [-J.dB[0], -J.dB[1]], J.wB, gapB);
   }
+  // now the dashes
+  layDashes(B, (x, z, P, ux, uz) => {
+    if (zDone.some(q => Math.hypot(q[0] - x, q[1] - z) < 4.2)) return true;
+    if (Math.abs(x - VALLEY.x) < VALLEY.floorHalf && z > VALLEY.z0 && z < VALLEY.z3 && Math.abs(uz) > 0.7) return false;      // (down in the cut, under the bridges)
+    for (const [, , , , J] of done) if (J && Math.hypot(J.C[0] - x, J.C[1] - z) < Math.max(J.wA, J.wB) / 2 + 2.5) return true;
+    if ((K.W.isles || []).some(q => Math.hypot(q[0] - x, q[1] - z) < q[2])) return true;
+    return R.some(r => { if (x < r.bb[0] - 9 || x > r.bb[2] + 9 || z < r.bb[1] - 9 || z > r.bb[3] + 9) return false; const [d2, , bi] = nearSeg(r.pts, x, z); if (d2 > r.w / 2 - 0.5 || d2 < 0.35) return false; const e = dirOf(r.pts, bi); return Math.abs(e[0] * ux + e[1] * uz) < 0.985 || d2 > 1.2; });
+  });
 }
 // kerb curves: in each corner of a junction, a fillet of asphalt between the two streets' edges, so the
 // sidewalk's corner is rounded. J: { C, dA, wA, dB, wB, T } (T: street A ends at B coming along dA)
@@ -204,22 +212,30 @@ function junctionDisc(B, x, z, rad, color) {
   B.add(g, null, color, 'road', { outlineT: 0, edges: false });
 }
 // dashed centre line
-function roadDashes(B, P, color = '#f2ead0', w = 0.25, dash = 3, gap = 5) {
-  let s = 0; const pos = [];
-  for (let i = 0; i < P.length - 1; i++) {
-    const [ax, az] = P[i], [bx, bz] = P[i + 1], L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L;
-    for (let t = 0; t < L; t += 0.5) {
-      const ph = (s + t) % (dash + gap); if (ph > dash) continue;
-      const x0 = ax + ux * t, z0 = az + uz * t, x1 = ax + ux * Math.min(L, t + 0.5), z1 = az + uz * Math.min(L, t + 0.5);
-      const y0 = terrainAt(x0, z0) + 0.145, y1 = terrainAt(x1, z1) + 0.145;
-      pos.push(x0 - uz * w, y0, z0 + ux * w, x1 - uz * w, y1, z1 + ux * w, x1 + uz * w, y1, z1 - ux * w, x0 - uz * w, y0, z0 + ux * w, x1 + uz * w, y1, z1 - ux * w, x0 + uz * w, y0, z0 - ux * w);
+// (kept until the junctions are laid: a street's dashes stop at a crossing and before a zebra, and don't run over another
+// street's asphalt, where two rows of them lay side by side)
+const LATE_DASH = [];
+function roadDashes(B, P, color = '#f2ead0', w = 0.25, dash = 3, gap = 5) { const dx = XF.g ? XF.dx : 0, dz = XF.g ? XF.dz : 0; LATE_DASH.push({ P: P.map(p => [p[0] + dx, p[1] + dz]), color, w, dash, gap, keep: XF.g ? XF.keep : null, margin: XF.margin }); }
+function layDashes(B, skip) {
+  for (const { P, color, w, dash, gap, keep, margin } of LATE_DASH) {
+    let s = 0; const pos = [];
+    for (let i = 0; i < P.length - 1; i++) {
+      const [ax, az] = P[i], [bx, bz] = P[i + 1], L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L;
+      for (let t = 0; t < L; t += 0.5) {
+        const ph = (s + t) % (dash + gap); if (ph > dash) continue;
+        { const u = t + dash / 2 - ph, mx = ax + ux * u, mz = az + uz * u; if (skip(mx, mz, P, ux, uz) || keep && shapeDist(PLAN_REAL.byKey[keep].shape, mx, mz) > margin) continue; }      // (by the dash's middle: a whole one or none)
+        const x0 = ax + ux * t, z0 = az + uz * t, x1 = ax + ux * Math.min(L, t + 0.5), z1 = az + uz * Math.min(L, t + 0.5);
+        const y0 = terrainAt(x0, z0) + 0.145, y1 = terrainAt(x1, z1) + 0.145;
+        pos.push(x0 - uz * w, y0, z0 + ux * w, x1 + uz * w, y1, z1 - ux * w, x1 - uz * w, y1, z1 + ux * w, x0 - uz * w, y0, z0 + ux * w, x0 + uz * w, y0, z0 - ux * w, x1 + uz * w, y1, z1 - ux * w);
+      }
+      s += L;
     }
-    s += L;
+    if (!pos.length) continue;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+    if (g.attributes.normal.array[1] < 0) { const p2 = g.attributes.position.array; for (let i = 0; i < p2.length; i += 9) for (let k = 0; k < 3; k++) { const t = p2[i + 3 + k]; p2[i + 3 + k] = p2[i + 6 + k]; p2[i + 6 + k] = t; } g.computeVertexNormals(); }
+    B.add(g, null, color, 'paint', { outlineT: 0, edges: false });
   }
-  if (!pos.length) return;
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
-  if (g.attributes.normal.array[1] < 0) { const p2 = g.attributes.position.array; for (let i = 0; i < p2.length; i += 9) for (let k = 0; k < 3; k++) { const t = p2[i + 3 + k]; p2[i + 3 + k] = p2[i + 6 + k]; p2[i + 6 + k] = t; } g.computeVertexNormals(); }
-  B.add(g, null, color, 'paint', { outlineT: 0, edges: false });
+  LATE_DASH.length = 0;
 }
 
 // sits a box on the ground (base below the lowest corner) — for buildings and walls on slopes
@@ -253,8 +269,13 @@ async function buildCity(step = async () => {}) {
   const B = new CellBatch(), F = new FarBatch(), S = makeSlabs();
   const mats = cityMaterials();
   const K = makeKit({
-    name: 'Downtone', killY: -30, batch: B, lowPoly: true, solidPosts: true,
+    name: 'Downtone', killY: -30, batch: B, lowPoly: true, wire: Paint.on, solidPosts: true,
     phys: { friction: 0.5, fastFriction: 0.55, overDecay: 0.6, slopeK: 0.45, drag: 0.0012, climb: 1.6 },
+    // what a rail's posts may stand on: the ground (not a carriageway, not the canal's bed) or a ramp
+    under: (x, z, yMax) => {
+      let y = inCanal(x, z) || inHole(x, z) ? -1e9 : terrainAt(x, z); if (y > yMax) y = -1e9;
+      if (y > -1e8 && (groundRibbon.log || []).some(L => Math.abs(L.pts[0][0] - x) < 1500 && segDist(L.pts, x, z) < L.w / 2 + 0.2)) y = -1e9;
+      const s = S.query(x, z, yMax, 0); return s && s.y > y ? s.y : y; },
     buildBatch: (b, W) => {
       W.cells = b.buildCells(mats);
       for (const e of (W.cellExtras || [])) {
@@ -661,23 +682,26 @@ function bridge(K, S, F, ax, az, bx, bz, width, rise = 1.4, o = {}) {
   const endY = (x, z) => Math.max(terrainAt(x, z) + 0.05, pathDist(C.path, x, z, 60).d < C.half + 15.5 ? C.quayY + 0.14 : -1e9);
   const ya = endY(ax, az), yb = endY(bx, bz), mx = (ax + bx) / 2, mz = (az + bz) / 2, ym = Math.max(ya, yb) + rise;
   const L = Math.hypot(bx - ax, bz - az), yaw = Math.atan2(bx - ax, bz - az);
-  S.add(ax, ya, az, mx, ym, mz, width / 2 - 0.3); S.add(mx, ym, mz, bx, yb, bz, width / 2 - 0.3);
-  const n = 8, col = o.color || '#b0a18a';
-  for (let k = 0; k < n; k++) {
-    const t0 = k / n, t1 = (k + 1) / n, y0 = t0 < 0.5 ? U.lerp(ya, ym, U.smooth(t0 * 2)) : U.lerp(ym, yb, U.smooth(t0 * 2 - 1)), y1 = t1 < 0.5 ? U.lerp(ya, ym, U.smooth(t1 * 2)) : U.lerp(ym, yb, U.smooth(t1 * 2 - 1));
-    const x0 = U.lerp(ax, bx, t0), z0 = U.lerp(az, bz, t0), x1 = U.lerp(ax, bx, t1), z1 = U.lerp(az, bz, t1);
-    const segL = Math.hypot(x1 - x0, z1 - z0), mid = V3((x0 + x1) / 2, (y0 + y1) / 2 - 0.45, (z0 + z1) / 2);
-    const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-Math.atan2(y1 - y0, segL), yaw, 0, 'YXZ')).setPosition(mid);
-    B.add(new THREE.BoxGeometry(width, 0.9, segL + 0.06), m, col, o.kind || 'paving', { outlineT: 0.06, edges: false });
-    if (o.road) {      // a street bridge carries the street: asphalt, the centre dashes, raised sidewalks either side
-      const mt = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-Math.atan2(y1 - y0, segL), yaw, 0, 'YXZ'));
-      const at = (dy, lat) => mt.clone().setPosition(mid.x + Math.cos(yaw) * lat, mid.y + 0.45 + dy, mid.z - Math.sin(yaw) * lat);
-      B.add(new THREE.BoxGeometry(o.road, 0.06, segL + 0.08), at(0.02, 0), '#5a5868', 'road', { outlineT: 0, edges: false });
-      const sw = (width - o.road) / 2 - 0.45;
-      if (sw > 0.6) for (const sd of [-1, 1]) B.add(new THREE.BoxGeometry(sw, 0.16, segL + 0.08), at(0.07, sd * (o.road / 2 + sw / 2)), '#c8c1b4', 'walk', { outlineT: 0.02, edges: false });
-      if (k % 2 === 0) B.add(new THREE.BoxGeometry(0.25, 0.02, segL * 0.5), at(0.06, 0), '#f2ead0', 'paint', { outlineT: 0, edges: false });
-    }
+  // (you ride the arch as it is drawn: two straight slopes ran up to 0.25 m over and under it; cars and people keep to it too)
+  { const m = 16, py = (t) => t < 0.5 ? U.lerp(ya, ym, U.smooth(t * 2)) : U.lerp(ym, yb, U.smooth(t * 2 - 1)); for (let k = 0; k < m; k++) S.add(U.lerp(ax, bx, k / m), py(k / m), U.lerp(az, bz, k / m), U.lerp(ax, bx, (k + 1) / m), py((k + 1) / m), U.lerp(az, bz, (k + 1) / m), width / 2 - 0.3);
+    const ex = width / 2; DECKS.push({ br: true, road: !!o.road, ax, az, bx, bz, ya, ym, yb, hw: ex, x0: Math.min(ax, bx) - ex, x1: Math.max(ax, bx) + ex, z0: Math.min(az, bz) - ex, z1: Math.max(az, bz) + ex }); }
+  const n = 16, col = o.color || '#b0a18a', archY = (t) => t < 0.5 ? U.lerp(ya, ym, U.smooth(t * 2)) : U.lerp(ym, yb, U.smooth(t * 2 - 1));
+  // the deck, its asphalt and its sidewalks each in one piece from bank to bank (as a row of boxes their joints showed from
+  // below as black slits). l0, l1: from which side to which; hi, lo: top and bottom, measured from the riding line
+  const strip = (l0, l1, hi, lo, sides = true) => {
+    const P = [], c = Math.cos(yaw), s = -Math.sin(yaw), at = (t, l, d) => [U.lerp(ax, bx, t) + c * l, archY(t) + (typeof d === 'function' ? d(t) : d), U.lerp(az, bz, t) + s * l], q = (A, B2, C2, D) => P.push(...A, ...B2, ...C2, ...A, ...C2, ...D);
+    for (let k = 0; k < n; k++) { const t0 = k / n, t1 = (k + 1) / n; q(at(t0, l0, hi), at(t1, l0, hi), at(t1, l1, hi), at(t0, l1, hi)); if (sides) { q(at(t0, l1, lo), at(t1, l1, lo), at(t1, l0, lo), at(t0, l0, lo)); q(at(t0, l1, hi), at(t1, l1, hi), at(t1, l1, lo), at(t0, l1, lo)); q(at(t0, l0, lo), at(t1, l0, lo), at(t1, l0, hi), at(t0, l0, hi)); } }
+    if (sides) for (const [t, f] of [[0, 1], [1, 0]]) { const A = at(t, l0, hi), B2 = at(t, l1, hi), C2 = at(t, l1, lo), D = at(t, l0, lo); if (f) q(A, B2, C2, D); else q(D, C2, B2, A); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); g.userData.wedge = true; return g;
+  };
+  const I4 = new THREE.Matrix4(), hW = width / 2, plain = { outlineT: 0, edges: false };
+  B.add(strip(-hW, hW, 0, -0.9), I4, col, o.kind || 'paving', plain);
+  if (o.road) {      // a street bridge carries the street: asphalt, the centre dashes, raised sidewalks either side
+    const sw = hW - o.road / 2 - 0.45, hr = o.road / 2; B.add(strip(-hr, hr, 0.05, 0, false), I4, '#5a5868', 'road', plain);
+    if (sw > 0.6) for (const sd of [-1, 1]) B.add(strip(Math.min(sd * hr, sd * (hr + sw)), Math.max(sd * hr, sd * (hr + sw)), (t) => 0.02 + 0.13 * U.clamp(Math.min(t, 1 - t) * n - 0.02, 0, 1), -0.01), I4, '#c8c1b4', 'walk', plain);
+    for (let k = 0; k < n; k += 2) { const t0 = k / n, t1 = (k + 1) / n, y0 = archY(t0), y1 = archY(t1), segL = Math.hypot(bx - ax, bz - az) / n; B.add(new THREE.BoxGeometry(0.25, 0.02, segL * 0.9), new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-Math.atan2(y1 - y0, segL), yaw, 0, 'YXZ')).setPosition(U.lerp(ax, bx, (t0 + t1) / 2), (y0 + y1) / 2 + 0.06, U.lerp(az, bz, (t0 + t1) / 2)), '#f2ead0', 'paint', plain); }
   }
+  for (let k = 0; k < n; k++) { const t = (k + 0.5) / n; B.solidBox(U.lerp(ax, bx, t), archY(t) - 0.5, U.lerp(az, bz, t), width, 0.8, L / n + 0.1, yaw, true); }
   // abutments on each bank: where the bridge meets the canal's walls (a long bridge also spans the quays)
   const deckY = (t) => t < 0.5 ? U.lerp(ya, ym, U.smooth(t * 2)) : U.lerp(ym, yb, U.smooth(t * 2 - 1));
   let ta = 0, tb = 1;
@@ -686,7 +710,7 @@ function bridge(K, S, F, ax, az, bx, bz, width, rise = 1.4, o = {}) {
   for (const t of [ta, tb]) {
     const x = U.lerp(ax, bx, t), z = U.lerp(az, bz, t), y = deckY(t) - 0.9;
     const m = new THREE.Matrix4().makeRotationY(yaw).setPosition(x, (C.bedY + y) / 2 - 0.3, z);
-    B.add(new THREE.BoxGeometry(width + 0.6, y - C.bedY, 3), m, o.wall || '#8f8577', 'brick', { outlineT: 0.05, edges: false });
+    B.add(new THREE.BoxGeometry(width - 0.1, y - C.bedY, 3), m, o.wall || '#8f8577', 'brick', { outlineT: 0.05, edges: false });
   }
   // parapets (grindable rails on top)
   for (const sd of [-1, 1]) {
@@ -694,6 +718,6 @@ function bridge(K, S, F, ax, az, bx, bz, width, rise = 1.4, o = {}) {
     for (let k = 0; k <= 12; k++) { const t = k / 12, y = t < 0.5 ? U.lerp(ya, ym, U.smooth(t * 2)) : U.lerp(ym, yb, U.smooth(t * 2 - 1)); pts.push([U.lerp(ax, bx, t) + rx, y + 1.0, U.lerp(az, bz, t) + rz]); }
     K.rail(pts, { color: o.rail || '#e9e4f5', postColor: '#6a6458', postMax: 1.2, round: 0, radius: 0.07 });
   }
-  F.add(new THREE.BoxGeometry(width - 0.6, 0.8, L), new THREE.Matrix4().makeRotationY(yaw).setPosition(mx, Math.min(ya, yb) - 0.55, mz), col);      // (the far copy under the deck's lowest point: flat at mid-height it stood up through both ends of the arch)
+  F.add(strip(-hW + 0.35, hW - 0.35, -0.3, -0.8), I4, col);      // (the far copy lies inside the arch: a flat one showed under it as a second bridge)
   return { ax, az, bx, bz, ym };
 }

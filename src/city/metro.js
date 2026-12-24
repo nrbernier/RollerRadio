@@ -213,6 +213,9 @@ function buildMetro(K, M, S, F) {
     const a = M.pts[i], b = M.pts[(i + 1) % N], mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, my = (a.y + b.y) / 2, g = terrainAt(mx, mz);
     if (my - g < 3.4 && my - g > 0.4) B.solidBox(mx, (my + g - 0.5) / 2, mz, hw * 2, my - g + 0.5, Math.hypot(b.x - a.x, b.z - a.z) + 0.05, Math.atan2(b.x - a.x, b.z - a.z), true);
   }
+  // (every face of it was wound the wrong way: you looked through the top into the trough of its underside, and the ballast
+  // and the rails' bright heads never showed)
+  turn(pos);
   // split the deck triangles: top/sides go to concrete, ballast strips darker
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
   B.add(g, null, deckCol, 'concrete', { outlineT: 0, edges: false });
@@ -233,7 +236,7 @@ function buildMetro(K, M, S, F) {
         uv2.push(0, va, 0, vb, 1, vb, 0, va, 1, vb, 1, va);
       }
     }
-    const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(pos2, 3)); g2.setAttribute('uv', new THREE.Float32BufferAttribute(uv2, 2)); g2.computeVertexNormals();
+    const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(turn(pos2), 3)); g2.setAttribute('uv', new THREE.Float32BufferAttribute(turn(uv2, 2), 2)); g2.computeVertexNormals();
     const mid = M.pts[Math.min(N - 1, c0 + 20)];
     (W.cellExtras || (W.cellExtras = [])).push({ mesh: new THREE.Mesh(g2, bedMat), x: mid.x, z: mid.z });
   }
@@ -248,9 +251,9 @@ function buildMetro(K, M, S, F) {
       web.push(...L(a, c - 0.07, f), ...L(b, c - 0.07, f), ...L(b, c - 0.07, h), ...L(a, c - 0.07, f), ...L(b, c - 0.07, h), ...L(a, c - 0.07, h));
     }
   }
-  const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(top, 3)); tg.computeVertexNormals();
+  const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(turn(top), 3)); tg.computeVertexNormals();
   B.add(tg, null, '#e6e9ef', 'plain', { outlineT: 0, edges: false });
-  const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(web, 3)); wg.computeVertexNormals();
+  const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(turn(web), 3)); wg.computeVertexNormals();
   B.add(wg, null, '#4a4e58', 'plain', { outlineT: 0, edges: false });
   // grindable running rails (in long runs, so grinding carries you far)
   const run = (side, r) => { const P = []; for (let i = 0; i <= N; i++) { const p = M.pts[i % N]; P.push(L(p, side * METRO.trackOff + r, 0.38)); } return P; };
@@ -269,7 +272,7 @@ function buildMetro(K, M, S, F) {
     flush();
   }
   // the deck you skate on
-  for (let i = 0; i < N; i++) { const a = M.pts[i], b = M.pts[(i + 1) % N]; S.add(a.x, a.y, a.z, b.x, b.y, b.z, hw - 0.3); }
+  for (let i = 0; i < N; i++) { const a = M.pts[i], b = M.pts[(i + 1) % N]; S.add(a.x, a.y, a.z, b.x, b.y, b.z, hw - 0.3).th = 1.65; }
   // pillars (and their far copies), arches over the gallery
   // (never in a traffic lane: where the line crosses a road, the pillar steps to the kerb or the span grows)
   const onRoad = (x, z) => { for (const k in (W.roads || {})) { const rd = W.roads[k], P = rd.pts; for (let j = 0; j < P.length - 1; j++) { const [ax, az] = P[j], [bx, bz] = P[j + 1], dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1, u = U.clamp(((x - ax) * dx + (z - az) * dz) / L2, 0, 1); if (Math.hypot(ax + dx * u - x, az + dz * u - z) < rd.width / 2 + 1.6) return true; } } return false; };
@@ -287,7 +290,7 @@ function buildMetro(K, M, S, F) {
   }
   // far deck (a simple band)
   const fp = []; for (let i = 0; i < N; i += 4) { const a = M.pts[i], b = M.pts[(i + 4) % N]; const fq = (A, Bb, C, D) => fp.push(...A, ...Bb, ...C, ...A, ...C, ...D); fq(L(a, -hw + 0.4, -0.2), L(b, -hw + 0.4, -0.2), L(b, hw - 0.4, -0.2), L(a, hw - 0.4, -0.2)); fq(L(a, hw - 0.4, -0.2), L(b, hw - 0.4, -0.2), L(b, hw - 0.4, -1.3), L(a, hw - 0.4, -1.3)); fq(L(a, -hw + 0.4, -1.3), L(b, -hw + 0.4, -1.3), L(b, -hw + 0.4, -0.2), L(a, -hw + 0.4, -0.2)); }
-  const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(fp, 3)); F.add(fg, null, sideCol);
+  const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(turn(fp), 3)); F.add(fg, null, sideCol);
   // solid (and camera-proof) walls for everything underground: little boxes strung along the wall line
   W.camBoxes = W.camBoxes || [];
   W.tunnelWall = (a, b, o, y0, y1) => { const s = Math.sign(o), oo = o + s * 1.0; for (const t of [0, 0.5]) { const x = a.x + (b.x - a.x) * t - (a.dz + (b.dz - a.dz) * t) * oo, z = a.z + (b.z - a.z) * t + (a.dx + (b.dx - a.dx) * t) * oo; const bx = { x0: x - 1, y0: a.y + y0, z0: z - 1, x1: x + 1, y1: a.y + y1, z1: z + 1, tag: 'wall' }; W.boxes.push(bx); W.camBoxes.push(bx); } };
@@ -306,14 +309,26 @@ function buildMetro(K, M, S, F) {
     let ar = 0; for (let i = 0; i < P.length; i++) { const u = P[i], w = P[(i + 1) % P.length]; ar += u[0] * w[1] - w[0] * u[1]; } if (ar > 0) P.reverse();
     const y0 = q.y - 6, y1 = q.y + 7.55, v = []; for (let i = 0; i < P.length; i++) { const [ax, az] = P[i], [bx, bz] = P[(i + 1) % P.length], h = q.hole, on = (k, u, w) => Math.abs(u - h[k]) < 1e-6 && Math.abs(w - h[k]) < 1e-6;
       // (only the face along the track and the one on the block's outside: the ends between pieces, seen edge-on, showed through as lines)
-      if (!on(0, ax, bx) && !on(2, ax, bx) && !on(1, az, bz) && !on(3, az, bz) && Math.abs(((ax + bx) / 2 - (a.x + b.x) / 2) * -a.dz + ((az + bz) / 2 - (a.z + b.z) / 2) * a.dx) > hw + 1) continue;
-      v.push(ax, y0, az, bx, y1, bz, ax, y1, az, ax, y0, az, bx, y0, bz, bx, y1, bz); }
+      if (!on(0, ax, bx) && !on(2, ax, bx) && !on(1, az, bz) && !on(3, az, bz) && [[ax, az], [bx, bz]].some(([x, z]) => Math.abs((x - (a.x + b.x) / 2) * -a.dz + (z - (a.z + b.z) / 2) * a.dx) > hw + 0.6)) continue;
+      // (its face stands a finger in front of the block's: level with it, the block's hidden side drew a black line down the wall)
+      const ex = on(0, ax, bx) ? -0.03 : on(2, ax, bx) ? 0.03 : 0, ez = on(1, az, bz) ? -0.03 : on(3, az, bz) ? 0.03 : 0, X0 = ax + ex, X1 = bx + ex, Z0 = az + ez, Z1 = bz + ez;
+      v.push(X0, y0, Z0, X1, y1, Z1, X0, y1, Z0, X0, y0, Z0, X1, y0, Z1, X1, y1, Z1); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); B.add(g, null, '#9d968a', 'paving', { outlineT: 0, edges: false });
     // solid (and camera-proof): columns of small boxes over the footprint
     let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const [x, z] of P) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
     const ins = (x, z) => P.every((u, i) => { const w = P[(i + 1) % P.length]; return (w[0] - u[0]) * (z - u[1]) - (w[1] - u[1]) * (x - u[0]) <= 0.05; }), st = 0.7;
     for (let x = x0; x < x1; x += st) for (let z = z0; z < z1; z += st) { const X = Math.min(x + st, x1), Z = Math.min(z + st, z1); if (ins((x + X) / 2, (z + Z) / 2)) { const bx = { x0: x, y0, z0: z, x1: X, y1, z1: Z, tag: 'wall' }; W.boxes.push(bx); W.camBoxes.push(bx); } }
   };
+  // under the deck too: the track comes out of the hill a metre or two above the grass, and below it the block was open: a
+  // dark hollow you could crawl into. A wall from side to side, a little behind the block's face, down into the ground
+  const sill = (q, a, b) => {
+    const at2 = (p, o) => [p.x - p.dz * o, p.z + p.dx * o], o = hw + 0.5, P = clipRect([at2(a, -o), at2(b, -o), at2(b, o), at2(a, o)], q.hole); if (!P) return; let ar = 0; for (let i = 0; i < P.length; i++) { const u = P[i], w = P[(i + 1) % P.length]; ar += u[0] * w[1] - w[0] * u[1]; } if (ar > 0) P.reverse();
+    const y1 = Math.min(a.y, b.y) - 0.62, y0 = y1 - 7, v = [], h = q.hole, on = (k, u, w) => Math.abs(u - h[k]) < 1e-6 && Math.abs(w - h[k]) < 1e-6; for (let i = 0; i < P.length; i++) { const [ax, az] = P[i], [bx, bz] = P[(i + 1) % P.length]; if (on(0, ax, bx) || on(2, ax, bx) || on(1, az, bz) || on(3, az, bz)) v.push(ax, y0, az, bx, y1, bz, ax, y1, az, ax, y0, az, bx, y0, bz, bx, y1, bz); }
+    if (v.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); B.add(g, null, '#9d968a', 'paving', { outlineT: 0, edges: false }); }
+    let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const [x, z] of P) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); } const st = 1.0;
+    for (let x = x0; x < x1; x += st) for (let z = z0; z < z1; z += st) { const X = Math.min(x + st, x1), Z = Math.min(z + st, z1); W.boxes.push({ x0: x, y0, z0: z, x1: X, y1: y1 - 0.9, z1: Z, tag: 'wall' }); }
+  };
+  for (const q of (M.portals || [])) for (let i = 0; i < N; i++) { const a = M.pts[i], h = q.hole; if (a.x > h[0] - 9 && a.x < h[2] + 9 && a.z > h[1] - 9 && a.z < h[3] + 9) sill(q, a, M.pts[(i + 1) % N]); }
   // (from a little outside the block, which trims them: the track meets its face at an angle)
   for (const q of (M.portals || [])) for (let i = 0; i < N; i++) { const a = M.pts[i], h = q.hole; if (a.x > h[0] - 9 && a.x < h[2] + 9 && a.z > h[1] - 9 && a.z < h[3] + 9) for (const side of [-1, 1]) jamb(q, a, M.pts[(i + 1) % N], side); }
   for (let i = 0; i < N; i++) {
@@ -347,17 +362,20 @@ function buildMetro(K, M, S, F) {
         let x, z; const a = t % per, W2 = hx1 - hx0, D2 = hz1 - hz0;
         if (a < W2) { x = hx0 + a; z = hz0 + 1.2; } else if (a < W2 + D2) { x = hx1 - 1.2; z = hz0 + a - W2; } else if (a < 2 * W2 + D2) { x = hx1 - (a - W2 - D2); z = hz1 - 1.2; } else { x = hx0 + 1.2; z = hz1 - (a - 2 * W2 - D2); }
         const s2 = 0.6 + rr() * 0.5;
-        B.add(new THREE.IcosahedronGeometry(1, 0), new THREE.Matrix4().compose(V3(x, gy + s2 * 0.55, z), new THREE.Quaternion(), V3(s2 * 1.2, s2 * 0.9, s2 * 1.2)), pick(rr, ['#5a8f4a', '#4f8545', '#66984e']), 'flat', { outlineT: 0.04, edges: false });
+        (W.lateBushes || (W.lateBushes = [])).push([x, gy, z, s2]);      // (planted with the rest of the greenery, which knows how to draw leaves)
       }
       for (const [fx, fz] of [[0.3, 0.35], [0.7, 0.65]]) {
         const x = U.lerp(hx0 + 4, hx1 - 4, fx), z = U.lerp(hz0 + 4, hz1 - 4, fz);
-        K.cyl(x, gy, z, 0.22, 2.6, '#6b4a35', { outline: 0.04, seg: 6 });
-        B.add(new THREE.IcosahedronGeometry(1.9, 0), new THREE.Matrix4().makeTranslation(x, gy + 3.6, z), pick(rr, ['#4f8a4a', '#5aa35a']), 'flat', { outlineT: 0.06, edges: false });
-        W.boxes.push({ x0: x - 0.3, y0: gy, z0: z - 0.3, x1: x + 0.3, y1: gy + 3, z1: z + 0.3, tag: 'tree' });
+        (W.lateTrees || (W.lateTrees = [])).push([x, gy, z]);
       }
     }
     const near = (x, z) => { let bi = 0, bd = 1e9; for (let i = 0; i < N; i++) { const p = M.pts[i], d = (p.x - x) ** 2 + (p.z - z) ** 2; if (d < bd) { bd = d; bi = i; } } const p = M.pts[bi]; return Math.abs((x - p.x) * -p.dz + (z - p.z) * p.dx); };
-    for (let x = hx0; x < hx1; x += 3) for (let z = hz0; z < hz1; z += 3) if (near(x + 1.5, z + 1.5) > 7.4) K.box(x, q.y - 2, z, x + 3, roof + 0.05, z + 3, wc, 'paving', { outlineT: 0.04 });
+    // one skin round the whole mass: as separate blocks, each one's hidden sides came through at the joints, as black lines beside the mouth
+    { const full = (x, z) => x > hx0 - 1 && x < hx1 && z > hz0 - 1 && z < hz1 && near(x + 1.5, z + 1.5) > 7.4, v = [], y0 = q.y - 2, y1 = roof + 0.05, wall = (ax, az, bx, bz) => v.push(ax, y0, az, bx, y1, bz, ax, y1, az, ax, y0, az, bx, y0, bz, bx, y1, bz);
+      for (let x = hx0; x < hx1; x += 3) for (let z = hz0; z < hz1; z += 3) { if (!full(x, z)) continue; const X = Math.min(x + 3, hx1), Z = Math.min(z + 3, hz1);
+        W.boxes.push({ x0: x, y0, z0: z, x1: X, y1, z1: Z }); F.box(x, y0, z, X, y1, Z, wc, 0.12);
+        if (x - 3 < hx0) wall(x, z, x, Z); if (x + 3 >= hx1) wall(X, Z, X, z); if (z - 3 < hz0) wall(X, z, x, z); if (z + 3 >= hz1) wall(x, Z, X, Z); }      // (its sides towards the track are the jambs')
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); g.userData.wedge = true; B.add(g, null, wc, 'paving', { outlineT: 0, edges: false }); F.box(hx0, roof, hz0, hx1, q.top + 0.3, hz1, wc, 0.12); }
   }
   W.metro = M;
 }
@@ -374,6 +392,8 @@ function stationSign(name) {
 }
 // is (x, z) on a street or its sidewalk (with a margin)? Posts and piers keep off them
 const onStreet = (x, z, m = 0) => Object.values(PLAN.roads).some(rd => pathDist(rd.path, x, z, 40).d < rd.width / 2 + 3.5 + m);
+// (turns triangles round, so they face the other way)
+const turn = (P, n = 3) => { for (let i = 0; i < P.length; i += 3 * n) for (let k = 0; k < n; k++) { const t = P[i + n + k]; P[i + n + k] = P[i + 2 * n + k]; P[i + 2 * n + k] = t; } return P; };
 function buildStations(K, M, S, F) {
   const W = K.W, B = K.B, N = M.N;
   W.stations = [];
@@ -431,6 +451,7 @@ function buildStations(K, M, S, F) {
         for (len = 30; len < 150; len += 4) { gy = terrainAt(sx + ux * len, sz + uz * len); if ((p.y + PH - gy) / len < 0.13) break; }
         let hit = false;
         for (let d = 4; d <= len && !hit; d += 2) { const x = sx + ux * d, z = sz + uz * d, y = U.lerp(p.y + PH, gy, d / len); hit = [typeof MKT !== 'undefined' && MKT.hall, typeof SITE !== 'undefined' && SITE].some(R => R && x > R[0] - 3 && x < R[2] + 3 && z > R[1] - 3 && z < R[3] + 3) || W.boxes.some(b => b.tag !== 'pillar' && x > b.x0 - 2.2 && x < b.x1 + 2.2 && z > b.z0 - 2.2 && z < b.z1 + 2.2 && b.y1 > y - 1 && b.y0 < y + 3); }
+        { const P = PLAN_REAL.pond; for (let d = 4; d <= len && !hit; d += 2) hit = Math.hypot(sx + ux * d - P.x, sz + uz * d - P.z) < P.r * 0.84; }      // (nor in the pond: Forest's came down in it)
         // (nor land in a road: then it stops short of it, a little steeper)
         const inRoad = (l) => { const ex = sx + ux * l, ez = sz + uz * l; return Object.values(PLAN.roads).some(rd => pathDist(rd.path, ex, ez, 40).d < rd.width / 2 + 2.5); };
         // (nor cross a road too low to drive under: then it lands before the road, a little steeper)
@@ -498,6 +519,7 @@ function buildStations(K, M, S, F) {
     W.stations.push(Object.assign(st, { p, yaw, ramps, platY: p.y + PH, platOff: IN + WIDTH / 2 }));
   }
   const mk = (arr, col, kind) => { if (!arr.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); g.computeVertexNormals(); g.userData.wedge = true; B.add(g, new THREE.Matrix4(), col, kind, { outlineT: 0, edges: false }); };
+  for (const k in quads) turn(quads[k]);      // (they were laid facing down and inwards: platforms you stood on without seeing them)
   mk(quads.plat, '#d8d0c0', 'paving'); mk(quads.edge, '#e8c84a', 'paint'); mk(quads.side, '#b9b1a2', 'concrete'); mk(quads.can, '#7aa6b8', 'plain');
 }
 
@@ -537,7 +559,7 @@ function undergroundHall(K, S, M, st, p, ramps, hn, PH) {
       // (its sides stop a little below its face: side by side, they showed through the cobbles as a grid of cracks. Nor are they cobble: that material is pulled towards the camera, an upright face by a lot)
       { const t = new THREE.BufferGeometry(), up = 0.04, A = [qx0, hs[0] + up, qz0], Bq = [qx1, hs[1] + up, qz0], C = [qx0, hs[2] + up, qz1], D = [qx1, hs[3] + up, qz1];      // (level with the town's cobbles)
         t.setAttribute('position', new THREE.Float32BufferAttribute([...A, ...C, ...D, ...A, ...D, ...Bq], 3)); t.computeVertexNormals(); t.userData.wedge = true; B.add(t, new THREE.Matrix4(), col, 'cobble', { outlineT: 0, edges: false }); }
-      (W.paved = W.paved || []).push([qx0, qz0, qx1, qz1]);
+      (W.paved = W.paved || [[-0.3, -519.3, 10.3, -508.7], [-58, -543, -20, -503], [-51, -558, -26, -538]]      /* (the balloon's stand, the turning circle and the paving by the terrace) */ ).push([qx0, qz0, qx1, qz1]);
       if (!noCol) W.boxes.push({ x0: qx0, y0: y0s, z0: qz0, x1: qx1, y1: (hs[0] + hs[1] + hs[2] + hs[3]) / 4, z1: qz1 });
     };
     // in town the opening runs back from the top only as far as the stairs lack headroom under the street (on a slope that is further)
@@ -730,6 +752,19 @@ function makeSlabs() {
         if (y <= yMax && y > best) { best = y; hit = s.hit; }
       }
       return hit ? { y: best, hit } : null;
+    },
+    // how far a sight line gets before it runs into a deck (the camera's: under a low viaduct it stood inside the deck, whose
+    // skin shows from outside only: the rails hung in the air). S.under: it came from below
+    ray(o, d, len) {
+      let best = null; const x1 = o.x + d.x * len, z1 = o.z + d.z * len, eps = 1e-9;
+      for (const s of grid.query(Math.min(o.x, x1) - 0.5, Math.min(o.z, z1) - 0.5, Math.max(o.x, x1) + 0.5, Math.max(o.z, z1) + 0.5, _slq)) {
+        const a0 = (o.x - s.ax) * s.ux + (o.z - s.az) * s.uz, a1 = d.x * s.ux + d.z * s.uz, l0 = (o.x - s.ax) * -s.uz + (o.z - s.az) * s.ux, l1 = d.x * -s.uz + d.z * s.ux, h = s.half + 0.35;
+        let ta = 0, tb = len, ok = true; for (const [p, q, lo, hi] of [[a0, a1, 0, s.L], [l0, l1, -h, h]]) { if (Math.abs(q) < eps) { if (p < lo || p > hi) ok = false; continue; } const u = (lo - p) / q, v = (hi - p) / q; ta = Math.max(ta, Math.min(u, v)); tb = Math.min(tb, Math.max(u, v)); }
+        if (!ok || ta > tb) continue; const gr = (s.by - s.ay) / s.L, f0 = o.y - s.ay - gr * a0, f1 = d.y - gr * a1, lo = -(s.th || 0.4) - 0.15, hi = 0.1, fa = f0 + f1 * ta; let t = null, un = false;
+        if (fa >= lo && fa <= hi) { if (ta > 0) { t = ta; un = fa < lo * 0.5; } } else if (fa < lo) { if (f1 > eps) { t = (lo - f0) / f1; un = true; } } else if (f1 < -eps) t = (hi - f0) / f1;
+        if (t !== null && t <= tb && (best === null || t < best)) { best = t; S.under = un; }
+      }
+      return best;
     }
   };
   return S;

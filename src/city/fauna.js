@@ -230,7 +230,7 @@ const Fauna = (() => {
     // sun shafts: lean along the sun's direction, turn to face you, fade when the sun is low or gone
     if (IM.rays) {
       const sun = Sky.S.sun, el = sun.y, cam = G.camera.position, PR = PLAN.byKey.park.rect;
-      const k = U.clamp((el - 0.1) * 5, 0, 1) * (1 - night), gold = U.clamp((0.5 - el) * 2.5, 0, 1);
+      const k = U.clamp((el - 0.1) * 5, 0, 1) * (1 - night) * U.clamp(1 - Math.max(WX.S.cloud, WX.S.fog * 0.6) * 1.25, 0, 1), gold = U.clamp((0.5 - el) * 2.5, 0, 1);
       const inPark = cam.x > PR[0] - 250 && cam.x < PR[2] + 250 && cam.z > PR[1] - 250 && cam.z < PR[3] + 250;
       IM.rays.material.opacity = 0.5 * k;
       IM.pools.material.opacity = 0.35 * k;

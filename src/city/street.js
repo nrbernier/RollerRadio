@@ -35,6 +35,7 @@ function streetFurniture(H) {
   }
   const junc = W.junctions || [];
   const free = (x, z, rad, o = {}) => {
+    if (Math.abs(walkY(x, z) - terrainAt(x, z)) > 0.18) return false;      // (nothing on a bridge: it would stand on the ground underneath, sunk into the deck)
     if (inCanal(x, z) || inCut(x, z)) return false;
     const y = terrainAt(x, z);
     for (const b of G.query(x - rad, z - rad, x + rad, z + rad, q)) if (b.x1 > x - rad && b.x0 < x + rad && b.z1 > z - rad && b.z0 < z + rad && b.y1 > y + 0.15 && b.y0 < y + (o.h ?? 3.2)) return false;
@@ -55,17 +56,14 @@ function streetFurniture(H) {
   const arms = (J) => { const A = [{ u: [-J.dA[0], -J.dA[1]], w: J.wA, wo: J.wB, a: 'A' }]; if (!J.T) A.push({ u: [J.dA[0], J.dA[1]], w: J.wA, wo: J.wB, a: 'A' }); A.push({ u: [J.dB[0], J.dB[1]], w: J.wB, wo: J.wA, a: 'B' }, { u: [-J.dB[0], -J.dB[1]], w: J.wB, wo: J.wA, a: 'B' }); return A; };
   const at = (J, A, along, lat) => { const n = [A.u[1], -A.u[0]]; return [J.C[0] + A.u[0] * along + n[0] * lat, J.C[1] + A.u[1] * along + n[1] * lat]; };
   const square = (J) => Math.abs(J.dA[0] * J.dB[1] - J.dA[1] * J.dB[0]) >= 0.6;
-  const nearJunction = (x, z, d) => junc.some(J => Math.hypot(J.C[0] - x, J.C[1] - z) < d + Math.max(J.wA, J.wB) / 2);
+  const inIsle = H.inIsle = (x, z, m = 0) => (W.isles || []).some(q => Math.hypot(q[0] - x, q[1] - z) < q[2] + m);      // (a turning circle)
+  const nearJunction = (x, z, d) => junc.some(J => Math.hypot(J.C[0] - x, J.C[1] - z) < d + Math.max(J.wA, J.wB) / 2) || inIsle(x, z, d > 5.6 ? 1 : -99);
 
   // ---------- traffic lights: the big crossings downtown, one at the right-hand kerb of every way in ----------
-  // (the cars don't wait for them yet: one street has green, the other red, and the people's lamps say the opposite)
   const TL = KF['Traffic light'], dim = { red: '#5a2a2a', amber: '#5a4a2a', go: '#2a4a32' };
-  const light = (lit, walk) => TL.map(p => {
-    if (p.tag !== 'light' && !(p.col === 'red' && p.at[1] < 2.5)) return p;
-    const on = p.at[1] > 2.5 ? p.col === lit : (walk ? p.col === 'go' : p.col === 'red');
-    return on ? Object.assign({}, p, { tag: 'light' }) : Object.assign({}, p, { tag: undefined, col: dim[p.col] });
-  });
-  const TLg = light('go', false), TLr = light('red', true);
+  // (the post with its lamps out; traffic.js lights them)
+  const lampy = (p) => p.tag === 'light' || (p.col === 'red' && p.at[1] < 2.5), TLo = TL.map(p => lampy(p) ? Object.assign({}, p, { tag: undefined, col: dim[p.col] }) : p);
+  Traffic.discs = TL.filter(lampy).map(p => ({ at: [p.at[0], p.at[1], p.at[2] + 0.012], col: p.col, walk: p.at[1] < 2.5, r: p.at[1] < 2.5 ? 0.075 : 0.095 }));
   let nTL = 0;
   for (const J of junc) {
     const d = districtAt(J.C[0], J.C[1]); if (!d || d.key !== 'business' || !square(J) || Math.min(J.wA, J.wB) < 10 || Math.max(J.wA, J.wB) < 13) continue;      // (where a side street meets the big ones)
@@ -73,7 +71,7 @@ function streetFurniture(H) {
       const [x, z] = at(J, A, A.wo / 2 + 6.6, A.w / 2 + 0.45);
       const sd = sideOf(x, z); if (!sd || !free(x, z, 0.4, { walk: 0.5 })) continue;
       const green = A.a === (J.wA >= J.wB ? 'A' : 'B');
-      const y = put(green ? TLg : TLr, {}, x, z, yawTo(A.u[0], A.u[1])); note('light', x, z, yawTo(A.u[0], A.u[1]));
+      const y = put(TLo, {}, x, z, yawTo(A.u[0], A.u[1])); Traffic.lamp(x, y, z, yawTo(A.u[0], A.u[1]), A.u.slice()); Traffic.lights[Traffic.lights.length - 1].main = green; note('light', x, z, yawTo(A.u[0], A.u[1]));
       solid(x, z, 0, 0, 0, 0.3, 0.3, y - 1, y + 3.6, { tag: 'lamp' });
       nTL++;
     }
@@ -320,5 +318,8 @@ function streetFurniture(H) {
     H.standers(q3, 'lake'); note('icecream', x, z, yaw);
   }
   lap('beach parasols ' + nP2);
+  // the green on the tunnel mouths' roofs (metro.js laid the lawn, before there were trees to plant)
+  for (const [x, y, z, s] of W.lateBushes || []) H.put(H.SH.ICO, x, y + s * 0.5, z, s * 1.25, s * 0.9, s * 1.2, pick(H.rngGreen || (H.rngGreen = U.rng(88)), ['#5a8f4a', '#4f8545', '#66984e']), 'flat', 0, x * 3.1);
+  for (const [x, y, z] of W.lateTrees || []) H.tree(x, z, { y, h: 3, r: 2.1 });
   streetDetails(H, { roads, sideOf, free, solid, near, nearJunction, onStreet, inCut, loc, G }); lap('details'); if (Paint.on) { Night.spill(H, { roads, sideOf, near }); lap('light from the shops'); }
 }

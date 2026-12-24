@@ -219,8 +219,9 @@ function districtKit(K, S, F) {
     }
     // straight into the batch's pool bucket (its own colours, no shading)
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
-    const b = B.bucket('pool', x, z), P = g.attributes.position.array;
-    for (let i = 0; i < P.length; i += 3) { b.pos.push(P[i], P[i + 1], P[i + 2]); b.nor.push(0, 1, 0); b.col.push(cols[i], cols[i + 1], cols[i + 2]); b.uv.push(0, 0); }
+    const dx = XF.g ? XF.dx : 0, dz = XF.g ? XF.dz : 0; if (XF.g && !xfKeepPoint(x + dx, z + dz)) return;      // (straight into the batch: it has to move itself with the district. It didn't, and the lamps' light lay on hills and hung in the air elsewhere)
+    const b = B.bucket('pool', x + dx, z + dz), P = g.attributes.position.array;
+    for (let i = 0; i < P.length; i += 3) { b.pos.push(P[i] + dx, P[i + 1], P[i + 2] + dz); b.nor.push(0, 1, 0); b.col.push(cols[i], cols[i + 1], cols[i + 2]); b.uv.push(0, 0); }
   };
   H.bench = (x, z, alongX = true, o = {}) => {
     const y = o.y ?? terrainAt(x, z) + 0.02, wood = new THREE.Color(o.color || '#b8743a');
@@ -418,14 +419,14 @@ function buildBusiness(H) {
     const x = xs[i] + jog[i][j], za = j === 0 ? R[1] + 4 : zs[j] - street / 2, zb = j === zs.length - 2 ? R[3] - 4 : zs[j + 1] + street / 2;
     // (north of downtown the metro runs in a cutting: the street crosses it on a bridge)
     const cut = j === 0 ? cuttingSpan(W.metro, x, za, zb) : null;
-    for (const [a, b] of (cut ? [[za, cut[0]], [cut[1], zb]] : [[za, zb]])) { groundRibbon(B, [[x, a], [x, b]], street + 6, '#cfc8bb', 'walk', 0.07); const P = groundRibbon(B, [[x, a], [x, b]], street - 4, '#55535f', 'road', 0.1); roadDashes(B, P); }
+    for (const [a, b] of (cut ? [[za, cut[0]], [cut[1], zb]] : [[za, zb]])) { groundRibbon(B, [[x, a], [x, b]], street + 6, '#c8c1b4', 'walk', 0.07); const P = groundRibbon(B, [[x, a], [x, b]], street - 4, '#5a5868', 'road', 0.1); roadDashes(B, P); }
     if (cut) { deckBridge(H, x, cut[0], x, cut[1], street + 6, { piers: [0.2, 0.8], lamps: false }); H.reserve([x - 14, cut[0] - 2, x + 14, cut[1] + 2]); }
     W.walkLines.push([[x - street / 2 - 1, za + 4], [x - street / 2 - 1, zb - 4]], [[x + street / 2 + 1, za + 4], [x + street / 2 + 1, zb - 4]]);
     W.bizStreets.push({ x, z0: za, z1: zb });
   }
-  for (const z of zs.slice(1, -1)) { if (z === -492) continue;      /* (the cross street runs here) */ for (const [a, b] of cutSpans(VALLEY.bridges.includes(z) ? [[R[0] + 4, VALLEY.x - VALLEY.rimHalf], [VALLEY.x + VALLEY.rimHalf, R[2] - 4]] : [[R[0] + 4, R[2] - 4]], placeRects().filter(q => z + street / 2 > q[1] && z - street / 2 < q[3]).map(q => [q[0], q[2]]))) { groundRibbon(B, [[a, z], [b, z]], street + 6, '#cfc8bb', 'walk', 0.07); groundRibbon(B, [[a, z], [b, z]], street - 4, '#55535f', 'road', 0.1); } W.walkLines.push([[R[0] + 10, z - street / 2 - 1], [R[2] - 10, z - street / 2 - 1]]); }
+  for (const z of zs.slice(1, -1)) { if (z === -492) continue;      /* (the cross street runs here) */ for (const [a, b] of cutSpans(VALLEY.bridges.includes(z) ? [[R[0] + 4, VALLEY.x - VALLEY.rimHalf], [VALLEY.x + VALLEY.rimHalf, R[2] - 4]] : [[R[0] + 4, R[2] - 4]], placeRects().filter(q => z + street / 2 > q[1] && z - street / 2 < q[3]).map(q => [q[0], q[2]]))) { groundRibbon(B, [[a, z], [b, z]], street + 6, '#c8c1b4', 'walk', 0.07); groundRibbon(B, [[a, z], [b, z]], street - 4, '#5a5868', 'road', 0.1); } W.walkLines.push([[R[0] + 10, z - street / 2 - 1], [R[2] - 10, z - street / 2 - 1]]); }
   // (the old oblique avenue up to Hilltop is gone: the compact city's old town has its own streets)
-  H.patch(plaza, '#d8cfbf', 'tiles', 0.08); H.reserve(plaza);
+  H.patch(plaza, '#d8cfbf', 'tiles', 0.09); H.reserve(plaza);
   // fountain in the plaza
   const fx = cs[0] + 40, fz = cs[1] + 32, fy = terrainAt(fx, fz);
   K.cyl(fx, fy - 0.2, fz, 6, 0.8, '#bdb4a4', { outline: 0.08, seg: 24 }); K.cyl(fx, fy - 0.2, fz, 1.0, 2.6, '#bdb4a4', { outline: 0.06, seg: 12 });
@@ -749,7 +750,7 @@ function buildGarage(H, x0, z0, x1, z1) {
   H.reserve([x0 - 10, z0 - 10, x1 + 10, z1 + 10]);
   const [lo, hi] = groundSpan(x0, z0, x1, z1), g0 = hi + 0.05, lvl = 4.2, nL = 4, sw = 7.6;
   const fx0 = x0 + sw, fx1 = x1 - sw, zc = (z0 + z1) / 2;
-  H.patch([x0 - 4, z0 - 4, x1 + 4, z1 + 4], '#b9b3a8', 'walk');
+  H.patch([x0 - 4, z0 - 4, x1 + 4, z1 + 4], '#b9b3a8', 'walk', 0.055);
   for (let k = 0; k <= nL; k++) {
     const y = g0 + k * lvl;
     if (k > 0) {
@@ -772,7 +773,7 @@ function buildGarage(H, x0, z0, x1, z1) {
       for (const [cx, cz] of [[fx0, z0 + 0.6], [fx0, z1 - 0.6], [fx1, z0 + 0.6], [fx1, z1 - 0.6]]) K.box(cx - 0.45, y - 0.3, cz - 0.45, cx + 0.45, y + lvl - 0.6, cz + 0.45, '#9a9386', 'plain', { outlineT: 0.04 });
     }
   }
-  F.box(fx0, lo, z0, fx1, g0 + nL * lvl, z1, '#bdb6a8');
+  F.frame(fx0, z0, fx1, z1, g0, lvl, nL, 0.6, '#bdb6a8');
   // the garden on top
   const ry = g0 + nL * lvl;
   for (let i = 0; i < 6; i++) { const tx = U.lerp(fx0 + 4, fx1 - 4, (i % 3) / 2), tz = U.lerp(z0 + 5, z1 - 5, Math.floor(i / 3)); K.box(tx - 1.6, ry, tz - 1.6, tx + 1.6, ry + 0.8, tz + 1.6, '#8a6a4a', 'wood', { outlineT: 0.04 }); H.tree(tx, tz, { y: ry + 0.8, s: 0.6, h: 2.5, color: ['#6fbf6a', '#d9779a', '#e8b84a'][i % 3], far: false }); }
@@ -810,7 +811,7 @@ function buildPark(H) {
     }
   }
   // the pond: water, reeds, a boardwalk across
-  const pm = new THREE.Mesh(new THREE.CircleGeometry(pond.r * 0.7, 72), new THREE.MeshBasicMaterial({ color: 0x3f6f5a, map: W.mats.waterTex, transparent: true, opacity: 0.85, depthWrite: false })); if (Paint.on) Paint.water(pm.material);
+  const pm = new THREE.Mesh(new THREE.CircleGeometry(pond.r * 0.76, 72), new THREE.MeshBasicMaterial({ color: 0x3f6f5a, map: W.mats.waterTex, transparent: true, opacity: 0.85, depthWrite: false })); if (Paint.on) Paint.water(pm.material);
   pm.rotation.x = -Math.PI / 2; pm.position.set(pond.x, pond.y, pond.z); pm.renderOrder = 3; W.group.add(pm); W.pondMesh = pm;
   const puv = pm.geometry.attributes.uv; for (let i = 0; i < puv.count; i++) puv.setXY(i, puv.getX(i) * 13, puv.getY(i) * 13); puv.needsUpdate = true;
   pm.material.color.set(0x4a8070);      // (lighter: from above it read as a flat dark disc)
@@ -818,8 +819,8 @@ function buildPark(H) {
   { // (four wobbly rings, each a little paler towards the bank: a gradient, not one hard circle)
     const shm = new THREE.MeshBasicMaterial({ color: 0x8ec2ae, transparent: true, opacity: 0.2, depthWrite: false });
     for (let k = 0; k < 4; k++) {
-      const g = new THREE.RingGeometry(pond.r * (0.44 + k * 0.065), pond.r * 0.71, 96, 1), ps = g.attributes.position;
-      for (let i = 0; i < ps.count; i++) { const x = ps.getX(i), y = ps.getY(i), rr = Math.hypot(x, y); if (rr > pond.r * 0.705) continue; const a = Math.atan2(y, x), f = 1 + 0.06 * Math.sin(3 * a + k) + 0.04 * Math.sin(7 * a + 2 * k); ps.setXY(i, x * f, y * f); }
+      const g = new THREE.RingGeometry(pond.r * (0.44 + k * 0.065), pond.r * 0.758, 96, 1), ps = g.attributes.position;
+      for (let i = 0; i < ps.count; i++) { const x = ps.getX(i), y = ps.getY(i), rr = Math.hypot(x, y); if (rr > pond.r * 0.75) continue; const a = Math.atan2(y, x), f = 1 + 0.06 * Math.sin(3 * a + k) + 0.04 * Math.sin(7 * a + 2 * k); ps.setXY(i, x * f, y * f); }
       const sh = new THREE.Mesh(g, shm); sh.rotation.x = -Math.PI / 2; sh.position.set(pond.x, pond.y + 0.02 + k * 0.005, pond.z); sh.renderOrder = 4; W.group.add(sh);
     }
     const lr = U.rng(7171);
@@ -830,22 +831,22 @@ function buildPark(H) {
       if (lr() < 0.18) B.add(new THREE.SphereGeometry(0.22, 6, 4), new THREE.Matrix4().makeTranslation(x + 0.2, pond.y + 0.2, z), lr() < 0.5 ? '#f7e6ee' : '#f2c6d4', 'plain', { outlineT: 0.02, edges: false }); } }
   W.waters.push({ x0: pond.x - pond.r * 0.7, z0: pond.z - pond.r * 0.7, x1: pond.x + pond.r * 0.7, z1: pond.z + pond.r * 0.7, y: pond.y, deep: true, pond: true });
   W.pond = pond;
-  // a smooth sandy rim where the water meets the bank (the terrain's own contour is all corners)
-  { const pos = [], NA = 96, r0 = pond.r * 0.7, r1 = pond.r * 0.8, pt = (rr, a) => { const x = pond.x + Math.cos(a) * rr, z = pond.z + Math.sin(a) * rr; return [x, Math.max(terrainAt(x, z) + 0.5, pond.y + 0.12), z]; };
-    for (let k = 0; k < NA; k++) { const a0 = k / NA * Math.PI * 2, a1 = (k + 1) / NA * Math.PI * 2; for (let i = 0; i < 3; i++) { const ra = U.lerp(r0, r1, i / 3), rb = U.lerp(r0, r1, (i + 1) / 3), A = pt(ra, a0), Bq = pt(rb, a0), C = pt(rb, a1), D = pt(ra, a1); pos.push(...A, ...C, ...Bq, ...A, ...D, ...C); } }
+  // a sandy rim where the water meets the bank, lying on the ground (it was half a metre above it: you waded through sand to the knee)
+  { const pos = [], NA = 96, r0 = pond.r * 0.7, r1 = pond.r * 0.8, uv = [], pt = (rr, a) => [pond.x + Math.cos(a) * rr, pond.z + Math.sin(a) * rr];
+    for (let k = 0; k < NA; k++) { const a0 = k / NA * Math.PI * 2, a1 = (k + 1) / NA * Math.PI * 2; for (let i = 0; i < 3; i++) { const ra = U.lerp(r0, r1, i / 3), rb = U.lerp(r0, r1, (i + 1) / 3), A = pt(ra, a0), Bq = pt(rb, a0), C = pt(rb, a1), D = pt(ra, a1); drapeTri(pos, uv, A, C, Bq, 0.052); drapeTri(pos, uv, A, D, C, 0.052); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
     if (g.attributes.normal.array[1] < 0) { const p2 = g.attributes.position.array; for (let i = 0; i < p2.length; i += 9) for (let k = 0; k < 3; k++) { const t = p2[i + 3 + k]; p2[i + 3 + k] = p2[i + 6 + k]; p2[i + 6 + k] = t; } g.computeVertexNormals(); }
-    B.add(g, null, '#a89466', 'plain', { outlineT: 0, edges: false }); }
+    B.add(g, null, '#a89466', 'gravel', { outlineT: 0, edges: false }); }
   const bw0 = [pond.x - pond.r - 6, pond.z + 10], bw1 = [pond.x + pond.r + 6, pond.z - 14];
   const by = pond.y + 0.7;
   S.add(bw0[0], terrainAt(bw0[0], bw0[1]) + 0.1, bw0[1], pond.x - pond.r + 18, by, U.lerp(bw0[1], bw1[1], 0.08), 1.6);
   S.add(pond.x - pond.r + 18, by, U.lerp(bw0[1], bw1[1], 0.08), pond.x + pond.r - 18, by, U.lerp(bw0[1], bw1[1], 0.92), 1.6);
   S.add(pond.x + pond.r - 18, by, U.lerp(bw0[1], bw1[1], 0.92), bw1[0], terrainAt(bw1[0], bw1[1]) + 0.1, bw1[1], 1.6);
   const bl = Math.hypot(bw1[0] - bw0[0], bw1[1] - bw0[1]), byaw = Math.atan2(bw1[0] - bw0[0], bw1[1] - bw0[1]);
+  const hy = (t) => { const x = U.lerp(bw0[0], bw1[0], t), z = U.lerp(bw0[1], bw1[1], t); return Math.max(terrainAt(x, z) + 0.12, t < 0.08 ? U.lerp(terrainAt(bw0[0], bw0[1]) + 0.1, by, t / 0.08) : t > 0.92 ? U.lerp(by, terrainAt(bw1[0], bw1[1]) + 0.1, (t - 0.92) / 0.08) : by); };
   for (let s = 0; s < bl; s += 4) {
-    const t = s / bl, x = U.lerp(bw0[0], bw1[0], t), z = U.lerp(bw0[1], bw1[1], t);
-    const yy = Math.max(by * (t > 0.08 && t < 0.92 ? 1 : 0), terrainAt(x, z) + 0.1, t < 0.08 ? U.lerp(terrainAt(bw0[0], bw0[1]) + 0.1, by, t / 0.08) : t > 0.92 ? U.lerp(by, terrainAt(bw1[0], bw1[1]) + 0.1, (t - 0.92) / 0.08) : by);
-    B.add(new THREE.BoxGeometry(3.2, 0.25, 4.1), new THREE.Matrix4().makeRotationY(byaw).setPosition(x, yy - 0.13, z), '#8a6a48', 'wood', { outlineT: 0.04, edges: false });
+    const t = Math.min(1, (s + 2) / bl), x = U.lerp(bw0[0], bw1[0], t), z = U.lerp(bw0[1], bw1[1], t), ya = hy(s / bl), yb = hy(Math.min(1, (s + 4) / bl)), yy = (ya + yb) / 2;
+    B.add(new THREE.BoxGeometry(3.2, 0.25, Math.hypot(4, yb - ya) + 0.06), new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-Math.atan2(yb - ya, 4), byaw, 0, 'YXZ')).setPosition(x, yy - 0.13, z), '#8a6a48', 'wood', { outlineT: 0.04, edges: false });      // (each length tilts with the bank: level ones went under the grass at one end)
     if (s % 8 === 0) for (const sd of [-1, 1]) K.cyl(x + Math.cos(byaw) * sd * 1.5, pond.y - 2, z - Math.sin(byaw) * sd * 1.5, 0.12, yy - pond.y + 2.9, '#5a4430', { outline: 0.02, seg: 5 });
     if (s % 12 === 0) H.sound(x, yy, z, 2.4, 'plank');
   }

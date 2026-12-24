@@ -26,7 +26,7 @@ function buildOldTown(H) {
   const sq = OLDWALL.square;  // the square at the top of the hill, inside the walls
   // the square
   const sqR = [sq[0] - 26, sq[1] - 24, sq[0] + 26, sq[1] + 24];
-  H.patch(sqR, '#c9b79a', 'walk', 0.07); H.reserve(sqR);
+  H.patch(sqR, '#c9b79a', 'walk', 0.085); H.reserve(sqR);
   // the bell tower in the square's corner
   const tx = sq[0] + 14, tz = sq[1] - 12, ty = terrainAt(tx, tz);
   K.box(tx - 3.5, ty - 1, tz - 3.5, tx + 3.5, ty + 18, tz + 3.5, '#e8dcc4', 'brick', { outlineT: 0.12 });
@@ -326,7 +326,7 @@ function buildWalledTown(H, r) {
   const top = (x, z) => terrainAt(x, z) + 7.5;
   const ob = (ax, az, bx, bz, thick, y0, y1, col, kind, ol = 0.06) => { const L = Math.hypot(bx - ax, bz - az), m = new THREE.Matrix4().makeRotationY(Math.atan2(bx - ax, bz - az)).setPosition((ax + bx) / 2, (y0 + y1) / 2, (az + bz) / 2); B.add(new THREE.BoxGeometry(thick, y1 - y0, L + 0.25), m, col, kind, { outlineT: ol, edges: false }); };
   let walk = [];
-  const flushWalk = () => { if (walk.length > 3) K.rail(walk, { color: '#5a4636', postColor: '#4a3a2c', postMax: 0.9, round: 2 }); walk = []; };
+  const flushWalk = () => { if (walk.length > 3) K.rail(walk, { color: '#5a4636', postColor: '#4a3a2c', postMax: 1.5, round: 2 }); walk = []; };
   for (let k = 0; k < N; k++) {
     const A = P[k], Bp = P[(k + 1) % N], am = (A.a + Bp.a + (k === N - 1 ? Math.PI * 2 : 0)) / 2;
     if (near(am, OW.gates, 0.075)) { flushWalk(); continue; }       // the gateway
@@ -427,7 +427,7 @@ function courtBlock(H, cx, cz, r, o = {}) {
   }
   // the yard: paving, a tree, a bench; a gallery along the north wing with a stair up to it, and a second flight to the roof
   const Y = [x0 + t, z0 + t, x1 - t, z1 - t], gy = hi + 3.6;
-  H.patch(Y, '#c9b79a', 'walk', 0.07);
+  H.patch(Y, '#c9b79a', 'walk', 0.085);
   H.planter(cx + 3, cz + 1, 3, 3, { h: 0.5, tree: pick(r, ['#5f8f4a', '#6f9a4a', '#d9779a']) });
   H.bench(cx - 4, Y[3] - 1.6, true, { color: '#7a5a3a' });
   gallery(H, faceFrame('s', Y[0], z0, Y[2], Y[1]), gy, r, { inset: 0, dep: 1.7, rail: '#6a4a2e' });
@@ -473,7 +473,7 @@ function oldPad(H, p, r) {
     H.bench(x - 6, z + 8, true, { color: '#7a5a3a' }); H.bench(x + 6, z - 8, true, { color: '#7a5a3a' });
     return;
   }
-  H.patch(R, stone, 'walk', 0.07);
+  H.patch(R, stone, 'walk', 0.085);
   if (kind === 'church') {
     // the chapel: a whitewashed nave under a steep roof, a tower with a spire at its south end
     const nx0 = x - 6, nz0 = z - 15, nx1 = x + 6, nz1 = z + 3, white = '#f4ecd8', rc = q.roofs[1];
@@ -530,7 +530,7 @@ const MKT = { hall: [690, -80, 810, -10], field: [600, -124, 900, 44], tower: [8
 function buildMarket(H) {
   const { K, W, B, F, S } = H, r = U.rng(505), put = H.put;
   const R = PLAN.byKey.market.rect, roofs = W.roofsMkt = [];
-  H.patch([R[0] + 4, R[1] + 4, R[2] - 4, R[3] - 4], '#c9a983', 'walk', 0.05);
+  { const xm = 225 - XF.dx;      /* (the avenue between it and downtown: what shows on the far side of it is downtown's grey, not sand) */ H.patch([R[0] + 4, R[1] + 4, xm, R[3] - 4], '#c8c1b4', 'walk', 0.045); H.patch([xm, R[1] + 4, R[2] - 4, R[3] - 4], '#c9a983', 'walk', 0.045); }
   // the hall: columns, a big skateable gable roof
   const [hx0, hz0, hx1, hz1] = MKT.hall;
   const [hlo, hhi] = groundSpan(hx0, hz0, hx1, hz1), hy = hhi + 9;
@@ -618,7 +618,7 @@ function buildMarket(H) {
   marketTower(H, MKT.tower[0], MKT.tower[1]);
   // the great market: rows of stalls all round the hall, each part of the field with its own trade
   const GM = MKT.field;
-  H.patch(GM, '#bfa57e', 'tiles', 0.065);
+  H.patch(GM, '#bfa57e', 'tiles', 0.062);
   const rows = [[-120, 'cloth'], [-108, 'cloth'], [-96, 'spice'], [4, 'fruit'], [16, 'fruit'], [28, 'flower'], [40, 'flower']].map(([z, k]) => [z, k, GM[0] + 6, GM[2] - 4]);
   for (const z of [-70, -58, -46, -34, -22]) rows.push([z, 'spice', GM[0] + 6, hx0 - 8], [z, 'cloth', hx1 + 10, GM[2] - 4]);
   // ---- things to ride, one kind per trade ----
@@ -772,7 +772,7 @@ function buildMarket(H) {
       const z0 = side > 0 ? z + off : z - off - d, z1 = side > 0 ? z + off + d : z - off;
       if (H.clearOf(x + 0.05, z0 + 0.05, x + w - 0.05, z1 - 0.05, 0)) {
         flatHouse(H, x, z0, x + w, z1, o.covered ? 6.6 + r() * 1.8 : 5.5 + r() * 5.5, pick(r, shopCols), r, { list: roofs, front: side > 0 ? 'n' : 's', covered: o.covered });
-        built.push([x, x + w]);
+        if (xfKept(x - 0.5, z0 - 0.5, x + w + 0.5, z1 + 0.5)) built.push([x, x + w]);      // (not where the house fell outside the market: the shades hung on nothing there)
       }
       x += w;
     }
@@ -831,6 +831,42 @@ function buildMarket(H) {
   (W.pigeonSpots = W.pigeonSpots || []).push([620, 120, 12], [930, -200, 10]);
 }
 
+// a shop open to a covered lane: bays between wooden posts, shaded inside, with its goods on shelves, on the wall and out
+// in front (it was one black board as wide as the house, with lumps in front of it)
+const POTS = [[[0.02, 0], [0.17, 0.02], [0.3, 0.2], [0.33, 0.36], [0.24, 0.56], [0.13, 0.66], [0.17, 0.74], [0.13, 0.74]], [[0.02, 0], [0.15, 0.02], [0.24, 0.16], [0.27, 0.34], [0.2, 0.46], [0.24, 0.52], [0.19, 0.52]], [[0.02, 0], [0.12, 0.01], [0.32, 0.17], [0.35, 0.21], [0.31, 0.21], [0.05, 0.05]]].map(p => { let g = null; return () => g || (g = prepShape(new THREE.LatheGeometry(p.map(([x, y]) => new THREE.Vector2(x, y)), 10))); });
+const SACK = (() => { let g = null; return () => g || (g = prepShape(new THREE.LatheGeometry([[0.02, 0], [0.35, 0], [0.37, 0.14], [0.35, 0.4], [0.3, 0.52], [0.36, 0.6], [0.3, 0.6]].map(([x, y]) => new THREE.Vector2(x, y)), 10))); })();
+const HEAPS = (() => { let g = null; return () => g || (g = prepShape(new THREE.LatheGeometry([[0.31, 0], [0.24, 0.1], [0.12, 0.22], [0.0, 0.28]].map(([x, y]) => new THREE.Vector2(x, y)), 10))); })();
+function openShop(H, fr, gh, hw, r) {
+  const { K, B } = H, put = H.put, N = { outlineT: 0, edges: false }, wood = pick(r, ['#7a5232', '#6a4a34', '#8a6238']), bx = (u0, u1, y0, y1, o0, o1, col, kind = 'plain') => { const b = frBox(fr, u0, u1, o0, o1); B.box(b[0], y0, b[1], b[2], y1, b[3], col, kind, N); };
+  const nb = Math.max(1, Math.round(2 * hw / 3.8)), bw = 2 * hw / nb, what = Math.floor(r() * 4), back = pick(r, ['#8a6a4e', '#7d6650', '#94705a']), yw = frYaw(fr);
+  bx(-hw, hw, gh - 0.3, gh + 3.05, 0, 0.07, back); bx(-hw, hw, gh + 2.2, gh + 3.05, 0.06, 0.09, '#5a4335');      // (the wall inside, darker up under the lintel)
+  for (let k = 0; k <= nb; k++) bx(-hw + k * bw - 0.13, -hw + k * bw + 0.13, gh - 0.4, gh + 3.05, 0, 0.5, wood, 'wood');
+  bx(-hw - 0.25, hw + 0.25, gh + 3.0, gh + 3.3, 0, 0.62, wood, 'wood');
+  B.fine++; B.noSolid++;
+  { const vc = pick(r, SHADES), n = Math.round(2 * hw / 0.5); for (let k = 0; k < n; k++) bx(-hw + 2 * hw * k / n, -hw + 2 * hw * (k + 1) / n, gh + 2.72 - (k % 2) * 0.05, gh + 3.02, 0.54, 0.58, k % 2 ? vc : '#f6f1e7'); }      // (a striped valance)
+  const at = (u, o, y, sh, s, col, kind = 'plain', sy = s) => { const [x, z] = frPt(fr, u, o); put(sh, x, y, z, s, sy, s, col, kind, 0, r() * 6); };
+  for (let b = 0; b < nb; b++) {
+    const u0 = -hw + b * bw + 0.2, u1 = u0 + bw - 0.4, um = (u0 + u1) / 2, w = u1 - u0;
+    if (what === 0) {      // carpets: two hung, with a border and a pattern; more rolled up in the corner or folded in a pile
+      for (const q of [0, 1]) { const c = pick(r, SHADES), c2 = pick(r, ['#f6efdc', '#f2c14e', '#2f3f5a', '#8a2f2a']), a = u0 + w * (q ? 0.54 : 0.04), z = a + w * 0.42, yb = gh + 0.55 + r() * 0.25, m = (a + z) / 2; bx(a, z, yb, gh + 2.62, 0.09, 0.13, c); bx(a + 0.12, z - 0.12, yb + 0.14, gh + 2.48, 0.13, 0.142, c2); bx(a + 0.2, z - 0.2, yb + 0.22, gh + 2.4, 0.142, 0.152, c);
+        for (let k = 0; k < 3; k++) { const yy = U.lerp(yb + 0.5, gh + 2.15, k / 2); bx(m - 0.2, m + 0.2, yy - 0.08, yy + 0.08, 0.152, 0.162, c2); bx(m - 0.08, m + 0.08, yy - 0.2, yy + 0.2, 0.152, 0.163, c2); } }
+      if (r() < 0.6) for (let k = 0; k < 4; k++) { const [x, z] = frPt(fr, u1 - 0.2 - k * 0.27, 0.42); K.cyl(x, gh - 0.05, z, 0.12, 1.25 + r() * 0.3, pick(r, SHADES), { outline: 0, seg: 9 }); } else for (let k = 0; k < 5; k++) bx(u0 + 0.05 + r() * 0.06, u0 + 1.15 + r() * 0.06, gh + k * 0.12, gh + (k + 1) * 0.12, 0.2, 0.92, pick(r, SHADES));
+    } else if (what === 1) {      // spices: sacks along the front, bowls on a shelf behind them
+      const n = Math.max(2, Math.floor(w / 0.78)), SP = ['#c8501e', '#e8a020', '#d8c040', '#8a3a1e', '#a8b04a', '#b8302a']; for (let k = 0; k < n; k++) { const u = U.lerp(u0 + 0.4, u1 - 0.4, n > 1 ? k / (n - 1) : 0.5); at(u, 0.8, gh - 0.02, SACK(), 1, '#cdb186'); at(u, 0.8, gh + 0.56, HEAPS(), 1, pick(r, SP)); }
+      bx(u0, u1, gh + 1.12, gh + 1.2, 0.05, 0.46, wood, 'wood'); for (let k = 0; k < n + 1; k++) { const u = U.lerp(u0 + 0.3, u1 - 0.3, k / n); at(u, 0.27, gh + 1.2, POTS[2](), 0.62, '#f2ead8'); at(u, 0.27, gh + 1.27, HEAPS(), 0.6, pick(r, SP)); }
+      bx(u0, u1, gh + 1.82, gh + 1.9, 0.05, 0.36, wood, 'wood'); for (let k = 0; k < n + 1; k++) at(U.lerp(u0 + 0.25, u1 - 0.25, k / n), 0.2, gh + 1.9, H.SH.CYL, 0.11, pick(r, ['#a8c8b8', '#e8d8a8', '#c8a878']), 'plain', 0.36);
+    } else if (what === 2) {      // pots: big ones on the ground, small ones on two shelves
+      const PC = ['#b8643f', '#2f6f9d', '#f0e8d6', '#3e8f86', '#c98a4a', '#8a4a34'], n = Math.max(2, Math.floor(w / 0.85)); for (let k = 0; k < n; k++) at(U.lerp(u0 + 0.4, u1 - 0.4, n > 1 ? k / (n - 1) : 0.5), 0.72, gh - 0.02, POTS[r() < 0.6 ? 0 : 1](), 1.05 + r() * 0.35, pick(r, PC));
+      for (const [sy, o] of [[1.15, 0.5], [1.85, 0.42]]) { bx(u0, u1, gh + sy - 0.07, gh + sy, 0.05, o, wood, 'wood'); const m = Math.floor(w / 0.5); for (let k = 0; k < m; k++) at(U.lerp(u0 + 0.25, u1 - 0.25, k / (m - 1)), 0.26, gh + sy, POTS[Math.floor(r() * 3)](), 0.55 + r() * 0.12, pick(r, PC)); }
+    } else {      // lamps, hung at two heights, and brass trays on the wall
+      const LC = ['#ffd27a', '#ff9a6a', '#7fd3ff', '#ff7ab0', '#a8f0b0'], n = Math.max(2, Math.floor(w / 0.8)); for (let k = 0; k < n; k++) { const u = U.lerp(u0 + 0.4, u1 - 0.4, n > 1 ? k / (n - 1) : 0.5), y = gh + 2.3 - (k % 2) * 0.45, [lx, lz] = frPt(fr, u, 0.42); put(H.SH.CYL, lx, (y + gh + 3) / 2 + 0.1, lz, 0.012, gh + 3 - y - 0.2, 0.012, '#2a2838', 'plain', 0); K.sphere(lx, y, lz, 0.19, pick(r, LC), { kind: 'glow', outline: 0, seg: 9, sy: 1.25 }); K.cyl(lx, y + 0.2, lz, 0.1, 0.09, '#b98a3a', { outline: 0, seg: 8 }); }
+      for (let k = 0; k < 2; k++) { const [x, z] = frPt(fr, U.lerp(u0 + 0.5, u1 - 0.5, k), 0.1), g = new THREE.CylinderGeometry(0.34, 0.34, 0.05, 16).rotateX(Math.PI / 2), g2 = new THREE.CylinderGeometry(0.2, 0.2, 0.05, 16).rotateX(Math.PI / 2); B.add(g, new THREE.Matrix4().makeRotationY(yw).setPosition(x, gh + 1.55, z), '#d9a84a', 'plain', N); const [x2, z2] = frPt(fr, U.lerp(u0 + 0.5, u1 - 0.5, k), 0.13); B.add(g2, new THREE.Matrix4().makeRotationY(yw).setPosition(x2, gh + 1.55, z2), '#b8862f', 'plain', N); }
+      bx(um - w * 0.42, um + w * 0.42, gh, gh + 0.62, 0.1, 0.62, wood, 'wood'); for (let k = 0; k < 4; k++) at(U.lerp(u0 + 0.6, u1 - 0.6, k / 3), 0.36, gh + 0.62, POTS[k % 2](), 0.5, '#d9a84a');
+    }
+  }
+  B.fine--; B.noSolid--;
+}
+
 // a flat-roofed market house. o: { list, front, covered (its front opens onto a covered lane), top, bare }
 const flatHouse = (H, x0, z0, x1, z1, h, col, r, o = {}) => xfWhole(H.W, x0 - 0.5, z0 - 0.5, x1 + 0.5, z1 + 0.5, () => flatHouse1(H, x0, z0, x1, z1, h, col, r, o));
 function flatHouse1(H, x0, z0, x1, z1, h, col, r, o) {
@@ -839,26 +875,17 @@ function flatHouse1(H, x0, z0, x1, z1, h, col, r, o) {
   const c = { x0, z0, x1, z1, top: bb.top, lo: bb.lo, hi: bb.hi, rise: 0, flat: true, type: 'flat', noWay: o.bare };
   roofTerrace(H, c, r, { wall: '#f6f1e7', mkt: true, bare: o.bare, ph: o.ph, dome: !o.bare && r() < 0.14 ? pick(r, ['#f6f1e7', '#2f6f9d', '#3e8f86', '#e8c890']) : null });
   if (o.front) {
-    const fr = faceFrame(o.front, x0, z0, x1, z1), [gl, gh] = frGround(fr, 0.6), hw = fr.L / 2 - 0.8;
+    const fr = faceFrame(o.front, x0, z0, x1, z1), [gl, gh] = frGround(fr, 0.6), hw = fr.L / 2 - 0.8; c.used = { [o.front]: true };
     // a band of colour along the foot of the wall
     const bd = frBox(fr, -fr.L / 2, fr.L / 2, 0, 0.06); B.box(bd[0], gl - 0.5, bd[1], bd[2], gh + 0.5, bd[3], pick(r, ['#2f6f9d', '#c4523a', '#3e8f86', '#e8b84a', '#8a5a9e']), 'plain', { outlineT: 0, edges: false });
     if (o.covered) {
-      // an open shop: a dark opening, goods set out in front and hung on the wall
-      const b = frBox(fr, -hw, hw, 0, 0.12); B.box(b[0], gh + 0.1, b[1], b[2], gh + 3.0, b[3], '#3a2a22', 'plain', { outlineT: 0, edges: false });
-      const what = Math.floor(r() * 4);
-      for (let k = 0, n = Math.max(2, Math.floor(hw)); k < n; k++) {
-        const u = U.lerp(-hw + 0.5, hw - 0.5, (k + 0.5) / n), [px, pz] = frPt(fr, u, 0.75), c2 = pick(r, SHADES);
-        if (what === 0) { const q = frBox(fr, u - 0.45, u + 0.45, 0.13, 0.19); B.box(q[0], gh + 0.9, q[1], q[2], gh + 2.9, q[3], c2, 'plain', { outlineT: 0.02, edges: false }); }      // carpets
-        else if (what === 1) { put(H.SH.CYL, px, gh + 0.3, pz, 0.32, 0.6, 0.32, '#b8643f', 'plain', 0.03); put(H.SH.CONE, px, gh + 0.78, pz, 0.28, 0.4, 0.28, pick(r, ['#c8501e', '#e8a020', '#d8c040', '#8a3a1e']), 'plain', 0); }   // sacks of spice
-        else if (what === 2) { put(H.SH.ICO, px, gh + 0.32, pz, 0.36, 0.36, 0.36, pick(r, ['#b8643f', '#2f6f9d', '#f6f1e7', '#3e8f86']), 'flat', 0.03); }                           // pots
-        else { const [lx, lz] = frPt(fr, u, 0.5); put(H.SH.CYL, lx, gh + 2.75, lz, 0.015, 0.5, 0.015, '#2a2838', 'plain', 0); K.sphere(lx, gh + 2.35, lz, 0.2, pick(r, ['#ffd27a', '#ff9a6a', '#7fd3ff', '#ff7ab0']), { kind: 'glow', outline: 0.02, seg: 6, sy: 1.2 }); }   // lamps
-      }
+      openShop(H, fr, gh, hw, r);
       if (r() < 0.5) { const [px, pz] = frPt(fr, (r() - 0.5) * hw, 1.3); H.standers([[px, pz, frYaw(fr), terrainAt(px, pz)]], 'market'); }
     } else shopFront(H, fr, gh, r, c, { steps: 0.22 });
     if (!o.covered && bb.top - gh > 8.6 && r() < 0.5 && c.way !== 'shades') gallery(H, fr, gh + 6.2, r, { rail: '#2f6f9d', floor: '#f6f1e7' });      // (not across shades set out as steps: it stood in their way)
   }
   H.reserve([x0, z0, x1, z1]);
-  if (o.list) o.list.push(c);
+  if (o.list && !XF.drop) o.list.push(c);
   return c;
 }
 
@@ -901,7 +928,7 @@ function buildDyers(H, x0, z0, x1, z1, r) {
   const { K, W, B } = H, put = H.put, cx = (x0 + x1) / 2;
   const DYES = ['#c4302b', '#e8862a', '#f2c14e', '#3e8f56', '#2f8f9d', '#2f4f9d', '#7a3a9e', '#d9408a', '#8a3a1e', '#1f6a6a', '#e4572e', '#5a3a8a'];
   H.reserve([x0, z0, x1, z1]);
-  H.patch([x0, z0, x1, z1], '#bfae92', 'paving', 0.07);
+  H.patch([x0, z0, x1, z1], '#bfae92', 'walk', 0.1);
   const wall = { h: 1.2, w: 0.6, color: '#f4ecd8', top: '#2f4f9d' };
   for (const z of [z0 + 0.4, z1 - 0.4]) { H.ledge([[x0 + 0.4, z], [cx - 3.5, z]], wall); H.ledge([[cx + 3.5, z], [x1 - 0.4, z]], wall); }
   for (const x of [x0 + 0.4, x1 - 0.4]) H.ledge([[x, z0 + 0.4], [x, z1 - 0.4]], wall);

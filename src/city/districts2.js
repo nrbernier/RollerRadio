@@ -63,14 +63,18 @@ function buildCanals(H) {
       // the bridge runs along the street, from its last point clear of the canal to the first one past it
       const clear = (j) => pathDist(C.path, R[j][0], R[j][1], 40).d > C.half + 16;       // (past the quay apron too)
       let a = k; while (a > 0 && !clear(a)) a--; let b = k; while (b < R.length - 1 && !clear(b)) b++;
-      crossings.push({ key, s: d.s, width: rd.width, a: R[a], b: R[b] }); }
+      crossings.push({ key, s: d.s, width: rd.width, a: R[a], b: R[b], a2: R[Math.max(0, a - 2)], b2: R[Math.min(R.length - 1, b + 2)] }); }
       prev = inside; }
   }
   const bridgeAt = (s, width, rise, o) => { const a = off(s, -(C.half + 5)), b = off(s, C.half + 5); bridge(H.K, S, F, a[0], a[1], b[0], b[1], width, rise, o); H.line([off(s, -(C.half + 22)), off(s, C.half + 22)], width / 2 + 2); };
   for (const c of crossings) {
     const o = Object.assign(c.key === 'main' ? { color: '#a89a82', wall: '#8a7a64' } : {}, { road: c.width }), rise = c.key === 'main' ? 2.8 : 1.6;
     // (as wide as the street with its sidewalks, which carry on across)
-    if (c.a && c.b && Math.hypot(c.b[0] - c.a[0], c.b[1] - c.a[1]) > C.half * 2) { bridge(H.K, S, F, c.a[0], c.a[1], c.b[0], c.b[1], c.width + 7, rise, o); H.line([c.a, c.b], (c.width + 7) / 2 + 2); }
+    if (c.a && c.b && Math.hypot(c.b[0] - c.a[0], c.b[1] - c.a[1]) > C.half * 2) { bridge(H.K, S, F, c.a[0], c.a[1], c.b[0], c.b[1], c.width + 7, rise, o); H.line([c.a, c.b], (c.width + 7) / 2 + 2);
+      // (the street comes up to it at an angle: a knee under each end fills the wedge that was left open between the two)
+      const ux = c.b[0] - c.a[0], uz = c.b[1] - c.a[1], ul = Math.hypot(ux, uz); groundRibbon.noLog = groundRibbon.inCut = true;
+      for (const [E, T, s] of [[c.a, c.a2, -1], [c.b, c.b2, 1]]) { const tx = T[0] - E[0], tz = T[1] - E[1], tl = Math.hypot(tx, tz); if (tl < 0.5) continue; const pts = [[E[0] - ux / ul * s * 1.5, E[1] - uz / ul * s * 1.5], E, [E[0] + tx / tl * 5, E[1] + tz / tl * 5]]; groundRibbon(B, pts, c.width + 7, '#c8c1b4', 'walk', 0.055, 2); groundRibbon(B, pts, c.width, '#5a5868', 'road', 0.085, 2); }
+      groundRibbon.noLog = groundRibbon.inCut = false; }
     else bridgeAt(c.s, c.width + 7, rise, o);
   }
   // footbridges between them, about every 160 m
@@ -170,7 +174,7 @@ function buildCanals(H) {
 function buildDocks(H) {
   const { K, W, B, F, S } = H, r = U.rng(707);
   const R = PLAN.byKey.docks.rect, QZ = PLAN.docksQuayZ;
-  H.patch([Math.max(R[0] - 4, 232 - XF.dx), R[1] - 6, R[2] + 20, QZ], '#8c877e', 'walk', 0.05);      // (from the siding east: west of it the paving ran under the canal quarter's houses and paths)
+  H.patch([Math.max(R[0] - 4, 232 - XF.dx), R[1] - 6, R[2] + 20, QZ], '#8c877e', 'walk', 0.02);      // (from the siding east: west of it the paving ran under the canal quarter's houses and paths)
   // quay edge: a stone wall down into the harbour, bollards
   for (let x = R[0] - 4; x < R[2] + 20; x += 40) {
     B.box(x, -6, QZ, Math.min(R[2] + 20, x + 40), 3.9, QZ + 1, '#6f6a62', 'brick', { outlineT: 0, edges: false });
@@ -216,28 +220,37 @@ function buildDocks(H) {
   H.line([[rx, tz0], [rx, QZ - 30]], 3);
   // a cargo ship at the quay, with a gangway up to its deck
   const sx0 = 640, sx1 = 900, sz0 = QZ + 6, sz1 = QZ + 30, sy = 8.5;
-  K.box(sx0, -6, sz0, sx1, sy, sz1, '#2f3f5a', 'plain', { outlineT: 0.16 });
-  B.box(sx0 + 0.3, sy - 2.5, sz0 - 0.05, sx1 - 0.3, sy - 1.6, sz0, '#c4523a', 'plain', { outlineT: 0, edges: false });
+  // (its hull: a stern at the east end, under the bridge, and a bow at the west end that flares out over the water. It was a
+  // plain box, cut off slantwise at both ends where the docks' outline ran through it)
+  const shz = (sz0 + sz1) / 2, shw = (sz1 - sz0) / 2, BOW = 36, half = (x) => shw * Math.min(1, Math.pow(Math.max(0, x - sx0) / BOW, 0.62), 0.86 + 0.14 * Math.min(1, (sx1 - x) / 7));
+  const shipXs = []; for (let k = 0; k <= 14; k++) shipXs.push(sx0 + BOW * Math.pow(k / 14, 1.7)); shipXs.push(sx0 + 120, sx1 - 60, sx1 - 7, sx1 - 3, sx1);
+  const hullBand = (y0, y1, f0, f1, inn = 0) => { const P = [], n = shipXs.length, at = (i, sd, y, f) => { const x = shipXs[i], lean = (1 - f) * 9 * Math.pow(Math.max(0, 1 - (x - sx0) / BOW), 1.5); return [x + lean + (i === 0 ? inn : i === n - 1 ? -inn : 0), y, shz + sd * Math.max(0, half(x) * (0.9 + 0.1 * f) - inn)]; }, q = (A, Bq, C, D) => P.push(...A, ...Bq, ...C, ...A, ...C, ...D);
+    for (let i = 0; i < n - 1; i++) for (const sd of [-1, 1]) { const a = at(i, sd, y0, f0), b = at(i + 1, sd, y0, f0), c = at(i + 1, sd, y1, f1), d = at(i, sd, y1, f1); if (sd > 0) q(a, b, c, d); else q(b, a, d, c); }
+    q(at(n - 1, 1, y0, f0), at(n - 1, -1, y0, f0), at(n - 1, -1, y1, f1), at(n - 1, 1, y1, f1)); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); g.userData.wedge = true; return g; };
+  const lid = (y, inn = 0) => { const P = []; for (let i = 0; i < shipXs.length - 1; i++) { const x0 = shipXs[i], x1 = shipXs[i + 1], a = Math.max(0, half(x0) - inn), b = Math.max(0, half(x1) - inn); P.push(x0, y, shz - a, x0, y, shz + a, x1, y, shz + b, x0, y, shz - a, x1, y, shz + b, x1, y, shz - b); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); g.userData.wedge = true; return g; };
+  const NO = { outlineT: 0, edges: false }, I4 = new THREE.Matrix4();
+  B.add(hullBand(-6, 1.1, 0, 0.45), I4, '#a83a2c', 'plain', NO); B.add(hullBand(1.1, 1.5, 0.45, 0.48), I4, '#f2efe6', 'plain', NO); B.add(hullBand(1.5, sy, 0.48, 1), I4, '#2f3f5a', 'plain', NO); B.add(lid(sy), I4, '#6a5f58', 'wood', NO);
+  F.add(hullBand(-2, sy - 0.2, 0.2, 1, 0.35), I4, '#2f3f5a'); F.add(lid(sy - 0.2, 0.35), I4, '#6a5f58');
+  { const cut = [sx0, ...Array.from({ length: 12 }, (_, k) => sx0 + (k + 1) * BOW / 12), sx1]; for (let k = 0; k < cut.length - 1; k++) { const h = half((cut[k] + cut[k + 1]) / 2 + (k === cut.length - 2 ? 60 : 0)); if (h > 0.4) W.boxes.push({ x0: cut[k], y0: -6, z0: shz - h, x1: cut[k + 1], y1: sy, z1: shz + h, tag: 'ship' }); } }
   K.box(sx1 - 40, sy, sz0 + 3, sx1 - 12, sy + 14, sz1 - 3, '#f2efe6', 'building', { roofColor: '#c9c2b4', outlineT: 0.12 });
   K.cyl(sx1 - 26, sy + 14, (sz0 + sz1) / 2, 2.2, 8, '#c4523a', { outline: 0.08, seg: 12 });
-  for (let x = sx0 + 12; x < sx1 - 50; x += 14) { const c = pick(r, ccols); K.box(x - 6, sy, sz0 + 3, x + 6, sy + 2.6, sz0 + 5.6, c, 'plain', { outlineT: 0.05 }); if (r() < 0.6) K.box(x - 6, sy, sz1 - 5.6, x + 6, sy + 2.6, sz1 - 3, pick(r, ccols), 'plain', { outlineT: 0.05 }); }
-  F.box(sx0, -2, sz0, sx1, sy, sz1, '#2f3f5a'); F.box(sx1 - 40, sy, sz0 + 3, sx1 - 12, sy + 14, sz1 - 3, '#f2efe6');
+  for (let x = sx0 + 12; x < sx1 - 50; x += 14) { const c = pick(r, ccols), c2 = r() < 0.6 ? pick(r, ccols) : null; if (x < sx0 + BOW + 6) continue; K.box(x - 6, sy, sz0 + 3, x + 6, sy + 2.6, sz0 + 5.6, c, 'plain', { outlineT: 0.05 }); if (c2) K.box(x - 6, sy, sz1 - 5.6, x + 6, sy + 2.6, sz1 - 3, c2, 'plain', { outlineT: 0.05 }); }
+  F.box(sx1 - 40, sy, sz0 + 3, sx1 - 12, sy + 14, sz1 - 3, '#f2efe6');
   const gx = 760, gy0 = terrainAt(gx, QZ - 6);
   S.add(gx, gy0, QZ - 8, gx, sy, sz0 + 2, 1.6);
   B.add(new THREE.BoxGeometry(3, 0.3, Math.hypot(sz0 + 10 - QZ, sy - gy0)), new THREE.Matrix4().makeRotationX(-Math.atan2(sy - gy0, sz0 + 10 - QZ)).setPosition(gx, (gy0 + sy) / 2 - 0.15, (QZ - 8 + sz0 + 2) / 2), '#c9c2b4', 'plain', { outlineT: 0.04, edges: false });
-  K.rail([[sx0 + 1, sy + 1.1, sz1 - 0.5], [sx1 - 1, sy + 1.1, sz1 - 0.5]], { color: '#e9e4f5', postMax: 1.2 });
-  K.rail([[sx0 + 1, sy + 1.1, sz0 + 0.5], [gx - 3, sy + 1.1, sz0 + 0.5]], { color: '#e9e4f5', postMax: 1.2 });
-  K.rail([[gx + 3, sy + 1.1, sz0 + 0.5], [sx1 - 1, sy + 1.1, sz0 + 0.5]], { color: '#e9e4f5', postMax: 1.2 });
-  K.rail([[sx0 + 0.5, sy + 1.1, sz0 + 1], [sx0 + 0.5, sy + 1.1, sz1 - 1]], { color: '#e9e4f5', postMax: 1.2 });
+  { const edge = (sd, xs) => xs.map(x => [x, sy + 1.1, shz + sd * Math.max(0, half(x) - 0.5)]), bowXs = shipXs.filter(x => x > sx0 + 0.5 && x < sx0 + BOW + 0.1), o = { color: '#e9e4f5', postMax: 1.2 };
+    K.rail([...edge(-1, [...bowXs, gx - 3]).reverse(), ...edge(1, [...bowXs, sx1 - 7.5]), [sx1 - 0.6, sy + 1.1, shz + half(sx1) - 0.4]], o); K.rail(edge(-1, [gx + 3, sx1 - 7.5]), o); }
   // and the container tops on deck
-  for (let x = sx0 + 12; x < sx1 - 50; x += 14) for (const z of [sz0 + 3.12, sz0 + 5.48]) K.rail([[x - 5.8, sy + 2.62, z], [x + 5.8, sy + 2.62, z]], { hidden: true, voice: 'pipe' });
+  for (let x = sx0 + 12; x < sx1 - 50; x += 14) if (x >= sx0 + BOW + 6) for (const z of [sz0 + 3.12, sz0 + 5.48]) K.rail([[x - 5.8, sy + 2.62, z], [x + 5.8, sy + 2.62, z]], { hidden: true, voice: 'pipe' });
   // harbour cranes along the quay (tall frames), the gantry over the yard
   for (const cx of [560, 960]) {
     const cy = terrainAt(cx, QZ - 8);
     for (const [ox, oz] of [[-4, -4], [4, -4], [-4, 4], [4, 4]]) K.box(cx + ox - 0.5, cy, QZ - 8 + oz - 0.5, cx + ox + 0.5, cy + 22, QZ - 8 + oz + 0.5, '#e8b84a', 'plain', { outlineT: 0.06 });
     K.box(cx - 5, cy + 22, QZ - 16, cx + 5, cy + 26, QZ + 30, '#e8b84a', 'plain', { outlineT: 0.08 });
     K.box(cx - 3, cy + 26, QZ - 12, cx + 3, cy + 31, QZ - 4, '#c4523a', 'plain', { outlineT: 0.06 });
-    F.box(cx - 5, cy, QZ - 12, cx + 5, cy + 26, QZ - 4, '#e8b84a', 0.5); F.box(cx - 5, cy + 22, QZ - 16, cx + 5, cy + 26, QZ + 30, '#e8b84a', 0.3);
+    for (const [ox, oz] of [[-4, -4], [4, -4], [-4, 4], [4, 4]]) F.box(cx + ox - 0.5, cy, QZ - 8 + oz - 0.5, cx + ox + 0.5, cy + 22, QZ - 8 + oz + 0.5, '#e8b84a', 0.08);      // (its legs, not one solid block from the ground up)
+    F.box(cx - 5, cy + 22, QZ - 16, cx + 5, cy + 26, QZ + 30, '#e8b84a', 0.3);
   }
   // the water tower: a tank on legs, a hum underneath
   const wt = PLAN.spots.find(s => s.key === 'watertower').at, wy = terrainAt(wt[0], wt[1]);
@@ -410,10 +423,14 @@ function buildLido(H) {
     K.box(tx - 1.5, -2.5, tz - 1.5, tx + 1.5, y + 10, tz + 1.5, c, 'plain', { outlineT: 0.06 });
     for (const [h, len, w] of [[3, 5, 1.6], [5, 6, 1.6], [10, 7, 2.2]]) {
       const side = h === 5 ? -1 : 1;
-      K.box(tx - w / 2 + side * (h === 5 ? 2.5 : 0), y + h - 0.25, tz, tx + w / 2 + side * (h === 5 ? 2.5 : 0), y + h, tz + len, h === 10 ? '#2f8f9d' : '#ffffff', 'plain', { outlineT: 0.05 });
-      K.rail([[tx - w / 2 + side * (h === 5 ? 2.5 : 0), y + h + 1, tz], [tx - w / 2 + side * (h === 5 ? 2.5 : 0), y + h + 1, tz + len * 0.6]], { color: '#c9d2dc', postMax: 1, round: 0 });
+      K.box(tx - w / 2 + side * (h === 5 ? 2.25 : 0), y + h - 0.25, tz, tx + w / 2 + side * (h === 5 ? 2.25 : 0), y + h, tz + len, h === 10 ? '#2f8f9d' : '#ffffff', 'plain', { outlineT: 0.05 });
+      K.rail([[tx - w / 2 + 0.08 + side * (h === 5 ? 2.25 : 0), y + h + 1, tz], [tx - w / 2 + 0.08 + side * (h === 5 ? 2.25 : 0), y + h + 1, tz + len * 0.6]], { color: '#c9d2dc', postMax: 1.2, round: 0 });
     }
-    // stairs: up the back in flights, a landing at each board
+    // stairs: up the back in flights, a landing at each board (you went up them on thin air: only their rails were drawn)
+    B.noSolid++; for (const [xa, ya, xb, yb, zz] of [[tx - 8, y, tx - 1.6, y + 5, tz - 6], [tx + 1.6, y + 5, tx + 8, y + 10, tz - 4]]) { const n = 16; for (let k = 0; k < n; k++) B.box(U.lerp(xa, xb, k / n), U.lerp(ya, yb, (k + 0.45) / n) - 0.1, zz - 1.15, U.lerp(xa, xb, (k + 1) / n) + 0.04, U.lerp(ya, yb, (k + 0.45) / n), zz + 1.15, '#ffffff', 'plain', { outlineT: 0, edges: false });
+      for (const s of [-1.15, 1.15]) B.add(new THREE.BoxGeometry(Math.hypot(xb - xa, yb - ya), 0.34, 0.12), new THREE.Matrix4().makeRotationZ(Math.atan2(yb - ya, xb - xa)).setPosition((xa + xb) / 2, (ya + yb) / 2 - 0.16, zz + s), '#c9d2dc', 'plain', { outlineT: 0, edges: false }); }
+    B.noSolid--;
+    for (const [px, pz, top] of [[tx - 1.4, tz - 7, 4.75], [tx + 9, tz - 4, 9.75], [tx + 9, tz - 0.4, 9.75]]) K.cyl(px, y, pz, 0.16, top, c, { outline: 0, seg: 10 });
     S.add(tx - 8, y, tz - 6, tx - 1.6, y + 5, tz - 6, 1.2);
     K.box(tx - 1.6, y + 4.75, tz - 7.2, tx + 1.6, y + 5, tz - 1.5, '#ffffff', 'plain', { outlineT: 0.04 });
     S.add(tx + 1.6, y + 5, tz - 4, tx + 8, y + 10, tz - 4, 1.2);
