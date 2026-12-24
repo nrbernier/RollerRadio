@@ -41,6 +41,18 @@ In `src/city/paint.js`, on by default; the pause menu's Graphics button (or `cit
   the terrace's compass is an inlay in the paving (a split star, a ring of ticks, an N).
 - [x] The metro met its platforms with a step (2.2 m at Old Town): the difference is spread over the last 70 m.
 
+## Third bug hunt (24 Dec 2026, branch `bug-hunt-3`)
+- [x] The white band along the shore: replaced by waves that run up the sand and slide back, wet sand, clear shallows, lit like
+  the ground (`shore.js`); round the isle too, and still at the pond. No ink line where water laps on open ground
+- [x] The water no longer creeps up the beach depending on where you look from
+- [x] Lighthouse beam: soft and fading (was a cone with a hard rim); the pond no longer shines in the dark
+- [x] Street corner by the market (cross street and docks road): its asphalt had gone missing in the second bug hunt
+- [x] Animals have real shapes (`animals.js`): deer with stags, rabbits, squirrels, dogs, sheep, carousel horses, swans, ducks,
+  heron. Swans keep out of the jetties; the heron stands in the shallows, ducks stay on the pond
+- [x] Station platforms and the carousel are lit at night
+- [x] Gardens outside the old town: vegetable rows and proper sheds (were brown ovals and boxes); trees in tubs have painted crowns
+- [x] Reeds in the snow: rimed, no black and white blotches
+
 ## Second bug hunt (24 Dec 2026, branch `bug-hunt-2`)
 Lost when the map was made compact (21 Nov), found again on 24 Dec:
 - [x] The forest crag (the hill with the cliff) lay flat: its rise was looked up where the forest used to be. It stands again,
