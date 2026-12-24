@@ -239,7 +239,7 @@ function drawMap(cv) {
   const tint = { park: '#a9c98f', obs: '#c9cfa0', oldtown: '#e3c9a4', business: '#cfd3d8', market: '#e8c7a0', canals: '#bcd2b8', docks: '#c9c0b2', lake: '#d9e3b8' };
   for (const d of PLAN.districts) { c.fillStyle = tint[d.key] || '#ddd'; c.beginPath(); d.shape.poly.forEach(([x, z], i) => i ? c.lineTo(X(x), Z(z)) : c.moveTo(X(x), Z(z))); c.closePath(); c.fill(); }
   // the lake
-  c.fillStyle = '#8fbcd0'; c.beginPath(); c.moveTo(X(x0), Z(z1)); for (let x = x0; x <= x1; x += 20) c.lineTo(X(x), Z(shoreZ(x))); c.lineTo(X(x1), Z(z1)); c.fill();
+  const xl = x0 - ox / k, xr = x1 + ox / k; c.fillStyle = '#8fbcd0'; c.beginPath(); c.moveTo(0, S); for (let x = xl; x <= xr + 19; x += 20) c.lineTo(X(x), Z(shoreZ(x))); c.lineTo(S, S); c.fill();
   { const C = PLAN.canal; c.strokeStyle = '#8fbcd0'; c.lineWidth = Math.max(2, C.half * 2 * k); c.lineJoin = 'round'; c.beginPath(); C.path.pts.forEach(([x, z], i) => i ? c.lineTo(X(x), Z(z)) : c.moveTo(X(x), Z(z))); c.stroke(); }
   if (far) drawIsle(c, X, Z, S); c.fillStyle = '#8fbcd0';
   if (PLAN.pond) { c.beginPath(); c.arc(X(PLAN.pond.x), Z(PLAN.pond.z), PLAN.pond.r * k, 0, 7); c.fill(); }
@@ -247,22 +247,26 @@ function drawMap(cv) {
   c.strokeStyle = '#8a8698'; c.lineCap = 'round';
   const line = (P, w) => { c.lineWidth = Math.max(1.5, w * k); c.beginPath(); P.forEach(([x, z], i) => i ? c.lineTo(X(x), Z(z)) : c.moveTo(X(x), Z(z))); c.stroke(); };
   for (const r of Object.values(W.roads || {})) line(r.pts, r.width);
-  for (const s of (W.bizStreets || [])) line([[s.x, s.z0], [s.x, Math.min(s.z1, shoreZ(s.x) - 40)]], 10);
+  for (const r of groundRibbon.log || []) line(r.pts, r.w);      // (downtown's own streets, as they were laid)
+  // names: what is written first keeps its place, a district's name moves out of its way
+  const said = [], word = (t, x, y, o = {}) => { const w = c.measureText(t).width, h = parseInt(c.font.match(/(\d+)px/)[1], 10), l = o.mid ? x - w / 2 : x, hit = (yy) => said.some(q => l < q[2] + 3 && l + w > q[0] - 3 && yy - h / 2 < q[3] && yy + h / 2 > q[1]); let yy = y; if (o.mid) for (const d of [0, -1, 1, -2, 2, -3, 3]) if (!hit(y + d * h * 0.8)) { yy = y + d * h * 0.8; break; }
+    const s = [c.strokeStyle, c.lineWidth]; c.strokeStyle = 'rgba(245,238,224,.8)'; c.lineWidth = h / 4.5; c.lineJoin = 'round'; c.strokeText(t, l, yy); [c.strokeStyle, c.lineWidth] = s; c.fillText(t, l, yy); said.push([l, yy - h / 2, l + w, yy + h / 2]); };
   // metro
   const M = W.metro; if (M) { c.strokeStyle = '#e4572e'; c.lineWidth = 3; c.setLineDash([]); c.beginPath(); M.pts.forEach((p, i) => { if (i % 3) return; const sx = X(p.x), sz = Z(p.z); i ? c.lineTo(sx, sz) : c.moveTo(sx, sz); }); c.closePath(); c.stroke();
     c.font = `600 ${Math.round(S / 34)}px ${FONT.body}`; c.textBaseline = 'middle';
-    for (const st of (W.stations || [])) { const sx = X(st.p.x), sz = Z(st.p.z); c.fillStyle = '#fff'; c.strokeStyle = '#1b1a24'; c.lineWidth = 2; c.beginPath(); c.arc(sx, sz, S / 75, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#1b1a24'; c.fillText(st.name, sx + S / 55, sz); } }
-  // district names
-  c.font = `500 ${Math.round(S / 30)}px ${FONT.title}`; c.textAlign = 'center'; c.fillStyle = 'rgba(27,26,36,.55)';
-  for (const d of PLAN.districts) { const n = d.ctrl.length, cx = d.ctrl.reduce((a, p) => a + p[0], 0) / n, cz = d.ctrl.reduce((a, p) => a + p[1], 0) / n; c.fillText(d.name, X(U.clamp(cx, x0 + 60, x1 - 60)), Z(U.clamp(cz, z0 + 40, z1 - 40))); }
+    for (const st of (W.stations || [])) { const sx = X(st.p.x), sz = Z(st.p.z); c.fillStyle = '#fff'; c.strokeStyle = '#1b1a24'; c.lineWidth = 2; c.beginPath(); c.arc(sx, sz, S / 75, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#1b1a24'; word(st.name, sx + S / 55, sz); } }
+  // district names (not where a station already says it), once everything else is written
+  const names = () => { c.font = `500 ${Math.round(S / 30)}px ${FONT.title}`; c.fillStyle = 'rgba(27,26,36,.66)';
+  for (const d of PLAN.districts) { if ((W.stations || []).some(s => s.name.toLowerCase() === d.name.toLowerCase())) continue; const n = d.ctrl.length, cx = d.ctrl.reduce((a, p) => a + p[0], 0) / n, cz = d.ctrl.reduce((a, p) => a + p[1], 0) / n; word(d.name, X(U.clamp(cx, x0 + 60, x1 - 60)), Z(U.clamp(cz, z0 + 40, z1 - 40)), { mid: true }); } };
   c.textAlign = 'left';
   // the rides: the balloon by the terrace, the steamer wherever it is (at the map's edge when it is further out), the winter fair
   c.font = `600 ${Math.round(S / 34)}px ${FONT.body}`; c.lineWidth = 1.5; c.strokeStyle = '#1b1a24';
   { const PL = PLAN.places.lighthouse; c.fillStyle = '#8a6a48'; c.fillRect(X(PL[0]) - 1.5, Z(shoreZ(PL[0])), 3, Z(Math.min(z1, 692)) - Z(shoreZ(PL[0])));
-    if (far) { c.fillStyle = '#1b1a24'; c.fillText('The Isle', X(ISLE.x + 84), Z(ISLE.z)); } else { const ix = X(ISLE.x + 330), iz = Z(z1) - S / 60; c.fillStyle = '#1b1a24'; c.fillText('The Isle', ix, iz - S / 90); c.beginPath(); c.moveTo(ix - S / 34, iz - S / 50); c.lineTo(ix - S / 70, iz - S / 50); c.lineTo(ix - S / 46, iz); c.closePath(); c.fillStyle = '#e4572e'; c.fill(); }
-    const T = Rides.tie, bx = X(T.x0), bz = Z(T.z0), r = S / 62; c.fillStyle = '#e4572e'; c.beginPath(); c.arc(bx, bz - r, r, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#6b3f26'; c.fillRect(bx - r / 3, bz + r * 0.3, r * 0.66, r * 0.6); c.fillStyle = '#1b1a24'; c.fillText('Balloon', bx + S / 45, bz - r / 2);
-    const B = Rides.steam, sx = X(U.clamp(B.x, x0 + 30, x1 - 30)), sz = Z(Math.min(B.z, z1 - 26)), q = S / 46; c.fillStyle = '#fff'; c.beginPath(); c.moveTo(sx - q, sz); c.lineTo(sx + q, sz); c.lineTo(sx + q * 0.7, sz + q * 0.55); c.lineTo(sx - q * 0.7, sz + q * 0.55); c.closePath(); c.fill(); c.stroke(); c.fillRect(sx - q * 0.5, sz - q * 0.35, q, q * 0.35); c.fillStyle = '#d9a03a'; c.fillRect(sx - q * 0.12, sz - q * 0.9, q * 0.26, q * 0.55); c.fillStyle = '#1b1a24'; c.fillText('Steamer', sx + q * 1.25, sz);
+    if (far) { c.fillStyle = '#1b1a24'; word('The Isle', X(ISLE.x + 84), Z(ISLE.z)); } else { const ix = X(ISLE.x + 330), iz = Z(z1) - S / 60; c.fillStyle = '#1b1a24'; word('The Isle', ix, iz - S / 90); c.beginPath(); c.moveTo(ix - S / 34, iz - S / 50); c.lineTo(ix - S / 70, iz - S / 50); c.lineTo(ix - S / 46, iz); c.closePath(); c.fillStyle = '#e4572e'; c.fill(); }
+    const T = Rides.tie, bx = X(T.x0), bz = Z(T.z0), r = S / 62; c.fillStyle = '#e4572e'; c.beginPath(); c.arc(bx, bz - r, r, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#6b3f26'; c.fillRect(bx - r / 3, bz + r * 0.3, r * 0.66, r * 0.6); c.fillStyle = '#1b1a24'; word('Balloon', bx + S / 45, bz - r / 2);
+    const B = Rides.steam, sx = X(U.clamp(B.x, x0 + 30, x1 - 30)), sz = Z(Math.min(B.z, z1 - 26)), q = S / 46; c.fillStyle = '#fff'; c.beginPath(); c.moveTo(sx - q, sz); c.lineTo(sx + q, sz); c.lineTo(sx + q * 0.7, sz + q * 0.55); c.lineTo(sx - q * 0.7, sz + q * 0.55); c.closePath(); c.fill(); c.stroke(); c.fillRect(sx - q * 0.5, sz - q * 0.35, q, q * 0.35); c.fillStyle = '#d9a03a'; c.fillRect(sx - q * 0.12, sz - q * 0.9, q * 0.26, q * 0.55); c.fillStyle = '#1b1a24'; { const w = c.measureText('Steamer').width; word('Steamer', sx + q * 1.25 + w > S - 4 ? sx - q * 1.25 - w : sx + q * 1.25, sz); }
     if (Fair.k > 0.5) { const fx = X(Fair.x), fz = Z(Fair.z), t = S / 50; c.fillStyle = '#2f6a42'; c.beginPath(); c.moveTo(fx, fz - t * 1.4); c.lineTo(fx + t * 0.8, fz + t * 0.5); c.lineTo(fx - t * 0.8, fz + t * 0.5); c.closePath(); c.fill(); c.stroke(); } }
+  names();
   // you
   const p = Game.player, px = X(p.pos.x), pz = Z(p.pos.z), a = p.yaw;
   c.save(); c.translate(px, pz); c.rotate(-a + Math.PI); c.fillStyle = '#e4572e'; c.strokeStyle = '#fff'; c.lineWidth = 2.5;
