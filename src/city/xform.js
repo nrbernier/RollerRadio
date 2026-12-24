@@ -76,7 +76,7 @@ const OLD_STATIONS = ['hilltop', 'market', 'docks', 'harbour', 'canal', 'central
 // ---------- running a builder in its frame ----------
 // (the real versions of the questions a builder asks)
 const XF_REAL = {};
-const xfOver = (x, z) => { const d = shapeDist(PLAN_REAL.byKey[XF.keep].shape, x, z) - XF.margin; return XF.keep === 'park' ? Math.min(d, Math.hypot(x - PLAN_REAL.pond.x, z - PLAN_REAL.pond.z) - PLAN_REAL.pond.r - 9) : XF.keep === 'docks' && x > 225 && x < 655 && z > PLAN_REAL.docksQuayZ - 20 && z < PLAN_REAL.docksQuayZ + 34 ? -1 : d; };      // (how far past the district's outline; the pond and what stands at the quay, whole)
+const xfOver = (x, z) => { const d = shapeDist(PLAN_REAL.byKey[XF.keep].shape, x, z) - XF.margin; return XF.keep === 'park' ? Math.min(d, Math.hypot(x - PLAN_REAL.pond.x, z - PLAN_REAL.pond.z) - PLAN_REAL.pond.r - 9) : XF.keep === 'oldtown' && OLD_PADS.some(p => Math.abs(x - p[0]) < p[2] + 6 && Math.abs(z - p[1]) < p[2] + 6) ? -1 : XF.keep === 'market' && x > 420 && x < 494 && z > 205 && z < 262 ? -1 : XF.keep === 'docks' && x > 225 && x < 655 && z > PLAN_REAL.docksQuayZ - 20 && z < PLAN_REAL.docksQuayZ + 34 ? -1 : d; };      // (how far past the district's outline; the pond, the old town's squares, the dyers' yard and what stands at the quay, whole)
 function xfKeepPoint(x, z) {
   if (XF.drop) return false;
   if (x < TER.x0 + 4 || x > TER.x0 + TER.nx * TER.cell - 4 || z < TER.z0 + 4 || z > TER.z0 + TER.nz * TER.cell - 4) return false;

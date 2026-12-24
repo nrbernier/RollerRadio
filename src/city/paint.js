@@ -503,7 +503,8 @@ void main(){ vec3 cur=texture2D(tN,vUv).rgb, m1=vec3(0.), m2=vec3(0.); float z=1
       if (m.blending === THREE.AdditiveBlending) m.fog = false;      // (light adds itself only: the haze added on top made the lighthouse beam a solid slab)
       if (m.userData.paint === KIND.water) waters.push(o);
       if (!(m.isMeshToonMaterial || m.isMeshLambertMaterial) || m.transparent || no.has(m)) return;
-      const st = cells.has(o) || still.has(m); o.layers.enable(st ? 1 : 2); if (!st && !m.userData.paint && !Object.values(M).includes(m)) m.userData.paint = KIND.mover; });      // (snow doesn't settle on what moves)
+      const st = cells.has(o) || still.has(m); if (m !== M.wire) o.layers.enable(st ? 1 : 2);      // (a cable is thinner than the shadow map's grain: its shadow was a row of dots)
+      if (!st && !m.userData.paint && !Object.values(M).includes(m)) m.userData.paint = KIND.mover; });      // (snow doesn't settle on what moves)
     Trees.build(W.group);
   }
   function dome(d, uniforms) { d.material.fragmentShader = SKY; d.renderOrder = 50; d.material.vertexShader = d.material.vertexShader.replace('vec4(position,1.0);', 'vec4(position,1.0); gl_Position.z = gl_Position.w*.999999;');      // (drawn last of the solid things, as far off as can be: only where there is sky to see)

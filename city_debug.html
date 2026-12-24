@@ -1914,7 +1914,7 @@ function makeKit(meta) {
       const color = d.color || (kind === 'pipe' ? '#8a8fa8' : kind === 'cable' ? '#14101f' : '#ffd23f');
       const VP = P.map(p => V3(p.x, p.y - rad * 0.7, p.z));
       const radial = kind === 'pipe' ? 10 : 6;
-      B.add(tubeGeo(VP, rad, radial), null, color, d.mat || 'plain', { outlineT: 0, edges: false });
+      B.add(tubeGeo(VP, rad, radial), null, color, d.mat || (kind === 'cable' && meta.wire ? 'wire' : 'plain'), { outlineT: 0, edges: false });
       B.addOutline(tubeGeo(VP, rad + (kind === 'pipe' ? 0.06 : 0.035), radial));
       if (kind === 'pipe' && !d.loop && d.stubs !== false) {   // pipes never just stop in mid-air: run each end into a wall, or down into the floor
         const solidAt = (x, y, z) => { for (const b of W.grid.query(x, z, x, z, _stubQ)) if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && y > b.y0 && y < b.y1) return true; return false; };
@@ -1943,8 +1943,8 @@ function makeKit(meta) {
         const n = Math.max(2, Math.ceil(L / 3.6)), pm = d.postMax ?? 7;
         for (let i = 0; i <= n; i++) {
           const pp = railPoint(r, L * i / n);
-          const g = W.groundAt(pp.x, pp.z, pp.y - 0.25, 0).y;
-          if (g > -1e8 && pp.y - g < pm && pp.y - g > 0.15) { K.cyl(pp.x, g, pp.z, 0.06, pp.y - g - 0.05, d.postColor || '#3a3550', { outline: 0.025, seg: 6 }); if (W.solidPosts && d.solidPosts !== false && W.grid) { const b = { x0: pp.x - 0.07, y0: g, z0: pp.z - 0.07, x1: pp.x + 0.07, y1: pp.y - 0.05, z1: pp.z + 0.07, tag: 'post', nocam: true }; W.boxes.push(b); W.grid.add(b, b.x0, b.z0, b.x1, b.z1); } }      // (posts stop you too)
+          let g = W.groundAt(pp.x, pp.z, pp.y - 0.25, 0).y, lim = pm; if (meta.under) { const u = meta.under(pp.x, pp.z, pp.y - 0.25); if (u > g + 0.05) { g = u; lim = Math.min(pm, 3.2); } }      // (open ground and ramps: a city's aren't boxes, and every rail over them hung in the air)
+          if (g > -1e8 && pp.y - g < lim && pp.y - g > 0.15) { K.cyl(pp.x, g, pp.z, 0.06, pp.y - g - 0.05, d.postColor || '#3a3550', { outline: 0.025, seg: 6 }); if (W.solidPosts && d.solidPosts !== false && W.grid) { const b = { x0: pp.x - 0.07, y0: g, z0: pp.z - 0.07, x1: pp.x + 0.07, y1: pp.y - 0.05, z1: pp.z + 0.07, tag: 'post', nocam: true }; W.boxes.push(b); W.grid.add(b, b.x0, b.z0, b.x1, b.z1); } }      // (posts stop you too)
         }
       } else if (kind === 'cable' && d.posts !== false) {
         for (const pp of [P[0], P[P.length - 1]]) {
@@ -4215,7 +4215,8 @@ void main(){ vec3 cur=texture2D(tN,vUv).rgb, m1=vec3(0.), m2=vec3(0.); float z=1
       if (m.blending === THREE.AdditiveBlending) m.fog = false;      // (light adds itself only: the haze added on top made the lighthouse beam a solid slab)
       if (m.userData.paint === KIND.water) waters.push(o);
       if (!(m.isMeshToonMaterial || m.isMeshLambertMaterial) || m.transparent || no.has(m)) return;
-      const st = cells.has(o) || still.has(m); o.layers.enable(st ? 1 : 2); if (!st && !m.userData.paint && !Object.values(M).includes(m)) m.userData.paint = KIND.mover; });      // (snow doesn't settle on what moves)
+      const st = cells.has(o) || still.has(m); if (m !== M.wire) o.layers.enable(st ? 1 : 2);      // (a cable is thinner than the shadow map's grain: its shadow was a row of dots)
+      if (!st && !m.userData.paint && !Object.values(M).includes(m)) m.userData.paint = KIND.mover; });      // (snow doesn't settle on what moves)
     Trees.build(W.group);
   }
   function dome(d, uniforms) { d.material.fragmentShader = SKY; d.renderOrder = 50; d.material.vertexShader = d.material.vertexShader.replace('vec4(position,1.0);', 'vec4(position,1.0); gl_Position.z = gl_Position.w*.999999;');      // (drawn last of the solid things, as far off as can be: only where there is sky to see)
@@ -4924,7 +4925,7 @@ function cityMaterials() {
   const oldGlow = canvasTex(384, 384, (x, w, h) => { x.fillStyle = '#000'; x.fillRect(0, 0, w, h); OW_.forEach((c, i) => { if (!c.lit || c.skip) return; const [X, Y, W2, H2] = owRect(i); x.fillStyle = c.col; x.fillRect(X, Y, W2, H2); }); }, { repeat: true }).tex;
   oldTex.repeat.set(8 / 12, 8 / 12); oldGlow.repeat.set(8 / 12, 8 / 12);
   M.oldhouse = M.house.clone(); M.oldhouse.map = oldTex; M.oldhouse.emissiveMap = oldGlow;
-  if (Paint.on) for (const k of ['hedge', 'tile', 'concrete', 'wild', 'bark']) M[k] = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: G.grad });
+  if (Paint.on) for (const k of ['hedge', 'tile', 'concrete', 'wild', 'bark', 'wire']) M[k] = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: G.grad });
   if (Paint.on) M.office = new THREE.MeshToonMaterial({ vertexColors: true, map: houseTex, gradientMap: G.grad, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
   M.lamp = new THREE.MeshBasicMaterial({ vertexColors: true, color: 0xffffff });       // street lamps: colour scaled by the night amount
   const noise = canvasTex(256, 256, (x, w, h) => {
@@ -8205,8 +8206,13 @@ async function buildCity(step = async () => {}) {
   const B = new CellBatch(), F = new FarBatch(), S = makeSlabs();
   const mats = cityMaterials();
   const K = makeKit({
-    name: 'Downtone', killY: -30, batch: B, lowPoly: true, solidPosts: true,
+    name: 'Downtone', killY: -30, batch: B, lowPoly: true, wire: Paint.on, solidPosts: true,
     phys: { friction: 0.5, fastFriction: 0.55, overDecay: 0.6, slopeK: 0.45, drag: 0.0012, climb: 1.6 },
+    // what a rail's posts may stand on: the ground (not a carriageway, not the canal's bed) or a ramp
+    under: (x, z, yMax) => {
+      let y = inCanal(x, z) || inHole(x, z) ? -1e9 : terrainAt(x, z); if (y > yMax) y = -1e9;
+      if (y > -1e8 && (groundRibbon.log || []).some(L => Math.abs(L.pts[0][0] - x) < 1500 && segDist(L.pts, x, z) < L.w / 2 + 0.2)) y = -1e9;
+      const s = S.query(x, z, yMax, 0); return s && s.y > y ? s.y : y; },
     buildBatch: (b, W) => {
       W.cells = b.buildCells(mats);
       for (const e of (W.cellExtras || [])) {
@@ -8874,8 +8880,9 @@ function districtKit(K, S, F) {
     }
     // straight into the batch's pool bucket (its own colours, no shading)
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
-    const b = B.bucket('pool', x, z), P = g.attributes.position.array;
-    for (let i = 0; i < P.length; i += 3) { b.pos.push(P[i], P[i + 1], P[i + 2]); b.nor.push(0, 1, 0); b.col.push(cols[i], cols[i + 1], cols[i + 2]); b.uv.push(0, 0); }
+    const dx = XF.g ? XF.dx : 0, dz = XF.g ? XF.dz : 0; if (XF.g && !xfKeepPoint(x + dx, z + dz)) return;      // (straight into the batch: it has to move itself with the district. It didn't, and the lamps' light lay on hills and hung in the air elsewhere)
+    const b = B.bucket('pool', x + dx, z + dz), P = g.attributes.position.array;
+    for (let i = 0; i < P.length; i += 3) { b.pos.push(P[i] + dx, P[i + 1], P[i + 2] + dz); b.nor.push(0, 1, 0); b.col.push(cols[i], cols[i + 1], cols[i + 2]); b.uv.push(0, 0); }
   };
   H.bench = (x, z, alongX = true, o = {}) => {
     const y = o.y ?? terrainAt(x, z) + 0.02, wood = new THREE.Color(o.color || '#b8743a');
@@ -10145,7 +10152,7 @@ function buildCanals(H) {
 function buildDocks(H) {
   const { K, W, B, F, S } = H, r = U.rng(707);
   const R = PLAN.byKey.docks.rect, QZ = PLAN.docksQuayZ;
-  H.patch([Math.max(R[0] - 4, 232 - XF.dx), R[1] - 6, R[2] + 20, QZ], '#8c877e', 'walk', 0.05);      // (from the siding east: west of it the paving ran under the canal quarter's houses and paths)
+  H.patch([Math.max(R[0] - 4, 232 - XF.dx), R[1] - 6, R[2] + 20, QZ], '#8c877e', 'walk', 0.03);      // (from the siding east: west of it the paving ran under the canal quarter's houses and paths)
   // quay edge: a stone wall down into the harbour, bollards
   for (let x = R[0] - 4; x < R[2] + 20; x += 40) {
     B.box(x, -6, QZ, Math.min(R[2] + 20, x + 40), 3.9, QZ + 1, '#6f6a62', 'brick', { outlineT: 0, edges: false });
@@ -10394,10 +10401,14 @@ function buildLido(H) {
     K.box(tx - 1.5, -2.5, tz - 1.5, tx + 1.5, y + 10, tz + 1.5, c, 'plain', { outlineT: 0.06 });
     for (const [h, len, w] of [[3, 5, 1.6], [5, 6, 1.6], [10, 7, 2.2]]) {
       const side = h === 5 ? -1 : 1;
-      K.box(tx - w / 2 + side * (h === 5 ? 2.5 : 0), y + h - 0.25, tz, tx + w / 2 + side * (h === 5 ? 2.5 : 0), y + h, tz + len, h === 10 ? '#2f8f9d' : '#ffffff', 'plain', { outlineT: 0.05 });
-      K.rail([[tx - w / 2 + side * (h === 5 ? 2.5 : 0), y + h + 1, tz], [tx - w / 2 + side * (h === 5 ? 2.5 : 0), y + h + 1, tz + len * 0.6]], { color: '#c9d2dc', postMax: 1, round: 0 });
+      K.box(tx - w / 2 + side * (h === 5 ? 2.25 : 0), y + h - 0.25, tz, tx + w / 2 + side * (h === 5 ? 2.25 : 0), y + h, tz + len, h === 10 ? '#2f8f9d' : '#ffffff', 'plain', { outlineT: 0.05 });
+      K.rail([[tx - w / 2 + side * (h === 5 ? 2.5 : 0), y + h + 1, tz], [tx - w / 2 + side * (h === 5 ? 2.5 : 0), y + h + 1, tz + len * 0.6]], { color: '#c9d2dc', postMax: 1.2, round: 0 });
     }
-    // stairs: up the back in flights, a landing at each board
+    // stairs: up the back in flights, a landing at each board (you went up them on thin air: only their rails were drawn)
+    B.noSolid++; for (const [xa, ya, xb, yb, zz] of [[tx - 8, y, tx - 1.6, y + 5, tz - 6], [tx + 1.6, y + 5, tx + 8, y + 10, tz - 4]]) { const n = 16; for (let k = 0; k < n; k++) B.box(U.lerp(xa, xb, k / n), U.lerp(ya, yb, (k + 0.45) / n) - 0.1, zz - 1.15, U.lerp(xa, xb, (k + 1) / n) + 0.04, U.lerp(ya, yb, (k + 0.45) / n), zz + 1.15, '#ffffff', 'plain', { outlineT: 0, edges: false });
+      for (const s of [-1.15, 1.15]) B.add(new THREE.BoxGeometry(Math.hypot(xb - xa, yb - ya), 0.34, 0.12), new THREE.Matrix4().makeRotationZ(Math.atan2(yb - ya, xb - xa)).setPosition((xa + xb) / 2, (ya + yb) / 2 - 0.16, zz + s), '#c9d2dc', 'plain', { outlineT: 0, edges: false }); }
+    B.noSolid--;
+    for (const [px, pz, top] of [[tx - 1.4, tz - 7, 4.75], [tx + 9, tz - 4, 9.75], [tx + 9, tz - 0.4, 9.75]]) K.cyl(px, y, pz, 0.16, top, c, { outline: 0, seg: 10 });
     S.add(tx - 8, y, tz - 6, tx - 1.6, y + 5, tz - 6, 1.2);
     K.box(tx - 1.6, y + 4.75, tz - 7.2, tx + 1.6, y + 5, tz - 1.5, '#ffffff', 'plain', { outlineT: 0.04 });
     S.add(tx + 1.6, y + 5, tz - 4, tx + 8, y + 10, tz - 4, 1.2);
@@ -11478,7 +11489,7 @@ const MKT = { hall: [690, -80, 810, -10], field: [600, -124, 900, 44], tower: [8
 function buildMarket(H) {
   const { K, W, B, F, S } = H, r = U.rng(505), put = H.put;
   const R = PLAN.byKey.market.rect, roofs = W.roofsMkt = [];
-  H.patch([R[0] + 4, R[1] + 4, R[2] - 4, R[3] - 4], '#c9a983', 'walk', 0.05);
+  H.patch([R[0] + 4, R[1] + 4, R[2] - 4, R[3] - 4], '#c9a983', 'walk', 0.062);
   // the hall: columns, a big skateable gable roof
   const [hx0, hz0, hx1, hz1] = MKT.hall;
   const [hlo, hhi] = groundSpan(hx0, hz0, hx1, hz1), hy = hhi + 9;
@@ -11876,7 +11887,7 @@ function buildDyers(H, x0, z0, x1, z1, r) {
   const { K, W, B } = H, put = H.put, cx = (x0 + x1) / 2;
   const DYES = ['#c4302b', '#e8862a', '#f2c14e', '#3e8f56', '#2f8f9d', '#2f4f9d', '#7a3a9e', '#d9408a', '#8a3a1e', '#1f6a6a', '#e4572e', '#5a3a8a'];
   H.reserve([x0, z0, x1, z1]);
-  H.patch([x0, z0, x1, z1], '#bfae92', 'paving', 0.07);
+  H.patch([x0, z0, x1, z1], '#bfae92', 'walk', 0.1);
   const wall = { h: 1.2, w: 0.6, color: '#f4ecd8', top: '#2f4f9d' };
   for (const z of [z0 + 0.4, z1 - 0.4]) { H.ledge([[x0 + 0.4, z], [cx - 3.5, z]], wall); H.ledge([[cx + 3.5, z], [x1 - 0.4, z]], wall); }
   for (const x of [x0 + 0.4, x1 - 0.4]) H.ledge([[x, z0 + 0.4], [x, z1 - 0.4]], wall);
@@ -14234,7 +14245,7 @@ const OLD_STATIONS = ['hilltop', 'market', 'docks', 'harbour', 'canal', 'central
 // ---------- running a builder in its frame ----------
 // (the real versions of the questions a builder asks)
 const XF_REAL = {};
-const xfOver = (x, z) => { const d = shapeDist(PLAN_REAL.byKey[XF.keep].shape, x, z) - XF.margin; return XF.keep === 'park' ? Math.min(d, Math.hypot(x - PLAN_REAL.pond.x, z - PLAN_REAL.pond.z) - PLAN_REAL.pond.r - 9) : XF.keep === 'docks' && x > 225 && x < 655 && z > PLAN_REAL.docksQuayZ - 20 && z < PLAN_REAL.docksQuayZ + 34 ? -1 : d; };      // (how far past the district's outline; the pond and what stands at the quay, whole)
+const xfOver = (x, z) => { const d = shapeDist(PLAN_REAL.byKey[XF.keep].shape, x, z) - XF.margin; return XF.keep === 'park' ? Math.min(d, Math.hypot(x - PLAN_REAL.pond.x, z - PLAN_REAL.pond.z) - PLAN_REAL.pond.r - 9) : XF.keep === 'oldtown' && OLD_PADS.some(p => Math.abs(x - p[0]) < p[2] + 6 && Math.abs(z - p[1]) < p[2] + 6) ? -1 : XF.keep === 'market' && x > 420 && x < 494 && z > 205 && z < 262 ? -1 : XF.keep === 'docks' && x > 225 && x < 655 && z > PLAN_REAL.docksQuayZ - 20 && z < PLAN_REAL.docksQuayZ + 34 ? -1 : d; };      // (how far past the district's outline; the pond, the old town's squares, the dyers' yard and what stands at the quay, whole)
 function xfKeepPoint(x, z) {
   if (XF.drop) return false;
   if (x < TER.x0 + 4 || x > TER.x0 + TER.nx * TER.cell - 4 || z < TER.z0 + 4 || z > TER.z0 + TER.nz * TER.cell - 4) return false;

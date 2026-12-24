@@ -530,7 +530,7 @@ const MKT = { hall: [690, -80, 810, -10], field: [600, -124, 900, 44], tower: [8
 function buildMarket(H) {
   const { K, W, B, F, S } = H, r = U.rng(505), put = H.put;
   const R = PLAN.byKey.market.rect, roofs = W.roofsMkt = [];
-  H.patch([R[0] + 4, R[1] + 4, R[2] - 4, R[3] - 4], '#c9a983', 'walk', 0.05);
+  H.patch([R[0] + 4, R[1] + 4, R[2] - 4, R[3] - 4], '#c9a983', 'walk', 0.062);
   // the hall: columns, a big skateable gable roof
   const [hx0, hz0, hx1, hz1] = MKT.hall;
   const [hlo, hhi] = groundSpan(hx0, hz0, hx1, hz1), hy = hhi + 9;
@@ -928,7 +928,7 @@ function buildDyers(H, x0, z0, x1, z1, r) {
   const { K, W, B } = H, put = H.put, cx = (x0 + x1) / 2;
   const DYES = ['#c4302b', '#e8862a', '#f2c14e', '#3e8f56', '#2f8f9d', '#2f4f9d', '#7a3a9e', '#d9408a', '#8a3a1e', '#1f6a6a', '#e4572e', '#5a3a8a'];
   H.reserve([x0, z0, x1, z1]);
-  H.patch([x0, z0, x1, z1], '#bfae92', 'paving', 0.07);
+  H.patch([x0, z0, x1, z1], '#bfae92', 'walk', 0.1);
   const wall = { h: 1.2, w: 0.6, color: '#f4ecd8', top: '#2f4f9d' };
   for (const z of [z0 + 0.4, z1 - 0.4]) { H.ledge([[x0 + 0.4, z], [cx - 3.5, z]], wall); H.ledge([[cx + 3.5, z], [x1 - 0.4, z]], wall); }
   for (const x of [x0 + 0.4, x1 - 0.4]) H.ledge([[x, z0 + 0.4], [x, z1 - 0.4]], wall);

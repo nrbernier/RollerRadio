@@ -269,8 +269,13 @@ async function buildCity(step = async () => {}) {
   const B = new CellBatch(), F = new FarBatch(), S = makeSlabs();
   const mats = cityMaterials();
   const K = makeKit({
-    name: 'Downtone', killY: -30, batch: B, lowPoly: true, solidPosts: true,
+    name: 'Downtone', killY: -30, batch: B, lowPoly: true, wire: Paint.on, solidPosts: true,
     phys: { friction: 0.5, fastFriction: 0.55, overDecay: 0.6, slopeK: 0.45, drag: 0.0012, climb: 1.6 },
+    // what a rail's posts may stand on: the ground (not a carriageway, not the canal's bed) or a ramp
+    under: (x, z, yMax) => {
+      let y = inCanal(x, z) || inHole(x, z) ? -1e9 : terrainAt(x, z); if (y > yMax) y = -1e9;
+      if (y > -1e8 && (groundRibbon.log || []).some(L => Math.abs(L.pts[0][0] - x) < 1500 && segDist(L.pts, x, z) < L.w / 2 + 0.2)) y = -1e9;
+      const s = S.query(x, z, yMax, 0); return s && s.y > y ? s.y : y; },
     buildBatch: (b, W) => {
       W.cells = b.buildCells(mats);
       for (const e of (W.cellExtras || [])) {

@@ -219,8 +219,9 @@ function districtKit(K, S, F) {
     }
     // straight into the batch's pool bucket (its own colours, no shading)
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
-    const b = B.bucket('pool', x, z), P = g.attributes.position.array;
-    for (let i = 0; i < P.length; i += 3) { b.pos.push(P[i], P[i + 1], P[i + 2]); b.nor.push(0, 1, 0); b.col.push(cols[i], cols[i + 1], cols[i + 2]); b.uv.push(0, 0); }
+    const dx = XF.g ? XF.dx : 0, dz = XF.g ? XF.dz : 0; if (XF.g && !xfKeepPoint(x + dx, z + dz)) return;      // (straight into the batch: it has to move itself with the district. It didn't, and the lamps' light lay on hills and hung in the air elsewhere)
+    const b = B.bucket('pool', x + dx, z + dz), P = g.attributes.position.array;
+    for (let i = 0; i < P.length; i += 3) { b.pos.push(P[i] + dx, P[i + 1], P[i + 2] + dz); b.nor.push(0, 1, 0); b.col.push(cols[i], cols[i + 1], cols[i + 2]); b.uv.push(0, 0); }
   };
   H.bench = (x, z, alongX = true, o = {}) => {
     const y = o.y ?? terrainAt(x, z) + 0.02, wood = new THREE.Color(o.color || '#b8743a');

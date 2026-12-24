@@ -870,7 +870,7 @@ function makeKit(meta) {
       const color = d.color || (kind === 'pipe' ? '#8a8fa8' : kind === 'cable' ? '#14101f' : '#ffd23f');
       const VP = P.map(p => V3(p.x, p.y - rad * 0.7, p.z));
       const radial = kind === 'pipe' ? 10 : 6;
-      B.add(tubeGeo(VP, rad, radial), null, color, d.mat || 'plain', { outlineT: 0, edges: false });
+      B.add(tubeGeo(VP, rad, radial), null, color, d.mat || (kind === 'cable' && meta.wire ? 'wire' : 'plain'), { outlineT: 0, edges: false });
       B.addOutline(tubeGeo(VP, rad + (kind === 'pipe' ? 0.06 : 0.035), radial));
       if (kind === 'pipe' && !d.loop && d.stubs !== false) {   // pipes never just stop in mid-air: run each end into a wall, or down into the floor
         const solidAt = (x, y, z) => { for (const b of W.grid.query(x, z, x, z, _stubQ)) if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && y > b.y0 && y < b.y1) return true; return false; };
@@ -899,8 +899,8 @@ function makeKit(meta) {
         const n = Math.max(2, Math.ceil(L / 3.6)), pm = d.postMax ?? 7;
         for (let i = 0; i <= n; i++) {
           const pp = railPoint(r, L * i / n);
-          const g = W.groundAt(pp.x, pp.z, pp.y - 0.25, 0).y;
-          if (g > -1e8 && pp.y - g < pm && pp.y - g > 0.15) { K.cyl(pp.x, g, pp.z, 0.06, pp.y - g - 0.05, d.postColor || '#3a3550', { outline: 0.025, seg: 6 }); if (W.solidPosts && d.solidPosts !== false && W.grid) { const b = { x0: pp.x - 0.07, y0: g, z0: pp.z - 0.07, x1: pp.x + 0.07, y1: pp.y - 0.05, z1: pp.z + 0.07, tag: 'post', nocam: true }; W.boxes.push(b); W.grid.add(b, b.x0, b.z0, b.x1, b.z1); } }      // (posts stop you too)
+          let g = W.groundAt(pp.x, pp.z, pp.y - 0.25, 0).y, lim = pm; if (meta.under) { const u = meta.under(pp.x, pp.z, pp.y - 0.25); if (u > g + 0.05) { g = u; lim = Math.min(pm, 3.2); } }      // (open ground and ramps: a city's aren't boxes, and every rail over them hung in the air)
+          if (g > -1e8 && pp.y - g < lim && pp.y - g > 0.15) { K.cyl(pp.x, g, pp.z, 0.06, pp.y - g - 0.05, d.postColor || '#3a3550', { outline: 0.025, seg: 6 }); if (W.solidPosts && d.solidPosts !== false && W.grid) { const b = { x0: pp.x - 0.07, y0: g, z0: pp.z - 0.07, x1: pp.x + 0.07, y1: pp.y - 0.05, z1: pp.z + 0.07, tag: 'post', nocam: true }; W.boxes.push(b); W.grid.add(b, b.x0, b.z0, b.x1, b.z1); } }      // (posts stop you too)
         }
       } else if (kind === 'cable' && d.posts !== false) {
         for (const pp of [P[0], P[P.length - 1]]) {
