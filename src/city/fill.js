@@ -255,7 +255,7 @@ function fillRoutes(H) {
       if (roads.some(([k2, r2]) => k2 !== k && distTo(x, z, r2.pts) < r2.width / 2 + rd.width)) continue;
       if (inCanal(x, z)) continue;
       // (a street that ends at a place — a station, the observatory's terrace, the lido — needs no turning circle)
-      if (PLAN.stations.some(st => Math.hypot(st.at[0] - x, st.at[1] - z) < 45) || ['summit', 'lido'].some(q => !(q === 'summit' && k === 'main') && Math.hypot(PLAN.places[q][0] - x, PLAN.places[q][1] - z) < 45)) continue;
+      if (PLAN.stations.some(st => Math.hypot(st.at[0] - x, st.at[1] - z) < 45) || ['summit', 'lido'].some(q => !(q === 'summit' && k === 'main') && !(q === 'lido' && k === 'promenade') && Math.hypot(PLAN.places[q][0] - x, PLAN.places[q][1] - z) < 45)) continue;
       const R = rd.width * 0.95 + 4; (W.isles = W.isles || []).push([x, z, R]);      // (cars go round it: traffic.js)
       H.blob(x, z, R + 3.5, R + 3.5, '#c8c1b4', 'walk', 0.075, 3, true);
       H.blob(x, z, R, R, '#5a5868', 'road', 0.105, 5, true);
@@ -266,6 +266,7 @@ function fillRoutes(H) {
       H.block(x, z, R + 2);
     }
   }
+  H.patch([-291.5, 1.2, -284, 22.8], '#c8c1b4', 'walk', 0.072);      // (the cross street's west end, by the Forest station: the sidewalk goes round it)
   const hill = PLAN.roads.main.path.pts.slice(4, 64);     // the main street's top, from the summit downhill
   const side = (pts, off, h) => { const out = []; for (let i = 0; i < pts.length - 1; i++) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1], L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L; for (let t = 0; t < L; t += 3) { const x = ax + ux * t - uz * off, z = az + uz * t + ux * off; out.push([x, terrainAt(x, z) + h, z]); } } return out; };
   const gr = side(hill, 6.4, 0.85);

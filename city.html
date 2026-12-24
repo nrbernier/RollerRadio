@@ -3121,7 +3121,7 @@ const PLAN = {
     // from Forest station's forecourt, through downtown, past the market to the docks road
     cross: { width: 14, ctrl: [[-284, 12], [-246, 12], [-60, 12], [180, 12], [330, 10], [470, 4], [560, 0]] },
     // along the lake from the lido to the docks road
-    promenade: { width: 10, ctrl: [[-470, 522], [-320, 512], [-160, 500], [-20, 482], [60, 470], [170, 452], [230, 440]] },
+    promenade: { width: 10, ctrl: [[-452, 520.5], [-320, 512], [-160, 500], [-20, 482], [60, 470], [170, 452], [230, 440]] },
     docks: { width: 12, ctrl: [[560, 0], [572, 100], [560, 200], [520, 280], [470, 380], [400, 440], [300, 452], [230, 440]] },
     ring: { width: 10, loop: true, ctrl: circlePts(300, -440, 137, 12, 0.06).map(([x, z]) => [x, -440 + (z + 440) * 0.78]) },   // the old town's ring street, round its hill
     oldSouth: { width: 9, ctrl: [[300, -333], [250, -318], [215, -260], [200, -184]] },           // from the ring down to downtown's ring street
@@ -10476,6 +10476,7 @@ function buildLido(H) {
     const gx = L.x1 + 2, gz = (ez0 + ez1) / 2, gy = terrainAt(L.x1 + 16, gz);
     S.add(L.x1 + 16, gy, gz, L.x1, y, gz, 4.5);
     B.add(new THREE.BoxGeometry(16.5, 0.4, 9), new THREE.Matrix4().makeRotationZ(Math.atan2(y - gy, 16)).setPosition(L.x1 + 8, (gy + y) / 2 - 0.2, gz), deck, 'tiles', { outlineT: 0.04, edges: false });
+    H.patch([L.x1 + 14, gz - 4.5, L.x1 + 24, gz + 4.5], '#c8c1b4', 'walk', 0.06);      // (on to the turning circle at the end of the promenade)
     void gx; }
   // sunshades and deckchairs on the east deck, by the lake
   const shade = ['#e4572e', '#f2c14e', '#2f8f9d', '#ffffff', '#d9779a'];
@@ -12339,7 +12340,7 @@ function fillRoutes(H) {
       if (roads.some(([k2, r2]) => k2 !== k && distTo(x, z, r2.pts) < r2.width / 2 + rd.width)) continue;
       if (inCanal(x, z)) continue;
       // (a street that ends at a place — a station, the observatory's terrace, the lido — needs no turning circle)
-      if (PLAN.stations.some(st => Math.hypot(st.at[0] - x, st.at[1] - z) < 45) || ['summit', 'lido'].some(q => !(q === 'summit' && k === 'main') && Math.hypot(PLAN.places[q][0] - x, PLAN.places[q][1] - z) < 45)) continue;
+      if (PLAN.stations.some(st => Math.hypot(st.at[0] - x, st.at[1] - z) < 45) || ['summit', 'lido'].some(q => !(q === 'summit' && k === 'main') && !(q === 'lido' && k === 'promenade') && Math.hypot(PLAN.places[q][0] - x, PLAN.places[q][1] - z) < 45)) continue;
       const R = rd.width * 0.95 + 4; (W.isles = W.isles || []).push([x, z, R]);      // (cars go round it: traffic.js)
       H.blob(x, z, R + 3.5, R + 3.5, '#c8c1b4', 'walk', 0.075, 3, true);
       H.blob(x, z, R, R, '#5a5868', 'road', 0.105, 5, true);
@@ -12350,6 +12351,7 @@ function fillRoutes(H) {
       H.block(x, z, R + 2);
     }
   }
+  H.patch([-291.5, 1.2, -284, 22.8], '#c8c1b4', 'walk', 0.072);      // (the cross street's west end, by the Forest station: the sidewalk goes round it)
   const hill = PLAN.roads.main.path.pts.slice(4, 64);     // the main street's top, from the summit downhill
   const side = (pts, off, h) => { const out = []; for (let i = 0; i < pts.length - 1; i++) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1], L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L; for (let t = 0; t < L; t += 3) { const x = ax + ux * t - uz * off, z = az + uz * t + ux * off; out.push([x, terrainAt(x, z) + h, z]); } } return out; };
   const gr = side(hill, 6.4, 0.85);

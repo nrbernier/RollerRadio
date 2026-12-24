@@ -396,6 +396,7 @@ function buildLido(H) {
     const gx = L.x1 + 2, gz = (ez0 + ez1) / 2, gy = terrainAt(L.x1 + 16, gz);
     S.add(L.x1 + 16, gy, gz, L.x1, y, gz, 4.5);
     B.add(new THREE.BoxGeometry(16.5, 0.4, 9), new THREE.Matrix4().makeRotationZ(Math.atan2(y - gy, 16)).setPosition(L.x1 + 8, (gy + y) / 2 - 0.2, gz), deck, 'tiles', { outlineT: 0.04, edges: false });
+    H.patch([L.x1 + 14, gz - 4.5, L.x1 + 24, gz + 4.5], '#c8c1b4', 'walk', 0.06);      // (on to the turning circle at the end of the promenade)
     void gx; }
   // sunshades and deckchairs on the east deck, by the lake
   const shade = ['#e4572e', '#f2c14e', '#2f8f9d', '#ffffff', '#d9779a'];
