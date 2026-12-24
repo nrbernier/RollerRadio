@@ -2174,7 +2174,8 @@ class Player {
   }
   pushWalls() {
     const W = this.W, p = this.pos, R = PH.R;
-    for (const b of W.near(p.x - R - 0.5, p.z - R - 0.5, p.x + R + 0.5, p.z + R + 0.5, this._nb || (this._nb = []))) {
+    const NB = W.near(p.x - R - 0.5, p.z - R - 0.5, p.x + R + 0.5, p.z + R + 0.5, this._nb || (this._nb = []));
+    for (const b of NB) {
       if (b.y1 <= p.y + PH.STEP || b.y0 >= p.y + PH.H) continue;
       if (b.hazard && p.x > b.x0 - R && p.x < b.x1 + R && p.z > b.z0 - R && p.z < b.z1 + R && p.y < b.y1 - 0.25) { this.hooks.hazard?.(b); return; }
       if (p.x < b.x0 - R || p.x > b.x1 + R || p.z < b.z0 - R || p.z > b.z1 + R) continue;
@@ -2184,7 +2185,10 @@ class Player {
       if (d2 > 1e-9) { const d = Math.sqrt(d2); if (d >= R) continue; nx = dx / d; nz = dz / d; pen = R - d; }
       else {
         const opts = [[p.x - b.x0, -1, 0], [b.x1 - p.x, 1, 0], [p.z - b.z0, 0, -1], [b.z1 - p.z, 0, 1]];
-        opts.sort((a, c) => a[0] - c[0]); nx = opts[0][1]; nz = opts[0][2]; pen = opts[0][0] + R;
+        opts.sort((a, c) => a[0] - c[0]);
+        // out by the nearest side that isn't inside something else (a thin sill or awning in front of a wall sent her into the wall)
+        const o = opts.find(([d, X, Z]) => { const x = p.x + X * (d + R), z = p.z + Z * (d + R); return !NB.some(c => c !== b && c.y1 > p.y + PH.STEP && c.y0 < p.y + PH.H && x > c.x0 - 0.05 && x < c.x1 + 0.05 && z > c.z0 - 0.05 && z < c.z1 + 0.05); }) || opts[0];
+        nx = o[1]; nz = o[2]; pen = o[0] + R;
       }
       p.x += nx * pen; p.z += nz * pen;
       const vn = this.vel.x * nx + this.vel.z * nz;
