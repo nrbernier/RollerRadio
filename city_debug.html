@@ -2534,7 +2534,10 @@ class CamRig {
     const base = this.pitch * (1 - 0.45 * this.inK), r0 = room(base);
     if (r0 < 2.3) { if (!this.up) { const a = room(0.95), b = room(1.3); this.upP = a > 2.6 ? 0.95 : 1.3; this.up = Math.max(a, b) > r0 + 0.5; } } else if (r0 > 2.9) this.up = false;
     this.upK = instant ? +!!this.up : U.damp(this.upK || 0, this.up ? 1 : 0, this.up ? 7 : 2.5, dt);
-    const pit = U.lerp(base, Math.max(base, this.upP || 1.1), this.upK);
+    let pit = U.lerp(base, Math.max(base, this.upP || 1.1), this.upK);
+    // under a deck (a viaduct, a bridge): the camera ducks beneath it
+    const decks = this.W.slabs && this.W.slabs.ray ? this.W.slabs : null;
+    if (decks) { const cp = Math.cos(pit), d = _c3.set(-fx * cp, Math.sin(pit), -fz * cp), t = decks.ray(tgt, d, dist + 0.6), low = t !== null && decks.under ? Math.asin(U.clamp((d.y * t - 0.3) / dist, 0.02, 0.9)) : 1.5; this.lowP = instant || low > 1.4 && this.lowP > 1 ? low : U.damp(this.lowP ?? 1.5, low, low < 1.4 ? 10 : 2.5, dt); pit = Math.min(pit, this.lowP); }
     const want = _c2.set(tgt.x - fx * dist * Math.cos(pit), tgt.y + dist * Math.sin(pit), tgt.z - fz * dist * Math.cos(pit));
     // occlusion: pull the camera in front of walls
     const dir = _c3.subVectors(want, tgt); const len = dir.length(); dir.divideScalar(len);
@@ -2554,6 +2557,7 @@ class CamRig {
     for (const b of cbs) {
       const t = rayBox(tgt, dir, b, len); if (t !== null && t < tmin) tmin = t;
     }
+    if (decks) { const t = decks.ray(tgt, dir, len); if (t !== null && t < tmin) tmin = t; }
     if (tmin < len) want.copy(tgt).addScaledVector(dir, Math.max(0.6, tmin - 0.45));
     if (instant) this.cam.position.copy(want); else this.cam.position.lerp(want, 1 - Math.exp(-14 * dt));
     // the easing itself must not carry the camera through a wall: check the eased position too
@@ -2565,6 +2569,7 @@ class CamRig {
           if (b.nocam || b.hazard) continue;
           const t = rayBox(tgt, d2, b, l2); if (t !== null && t < t2) t2 = t;
         }
+        if (decks) { const t = decks.ray(tgt, d2, l2); if (t !== null && t < t2) t2 = t; }
         if (t2 < l2) this.cam.position.copy(tgt).addScaledVector(d2, Math.max(0.6, t2 - 0.45));
       }
     }
@@ -7368,7 +7373,7 @@ function buildMetro(K, M, S, F) {
     flush();
   }
   // the deck you skate on
-  for (let i = 0; i < N; i++) { const a = M.pts[i], b = M.pts[(i + 1) % N]; S.add(a.x, a.y, a.z, b.x, b.y, b.z, hw - 0.3); }
+  for (let i = 0; i < N; i++) { const a = M.pts[i], b = M.pts[(i + 1) % N]; S.add(a.x, a.y, a.z, b.x, b.y, b.z, hw - 0.3).th = 1.65; }
   // pillars (and their far copies), arches over the gallery
   // (never in a traffic lane: where the line crosses a road, the pillar steps to the kerb or the span grows)
   const onRoad = (x, z) => { for (const k in (W.roads || {})) { const rd = W.roads[k], P = rd.pts; for (let j = 0; j < P.length - 1; j++) { const [ax, az] = P[j], [bx, bz] = P[j + 1], dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1, u = U.clamp(((x - ax) * dx + (z - az) * dz) / L2, 0, 1); if (Math.hypot(ax + dx * u - x, az + dz * u - z) < rd.width / 2 + 1.6) return true; } } return false; };
@@ -7405,8 +7410,10 @@ function buildMetro(K, M, S, F) {
     let ar = 0; for (let i = 0; i < P.length; i++) { const u = P[i], w = P[(i + 1) % P.length]; ar += u[0] * w[1] - w[0] * u[1]; } if (ar > 0) P.reverse();
     const y0 = q.y - 6, y1 = q.y + 7.55, v = []; for (let i = 0; i < P.length; i++) { const [ax, az] = P[i], [bx, bz] = P[(i + 1) % P.length], h = q.hole, on = (k, u, w) => Math.abs(u - h[k]) < 1e-6 && Math.abs(w - h[k]) < 1e-6;
       // (only the face along the track and the one on the block's outside: the ends between pieces, seen edge-on, showed through as lines)
-      if (!on(0, ax, bx) && !on(2, ax, bx) && !on(1, az, bz) && !on(3, az, bz) && Math.abs(((ax + bx) / 2 - (a.x + b.x) / 2) * -a.dz + ((az + bz) / 2 - (a.z + b.z) / 2) * a.dx) > hw + 1) continue;
-      v.push(ax, y0, az, bx, y1, bz, ax, y1, az, ax, y0, az, bx, y0, bz, bx, y1, bz); }
+      if (!on(0, ax, bx) && !on(2, ax, bx) && !on(1, az, bz) && !on(3, az, bz) && [[ax, az], [bx, bz]].some(([x, z]) => Math.abs((x - (a.x + b.x) / 2) * -a.dz + (z - (a.z + b.z) / 2) * a.dx) > hw + 0.6)) continue;
+      // (its face stands a finger in front of the block's: level with it, the block's hidden side drew a black line down the wall)
+      const ex = on(0, ax, bx) ? -0.03 : on(2, ax, bx) ? 0.03 : 0, ez = on(1, az, bz) ? -0.03 : on(3, az, bz) ? 0.03 : 0, X0 = ax + ex, X1 = bx + ex, Z0 = az + ez, Z1 = bz + ez;
+      v.push(X0, y0, Z0, X1, y1, Z1, X0, y1, Z0, X0, y0, Z0, X1, y0, Z1, X1, y1, Z1); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); B.add(g, null, '#9d968a', 'paving', { outlineT: 0, edges: false });
     // solid (and camera-proof): columns of small boxes over the footprint
     let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const [x, z] of P) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
@@ -7464,7 +7471,12 @@ function buildMetro(K, M, S, F) {
       }
     }
     const near = (x, z) => { let bi = 0, bd = 1e9; for (let i = 0; i < N; i++) { const p = M.pts[i], d = (p.x - x) ** 2 + (p.z - z) ** 2; if (d < bd) { bd = d; bi = i; } } const p = M.pts[bi]; return Math.abs((x - p.x) * -p.dz + (z - p.z) * p.dx); };
-    for (let x = hx0; x < hx1; x += 3) for (let z = hz0; z < hz1; z += 3) if (near(x + 1.5, z + 1.5) > 7.4) K.box(x, q.y - 2, z, x + 3, roof + 0.05, z + 3, wc, 'paving', { outlineT: 0.04 });
+    // one skin round the whole mass: as separate blocks, each one's hidden sides came through at the joints, as black lines beside the mouth
+    { const full = (x, z) => x > hx0 - 1 && x < hx1 && z > hz0 - 1 && z < hz1 && near(x + 1.5, z + 1.5) > 7.4, v = [], y0 = q.y - 2, y1 = roof + 0.05, wall = (ax, az, bx, bz) => v.push(ax, y0, az, bx, y1, bz, ax, y1, az, ax, y0, az, bx, y0, bz, bx, y1, bz);
+      for (let x = hx0; x < hx1; x += 3) for (let z = hz0; z < hz1; z += 3) { if (!full(x, z)) continue; const X = Math.min(x + 3, hx1), Z = Math.min(z + 3, hz1);
+        W.boxes.push({ x0: x, y0, z0: z, x1: X, y1, z1: Z }); F.box(x, y0, z, X, y1, Z, wc, 0.12);
+        if (x - 3 < hx0) wall(x, z, x, Z); if (x + 3 >= hx1) wall(X, Z, X, z); if (z - 3 < hz0) wall(X, z, x, z); if (z + 3 >= hz1) wall(x, Z, X, Z); }      // (its sides towards the track are the jambs')
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); g.userData.wedge = true; B.add(g, null, wc, 'paving', { outlineT: 0, edges: false }); F.box(hx0, roof, hz0, hx1, q.top + 0.3, hz1, wc, 0.12); }
   }
   W.metro = M;
 }
@@ -7841,6 +7853,19 @@ function makeSlabs() {
         if (y <= yMax && y > best) { best = y; hit = s.hit; }
       }
       return hit ? { y: best, hit } : null;
+    },
+    // how far a sight line gets before it runs into a deck (the camera's: under a low viaduct it stood inside the deck, whose
+    // skin shows from outside only: the rails hung in the air). S.under: it came from below
+    ray(o, d, len) {
+      let best = null; const x1 = o.x + d.x * len, z1 = o.z + d.z * len, eps = 1e-9;
+      for (const s of grid.query(Math.min(o.x, x1) - 0.5, Math.min(o.z, z1) - 0.5, Math.max(o.x, x1) + 0.5, Math.max(o.z, z1) + 0.5, _slq)) {
+        const a0 = (o.x - s.ax) * s.ux + (o.z - s.az) * s.uz, a1 = d.x * s.ux + d.z * s.uz, l0 = (o.x - s.ax) * -s.uz + (o.z - s.az) * s.ux, l1 = d.x * -s.uz + d.z * s.ux, h = s.half + 0.35;
+        let ta = 0, tb = len, ok = true; for (const [p, q, lo, hi] of [[a0, a1, 0, s.L], [l0, l1, -h, h]]) { if (Math.abs(q) < eps) { if (p < lo || p > hi) ok = false; continue; } const u = (lo - p) / q, v = (hi - p) / q; ta = Math.max(ta, Math.min(u, v)); tb = Math.min(tb, Math.max(u, v)); }
+        if (!ok || ta > tb) continue; const gr = (s.by - s.ay) / s.L, f0 = o.y - s.ay - gr * a0, f1 = d.y - gr * a1, lo = -(s.th || 0.4) - 0.15, hi = 0.1, fa = f0 + f1 * ta; let t = null, un = false;
+        if (fa >= lo && fa <= hi) { if (ta > 0) { t = ta; un = fa < lo * 0.5; } } else if (fa < lo) { if (f1 > eps) { t = (lo - f0) / f1; un = true; } } else if (f1 < -eps) t = (hi - f0) / f1;
+        if (t !== null && t <= tb && (best === null || t < best)) { best = t; S.under = un; }
+      }
+      return best;
     }
   };
   return S;
