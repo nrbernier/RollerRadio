@@ -810,7 +810,7 @@ function buildPark(H) {
     }
   }
   // the pond: water, reeds, a boardwalk across
-  const pm = new THREE.Mesh(new THREE.CircleGeometry(pond.r * 0.7, 72), new THREE.MeshBasicMaterial({ color: 0x3f6f5a, map: W.mats.waterTex, transparent: true, opacity: 0.85, depthWrite: false })); if (Paint.on) Paint.water(pm.material);
+  const pm = new THREE.Mesh(new THREE.CircleGeometry(pond.r * 0.76, 72), new THREE.MeshBasicMaterial({ color: 0x3f6f5a, map: W.mats.waterTex, transparent: true, opacity: 0.85, depthWrite: false })); if (Paint.on) Paint.water(pm.material);
   pm.rotation.x = -Math.PI / 2; pm.position.set(pond.x, pond.y, pond.z); pm.renderOrder = 3; W.group.add(pm); W.pondMesh = pm;
   const puv = pm.geometry.attributes.uv; for (let i = 0; i < puv.count; i++) puv.setXY(i, puv.getX(i) * 13, puv.getY(i) * 13); puv.needsUpdate = true;
   pm.material.color.set(0x4a8070);      // (lighter: from above it read as a flat dark disc)
@@ -818,8 +818,8 @@ function buildPark(H) {
   { // (four wobbly rings, each a little paler towards the bank: a gradient, not one hard circle)
     const shm = new THREE.MeshBasicMaterial({ color: 0x8ec2ae, transparent: true, opacity: 0.2, depthWrite: false });
     for (let k = 0; k < 4; k++) {
-      const g = new THREE.RingGeometry(pond.r * (0.44 + k * 0.065), pond.r * 0.71, 96, 1), ps = g.attributes.position;
-      for (let i = 0; i < ps.count; i++) { const x = ps.getX(i), y = ps.getY(i), rr = Math.hypot(x, y); if (rr > pond.r * 0.705) continue; const a = Math.atan2(y, x), f = 1 + 0.06 * Math.sin(3 * a + k) + 0.04 * Math.sin(7 * a + 2 * k); ps.setXY(i, x * f, y * f); }
+      const g = new THREE.RingGeometry(pond.r * (0.44 + k * 0.065), pond.r * 0.758, 96, 1), ps = g.attributes.position;
+      for (let i = 0; i < ps.count; i++) { const x = ps.getX(i), y = ps.getY(i), rr = Math.hypot(x, y); if (rr > pond.r * 0.75) continue; const a = Math.atan2(y, x), f = 1 + 0.06 * Math.sin(3 * a + k) + 0.04 * Math.sin(7 * a + 2 * k); ps.setXY(i, x * f, y * f); }
       const sh = new THREE.Mesh(g, shm); sh.rotation.x = -Math.PI / 2; sh.position.set(pond.x, pond.y + 0.02 + k * 0.005, pond.z); sh.renderOrder = 4; W.group.add(sh);
     }
     const lr = U.rng(7171);
@@ -830,22 +830,22 @@ function buildPark(H) {
       if (lr() < 0.18) B.add(new THREE.SphereGeometry(0.22, 6, 4), new THREE.Matrix4().makeTranslation(x + 0.2, pond.y + 0.2, z), lr() < 0.5 ? '#f7e6ee' : '#f2c6d4', 'plain', { outlineT: 0.02, edges: false }); } }
   W.waters.push({ x0: pond.x - pond.r * 0.7, z0: pond.z - pond.r * 0.7, x1: pond.x + pond.r * 0.7, z1: pond.z + pond.r * 0.7, y: pond.y, deep: true, pond: true });
   W.pond = pond;
-  // a smooth sandy rim where the water meets the bank (the terrain's own contour is all corners)
-  { const pos = [], NA = 96, r0 = pond.r * 0.7, r1 = pond.r * 0.8, pt = (rr, a) => { const x = pond.x + Math.cos(a) * rr, z = pond.z + Math.sin(a) * rr; return [x, Math.max(terrainAt(x, z) + 0.5, pond.y + 0.12), z]; };
-    for (let k = 0; k < NA; k++) { const a0 = k / NA * Math.PI * 2, a1 = (k + 1) / NA * Math.PI * 2; for (let i = 0; i < 3; i++) { const ra = U.lerp(r0, r1, i / 3), rb = U.lerp(r0, r1, (i + 1) / 3), A = pt(ra, a0), Bq = pt(rb, a0), C = pt(rb, a1), D = pt(ra, a1); pos.push(...A, ...C, ...Bq, ...A, ...D, ...C); } }
+  // a sandy rim where the water meets the bank, lying on the ground (it was half a metre above it: you waded through sand to the knee)
+  { const pos = [], NA = 96, r0 = pond.r * 0.7, r1 = pond.r * 0.8, uv = [], pt = (rr, a) => [pond.x + Math.cos(a) * rr, pond.z + Math.sin(a) * rr];
+    for (let k = 0; k < NA; k++) { const a0 = k / NA * Math.PI * 2, a1 = (k + 1) / NA * Math.PI * 2; for (let i = 0; i < 3; i++) { const ra = U.lerp(r0, r1, i / 3), rb = U.lerp(r0, r1, (i + 1) / 3), A = pt(ra, a0), Bq = pt(rb, a0), C = pt(rb, a1), D = pt(ra, a1); drapeTri(pos, uv, A, C, Bq, 0.07); drapeTri(pos, uv, A, D, C, 0.07); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
     if (g.attributes.normal.array[1] < 0) { const p2 = g.attributes.position.array; for (let i = 0; i < p2.length; i += 9) for (let k = 0; k < 3; k++) { const t = p2[i + 3 + k]; p2[i + 3 + k] = p2[i + 6 + k]; p2[i + 6 + k] = t; } g.computeVertexNormals(); }
-    B.add(g, null, '#a89466', 'plain', { outlineT: 0, edges: false }); }
+    B.add(g, null, '#a89466', 'gravel', { outlineT: 0, edges: false }); }
   const bw0 = [pond.x - pond.r - 6, pond.z + 10], bw1 = [pond.x + pond.r + 6, pond.z - 14];
   const by = pond.y + 0.7;
   S.add(bw0[0], terrainAt(bw0[0], bw0[1]) + 0.1, bw0[1], pond.x - pond.r + 18, by, U.lerp(bw0[1], bw1[1], 0.08), 1.6);
   S.add(pond.x - pond.r + 18, by, U.lerp(bw0[1], bw1[1], 0.08), pond.x + pond.r - 18, by, U.lerp(bw0[1], bw1[1], 0.92), 1.6);
   S.add(pond.x + pond.r - 18, by, U.lerp(bw0[1], bw1[1], 0.92), bw1[0], terrainAt(bw1[0], bw1[1]) + 0.1, bw1[1], 1.6);
   const bl = Math.hypot(bw1[0] - bw0[0], bw1[1] - bw0[1]), byaw = Math.atan2(bw1[0] - bw0[0], bw1[1] - bw0[1]);
+  const hy = (t) => { const x = U.lerp(bw0[0], bw1[0], t), z = U.lerp(bw0[1], bw1[1], t); return Math.max(terrainAt(x, z) + 0.12, t < 0.08 ? U.lerp(terrainAt(bw0[0], bw0[1]) + 0.1, by, t / 0.08) : t > 0.92 ? U.lerp(by, terrainAt(bw1[0], bw1[1]) + 0.1, (t - 0.92) / 0.08) : by); };
   for (let s = 0; s < bl; s += 4) {
-    const t = s / bl, x = U.lerp(bw0[0], bw1[0], t), z = U.lerp(bw0[1], bw1[1], t);
-    const yy = Math.max(by * (t > 0.08 && t < 0.92 ? 1 : 0), terrainAt(x, z) + 0.1, t < 0.08 ? U.lerp(terrainAt(bw0[0], bw0[1]) + 0.1, by, t / 0.08) : t > 0.92 ? U.lerp(by, terrainAt(bw1[0], bw1[1]) + 0.1, (t - 0.92) / 0.08) : by);
-    B.add(new THREE.BoxGeometry(3.2, 0.25, 4.1), new THREE.Matrix4().makeRotationY(byaw).setPosition(x, yy - 0.13, z), '#8a6a48', 'wood', { outlineT: 0.04, edges: false });
+    const t = Math.min(1, (s + 2) / bl), x = U.lerp(bw0[0], bw1[0], t), z = U.lerp(bw0[1], bw1[1], t), ya = hy(s / bl), yb = hy(Math.min(1, (s + 4) / bl)), yy = (ya + yb) / 2;
+    B.add(new THREE.BoxGeometry(3.2, 0.25, Math.hypot(4, yb - ya) + 0.06), new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-Math.atan2(yb - ya, 4), byaw, 0, 'YXZ')).setPosition(x, yy - 0.13, z), '#8a6a48', 'wood', { outlineT: 0.04, edges: false });      // (each length tilts with the bank: level ones went under the grass at one end)
     if (s % 8 === 0) for (const sd of [-1, 1]) K.cyl(x + Math.cos(byaw) * sd * 1.5, pond.y - 2, z - Math.sin(byaw) * sd * 1.5, 0.12, yy - pond.y + 2.9, '#5a4430', { outline: 0.02, seg: 5 });
     if (s % 12 === 0) H.sound(x, yy, z, 2.4, 'plank');
   }

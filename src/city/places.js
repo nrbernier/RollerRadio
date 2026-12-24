@@ -234,9 +234,9 @@ function buildTower(H) {
     B.add(new THREE.BoxGeometry(hw * 2, y1 - y0, hw * 2), m, glassC, 'tower', { outlineT: 0.12, edges: false });
     const mp = new THREE.Matrix4().makeRotationY(a + twist / 2).setPosition(cx, y1 - 0.2, cz);
     B.add(new THREE.BoxGeometry(hw * 2 + 1.6, 0.45, hw * 2 + 1.6), mp, '#f2efe6', 'plain', { outlineT: 0.04, edges: false });
+    F.add(new THREE.BoxGeometry(hw * 2 - 0.5, y1 - y0, hw * 2 - 0.5), m, glassC, { fac: 'tower' });      // (the far copy turns with it: a straight one stuck its corners out of every storey)
   }
   W.boxes.push({ x0: cx - hw * 0.75, y0: y - 1, z0: cz - hw * 0.75, x1: cx + hw * 0.75, y1: deckY - 1.2, z1: cz + hw * 0.75, tag: 'tower' });
-  F.box(cx - hw, y - 1, cz - hw, cx + hw, deckY, cz + hw, glassC, 0.2, { fac: 'tower' });
   // the sky deck: a round platform as wide as the gallery below it, its edge a rail all round
   const dh = 18;
   K.cyl(cx, deckY - 1.2, cz, dh, 1.2, '#cfc8bb', { seg: 32, outline: 0.1, kind: 'paving' });
@@ -250,18 +250,19 @@ function buildTower(H) {
   { const r0 = dh - 0.3, r1 = dh + 4.6, rm = (r0 + r1) / 2, segs = 34, y1g = deckY, y0g = terrainAt(cx, cz - rm) + 0.1;
     const turns = Math.round((y1g - y0g) / 13), n = turns * segs, aEnd = -Math.PI / 2, aStart = aEnd - turns * Math.PI * 2;
     const at = (k) => { const t = k / n, a = aStart + (aEnd - aStart) * t; return { a, y: U.lerp(y1g, y0g, t) }; };
-    const edge = [];
+    const edge = [], floorP = [], wallP = [];
     for (let k = 0; k < n; k++) {
       const p = at(k), q = at(k + 1), ax = cx + Math.cos(p.a) * rm, az = cz + Math.sin(p.a) * rm, bx = cx + Math.cos(q.a) * rm, bz = cz + Math.sin(q.a) * rm;
       const L = Math.hypot(bx - ax, bz - az), yaw = Math.atan2(bz - az, bx - ax), pitch = Math.atan2(q.y - p.y, L);
       S.add(ax, p.y, az, bx, q.y, bz, (r1 - r0) / 2);
-      const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0, -yaw, pitch, 'YXZ')).setPosition((ax + bx) / 2, (p.y + q.y) / 2 - 0.25, (az + bz) / 2);
-      B.add(new THREE.BoxGeometry(L + 0.1, 0.5, r1 - r0), m, '#e8e2d6', 'paving', { outlineT: 0.04, edges: false });
-      const ox = Math.cos((p.a + q.a) / 2) * (r1 - 0.15), oz = Math.sin((p.a + q.a) / 2) * (r1 - 0.15);
-      const mp = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0, -yaw, pitch, 'YXZ')).setPosition(cx + ox, (p.y + q.y) / 2 + 0.45, cz + oz);
-      B.add(new THREE.BoxGeometry(L + 0.1, 0.9, 0.3), mp, k % 2 ? '#f2efe6' : '#ebe6db', 'plain', { outlineT: 0.03, edges: false });
+      // (the ramp and its parapet are one winding band each: as a row of straight boxes they gaped and overlapped at every joint)
+      { const pt = (e, r, d) => [cx + Math.cos(e.a) * r, e.y + d, cz + Math.sin(e.a) * r], face = (P, r, d, r2, d2) => { const A = pt(p, r, d), Bq = pt(q, r, d), C = pt(q, r2, d2), D = pt(p, r2, d2); P.push(...A, ...Bq, ...C, ...A, ...C, ...D); };
+        face(floorP, r1 - 0.3, 0, r0, 0); face(floorP, r0, -0.5, r1, -0.5); face(floorP, r0, 0, r0, -0.5); face(wallP, r1, -0.5, r1, 0.9); face(wallP, r1, 0.9, r1 - 0.3, 0.9); face(wallP, r1 - 0.3, 0.9, r1 - 0.3, 0);
+        if (k === n - 1) { const w = (E, f) => { const A = pt(E, r0, 0), Bq = pt(E, r1, 0), C = pt(E, r1, -0.5), D = pt(E, r0, -0.5); floorP.push(...A, ...Bq, ...C, ...A, ...C, ...D); const a2 = pt(E, r1 - 0.3, 0.9), b2 = pt(E, r1, 0.9), c2 = pt(E, r1, 0), d2 = pt(E, r1 - 0.3, 0); wallP.push(...a2, ...b2, ...c2, ...a2, ...c2, ...d2); }; w(q); }
+        if (k % 6 === 5 || k === n - 1) for (const [P, col, kind] of [[floorP, '#e8e2d6', 'paving'], [wallP, '#efeade', 'plain']]) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); g.userData.wedge = true; B.add(g, new THREE.Matrix4(), col, kind, { outlineT: 0, edges: false }); P.length = 0; }
+        B.solidBox((ax + bx) / 2 + Math.cos((p.a + q.a) / 2) * ((r1 - r0) / 2 - 0.15), (p.y + q.y) / 2 + 0.2, (az + bz) / 2 + Math.sin((p.a + q.a) / 2) * ((r1 - r0) / 2 - 0.15), L + 0.1, 1.4, 0.3, -yaw); }
       edge.push([cx + Math.cos(p.a) * (r1 - 0.15), p.y + 0.95, cz + Math.sin(p.a) * (r1 - 0.15)]);
-      if (k % 7 === 0 && p.y > y0g + 4) K.rod(V3(cx + Math.cos(p.a) * hw * 0.95, p.y - 2.2, cz + Math.sin(p.a) * hw * 0.95), V3(cx + Math.cos(p.a) * rm, p.y - 0.4, cz + Math.sin(p.a) * rm), 0.18, red, 0.03);
+      if (k % 7 === 0 && p.y > y0g + 4) K.rod(V3(cx + Math.cos(p.a) * hw * 0.95, p.y - 2.2, cz + Math.sin(p.a) * hw * 0.95), V3(cx + Math.cos(p.a) * rm, p.y - 0.75, cz + Math.sin(p.a) * rm), 0.18, red, 0.03);
     }
     const e = at(n); edge.push([cx + Math.cos(e.a) * (r1 - 0.15), e.y + 0.95, cz + Math.sin(e.a) * (r1 - 0.15)]);
     K.rail(edge, { hidden: true, voice: 'pipe', minSpeed: 8 });

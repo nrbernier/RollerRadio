@@ -444,6 +444,7 @@ function buildStations(K, M, S, F) {
         for (len = 30; len < 150; len += 4) { gy = terrainAt(sx + ux * len, sz + uz * len); if ((p.y + PH - gy) / len < 0.13) break; }
         let hit = false;
         for (let d = 4; d <= len && !hit; d += 2) { const x = sx + ux * d, z = sz + uz * d, y = U.lerp(p.y + PH, gy, d / len); hit = [typeof MKT !== 'undefined' && MKT.hall, typeof SITE !== 'undefined' && SITE].some(R => R && x > R[0] - 3 && x < R[2] + 3 && z > R[1] - 3 && z < R[3] + 3) || W.boxes.some(b => b.tag !== 'pillar' && x > b.x0 - 2.2 && x < b.x1 + 2.2 && z > b.z0 - 2.2 && z < b.z1 + 2.2 && b.y1 > y - 1 && b.y0 < y + 3); }
+        { const P = PLAN_REAL.pond; for (let d = 4; d <= len && !hit; d += 2) hit = Math.hypot(sx + ux * d - P.x, sz + uz * d - P.z) < P.r * 0.84; }      // (nor in the pond: Forest's came down in it)
         // (nor land in a road: then it stops short of it, a little steeper)
         const inRoad = (l) => { const ex = sx + ux * l, ez = sz + uz * l; return Object.values(PLAN.roads).some(rd => pathDist(rd.path, ex, ez, 40).d < rd.width / 2 + 2.5); };
         // (nor cross a road too low to drive under: then it lands before the road, a little steeper)

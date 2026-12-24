@@ -7537,6 +7537,7 @@ function buildStations(K, M, S, F) {
         for (len = 30; len < 150; len += 4) { gy = terrainAt(sx + ux * len, sz + uz * len); if ((p.y + PH - gy) / len < 0.13) break; }
         let hit = false;
         for (let d = 4; d <= len && !hit; d += 2) { const x = sx + ux * d, z = sz + uz * d, y = U.lerp(p.y + PH, gy, d / len); hit = [typeof MKT !== 'undefined' && MKT.hall, typeof SITE !== 'undefined' && SITE].some(R => R && x > R[0] - 3 && x < R[2] + 3 && z > R[1] - 3 && z < R[3] + 3) || W.boxes.some(b => b.tag !== 'pillar' && x > b.x0 - 2.2 && x < b.x1 + 2.2 && z > b.z0 - 2.2 && z < b.z1 + 2.2 && b.y1 > y - 1 && b.y0 < y + 3); }
+        { const P = PLAN_REAL.pond; for (let d = 4; d <= len && !hit; d += 2) hit = Math.hypot(sx + ux * d - P.x, sz + uz * d - P.z) < P.r * 0.84; }      // (nor in the pond: Forest's came down in it)
         // (nor land in a road: then it stops short of it, a little steeper)
         const inRoad = (l) => { const ex = sx + ux * l, ez = sz + uz * l; return Object.values(PLAN.roads).some(rd => pathDist(rd.path, ex, ez, 40).d < rd.width / 2 + 2.5); };
         // (nor cross a road too low to drive under: then it lands before the road, a little steeper)
@@ -9447,7 +9448,7 @@ function buildPark(H) {
     }
   }
   // the pond: water, reeds, a boardwalk across
-  const pm = new THREE.Mesh(new THREE.CircleGeometry(pond.r * 0.7, 72), new THREE.MeshBasicMaterial({ color: 0x3f6f5a, map: W.mats.waterTex, transparent: true, opacity: 0.85, depthWrite: false })); if (Paint.on) Paint.water(pm.material);
+  const pm = new THREE.Mesh(new THREE.CircleGeometry(pond.r * 0.76, 72), new THREE.MeshBasicMaterial({ color: 0x3f6f5a, map: W.mats.waterTex, transparent: true, opacity: 0.85, depthWrite: false })); if (Paint.on) Paint.water(pm.material);
   pm.rotation.x = -Math.PI / 2; pm.position.set(pond.x, pond.y, pond.z); pm.renderOrder = 3; W.group.add(pm); W.pondMesh = pm;
   const puv = pm.geometry.attributes.uv; for (let i = 0; i < puv.count; i++) puv.setXY(i, puv.getX(i) * 13, puv.getY(i) * 13); puv.needsUpdate = true;
   pm.material.color.set(0x4a8070);      // (lighter: from above it read as a flat dark disc)
@@ -9455,8 +9456,8 @@ function buildPark(H) {
   { // (four wobbly rings, each a little paler towards the bank: a gradient, not one hard circle)
     const shm = new THREE.MeshBasicMaterial({ color: 0x8ec2ae, transparent: true, opacity: 0.2, depthWrite: false });
     for (let k = 0; k < 4; k++) {
-      const g = new THREE.RingGeometry(pond.r * (0.44 + k * 0.065), pond.r * 0.71, 96, 1), ps = g.attributes.position;
-      for (let i = 0; i < ps.count; i++) { const x = ps.getX(i), y = ps.getY(i), rr = Math.hypot(x, y); if (rr > pond.r * 0.705) continue; const a = Math.atan2(y, x), f = 1 + 0.06 * Math.sin(3 * a + k) + 0.04 * Math.sin(7 * a + 2 * k); ps.setXY(i, x * f, y * f); }
+      const g = new THREE.RingGeometry(pond.r * (0.44 + k * 0.065), pond.r * 0.758, 96, 1), ps = g.attributes.position;
+      for (let i = 0; i < ps.count; i++) { const x = ps.getX(i), y = ps.getY(i), rr = Math.hypot(x, y); if (rr > pond.r * 0.75) continue; const a = Math.atan2(y, x), f = 1 + 0.06 * Math.sin(3 * a + k) + 0.04 * Math.sin(7 * a + 2 * k); ps.setXY(i, x * f, y * f); }
       const sh = new THREE.Mesh(g, shm); sh.rotation.x = -Math.PI / 2; sh.position.set(pond.x, pond.y + 0.02 + k * 0.005, pond.z); sh.renderOrder = 4; W.group.add(sh);
     }
     const lr = U.rng(7171);
@@ -9467,22 +9468,22 @@ function buildPark(H) {
       if (lr() < 0.18) B.add(new THREE.SphereGeometry(0.22, 6, 4), new THREE.Matrix4().makeTranslation(x + 0.2, pond.y + 0.2, z), lr() < 0.5 ? '#f7e6ee' : '#f2c6d4', 'plain', { outlineT: 0.02, edges: false }); } }
   W.waters.push({ x0: pond.x - pond.r * 0.7, z0: pond.z - pond.r * 0.7, x1: pond.x + pond.r * 0.7, z1: pond.z + pond.r * 0.7, y: pond.y, deep: true, pond: true });
   W.pond = pond;
-  // a smooth sandy rim where the water meets the bank (the terrain's own contour is all corners)
-  { const pos = [], NA = 96, r0 = pond.r * 0.7, r1 = pond.r * 0.8, pt = (rr, a) => { const x = pond.x + Math.cos(a) * rr, z = pond.z + Math.sin(a) * rr; return [x, Math.max(terrainAt(x, z) + 0.5, pond.y + 0.12), z]; };
-    for (let k = 0; k < NA; k++) { const a0 = k / NA * Math.PI * 2, a1 = (k + 1) / NA * Math.PI * 2; for (let i = 0; i < 3; i++) { const ra = U.lerp(r0, r1, i / 3), rb = U.lerp(r0, r1, (i + 1) / 3), A = pt(ra, a0), Bq = pt(rb, a0), C = pt(rb, a1), D = pt(ra, a1); pos.push(...A, ...C, ...Bq, ...A, ...D, ...C); } }
+  // a sandy rim where the water meets the bank, lying on the ground (it was half a metre above it: you waded through sand to the knee)
+  { const pos = [], NA = 96, r0 = pond.r * 0.7, r1 = pond.r * 0.8, uv = [], pt = (rr, a) => [pond.x + Math.cos(a) * rr, pond.z + Math.sin(a) * rr];
+    for (let k = 0; k < NA; k++) { const a0 = k / NA * Math.PI * 2, a1 = (k + 1) / NA * Math.PI * 2; for (let i = 0; i < 3; i++) { const ra = U.lerp(r0, r1, i / 3), rb = U.lerp(r0, r1, (i + 1) / 3), A = pt(ra, a0), Bq = pt(rb, a0), C = pt(rb, a1), D = pt(ra, a1); drapeTri(pos, uv, A, C, Bq, 0.07); drapeTri(pos, uv, A, D, C, 0.07); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
     if (g.attributes.normal.array[1] < 0) { const p2 = g.attributes.position.array; for (let i = 0; i < p2.length; i += 9) for (let k = 0; k < 3; k++) { const t = p2[i + 3 + k]; p2[i + 3 + k] = p2[i + 6 + k]; p2[i + 6 + k] = t; } g.computeVertexNormals(); }
-    B.add(g, null, '#a89466', 'plain', { outlineT: 0, edges: false }); }
+    B.add(g, null, '#a89466', 'gravel', { outlineT: 0, edges: false }); }
   const bw0 = [pond.x - pond.r - 6, pond.z + 10], bw1 = [pond.x + pond.r + 6, pond.z - 14];
   const by = pond.y + 0.7;
   S.add(bw0[0], terrainAt(bw0[0], bw0[1]) + 0.1, bw0[1], pond.x - pond.r + 18, by, U.lerp(bw0[1], bw1[1], 0.08), 1.6);
   S.add(pond.x - pond.r + 18, by, U.lerp(bw0[1], bw1[1], 0.08), pond.x + pond.r - 18, by, U.lerp(bw0[1], bw1[1], 0.92), 1.6);
   S.add(pond.x + pond.r - 18, by, U.lerp(bw0[1], bw1[1], 0.92), bw1[0], terrainAt(bw1[0], bw1[1]) + 0.1, bw1[1], 1.6);
   const bl = Math.hypot(bw1[0] - bw0[0], bw1[1] - bw0[1]), byaw = Math.atan2(bw1[0] - bw0[0], bw1[1] - bw0[1]);
+  const hy = (t) => { const x = U.lerp(bw0[0], bw1[0], t), z = U.lerp(bw0[1], bw1[1], t); return Math.max(terrainAt(x, z) + 0.12, t < 0.08 ? U.lerp(terrainAt(bw0[0], bw0[1]) + 0.1, by, t / 0.08) : t > 0.92 ? U.lerp(by, terrainAt(bw1[0], bw1[1]) + 0.1, (t - 0.92) / 0.08) : by); };
   for (let s = 0; s < bl; s += 4) {
-    const t = s / bl, x = U.lerp(bw0[0], bw1[0], t), z = U.lerp(bw0[1], bw1[1], t);
-    const yy = Math.max(by * (t > 0.08 && t < 0.92 ? 1 : 0), terrainAt(x, z) + 0.1, t < 0.08 ? U.lerp(terrainAt(bw0[0], bw0[1]) + 0.1, by, t / 0.08) : t > 0.92 ? U.lerp(by, terrainAt(bw1[0], bw1[1]) + 0.1, (t - 0.92) / 0.08) : by);
-    B.add(new THREE.BoxGeometry(3.2, 0.25, 4.1), new THREE.Matrix4().makeRotationY(byaw).setPosition(x, yy - 0.13, z), '#8a6a48', 'wood', { outlineT: 0.04, edges: false });
+    const t = Math.min(1, (s + 2) / bl), x = U.lerp(bw0[0], bw1[0], t), z = U.lerp(bw0[1], bw1[1], t), ya = hy(s / bl), yb = hy(Math.min(1, (s + 4) / bl)), yy = (ya + yb) / 2;
+    B.add(new THREE.BoxGeometry(3.2, 0.25, Math.hypot(4, yb - ya) + 0.06), new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-Math.atan2(yb - ya, 4), byaw, 0, 'YXZ')).setPosition(x, yy - 0.13, z), '#8a6a48', 'wood', { outlineT: 0.04, edges: false });      // (each length tilts with the bank: level ones went under the grass at one end)
     if (s % 8 === 0) for (const sd of [-1, 1]) K.cyl(x + Math.cos(byaw) * sd * 1.5, pond.y - 2, z - Math.sin(byaw) * sd * 1.5, 0.12, yy - pond.y + 2.9, '#5a4430', { outline: 0.02, seg: 5 });
     if (s % 12 === 0) H.sound(x, yy, z, 2.4, 'plank');
   }
@@ -11753,6 +11754,42 @@ function buildMarket(H) {
   (W.pigeonSpots = W.pigeonSpots || []).push([620, 120, 12], [930, -200, 10]);
 }
 
+// a shop open to a covered lane: bays between wooden posts, shaded inside, with its goods on shelves, on the wall and out
+// in front (it was one black board as wide as the house, with lumps in front of it)
+const POTS = [[[0.02, 0], [0.17, 0.02], [0.3, 0.2], [0.33, 0.36], [0.24, 0.56], [0.13, 0.66], [0.17, 0.74], [0.13, 0.74]], [[0.02, 0], [0.15, 0.02], [0.24, 0.16], [0.27, 0.34], [0.2, 0.46], [0.24, 0.52], [0.19, 0.52]], [[0.02, 0], [0.12, 0.01], [0.32, 0.17], [0.35, 0.21], [0.31, 0.21], [0.05, 0.05]]].map(p => { let g = null; return () => g || (g = prepShape(new THREE.LatheGeometry(p.map(([x, y]) => new THREE.Vector2(x, y)), 10))); });
+const SACK = (() => { let g = null; return () => g || (g = prepShape(new THREE.LatheGeometry([[0.02, 0], [0.35, 0], [0.37, 0.14], [0.35, 0.4], [0.3, 0.52], [0.36, 0.6], [0.3, 0.6]].map(([x, y]) => new THREE.Vector2(x, y)), 10))); })();
+const HEAPS = (() => { let g = null; return () => g || (g = prepShape(new THREE.LatheGeometry([[0.31, 0], [0.24, 0.1], [0.12, 0.22], [0.0, 0.28]].map(([x, y]) => new THREE.Vector2(x, y)), 10))); })();
+function openShop(H, fr, gh, hw, r) {
+  const { K, B } = H, put = H.put, N = { outlineT: 0, edges: false }, wood = pick(r, ['#7a5232', '#6a4a34', '#8a6238']), bx = (u0, u1, y0, y1, o0, o1, col, kind = 'plain') => { const b = frBox(fr, u0, u1, o0, o1); B.box(b[0], y0, b[1], b[2], y1, b[3], col, kind, N); };
+  const nb = Math.max(1, Math.round(2 * hw / 3.8)), bw = 2 * hw / nb, what = Math.floor(r() * 4), back = pick(r, ['#8a6a4e', '#7d6650', '#94705a']), yw = frYaw(fr);
+  bx(-hw, hw, gh - 0.3, gh + 3.05, 0, 0.07, back); bx(-hw, hw, gh + 2.2, gh + 3.05, 0.06, 0.09, '#5a4335');      // (the wall inside, darker up under the lintel)
+  for (let k = 0; k <= nb; k++) bx(-hw + k * bw - 0.13, -hw + k * bw + 0.13, gh - 0.4, gh + 3.05, 0, 0.5, wood, 'wood');
+  bx(-hw - 0.25, hw + 0.25, gh + 3.0, gh + 3.3, 0, 0.62, wood, 'wood');
+  B.fine++; B.noSolid++;
+  { const vc = pick(r, SHADES), n = Math.round(2 * hw / 0.5); for (let k = 0; k < n; k++) bx(-hw + 2 * hw * k / n, -hw + 2 * hw * (k + 1) / n, gh + 2.72 - (k % 2) * 0.05, gh + 3.02, 0.54, 0.58, k % 2 ? vc : '#f6f1e7'); }      // (a striped valance)
+  const at = (u, o, y, sh, s, col, kind = 'plain', sy = s) => { const [x, z] = frPt(fr, u, o); put(sh, x, y, z, s, sy, s, col, kind, 0, r() * 6); };
+  for (let b = 0; b < nb; b++) {
+    const u0 = -hw + b * bw + 0.2, u1 = u0 + bw - 0.4, um = (u0 + u1) / 2, w = u1 - u0;
+    if (what === 0) {      // carpets: two hung, with a border and a pattern; more rolled up in the corner or folded in a pile
+      for (const q of [0, 1]) { const c = pick(r, SHADES), c2 = pick(r, ['#f6efdc', '#f2c14e', '#2f3f5a', '#8a2f2a']), a = u0 + w * (q ? 0.54 : 0.04), z = a + w * 0.42, yb = gh + 0.55 + r() * 0.25, m = (a + z) / 2; bx(a, z, yb, gh + 2.62, 0.09, 0.13, c); bx(a + 0.12, z - 0.12, yb + 0.14, gh + 2.48, 0.13, 0.142, c2); bx(a + 0.2, z - 0.2, yb + 0.22, gh + 2.4, 0.142, 0.152, c);
+        for (let k = 0; k < 3; k++) { const yy = U.lerp(yb + 0.5, gh + 2.15, k / 2); bx(m - 0.2, m + 0.2, yy - 0.08, yy + 0.08, 0.152, 0.162, c2); bx(m - 0.08, m + 0.08, yy - 0.2, yy + 0.2, 0.152, 0.163, c2); } }
+      if (r() < 0.6) for (let k = 0; k < 4; k++) { const [x, z] = frPt(fr, u1 - 0.2 - k * 0.27, 0.42); K.cyl(x, gh - 0.05, z, 0.12, 1.25 + r() * 0.3, pick(r, SHADES), { outline: 0, seg: 9 }); } else for (let k = 0; k < 5; k++) bx(u0 + 0.05 + r() * 0.06, u0 + 1.15 + r() * 0.06, gh + k * 0.12, gh + (k + 1) * 0.12, 0.2, 0.92, pick(r, SHADES));
+    } else if (what === 1) {      // spices: sacks along the front, bowls on a shelf behind them
+      const n = Math.max(2, Math.floor(w / 0.78)), SP = ['#c8501e', '#e8a020', '#d8c040', '#8a3a1e', '#a8b04a', '#b8302a']; for (let k = 0; k < n; k++) { const u = U.lerp(u0 + 0.4, u1 - 0.4, n > 1 ? k / (n - 1) : 0.5); at(u, 0.8, gh - 0.02, SACK(), 1, '#cdb186'); at(u, 0.8, gh + 0.56, HEAPS(), 1, pick(r, SP)); }
+      bx(u0, u1, gh + 1.12, gh + 1.2, 0.05, 0.46, wood, 'wood'); for (let k = 0; k < n + 1; k++) { const u = U.lerp(u0 + 0.3, u1 - 0.3, k / n); at(u, 0.27, gh + 1.2, POTS[2](), 0.62, '#f2ead8'); at(u, 0.27, gh + 1.27, HEAPS(), 0.6, pick(r, SP)); }
+      bx(u0, u1, gh + 1.82, gh + 1.9, 0.05, 0.36, wood, 'wood'); for (let k = 0; k < n + 1; k++) at(U.lerp(u0 + 0.25, u1 - 0.25, k / n), 0.2, gh + 1.9, H.SH.CYL, 0.11, pick(r, ['#a8c8b8', '#e8d8a8', '#c8a878']), 'plain', 0.36);
+    } else if (what === 2) {      // pots: big ones on the ground, small ones on two shelves
+      const PC = ['#b8643f', '#2f6f9d', '#f0e8d6', '#3e8f86', '#c98a4a', '#8a4a34'], n = Math.max(2, Math.floor(w / 0.85)); for (let k = 0; k < n; k++) at(U.lerp(u0 + 0.4, u1 - 0.4, n > 1 ? k / (n - 1) : 0.5), 0.72, gh - 0.02, POTS[r() < 0.6 ? 0 : 1](), 1.05 + r() * 0.35, pick(r, PC));
+      for (const [sy, o] of [[1.15, 0.5], [1.85, 0.42]]) { bx(u0, u1, gh + sy - 0.07, gh + sy, 0.05, o, wood, 'wood'); const m = Math.floor(w / 0.5); for (let k = 0; k < m; k++) at(U.lerp(u0 + 0.25, u1 - 0.25, k / (m - 1)), 0.26, gh + sy, POTS[Math.floor(r() * 3)](), 0.55 + r() * 0.12, pick(r, PC)); }
+    } else {      // lamps, hung at two heights, and brass trays on the wall
+      const LC = ['#ffd27a', '#ff9a6a', '#7fd3ff', '#ff7ab0', '#a8f0b0'], n = Math.max(2, Math.floor(w / 0.8)); for (let k = 0; k < n; k++) { const u = U.lerp(u0 + 0.4, u1 - 0.4, n > 1 ? k / (n - 1) : 0.5), y = gh + 2.3 - (k % 2) * 0.45, [lx, lz] = frPt(fr, u, 0.42); put(H.SH.CYL, lx, (y + gh + 3) / 2 + 0.1, lz, 0.012, gh + 3 - y - 0.2, 0.012, '#2a2838', 'plain', 0); K.sphere(lx, y, lz, 0.19, pick(r, LC), { kind: 'glow', outline: 0, seg: 9, sy: 1.25 }); K.cyl(lx, y + 0.2, lz, 0.1, 0.09, '#b98a3a', { outline: 0, seg: 8 }); }
+      for (let k = 0; k < 2; k++) { const [x, z] = frPt(fr, U.lerp(u0 + 0.5, u1 - 0.5, k), 0.1), g = new THREE.CylinderGeometry(0.34, 0.34, 0.05, 16).rotateX(Math.PI / 2), g2 = new THREE.CylinderGeometry(0.2, 0.2, 0.05, 16).rotateX(Math.PI / 2); B.add(g, new THREE.Matrix4().makeRotationY(yw).setPosition(x, gh + 1.55, z), '#d9a84a', 'plain', N); const [x2, z2] = frPt(fr, U.lerp(u0 + 0.5, u1 - 0.5, k), 0.13); B.add(g2, new THREE.Matrix4().makeRotationY(yw).setPosition(x2, gh + 1.55, z2), '#b8862f', 'plain', N); }
+      bx(um - w * 0.42, um + w * 0.42, gh, gh + 0.62, 0.1, 0.62, wood, 'wood'); for (let k = 0; k < 4; k++) at(U.lerp(u0 + 0.6, u1 - 0.6, k / 3), 0.36, gh + 0.62, POTS[k % 2](), 0.5, '#d9a84a');
+    }
+  }
+  B.fine--; B.noSolid--;
+}
+
 // a flat-roofed market house. o: { list, front, covered (its front opens onto a covered lane), top, bare }
 const flatHouse = (H, x0, z0, x1, z1, h, col, r, o = {}) => xfWhole(H.W, x0 - 0.5, z0 - 0.5, x1 + 0.5, z1 + 0.5, () => flatHouse1(H, x0, z0, x1, z1, h, col, r, o));
 function flatHouse1(H, x0, z0, x1, z1, h, col, r, o) {
@@ -11765,16 +11802,7 @@ function flatHouse1(H, x0, z0, x1, z1, h, col, r, o) {
     // a band of colour along the foot of the wall
     const bd = frBox(fr, -fr.L / 2, fr.L / 2, 0, 0.06); B.box(bd[0], gl - 0.5, bd[1], bd[2], gh + 0.5, bd[3], pick(r, ['#2f6f9d', '#c4523a', '#3e8f86', '#e8b84a', '#8a5a9e']), 'plain', { outlineT: 0, edges: false });
     if (o.covered) {
-      // an open shop: a dark opening, goods set out in front and hung on the wall
-      const b = frBox(fr, -hw, hw, 0, 0.12); B.box(b[0], gh + 0.1, b[1], b[2], gh + 3.0, b[3], '#3a2a22', 'plain', { outlineT: 0, edges: false });
-      const what = Math.floor(r() * 4);
-      for (let k = 0, n = Math.max(2, Math.floor(hw)); k < n; k++) {
-        const u = U.lerp(-hw + 0.5, hw - 0.5, (k + 0.5) / n), [px, pz] = frPt(fr, u, 0.75), c2 = pick(r, SHADES);
-        if (what === 0) { const q = frBox(fr, u - 0.45, u + 0.45, 0.13, 0.19); B.box(q[0], gh + 0.9, q[1], q[2], gh + 2.9, q[3], c2, 'plain', { outlineT: 0.02, edges: false }); }      // carpets
-        else if (what === 1) { put(H.SH.CYL, px, gh + 0.3, pz, 0.32, 0.6, 0.32, '#b8643f', 'plain', 0.03); put(H.SH.CONE, px, gh + 0.78, pz, 0.28, 0.4, 0.28, pick(r, ['#c8501e', '#e8a020', '#d8c040', '#8a3a1e']), 'plain', 0); }   // sacks of spice
-        else if (what === 2) { put(H.SH.ICO, px, gh + 0.32, pz, 0.36, 0.36, 0.36, pick(r, ['#b8643f', '#2f6f9d', '#f6f1e7', '#3e8f86']), 'flat', 0.03); }                           // pots
-        else { const [lx, lz] = frPt(fr, u, 0.5); put(H.SH.CYL, lx, gh + 2.75, lz, 0.015, 0.5, 0.015, '#2a2838', 'plain', 0); K.sphere(lx, gh + 2.35, lz, 0.2, pick(r, ['#ffd27a', '#ff9a6a', '#7fd3ff', '#ff7ab0']), { kind: 'glow', outline: 0.02, seg: 6, sy: 1.2 }); }   // lamps
-      }
+      openShop(H, fr, gh, hw, r);
       if (r() < 0.5) { const [px, pz] = frPt(fr, (r() - 0.5) * hw, 1.3); H.standers([[px, pz, frYaw(fr), terrainAt(px, pz)]], 'market'); }
     } else shopFront(H, fr, gh, r, c, { steps: 0.22 });
     if (!o.covered && bb.top - gh > 8.6 && r() < 0.5 && c.way !== 'shades') gallery(H, fr, gh + 6.2, r, { rail: '#2f6f9d', floor: '#f6f1e7' });      // (not across shades set out as steps: it stood in their way)
@@ -13294,9 +13322,9 @@ function buildTower(H) {
     B.add(new THREE.BoxGeometry(hw * 2, y1 - y0, hw * 2), m, glassC, 'tower', { outlineT: 0.12, edges: false });
     const mp = new THREE.Matrix4().makeRotationY(a + twist / 2).setPosition(cx, y1 - 0.2, cz);
     B.add(new THREE.BoxGeometry(hw * 2 + 1.6, 0.45, hw * 2 + 1.6), mp, '#f2efe6', 'plain', { outlineT: 0.04, edges: false });
+    F.add(new THREE.BoxGeometry(hw * 2 - 0.5, y1 - y0, hw * 2 - 0.5), m, glassC, { fac: 'tower' });      // (the far copy turns with it: a straight one stuck its corners out of every storey)
   }
   W.boxes.push({ x0: cx - hw * 0.75, y0: y - 1, z0: cz - hw * 0.75, x1: cx + hw * 0.75, y1: deckY - 1.2, z1: cz + hw * 0.75, tag: 'tower' });
-  F.box(cx - hw, y - 1, cz - hw, cx + hw, deckY, cz + hw, glassC, 0.2, { fac: 'tower' });
   // the sky deck: a round platform as wide as the gallery below it, its edge a rail all round
   const dh = 18;
   K.cyl(cx, deckY - 1.2, cz, dh, 1.2, '#cfc8bb', { seg: 32, outline: 0.1, kind: 'paving' });
@@ -13310,18 +13338,19 @@ function buildTower(H) {
   { const r0 = dh - 0.3, r1 = dh + 4.6, rm = (r0 + r1) / 2, segs = 34, y1g = deckY, y0g = terrainAt(cx, cz - rm) + 0.1;
     const turns = Math.round((y1g - y0g) / 13), n = turns * segs, aEnd = -Math.PI / 2, aStart = aEnd - turns * Math.PI * 2;
     const at = (k) => { const t = k / n, a = aStart + (aEnd - aStart) * t; return { a, y: U.lerp(y1g, y0g, t) }; };
-    const edge = [];
+    const edge = [], floorP = [], wallP = [];
     for (let k = 0; k < n; k++) {
       const p = at(k), q = at(k + 1), ax = cx + Math.cos(p.a) * rm, az = cz + Math.sin(p.a) * rm, bx = cx + Math.cos(q.a) * rm, bz = cz + Math.sin(q.a) * rm;
       const L = Math.hypot(bx - ax, bz - az), yaw = Math.atan2(bz - az, bx - ax), pitch = Math.atan2(q.y - p.y, L);
       S.add(ax, p.y, az, bx, q.y, bz, (r1 - r0) / 2);
-      const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0, -yaw, pitch, 'YXZ')).setPosition((ax + bx) / 2, (p.y + q.y) / 2 - 0.25, (az + bz) / 2);
-      B.add(new THREE.BoxGeometry(L + 0.1, 0.5, r1 - r0), m, '#e8e2d6', 'paving', { outlineT: 0.04, edges: false });
-      const ox = Math.cos((p.a + q.a) / 2) * (r1 - 0.15), oz = Math.sin((p.a + q.a) / 2) * (r1 - 0.15);
-      const mp = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0, -yaw, pitch, 'YXZ')).setPosition(cx + ox, (p.y + q.y) / 2 + 0.45, cz + oz);
-      B.add(new THREE.BoxGeometry(L + 0.1, 0.9, 0.3), mp, k % 2 ? '#f2efe6' : '#ebe6db', 'plain', { outlineT: 0.03, edges: false });
+      // (the ramp and its parapet are one winding band each: as a row of straight boxes they gaped and overlapped at every joint)
+      { const pt = (e, r, d) => [cx + Math.cos(e.a) * r, e.y + d, cz + Math.sin(e.a) * r], face = (P, r, d, r2, d2) => { const A = pt(p, r, d), Bq = pt(q, r, d), C = pt(q, r2, d2), D = pt(p, r2, d2); P.push(...A, ...Bq, ...C, ...A, ...C, ...D); };
+        face(floorP, r1 - 0.3, 0, r0, 0); face(floorP, r0, -0.5, r1, -0.5); face(floorP, r0, 0, r0, -0.5); face(wallP, r1, -0.5, r1, 0.9); face(wallP, r1, 0.9, r1 - 0.3, 0.9); face(wallP, r1 - 0.3, 0.9, r1 - 0.3, 0);
+        if (k === n - 1) { const w = (E, f) => { const A = pt(E, r0, 0), Bq = pt(E, r1, 0), C = pt(E, r1, -0.5), D = pt(E, r0, -0.5); floorP.push(...A, ...Bq, ...C, ...A, ...C, ...D); const a2 = pt(E, r1 - 0.3, 0.9), b2 = pt(E, r1, 0.9), c2 = pt(E, r1, 0), d2 = pt(E, r1 - 0.3, 0); wallP.push(...a2, ...b2, ...c2, ...a2, ...c2, ...d2); }; w(q); }
+        if (k % 6 === 5 || k === n - 1) for (const [P, col, kind] of [[floorP, '#e8e2d6', 'paving'], [wallP, '#efeade', 'plain']]) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); g.userData.wedge = true; B.add(g, new THREE.Matrix4(), col, kind, { outlineT: 0, edges: false }); P.length = 0; }
+        B.solidBox((ax + bx) / 2 + Math.cos((p.a + q.a) / 2) * ((r1 - r0) / 2 - 0.15), (p.y + q.y) / 2 + 0.2, (az + bz) / 2 + Math.sin((p.a + q.a) / 2) * ((r1 - r0) / 2 - 0.15), L + 0.1, 1.4, 0.3, -yaw); }
       edge.push([cx + Math.cos(p.a) * (r1 - 0.15), p.y + 0.95, cz + Math.sin(p.a) * (r1 - 0.15)]);
-      if (k % 7 === 0 && p.y > y0g + 4) K.rod(V3(cx + Math.cos(p.a) * hw * 0.95, p.y - 2.2, cz + Math.sin(p.a) * hw * 0.95), V3(cx + Math.cos(p.a) * rm, p.y - 0.4, cz + Math.sin(p.a) * rm), 0.18, red, 0.03);
+      if (k % 7 === 0 && p.y > y0g + 4) K.rod(V3(cx + Math.cos(p.a) * hw * 0.95, p.y - 2.2, cz + Math.sin(p.a) * hw * 0.95), V3(cx + Math.cos(p.a) * rm, p.y - 0.75, cz + Math.sin(p.a) * rm), 0.18, red, 0.03);
     }
     const e = at(n); edge.push([cx + Math.cos(e.a) * (r1 - 0.15), e.y + 0.95, cz + Math.sin(e.a) * (r1 - 0.15)]);
     K.rail(edge, { hidden: true, voice: 'pipe', minSpeed: 8 });
@@ -14179,10 +14208,11 @@ const OLD_STATIONS = ['hilltop', 'market', 'docks', 'harbour', 'canal', 'central
 // ---------- running a builder in its frame ----------
 // (the real versions of the questions a builder asks)
 const XF_REAL = {};
+const xfOver = (x, z) => { const d = shapeDist(PLAN_REAL.byKey[XF.keep].shape, x, z) - XF.margin; return XF.keep === 'park' ? Math.min(d, Math.hypot(x - PLAN_REAL.pond.x, z - PLAN_REAL.pond.z) - PLAN_REAL.pond.r - 9) : d; };      // (how far past the district's outline)
 function xfKeepPoint(x, z) {
   if (XF.drop) return false;
   if (x < TER.x0 + 4 || x > TER.x0 + TER.nx * TER.cell - 4 || z < TER.z0 + 4 || z > TER.z0 + TER.nz * TER.cell - 4) return false;
-  if (XF.keep && shapeDist(PLAN_REAL.byKey[XF.keep].shape, x, z) > XF.margin) return false;
+  if (XF.keep && xfOver(x, z) > 0) return false;      // (the pond whole: its east bank, and the last 25 m of its boardwalk, lay past the outline)
   if (XF_REAL.inCanal(x, z)) return false;
   return true;
 }
@@ -14248,7 +14278,7 @@ function xfClip(geo, M) {
   // edge) still go by the centre.
   // (the map's edge is cut along too: dropped by the centre, the docks' paving ended in a saw-tooth at the east edge)
   const TX0 = TER.x0 + 4, TX1 = TER.x0 + TER.nx * TER.cell - 4, TZ0 = TER.z0 + 4, TZ1 = TER.z0 + TER.nz * TER.cell - 4;
-  const S = XF.keep ? PLAN_REAL.byKey[XF.keep].shape : null, sd = (x, z) => Math.max(S ? shapeDist(S, x, z) - XF.margin : -1, TX0 - x, x - TX1, TZ0 - z, z - TZ1);
+  const sd = (x, z) => Math.max(XF.keep ? xfOver(x, z) : -1, TX0 - x, x - TX1, TZ0 - z, z - TZ1);
   const names = Object.keys(g.attributes), out = Object.fromEntries(names.map(k => [k, []]));
   const vert = (t, j) => names.map(k => { const a = g.attributes[k], s2 = a.itemSize; return Array.from(a.array.subarray((t * 3 + j) * s2, (t * 3 + j + 1) * s2)); });
   const lerpV = (u, v, f) => u.map((arr, i) => arr.map((x, k) => x + (v[i][k] - x) * f));
