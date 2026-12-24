@@ -160,6 +160,14 @@ function buildJunctions(K) {
     zebra(J.C, [-J.dA[0], -J.dA[1]], J.wA, gapA); if (!J.T) zebra(J.C, J.dA, J.wA, gapA);
     zebra(J.C, J.dB, J.wB, gapB); zebra(J.C, [-J.dB[0], -J.dB[1]], J.wB, gapB);
   }
+  // now the dashes
+  layDashes(B, (x, z, P, ux, uz) => {
+    if (zDone.some(q => Math.hypot(q[0] - x, q[1] - z) < 4.2)) return true;
+    if (Math.abs(x - VALLEY.x) < VALLEY.floorHalf && z > VALLEY.z0 && z < VALLEY.z3 && Math.abs(uz) > 0.7) return false;      // (down in the cut, under the bridges)
+    for (const [, , , , J] of done) if (J && Math.hypot(J.C[0] - x, J.C[1] - z) < Math.max(J.wA, J.wB) / 2 + 2.5) return true;
+    if ((K.W.isles || []).some(q => Math.hypot(q[0] - x, q[1] - z) < q[2])) return true;
+    return R.some(r => { if (x < r.bb[0] - 9 || x > r.bb[2] + 9 || z < r.bb[1] - 9 || z > r.bb[3] + 9) return false; const [d2, , bi] = nearSeg(r.pts, x, z); if (d2 > r.w / 2 - 0.5 || d2 < 0.35) return false; const e = dirOf(r.pts, bi); return Math.abs(e[0] * ux + e[1] * uz) < 0.985 || d2 > 1.2; });
+  });
 }
 // kerb curves: in each corner of a junction, a fillet of asphalt between the two streets' edges, so the
 // sidewalk's corner is rounded. J: { C, dA, wA, dB, wB, T } (T: street A ends at B coming along dA)
@@ -204,22 +212,30 @@ function junctionDisc(B, x, z, rad, color) {
   B.add(g, null, color, 'road', { outlineT: 0, edges: false });
 }
 // dashed centre line
-function roadDashes(B, P, color = '#f2ead0', w = 0.25, dash = 3, gap = 5) {
-  let s = 0; const pos = [];
-  for (let i = 0; i < P.length - 1; i++) {
-    const [ax, az] = P[i], [bx, bz] = P[i + 1], L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L;
-    for (let t = 0; t < L; t += 0.5) {
-      const ph = (s + t) % (dash + gap); if (ph > dash) continue;
-      const x0 = ax + ux * t, z0 = az + uz * t, x1 = ax + ux * Math.min(L, t + 0.5), z1 = az + uz * Math.min(L, t + 0.5);
-      const y0 = terrainAt(x0, z0) + 0.145, y1 = terrainAt(x1, z1) + 0.145;
-      pos.push(x0 - uz * w, y0, z0 + ux * w, x1 - uz * w, y1, z1 + ux * w, x1 + uz * w, y1, z1 - ux * w, x0 - uz * w, y0, z0 + ux * w, x1 + uz * w, y1, z1 - ux * w, x0 + uz * w, y0, z0 - ux * w);
+// (kept until the junctions are laid: a street's dashes stop at a crossing and before a zebra, and don't run over another
+// street's asphalt, where two rows of them lay side by side)
+const LATE_DASH = [];
+function roadDashes(B, P, color = '#f2ead0', w = 0.25, dash = 3, gap = 5) { const dx = XF.g ? XF.dx : 0, dz = XF.g ? XF.dz : 0; LATE_DASH.push({ P: P.map(p => [p[0] + dx, p[1] + dz]), color, w, dash, gap, keep: XF.g ? XF.keep : null, margin: XF.margin }); }
+function layDashes(B, skip) {
+  for (const { P, color, w, dash, gap, keep, margin } of LATE_DASH) {
+    let s = 0; const pos = [];
+    for (let i = 0; i < P.length - 1; i++) {
+      const [ax, az] = P[i], [bx, bz] = P[i + 1], L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L;
+      for (let t = 0; t < L; t += 0.5) {
+        const ph = (s + t) % (dash + gap); if (ph > dash) continue;
+        { const u = t + dash / 2 - ph, mx = ax + ux * u, mz = az + uz * u; if (skip(mx, mz, P, ux, uz) || keep && shapeDist(PLAN_REAL.byKey[keep].shape, mx, mz) > margin) continue; }      // (by the dash's middle: a whole one or none)
+        const x0 = ax + ux * t, z0 = az + uz * t, x1 = ax + ux * Math.min(L, t + 0.5), z1 = az + uz * Math.min(L, t + 0.5);
+        const y0 = terrainAt(x0, z0) + 0.145, y1 = terrainAt(x1, z1) + 0.145;
+        pos.push(x0 - uz * w, y0, z0 + ux * w, x1 + uz * w, y1, z1 - ux * w, x1 - uz * w, y1, z1 + ux * w, x0 - uz * w, y0, z0 + ux * w, x0 + uz * w, y0, z0 - ux * w, x1 + uz * w, y1, z1 - ux * w);
+      }
+      s += L;
     }
-    s += L;
+    if (!pos.length) continue;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+    if (g.attributes.normal.array[1] < 0) { const p2 = g.attributes.position.array; for (let i = 0; i < p2.length; i += 9) for (let k = 0; k < 3; k++) { const t = p2[i + 3 + k]; p2[i + 3 + k] = p2[i + 6 + k]; p2[i + 6 + k] = t; } g.computeVertexNormals(); }
+    B.add(g, null, color, 'paint', { outlineT: 0, edges: false });
   }
-  if (!pos.length) return;
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
-  if (g.attributes.normal.array[1] < 0) { const p2 = g.attributes.position.array; for (let i = 0; i < p2.length; i += 9) for (let k = 0; k < 3; k++) { const t = p2[i + 3 + k]; p2[i + 3 + k] = p2[i + 6 + k]; p2[i + 6 + k] = t; } g.computeVertexNormals(); }
-  B.add(g, null, color, 'paint', { outlineT: 0, edges: false });
+  LATE_DASH.length = 0;
 }
 
 // sits a box on the ground (base below the lowest corner) — for buildings and walls on slopes

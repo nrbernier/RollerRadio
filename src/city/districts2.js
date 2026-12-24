@@ -216,21 +216,29 @@ function buildDocks(H) {
   H.line([[rx, tz0], [rx, QZ - 30]], 3);
   // a cargo ship at the quay, with a gangway up to its deck
   const sx0 = 640, sx1 = 900, sz0 = QZ + 6, sz1 = QZ + 30, sy = 8.5;
-  K.box(sx0, -6, sz0, sx1, sy, sz1, '#2f3f5a', 'plain', { outlineT: 0.16 });
-  B.box(sx0 + 0.3, sy - 2.5, sz0 - 0.05, sx1 - 0.3, sy - 1.6, sz0, '#c4523a', 'plain', { outlineT: 0, edges: false });
+  // (its hull: a stern at the east end, under the bridge, and a bow at the west end that flares out over the water. It was a
+  // plain box, cut off slantwise at both ends where the docks' outline ran through it)
+  const shz = (sz0 + sz1) / 2, shw = (sz1 - sz0) / 2, BOW = 36, half = (x) => shw * Math.min(1, Math.pow(Math.max(0, x - sx0) / BOW, 0.62), 0.86 + 0.14 * Math.min(1, (sx1 - x) / 7));
+  const shipXs = []; for (let k = 0; k <= 14; k++) shipXs.push(sx0 + BOW * Math.pow(k / 14, 1.7)); shipXs.push(sx0 + 120, sx1 - 60, sx1 - 7, sx1 - 3, sx1);
+  const hullBand = (y0, y1, f0, f1, inn = 0) => { const P = [], n = shipXs.length, at = (i, sd, y, f) => { const x = shipXs[i], lean = (1 - f) * 9 * Math.pow(Math.max(0, 1 - (x - sx0) / BOW), 1.5); return [x + lean + (i === 0 ? inn : i === n - 1 ? -inn : 0), y, shz + sd * Math.max(0, half(x) * (0.9 + 0.1 * f) - inn)]; }, q = (A, Bq, C, D) => P.push(...A, ...Bq, ...C, ...A, ...C, ...D);
+    for (let i = 0; i < n - 1; i++) for (const sd of [-1, 1]) { const a = at(i, sd, y0, f0), b = at(i + 1, sd, y0, f0), c = at(i + 1, sd, y1, f1), d = at(i, sd, y1, f1); if (sd > 0) q(a, b, c, d); else q(b, a, d, c); }
+    q(at(n - 1, 1, y0, f0), at(n - 1, -1, y0, f0), at(n - 1, -1, y1, f1), at(n - 1, 1, y1, f1)); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); g.userData.wedge = true; return g; };
+  const lid = (y, inn = 0) => { const P = []; for (let i = 0; i < shipXs.length - 1; i++) { const x0 = shipXs[i], x1 = shipXs[i + 1], a = Math.max(0, half(x0) - inn), b = Math.max(0, half(x1) - inn); P.push(x0, y, shz - a, x0, y, shz + a, x1, y, shz + b, x0, y, shz - a, x1, y, shz + b, x1, y, shz - b); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); g.userData.wedge = true; return g; };
+  const NO = { outlineT: 0, edges: false }, I4 = new THREE.Matrix4();
+  B.add(hullBand(-6, 1.1, 0, 0.45), I4, '#a83a2c', 'plain', NO); B.add(hullBand(1.1, 1.5, 0.45, 0.48), I4, '#f2efe6', 'plain', NO); B.add(hullBand(1.5, sy, 0.48, 1), I4, '#2f3f5a', 'plain', NO); B.add(lid(sy), I4, '#6a5f58', 'wood', NO);
+  F.add(hullBand(-2, sy - 0.2, 0.2, 1, 0.35), I4, '#2f3f5a'); F.add(lid(sy - 0.2, 0.35), I4, '#6a5f58');
+  { const cut = [sx0, ...Array.from({ length: 12 }, (_, k) => sx0 + (k + 1) * BOW / 12), sx1]; for (let k = 0; k < cut.length - 1; k++) { const h = half((cut[k] + cut[k + 1]) / 2 + (k === cut.length - 2 ? 60 : 0)); if (h > 0.4) W.boxes.push({ x0: cut[k], y0: -6, z0: shz - h, x1: cut[k + 1], y1: sy, z1: shz + h, tag: 'ship' }); } }
   K.box(sx1 - 40, sy, sz0 + 3, sx1 - 12, sy + 14, sz1 - 3, '#f2efe6', 'building', { roofColor: '#c9c2b4', outlineT: 0.12 });
   K.cyl(sx1 - 26, sy + 14, (sz0 + sz1) / 2, 2.2, 8, '#c4523a', { outline: 0.08, seg: 12 });
-  for (let x = sx0 + 12; x < sx1 - 50; x += 14) { const c = pick(r, ccols); K.box(x - 6, sy, sz0 + 3, x + 6, sy + 2.6, sz0 + 5.6, c, 'plain', { outlineT: 0.05 }); if (r() < 0.6) K.box(x - 6, sy, sz1 - 5.6, x + 6, sy + 2.6, sz1 - 3, pick(r, ccols), 'plain', { outlineT: 0.05 }); }
-  F.box(sx0, -2, sz0, sx1, sy, sz1, '#2f3f5a'); F.box(sx1 - 40, sy, sz0 + 3, sx1 - 12, sy + 14, sz1 - 3, '#f2efe6');
+  for (let x = sx0 + 12; x < sx1 - 50; x += 14) { const c = pick(r, ccols), c2 = r() < 0.6 ? pick(r, ccols) : null; if (x < sx0 + BOW + 6) continue; K.box(x - 6, sy, sz0 + 3, x + 6, sy + 2.6, sz0 + 5.6, c, 'plain', { outlineT: 0.05 }); if (c2) K.box(x - 6, sy, sz1 - 5.6, x + 6, sy + 2.6, sz1 - 3, c2, 'plain', { outlineT: 0.05 }); }
+  F.box(sx1 - 40, sy, sz0 + 3, sx1 - 12, sy + 14, sz1 - 3, '#f2efe6');
   const gx = 760, gy0 = terrainAt(gx, QZ - 6);
   S.add(gx, gy0, QZ - 8, gx, sy, sz0 + 2, 1.6);
   B.add(new THREE.BoxGeometry(3, 0.3, Math.hypot(sz0 + 10 - QZ, sy - gy0)), new THREE.Matrix4().makeRotationX(-Math.atan2(sy - gy0, sz0 + 10 - QZ)).setPosition(gx, (gy0 + sy) / 2 - 0.15, (QZ - 8 + sz0 + 2) / 2), '#c9c2b4', 'plain', { outlineT: 0.04, edges: false });
-  K.rail([[sx0 + 1, sy + 1.1, sz1 - 0.5], [sx1 - 1, sy + 1.1, sz1 - 0.5]], { color: '#e9e4f5', postMax: 1.2 });
-  K.rail([[sx0 + 1, sy + 1.1, sz0 + 0.5], [gx - 3, sy + 1.1, sz0 + 0.5]], { color: '#e9e4f5', postMax: 1.2 });
-  K.rail([[gx + 3, sy + 1.1, sz0 + 0.5], [sx1 - 1, sy + 1.1, sz0 + 0.5]], { color: '#e9e4f5', postMax: 1.2 });
-  K.rail([[sx0 + 0.5, sy + 1.1, sz0 + 1], [sx0 + 0.5, sy + 1.1, sz1 - 1]], { color: '#e9e4f5', postMax: 1.2 });
+  { const edge = (sd, xs) => xs.map(x => [x, sy + 1.1, shz + sd * Math.max(0, half(x) - 0.5)]), bowXs = shipXs.filter(x => x > sx0 + 0.5 && x < sx0 + BOW + 0.1), o = { color: '#e9e4f5', postMax: 1.2 };
+    K.rail([...edge(-1, [...bowXs, gx - 3]).reverse(), ...edge(1, [...bowXs, sx1 - 7.5]), [sx1 - 0.6, sy + 1.1, shz + half(sx1) - 0.4]], o); K.rail(edge(-1, [gx + 3, sx1 - 7.5]), o); }
   // and the container tops on deck
-  for (let x = sx0 + 12; x < sx1 - 50; x += 14) for (const z of [sz0 + 3.12, sz0 + 5.48]) K.rail([[x - 5.8, sy + 2.62, z], [x + 5.8, sy + 2.62, z]], { hidden: true, voice: 'pipe' });
+  for (let x = sx0 + 12; x < sx1 - 50; x += 14) if (x >= sx0 + BOW + 6) for (const z of [sz0 + 3.12, sz0 + 5.48]) K.rail([[x - 5.8, sy + 2.62, z], [x + 5.8, sy + 2.62, z]], { hidden: true, voice: 'pipe' });
   // harbour cranes along the quay (tall frames), the gantry over the yard
   for (const cx of [560, 960]) {
     const cy = terrainAt(cx, QZ - 8);

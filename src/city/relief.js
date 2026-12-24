@@ -143,24 +143,33 @@ function deckBridge(H, ax, az, bx, bz, width, o = {}) {
 }
 
 // ---------- the sunken street: walls, the walks along its rims, three bridges, ways down ----------
+// a long slab along z in one piece: between xa and xb, its top through the stations [[z, y]…], `deep` thick. (A row of
+// tilted boxes showed a black slit at every joint)
+function stripZ(B, xa, xb, P, deep, color, kind) {
+  if (P.length < 2) return; const V = [], q = (a, b, c, d) => V.push(...a, ...b, ...c, ...a, ...c, ...d);
+  for (let i = 0; i < P.length - 1; i++) { const [z0, y0] = P[i], [z1, y1] = P[i + 1]; q([xa, y0, z0], [xa, y1, z1], [xb, y1, z1], [xb, y0, z0]); q([xb, y0 - deep, z0], [xb, y0, z0], [xb, y1, z1], [xb, y1 - deep, z1]); q([xa, y0, z0], [xa, y0 - deep, z0], [xa, y1 - deep, z1], [xa, y1, z1]); }
+  { const [z0, y0] = P[0], [z1, y1] = P[P.length - 1]; q([xa, y0, z0], [xb, y0, z0], [xb, y0 - deep, z0], [xa, y0 - deep, z0]); q([xb, y1, z1], [xa, y1, z1], [xa, y1 - deep, z1], [xb, y1 - deep, z1]); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.computeVertexNormals(); g.userData.wedge = true; B.add(g, new THREE.Matrix4(), color, kind, { outlineT: 0, edges: false });
+}
 function buildValley(H) {
   const { K, W, B, S, F } = H, V = VALLEY, stone = '#9c9384', cope = '#c9c2b4';
   // the street down in the cut: sidewalks along the walls, asphalt in the middle, dashes
-  { const pts = []; for (let z = V.z0 + 6; z <= V.z3 - 6; z += 6) pts.push([V.x, z]); pts.push([V.x, V.z3 + 3]);      // (on to the cross street at its south end)
+  { const pts = [[V.x, V.z0 - 3]]; for (let z = V.z0 + 6; z <= V.z3 - 6; z += 6) pts.push([V.x, z]);      // (from the end of the street above: 5 m of grass lay between them)
+     pts.push([V.x, V.z3 + 3]);      // (on to the cross street at its south end)
     groundRibbon.inCut = true; groundRibbon(B, pts, V.floorHalf * 2 - 0.6, '#c8c1b4', 'walk', 0.07, 3);
     const P = groundRibbon(B, pts, V.floorHalf * 2 - 9, '#5a5868', 'road', 0.1, 3); groundRibbon.inCut = false; roadDashes(B, P); }
   for (const sd of [-1, 1]) {
     const xe = V.x + sd * V.floorHalf, xr = V.x + sd * V.rimHalf, xa = Math.min(xe, xr), xb = Math.max(xe, xr);
-    let rail = [];
+    let rail = [], walk = [], coping = []; const flushC = () => { stripZ(B, xe + sd * 0.35 - 0.5, xe + sd * 0.35 + 0.5, coping, 0.9, cope, 'paving'); coping = []; }, flushW = () => { stripZ(B, xa, xb, walk, 0.4, '#cfc8bb', 'walk'); walk = []; };
     const flush = () => { if (rail.length > 1) K.rail(rail, { color: '#e9e4f5', postColor: '#6a6458', postMax: 0.7, round: 0, radius: 0.07 }); rail = []; };
     for (let z = V.z0; z < V.z3 - 1; z += 8) {
       const z1 = z + 8, f0 = terrainAt(V.x, z), f1 = terrainAt(V.x, z1), r0 = terrainAt(xr, z), r1 = terrainAt(xr, z1);
       const d = Math.min(r0 - f0, r1 - f1);
-      if (Math.max(r0 - f0, r1 - f1) < 0.4) { flush(); continue; }
+      if (Math.max(r0 - f0, r1 - f1) < 0.4) { flush(); flushC(); flushW(); continue; }
       // the walk along the rim: a slab from the wall's top back to the ground behind it
       S.add((xe + xr) / 2, r0 + 0.02, z, (xe + xr) / 2, r1 + 0.02, z1, 4);
       const pitch = Math.atan2(r1 - r0, 8), SL = Math.hypot(8, r1 - r0), ym = (r0 + r1) / 2;
-      B.add(new THREE.BoxGeometry(8, 0.4, SL + 0.05), new THREE.Matrix4().makeRotationX(-pitch).setPosition((xe + xr) / 2, ym - 0.18, z + 4), '#cfc8bb', 'walk', { outlineT: 0, edges: false });
+      if (!walk.length) walk.push([z, r0 + 0.03]); walk.push([z1, r1 + 0.03]); void pitch; void SL; void ym;
       // the wall itself, and its coping
       const top = Math.min(r0, r1);
       B.box(xe - (sd > 0 ? 0 : 0.7), Math.min(f0, f1) - 1, z, xe + (sd > 0 ? 0.7 : 0), top + 0.1, z1, stone, 'brick', { outlineT: 0, edges: false });
@@ -168,10 +177,10 @@ function buildValley(H) {
       W.boxes.push({ x0: xa, y0: Math.min(f0, f1) - 1, z0: z, x1: xb, y1: top - 0.25, z1, tag: 'retain' });
       const atBridge = V.bridges.some(bz => z1 > bz - 11.5 && z < bz + 11.5) || (sd > 0 && z <= VALLEY_RAMP[1] && z1 > VALLEY_RAMP[1]);
       if (!atBridge) {
-        B.add(new THREE.BoxGeometry(1.0, 0.9, SL + 0.05), new THREE.Matrix4().makeRotationX(-pitch).setPosition(xe + sd * 0.35, ym + 0.42, z + 4), cope, 'paving', { outlineT: 0.05, edges: false });
+        if (!coping.length) coping.push([z, r0 + 0.87]); coping.push([z1, r1 + 0.87]);
         W.boxes.push({ x0: xe + (sd > 0 ? 0 : -0.7), y0: top - 0.5, z0: z, x1: xe + (sd > 0 ? 0.7 : 0), y1: top + 0.85, z1, tag: 'retain', nocam: true });
       }
-      if (atBridge) flush(); else { if (!rail.length) rail.push([xe + sd * 0.35, r0 + 0.95, z]); rail.push([xe + sd * 0.35, r1 + 0.95, z1]); }
+      if (atBridge) { flush(); flushC(); } else { if (!rail.length) rail.push([xe + sd * 0.35, r0 + 0.95, z]); rail.push([xe + sd * 0.35, r1 + 0.95, z1]); }
       // blind arches in the wall where it is tall enough: dark recesses, a lamp over every other one
       if (d > 7 && !atBridge && (Math.round(z / 8) % 2 === 0)) {
         const fy = Math.max(f0, f1);
@@ -181,7 +190,7 @@ function buildValley(H) {
         else { const c = pick(U.rng((z * 7 + sd * 3) | 0), ['#e4572e', '#2f8f9d', '#f2c14e', '#3e8f86', '#d9779a']); if (Paint.on) canvasSheet(B, xe - sd * 1.3, fy + 3.42, (z + z1) / 2, z1 - z - 2.8, 2.4, -sd * Math.PI / 2, 0.12, c, Math.max(5, Math.min(25, Math.round((z1 - z - 2.8) / 0.5) | 1)), true); else B.box(xe - sd * 1.3 - 1.2, fy + 3.3, z + 1.4, xe - sd * 1.3 + 1.2, fy + 3.45, z1 - 1.4, c, 'plain', { outlineT: 0.03, edges: false }); W.boxes.push({ x0: xe - sd * 1.3 - 1.2, y0: fy + 3.25, z0: z + 1.4, x1: xe - sd * 1.3 + 1.2, y1: fy + 3.45, z1: z1 - 1.4, tag: 'bounce', nocam: true }); }
       }
     }
-    flush();
+    flush(); flushC(); flushW();
   }
   // the bridges: each cross street strides over on two piers
   for (const bz of V.bridges) {
