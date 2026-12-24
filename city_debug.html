@@ -4076,7 +4076,11 @@ void main() {
 #elif KIND==7 || KIND==10 || KIND==16
       ex = .18;
 #endif
-      float cov = smoothstep(0.,.13, uSnow*1.32-(d1*.7+d2*.3)*.62-.12-ex-(1.-smoothstep(.3,.8,n.y))*1.5)*wxO; float tr = distance(w.xz,uCam.xz) < 76. ? texture2D(uTrail, w.xz/160.).r : 0.; tr *= up;
+      float cov = smoothstep(0.,.13, uSnow*1.32-(d1*.7+d2*.3)*.62-.12-ex-(1.-smoothstep(.3,.8,n.y))*1.5)*wxO;
+#if KIND==13
+      cov = min(cov, .34*uSnow);                                      // (reeds and tall grass: rimed all over, not blotched black and white)
+#endif
+      float tr = distance(w.xz,uCam.xz) < 76. ? texture2D(uTrail, w.xz/160.).r : 0.; tr *= up;
       vec3 sc = vec3(.95,.98,.985)*(.95+.07*d2+.03*smoothstep(.5,.56,d1)); sc += step(.988,h1(floor(w.xz*17.)))*fine(w.xz*17.)*.22*uSunK; sc = mix(sc, sc*vec3(.78,.83,.95), min(1.,tr*1.3)); a = mix(a, mix(sc, a*.7, min(.24,tr*.3)*step(.9,n.y)), cov); wxF *= 1.-cov; wxC = cov; }
 #endif
   }
@@ -4171,12 +4175,12 @@ void main(){ vec3 p=normalize(vP); float h=p.y; vec3 hz=mix(uHor,vec3(1.,.80,.56
  c+=uFlash*vec3(.22,.25,.34)*(.5+uOver*.5);
  gl_FragColor=vec4(c,0.); }`;
   // ink, contact shade, glow, grade
-  const POST = `varying vec2 vUv; uniform sampler2D tC,tB; uniform highp sampler2D tD; uniform vec2 uPx; uniform float uNear,uFarP,uNight,uW,uFr,uAO;
+  const POST = `varying vec2 vUv; uniform sampler2D tC,tB; uniform highp sampler2D tD; uniform vec2 uPx; uniform float uNear,uFarP,uNight,uW,uFr,uAO,uWat;
 float iz(vec2 u){ float z=texture2D(tD,u).r; return (uFarP-z*(uFarP-uNear))/(uNear*uFarP); }          // 1/depth: straight across any flat face, so only real edges bend it
 float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
 void main(){ vec4 c=texture2D(tC,vUv); float q=iz(vUv), z=1./q; vec2 o=uPx*uW*mix(1.,.62,smoothstep(12.,90.,z)), ox=vec2(o.x,0.), oy=vec2(0.,o.y);
  vec4 l=texture2D(tC,vUv-ox),r=texture2D(tC,vUv+ox),t=texture2D(tC,vUv+oy),b=texture2D(tC,vUv-oy); float ql=iz(vUv-ox),qr=iz(vUv+ox),qt=iz(vUv+oy),qb=iz(vUv-oy);
- float edge=smoothstep(.05,.13,max(abs(ql+qr-2.*q),abs(qt+qb-2.*q))/q), ek=max(max(abs(l.a-c.a),abs(r.a-c.a)),max(abs(t.a-c.a),abs(b.a-c.a))); { float mn=min(c.a,min(min(l.a,r.a),min(t.a,b.a))), mx=max(c.a,max(max(l.a,r.a),max(t.a,b.a))); if(ek>.03&&mn>.125&&mx<.48){ vec2 e=o*2.4; vec4 f=vec4(texture2D(tC,vUv-vec2(e.x,0.)).a,texture2D(tC,vUv+vec2(e.x,0.)).a,texture2D(tC,vUv+vec2(0.,e.y)).a,texture2D(tC,vUv-vec2(0.,e.y)).a); mn=min(min(f.x,f.y),min(f.z,f.w)); mx=max(max(f.x,f.y),max(f.z,f.w)); ek*=1.-step(abs(mn-.13),.004)*step(abs(mx-.475),.004); } } edge=max(edge,smoothstep(.035,.09,ek)*.85);      // (no line where water laps on open ground)
+ float edge=smoothstep(.05,.13,max(abs(ql+qr-2.*q),abs(qt+qb-2.*q))/q), ek=max(max(abs(l.a-c.a),abs(r.a-c.a)),max(abs(t.a-c.a),abs(b.a-c.a))); { float mn=min(c.a,min(min(l.a,r.a),min(t.a,b.a))), mx=max(c.a,max(max(l.a,r.a),max(t.a,b.a))); if(uWat>.5&&ek>.03&&mn>.125&&mx<.48){ vec2 e=o*2.4; vec4 f=vec4(texture2D(tC,vUv-vec2(e.x,0.)).a,texture2D(tC,vUv+vec2(e.x,0.)).a,texture2D(tC,vUv+vec2(0.,e.y)).a,texture2D(tC,vUv-vec2(0.,e.y)).a); mn=min(min(f.x,f.y),min(f.z,f.w)); mx=max(max(f.x,f.y),max(f.z,f.w)); ek*=1.-step(abs(mn-.13),.004)*step(abs(mx-.475),.004); } } edge=max(edge,smoothstep(.035,.09,ek)*.85);      // (no line where water laps on open ground)
  float leaf=step(.95,min(c.a,min(min(l.a,r.a),min(t.a,b.a)))); vec4 aa=abs(vec4(l.a,r.a,t.a,b.a)-.475); float lawn=step(max(max(aa.x,aa.y),max(aa.z,max(aa.w,abs(c.a-.475)))),.004); edge*=mix(1.,.14,leaf)*(1.-lawn);       // (leaves keep their outline, not every overlap; grass on grass has none)
  float zn=1./max(q,max(max(ql,qr),max(qt,qb))); edge*=1.-smoothstep(14.,160.,zn)*.93; if(zn>1500.) edge=0.; vec3 col=c.rgb;
  if(uAO>.5&&z<120.){ float ao=0.,ro=ign(gl_FragCoord.xy+5.588*uFr)*6.283,R=1.1*q; for(int i=0;i<6;i++){ float an=ro+float(i)*2.4; vec2 u=vec2(cos(an),sin(an))*R*sqrt((float(i)+.6)/6.)*vec2(uPx.x/uPx.y,1.); float s=z*(.5*z*(iz(vUv+u)+iz(vUv-u))-1.); ao+=smoothstep(.03,.35,s)*(1.-smoothstep(.5,1.2,s)); } ao=ao/6.*(1.-smoothstep(60.,120.,z)); col*=mix(vec3(1.),vec3(.52,.46,.62),clamp(ao*1.3,0.,.62)*(1.-step(.95,c.a))*(1.-uNight*smoothstep(.55,.95,max(c.r,max(c.g,c.b))))); }
@@ -4231,7 +4235,7 @@ void main(){ vec3 cur=texture2D(tN,vUv).rgb, m1=vec3(0.), m2=vec3(0.); float z=1
     const px = V(new THREE.Vector2());
     bright = pm('varying vec2 vUv; uniform sampler2D t; uniform vec2 p; void main(){ vec3 c=vec3(0.); for(int j=0;j<2;j++)for(int i=0;i<2;i++){ vec3 s=min(texture2D(t,vUv+(vec2(float(i),float(j))-.5)*p).rgb,4.); c+=s*smoothstep(1.05,1.8,max(s.r,max(s.g,s.b))); } gl_FragColor=vec4(c*.25,1.); }', { t: V(null), p: V(new THREE.Vector2()) });
     blur = pm('varying vec2 vUv; uniform sampler2D t; uniform vec2 d; void main(){ vec3 c=texture2D(t,vUv).rgb*.2; for(int i=1;i<7;i++){ float f=float(i); float w=exp(-f*f*.07)*.17; c+=w*(texture2D(t,vUv+d*f*1.6).rgb+texture2D(t,vUv-d*f*1.6).rgb); } gl_FragColor=vec4(c*.62,1.); }', { t: V(null), d: V(new THREE.Vector2()) });
-    post = pm(POST, { tC: V(null), tD: V(null), tB: V(null), uPx: px, uNear: V(0.3), uFarP: V(9000), uNight: X.uNight, uW: V(1), uFr: V(0), uAO: V(1) });
+    post = pm(POST, { tC: V(null), tD: V(null), tB: V(null), uPx: px, uNear: V(0.3), uFarP: V(9000), uNight: X.uNight, uW: V(1), uFr: V(0), uAO: V(1), uWat: V(0) });
     taa = pm(TAA, { tN: V(null), tH: V(null), tD: V(null), uPx: px, uInv: V(new THREE.Matrix4()), uPrev: V(new THREE.Matrix4()), uNao: V(V3()), uNaoD: V(V3()), uKeep: V(0.9) });
     show = pm('varying vec2 vUv; uniform sampler2D t; void main(){ gl_FragColor=vec4(texture2D(t,vUv).rgb,1.); }', { t: V(null) });
     dep = new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: 'void main(){ vec4 p=vec4(position,1.);\n#ifdef USE_INSTANCING\n p=instanceMatrix*p;\n#endif\n gl_Position=projectionMatrix*viewMatrix*modelMatrix*p; }', fragmentShader: 'void main(){ gl_FragColor=vec4(1.); }' });
@@ -4348,7 +4352,7 @@ void main(){ vec3 cur=texture2D(tN,vUv).rgb, m1=vec3(0.), m2=vec3(0.); float z=1
     }
     R.setRenderTarget(main); R.clear(); R.render(scene, cam); scene.matrixWorldAutoUpdate = mwa;
     bright.uniforms.t.value = main.texture; bright.uniforms.p.value.set(2 / vw, 2 / vh); pass(bright, bA); blur.uniforms.t.value = bA.texture; blur.uniforms.d.value.set(1 / bA.width, 0); pass(blur, bB); blur.uniforms.t.value = bB.texture; blur.uniforms.d.value.set(0, 1 / bA.height); pass(blur, bA);
-    const u = post.uniforms; u.tC.value = main.texture; u.tD.value = main.depthTexture; u.tB.value = bA.texture; u.uNear.value = cam.near; u.uFarP.value = cam.far; u.uFr.value = frame % 8; u.uAO.value = lvl > 1 ? 0 : 1; pass(post, ldr);
+    const u = post.uniforms; u.tC.value = main.texture; u.tD.value = main.depthTexture; u.tB.value = bA.texture; u.uNear.value = cam.near; u.uFarP.value = cam.far; u.uFr.value = frame % 8; u.uAO.value = lvl > 1 ? 0 : 1; u.uWat.value = waterNear(X.uCam.value) === null ? 0 : 1; pass(post, ldr);
     cam.projectionMatrix.copy(P0); cam.projectionMatrixInverse.copy(P0).invert(); T.uInv.value.multiplyMatrices(cam.matrixWorld, cam.projectionMatrixInverse);
     T.tN.value = ldr.texture; T.tH.value = hA.texture; T.tD.value = main.depthTexture; T.uPrev.value.copy(prevVP); T.uNao.value.copy(nao); T.uNaoD.value.copy(nao).sub(prevNao); T.uKeep.value = fresh || o.first ? 0 : 0.9; pass(taa, hB); [hA, hB] = [hB, hA]; fresh = false;
     prevVP.multiplyMatrices(P0, cam.matrixWorldInverse); prevNao.copy(nao);
@@ -7622,6 +7626,8 @@ function buildStations(K, M, S, F) {
           { const cm = sd * (IN + WIDTH / 2 + 0.45), [ax, ay, az] = L(a, cm, CAN), [bx, by, bz] = L(b, cm, CAN); const s = S.add(ax, ay, az, bx, by, bz, WIDTH / 2 + 0.15); if (s) s.th = 0.35; B.solidBox((ax + bx) / 2, (ay + by) / 2 - 0.17, (az + bz) / 2, WIDTH + 0.3, 0.26, Math.hypot(bx - ax, bz - az) + 0.05, Math.atan2(bx - ax, bz - az)); }
           if (k % 4 === 0) { const [px, , pz] = L(a, sd * (IN + WIDTH - 0.6)); K.cyl(px, p.y + PH, pz, 0.14, CAN - PH, '#3a3550', { outline: 0.03, seg: 6 }); W.boxes.push({ x0: px - 0.2, y0: p.y + PH, z0: pz - 0.2, x1: px + 0.2, y1: p.y + CAN, z1: pz + 0.2 }); }
         }
+        // lights under the canopy: the platforms were the darkest places in town
+        if (!st.under && k % 5 === 0 && Math.abs(k) < hn * 0.66) { const [lx, , lz] = L(a, sd * (IN + WIDTH * 0.52)), ry = Math.atan2(a.dx, a.dz); B.add(new THREE.BoxGeometry(0.22, 0.1, 1.9), new THREE.Matrix4().makeRotationY(ry).setPosition(lx, p.y + CAN - 0.37, lz), '#ffe9c4', 'lamp', { outlineT: 0.02, edges: false, solid: false }); if (k % 10 === 0) W.lamps.push([lx, p.y + CAN - 0.7, lz]); }
         if (k % 3 === 0) { const [fx, , fz] = L(a, om); F.add(new THREE.BoxGeometry(WIDTH - 0.4, 2, M.step * 3), new THREE.Matrix4().makeRotationY(Math.atan2(a.dx, a.dz)).setPosition(fx, p.y - 0.2, fz), '#c8c0b0'); }
       }
       // name boards and benches along the platform
@@ -13169,7 +13175,7 @@ function carousel(H, x, z, r) {
   H.blob(x, z, 14, 14, '#d8cbb0', 'tiles', 0.07, 7);
   K.cyl(x, y - 0.3, z, 7.6, 0.55, '#c9a24a', { outline: 0.06, seg: 24 });          // the fixed base
   W.boxes.push({ x0: x - 0.6, y0: y, z0: z - 0.6, x1: x + 0.6, y1: y + 5, z1: z + 0.6, tag: 'column' });
-  W.carousel = { x, z, y: y + 0.55, R: 7.2, w: 0.45, a: 0 };
+  W.carousel = { x, z, y: y + 0.55, R: 7.2, w: 0.45, a: 0 }; for (const a of [0.8, 2.9, 5.0]) W.lamps.push([x + Math.cos(a) * 5.2, y + 4.1, z + Math.sin(a) * 5.2]);      // (its bulbs light the horses)
   H.spot('carousel', x, z, 30);
   const ring = []; for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; ring.push([x + Math.cos(a) * 10, y + 0.9, z + Math.sin(a) * 10]); }
   K.rail(ring, { loop: true, color: '#e9e4f5', postColor: '#c4523a', round: 1 });
@@ -14436,11 +14442,11 @@ void main(){ vec2 d = cameraPosition.xz-iL.xz; float D = length(d); d /= max(D,.
 const Shore = (() => {
   const OFF = [-8, -6, -4.5, -3.3, -2.4, -1.6, -0.8, 0, 0.8, 1.6, 2.6, 3.8, 5.2, 7, 9.5, 12.5];
   // P: points along the waterline, [x, z, nx, nz] with the normal out to the water; level: the water's height
-  function strip(O, P, level, loop, calm, lift = 0) {      // (lift: a path laid on the ground there, right to the water)
-    const N = P.length, M = OFF.length, base = O.pos.length / 3; let run = 0;
+  function strip(O, P, level, loop, calm, lift = 0, ends = [1, 1], from = 0) {      // (lift: a path laid on the ground there, right to the water)
+    const N = P.length, M = OFF.length, base = O.pos.length / 3; let run = from;
     for (let i = 0; i < N + (loop ? 1 : 0); i++) {
       const [x, z, nx, nz] = P[i % N]; if (i) { const q = P[(i - 1) % N]; run += Math.hypot(x - q[0], z - q[1]); }
-      const H = OFF.map(d => terrainAt(x + nx * d, z + nz * d) - level + lift), k0 = OFF.indexOf(-3.3), k1 = OFF.indexOf(3.8), slope = Math.max(0.05, (H[k0] - H[k1]) / (OFF[k1] - OFF[k0])), end = loop ? 1 : U.clamp(Math.min(i, N - 1 - i) / 4, 0, 1);
+      const H = OFF.map(d => terrainAt(x + nx * d, z + nz * d) - level + lift), k0 = OFF.indexOf(-3.3), k1 = OFF.indexOf(3.8), slope = Math.max(0.05, (H[k0] - H[k1]) / (OFF[k1] - OFF[k0])), end = loop ? 1 : U.clamp(Math.min(ends[0] ? i : 9, ends[1] ? N - 1 - i : 9) / 4, 0, 1);
       for (let k = 0; k < M; k++) { O.pos.push(x + nx * OFF[k], level + Math.max(H[k], 0) + 0.045, z + nz * OFF[k]); O.d.push(U.clamp(-H[k] / slope, -30, 30)); O.u.push(run, end * (k === 0 || k === M - 1 ? 0 : 1), calm); }
       if (i) for (let k = 0; k < M - 1; k++) { const a = base + (i - 1) * M + k, b = a + 1, c = base + i * M + k, d = c + 1; O.idx.push(a, b, c, b, d, c); }
     }
@@ -14456,10 +14462,10 @@ const Shore = (() => {
   const VERT = 'attribute float aD; attribute vec3 aU; varying float vD; varying vec3 vU; varying vec3 vFW; void main(){ vD = aD; vU = aU; vFW = position; gl_Position = projectionMatrix*viewMatrix*vec4(position,1.); }';
   const BODY = `
   vec3 w = vFW, n = vec3(0.,1.,0.); vec2 p = w.xz; float calm = vU.z, dist = distance(w,uCam), n1 = vn(p*.21), n2 = vn(p*.8+5.), n3 = vn(p*2.6+vec2(uT*.05,0.)), D = vD+(n2-.5)*.7;
-  vec4 C = vec4(0.);
+  vec4 C = vec4(0.); vec3 LI = light(vec3(.6), n, w)/.6;      // (the light here, once for all three)
   #define OVER(col, al) { float q_ = clamp(al,0.,1.), a_ = q_+C.a*(1.-q_); C = vec4(((col)*q_+C.rgb*C.a*(1.-q_))/max(a_,.0001), a_); }
   // the bottom seen through the shallows, then nothing but water
-  { float s = smoothstep(7.5,.0,vD+(n1-.5)*2.5)*step(0.,vD); vec3 bed = light(mix(vec3(.52,.44,.30), vec3(.70,.74,.58), smoothstep(.0,1.6,vD)), n, w); if (vD > -.4) { C.rgb = bed; C.a = s*mix(mix(.72,.50,smoothstep(.0,1.6,vD)),.34,calm); } }
+  { float s = smoothstep(7.5,.0,vD+(n1-.5)*2.5)*step(0.,vD); vec3 bed = LI*mix(vec3(.52,.44,.30), vec3(.70,.74,.58), smoothstep(.0,1.6,vD)); if (vD > -.4) { C.rgb = bed; C.a = s*mix(mix(.72,.50,smoothstep(.0,1.6,vD)),.34,calm); } }
   float wet = 0., foam = 0., film = 0.;
   for (int k=0;k<2;k++) {
     float fk = float(k), t = uT*mix(.105,.05,calm)+fk*.5+.55*vn(vec2(vU.x*.018,fk*9.+2.)), c = floor(t), f = t-c, r = h1(vec2(c,fk+3.)), up = mix((.7+1.5*r)*(.55+.9*vn(vec2(vU.x*.05,c*3.7+fk*11.))), .25, calm);
@@ -14473,22 +14479,22 @@ const Shore = (() => {
   }
   // sand that stays dark as far as the waves reach, and shines where the last one has just gone
   wet = smoothstep(mix(-2.9,-1.2,calm),mix(-2.1,-.5,calm),D+(n1-.5)*1.3)*(1.-smoothstep(.15,.8,vD)); wet = max(wet, film*.9);
-  if (wet > .01) { float dry = 1.-min(1.,uSnow*1.6); vec3 v = normalize(w-uCam); vec3 sheen = mix(uHor,uTop,.35); vec3 s = light(vec3(.50,.40,.26), n, w); s = mix(s, sheen*.9, (.10+.45*film)*pow(1.-max(0.,-v.y),2.2)); OVER(s, wet*mix(.62,.80,film)*mix(.45,1.,dry)*mix(1.,.6,calm)) }
-  foam *= mix(.96,.55,smoothstep(40.,220.,dist)); vec3 fc = light(vec3(.93,.96,.95), n, w); OVER(fc, foam)
+  if (wet > .01) { float dry = 1.-min(1.,uSnow*1.6); vec3 v = normalize(w-uCam); vec3 sheen = mix(uHor,uTop,.35); vec3 s = LI*vec3(.50,.40,.26); s = mix(s, sheen*.9, (.10+.45*film)*pow(1.-max(0.,-v.y),2.2)); OVER(s, wet*mix(.62,.80,film)*mix(.45,1.,dry)*mix(1.,.6,calm)) }
+  foam *= mix(.96,.55,smoothstep(40.,220.,dist)); vec3 fc = LI*vec3(.93,.96,.95); OVER(fc, foam)
   C.a *= vU.y*(1.-calm*uIce.w); if (C.a < .004) discard; gl_FragColor = C;`;
-  let mesh = null;
+  const meshes = [];
   function init(W) {
-    if (!Paint.on) return; const O = { pos: [], d: [], u: [], idx: [] };
+    if (!Paint.on) return; const mat = new THREE.ShaderMaterial({ uniforms: Paint.X, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6, vertexShader: VERT, fragmentShader: Paint.shaded('varying float vD; varying vec3 vU;', BODY) }); let tri = 0;
+    // (in pieces, so that only those in view are drawn)
+    const lay = (P, level, loop, calm, lift, ends = [1, 1], from = 0) => { const O = { pos: [], d: [], u: [], idx: [] }; strip(O, P, level, loop, calm, lift, ends, from); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(O.pos, 3)); g.setAttribute('aD', new THREE.Float32BufferAttribute(O.d, 1)); g.setAttribute('aU', new THREE.Float32BufferAttribute(O.u, 3)); g.setIndex(O.idx); const m = new THREE.Mesh(g, mat); m.renderOrder = 4; m.userData.nomirror = true; W.group.add(m); meshes.push(m); tri += O.idx.length / 3; };
     // the beach, in runs: not under the lido's deck, nor along the harbour's quay
-    let run = []; const flush = () => { if (run.length > 6) { const Z = smooth(run.map(p => p[1]), false), P = run.map(([x], i) => { const a = Math.max(0, i - 1), b = Math.min(run.length - 1, i + 1), tx = run[b][0] - run[a][0], tz = Z[b] - Z[a], L = Math.hypot(tx, tz); return [x, Z[i], -tz / L, tx / L]; }); strip(O, P, 0, false, 0); } run = []; };
+    let run = []; const flush = () => { if (run.length > 6) { const Z = smooth(run.map(p => p[1]), false), P = run.map(([x], i) => { const a = Math.max(0, i - 1), b = Math.min(run.length - 1, i + 1), tx = run[b][0] - run[a][0], tz = Z[b] - Z[a], L = Math.hypot(tx, tz); return [x, Z[i], -tz / L, tx / L]; }); const C = 50; let s = 0; for (let a = 0; a < P.length - 1; a += C) { const Q = P.slice(a, a + C + 1); lay(Q, 0, false, 0, 0, [a === 0 ? 1 : 0, a + C >= P.length - 1 ? 1 : 0], s); for (let k = 1; k < Q.length; k++) s += Math.hypot(Q[k][0] - Q[k - 1][0], Q[k][1] - Q[k - 1][1]); } } run = []; };
     for (let x = TER.x0 + 2; x < 172; x += 2) { const s = shoreZ(x), z = x > LIDO.x0 - 4 && x < LIDO.x1 + 18 ? null : zero(t => terrainAt(x, t), s - 10, s + 60); if (z === null || run.length && Math.abs(z - run[run.length - 1][1]) > 5) flush(); if (z !== null) run.push([x, z]); } flush();
-    { const P = ring(ISLE.x, ISLE.z, 0, 20, 150, 220, 1); if (P) strip(O, P, 0, true, 0.25); }
-    if (W.pond) { const w = W.waters.find(q => q.pond), P = ring(W.pond.x, W.pond.z, w ? w.y : W.pond.y, 30, W.pond.r + 10, 180, -1); if (P) strip(O, P.map(([x, z, a, b]) => [x, z, a, b]), w ? w.y : W.pond.y, true, 1, 0.08); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(O.pos, 3)); g.setAttribute('aD', new THREE.Float32BufferAttribute(O.d, 1)); g.setAttribute('aU', new THREE.Float32BufferAttribute(O.u, 3)); g.setIndex(O.idx);
-    mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: Paint.X, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6, vertexShader: VERT, fragmentShader: Paint.shaded('varying float vD; varying vec3 vU;', BODY) }));
-    mesh.renderOrder = 4; mesh.frustumCulled = false; mesh.userData.nomirror = true; W.group.add(mesh); console.log(`shore: ${O.idx.length / 3} triangles`);
+    { const P = ring(ISLE.x, ISLE.z, 0, 20, 150, 220, 1); if (P) lay(P, 0, true, 0.25, 0); }
+    if (W.pond) { const w = W.waters.find(q => q.pond), y = w ? w.y : W.pond.y, P = ring(W.pond.x, W.pond.z, y, 30, W.pond.r + 10, 180, -1); if (P) lay(P, y, true, 1, 0.15); }
+    console.log(`shore: ${tri} triangles in ${meshes.length} pieces`);
   }
-  return { init, get mesh() { return mesh; } };
+  return { init, meshes };
 })();
 
 // ============================================================

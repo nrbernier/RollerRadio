@@ -7,11 +7,11 @@
 const Shore = (() => {
   const OFF = [-8, -6, -4.5, -3.3, -2.4, -1.6, -0.8, 0, 0.8, 1.6, 2.6, 3.8, 5.2, 7, 9.5, 12.5];
   // P: points along the waterline, [x, z, nx, nz] with the normal out to the water; level: the water's height
-  function strip(O, P, level, loop, calm, lift = 0) {      // (lift: a path laid on the ground there, right to the water)
-    const N = P.length, M = OFF.length, base = O.pos.length / 3; let run = 0;
+  function strip(O, P, level, loop, calm, lift = 0, ends = [1, 1], from = 0) {      // (lift: a path laid on the ground there, right to the water)
+    const N = P.length, M = OFF.length, base = O.pos.length / 3; let run = from;
     for (let i = 0; i < N + (loop ? 1 : 0); i++) {
       const [x, z, nx, nz] = P[i % N]; if (i) { const q = P[(i - 1) % N]; run += Math.hypot(x - q[0], z - q[1]); }
-      const H = OFF.map(d => terrainAt(x + nx * d, z + nz * d) - level + lift), k0 = OFF.indexOf(-3.3), k1 = OFF.indexOf(3.8), slope = Math.max(0.05, (H[k0] - H[k1]) / (OFF[k1] - OFF[k0])), end = loop ? 1 : U.clamp(Math.min(i, N - 1 - i) / 4, 0, 1);
+      const H = OFF.map(d => terrainAt(x + nx * d, z + nz * d) - level + lift), k0 = OFF.indexOf(-3.3), k1 = OFF.indexOf(3.8), slope = Math.max(0.05, (H[k0] - H[k1]) / (OFF[k1] - OFF[k0])), end = loop ? 1 : U.clamp(Math.min(ends[0] ? i : 9, ends[1] ? N - 1 - i : 9) / 4, 0, 1);
       for (let k = 0; k < M; k++) { O.pos.push(x + nx * OFF[k], level + Math.max(H[k], 0) + 0.045, z + nz * OFF[k]); O.d.push(U.clamp(-H[k] / slope, -30, 30)); O.u.push(run, end * (k === 0 || k === M - 1 ? 0 : 1), calm); }
       if (i) for (let k = 0; k < M - 1; k++) { const a = base + (i - 1) * M + k, b = a + 1, c = base + i * M + k, d = c + 1; O.idx.push(a, b, c, b, d, c); }
     }
@@ -27,10 +27,10 @@ const Shore = (() => {
   const VERT = 'attribute float aD; attribute vec3 aU; varying float vD; varying vec3 vU; varying vec3 vFW; void main(){ vD = aD; vU = aU; vFW = position; gl_Position = projectionMatrix*viewMatrix*vec4(position,1.); }';
   const BODY = `
   vec3 w = vFW, n = vec3(0.,1.,0.); vec2 p = w.xz; float calm = vU.z, dist = distance(w,uCam), n1 = vn(p*.21), n2 = vn(p*.8+5.), n3 = vn(p*2.6+vec2(uT*.05,0.)), D = vD+(n2-.5)*.7;
-  vec4 C = vec4(0.);
+  vec4 C = vec4(0.); vec3 LI = light(vec3(.6), n, w)/.6;      // (the light here, once for all three)
   #define OVER(col, al) { float q_ = clamp(al,0.,1.), a_ = q_+C.a*(1.-q_); C = vec4(((col)*q_+C.rgb*C.a*(1.-q_))/max(a_,.0001), a_); }
   // the bottom seen through the shallows, then nothing but water
-  { float s = smoothstep(7.5,.0,vD+(n1-.5)*2.5)*step(0.,vD); vec3 bed = light(mix(vec3(.52,.44,.30), vec3(.70,.74,.58), smoothstep(.0,1.6,vD)), n, w); if (vD > -.4) { C.rgb = bed; C.a = s*mix(mix(.72,.50,smoothstep(.0,1.6,vD)),.34,calm); } }
+  { float s = smoothstep(7.5,.0,vD+(n1-.5)*2.5)*step(0.,vD); vec3 bed = LI*mix(vec3(.52,.44,.30), vec3(.70,.74,.58), smoothstep(.0,1.6,vD)); if (vD > -.4) { C.rgb = bed; C.a = s*mix(mix(.72,.50,smoothstep(.0,1.6,vD)),.34,calm); } }
   float wet = 0., foam = 0., film = 0.;
   for (int k=0;k<2;k++) {
     float fk = float(k), t = uT*mix(.105,.05,calm)+fk*.5+.55*vn(vec2(vU.x*.018,fk*9.+2.)), c = floor(t), f = t-c, r = h1(vec2(c,fk+3.)), up = mix((.7+1.5*r)*(.55+.9*vn(vec2(vU.x*.05,c*3.7+fk*11.))), .25, calm);
@@ -44,20 +44,20 @@ const Shore = (() => {
   }
   // sand that stays dark as far as the waves reach, and shines where the last one has just gone
   wet = smoothstep(mix(-2.9,-1.2,calm),mix(-2.1,-.5,calm),D+(n1-.5)*1.3)*(1.-smoothstep(.15,.8,vD)); wet = max(wet, film*.9);
-  if (wet > .01) { float dry = 1.-min(1.,uSnow*1.6); vec3 v = normalize(w-uCam); vec3 sheen = mix(uHor,uTop,.35); vec3 s = light(vec3(.50,.40,.26), n, w); s = mix(s, sheen*.9, (.10+.45*film)*pow(1.-max(0.,-v.y),2.2)); OVER(s, wet*mix(.62,.80,film)*mix(.45,1.,dry)*mix(1.,.6,calm)) }
-  foam *= mix(.96,.55,smoothstep(40.,220.,dist)); vec3 fc = light(vec3(.93,.96,.95), n, w); OVER(fc, foam)
+  if (wet > .01) { float dry = 1.-min(1.,uSnow*1.6); vec3 v = normalize(w-uCam); vec3 sheen = mix(uHor,uTop,.35); vec3 s = LI*vec3(.50,.40,.26); s = mix(s, sheen*.9, (.10+.45*film)*pow(1.-max(0.,-v.y),2.2)); OVER(s, wet*mix(.62,.80,film)*mix(.45,1.,dry)*mix(1.,.6,calm)) }
+  foam *= mix(.96,.55,smoothstep(40.,220.,dist)); vec3 fc = LI*vec3(.93,.96,.95); OVER(fc, foam)
   C.a *= vU.y*(1.-calm*uIce.w); if (C.a < .004) discard; gl_FragColor = C;`;
-  let mesh = null;
+  const meshes = [];
   function init(W) {
-    if (!Paint.on) return; const O = { pos: [], d: [], u: [], idx: [] };
+    if (!Paint.on) return; const mat = new THREE.ShaderMaterial({ uniforms: Paint.X, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6, vertexShader: VERT, fragmentShader: Paint.shaded('varying float vD; varying vec3 vU;', BODY) }); let tri = 0;
+    // (in pieces, so that only those in view are drawn)
+    const lay = (P, level, loop, calm, lift, ends = [1, 1], from = 0) => { const O = { pos: [], d: [], u: [], idx: [] }; strip(O, P, level, loop, calm, lift, ends, from); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(O.pos, 3)); g.setAttribute('aD', new THREE.Float32BufferAttribute(O.d, 1)); g.setAttribute('aU', new THREE.Float32BufferAttribute(O.u, 3)); g.setIndex(O.idx); const m = new THREE.Mesh(g, mat); m.renderOrder = 4; m.userData.nomirror = true; W.group.add(m); meshes.push(m); tri += O.idx.length / 3; };
     // the beach, in runs: not under the lido's deck, nor along the harbour's quay
-    let run = []; const flush = () => { if (run.length > 6) { const Z = smooth(run.map(p => p[1]), false), P = run.map(([x], i) => { const a = Math.max(0, i - 1), b = Math.min(run.length - 1, i + 1), tx = run[b][0] - run[a][0], tz = Z[b] - Z[a], L = Math.hypot(tx, tz); return [x, Z[i], -tz / L, tx / L]; }); strip(O, P, 0, false, 0); } run = []; };
+    let run = []; const flush = () => { if (run.length > 6) { const Z = smooth(run.map(p => p[1]), false), P = run.map(([x], i) => { const a = Math.max(0, i - 1), b = Math.min(run.length - 1, i + 1), tx = run[b][0] - run[a][0], tz = Z[b] - Z[a], L = Math.hypot(tx, tz); return [x, Z[i], -tz / L, tx / L]; }); const C = 50; let s = 0; for (let a = 0; a < P.length - 1; a += C) { const Q = P.slice(a, a + C + 1); lay(Q, 0, false, 0, 0, [a === 0 ? 1 : 0, a + C >= P.length - 1 ? 1 : 0], s); for (let k = 1; k < Q.length; k++) s += Math.hypot(Q[k][0] - Q[k - 1][0], Q[k][1] - Q[k - 1][1]); } } run = []; };
     for (let x = TER.x0 + 2; x < 172; x += 2) { const s = shoreZ(x), z = x > LIDO.x0 - 4 && x < LIDO.x1 + 18 ? null : zero(t => terrainAt(x, t), s - 10, s + 60); if (z === null || run.length && Math.abs(z - run[run.length - 1][1]) > 5) flush(); if (z !== null) run.push([x, z]); } flush();
-    { const P = ring(ISLE.x, ISLE.z, 0, 20, 150, 220, 1); if (P) strip(O, P, 0, true, 0.25); }
-    if (W.pond) { const w = W.waters.find(q => q.pond), P = ring(W.pond.x, W.pond.z, w ? w.y : W.pond.y, 30, W.pond.r + 10, 180, -1); if (P) strip(O, P.map(([x, z, a, b]) => [x, z, a, b]), w ? w.y : W.pond.y, true, 1, 0.08); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(O.pos, 3)); g.setAttribute('aD', new THREE.Float32BufferAttribute(O.d, 1)); g.setAttribute('aU', new THREE.Float32BufferAttribute(O.u, 3)); g.setIndex(O.idx);
-    mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: Paint.X, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6, vertexShader: VERT, fragmentShader: Paint.shaded('varying float vD; varying vec3 vU;', BODY) }));
-    mesh.renderOrder = 4; mesh.frustumCulled = false; mesh.userData.nomirror = true; W.group.add(mesh); console.log(`shore: ${O.idx.length / 3} triangles`);
+    { const P = ring(ISLE.x, ISLE.z, 0, 20, 150, 220, 1); if (P) lay(P, 0, true, 0.25, 0); }
+    if (W.pond) { const w = W.waters.find(q => q.pond), y = w ? w.y : W.pond.y, P = ring(W.pond.x, W.pond.z, y, 30, W.pond.r + 10, 180, -1); if (P) lay(P, y, true, 1, 0.15); }
+    console.log(`shore: ${tri} triangles in ${meshes.length} pieces`);
   }
-  return { init, get mesh() { return mesh; } };
+  return { init, meshes };
 })();
