@@ -26,7 +26,7 @@ function buildOldTown(H) {
   const sq = OLDWALL.square;  // the square at the top of the hill, inside the walls
   // the square
   const sqR = [sq[0] - 26, sq[1] - 24, sq[0] + 26, sq[1] + 24];
-  H.patch(sqR, '#c9b79a', 'walk', 0.07); H.reserve(sqR);
+  H.patch(sqR, '#c9b79a', 'walk', 0.085); H.reserve(sqR);
   // the bell tower in the square's corner
   const tx = sq[0] + 14, tz = sq[1] - 12, ty = terrainAt(tx, tz);
   K.box(tx - 3.5, ty - 1, tz - 3.5, tx + 3.5, ty + 18, tz + 3.5, '#e8dcc4', 'brick', { outlineT: 0.12 });
@@ -427,7 +427,7 @@ function courtBlock(H, cx, cz, r, o = {}) {
   }
   // the yard: paving, a tree, a bench; a gallery along the north wing with a stair up to it, and a second flight to the roof
   const Y = [x0 + t, z0 + t, x1 - t, z1 - t], gy = hi + 3.6;
-  H.patch(Y, '#c9b79a', 'walk', 0.07);
+  H.patch(Y, '#c9b79a', 'walk', 0.085);
   H.planter(cx + 3, cz + 1, 3, 3, { h: 0.5, tree: pick(r, ['#5f8f4a', '#6f9a4a', '#d9779a']) });
   H.bench(cx - 4, Y[3] - 1.6, true, { color: '#7a5a3a' });
   gallery(H, faceFrame('s', Y[0], z0, Y[2], Y[1]), gy, r, { inset: 0, dep: 1.7, rail: '#6a4a2e' });
@@ -473,7 +473,7 @@ function oldPad(H, p, r) {
     H.bench(x - 6, z + 8, true, { color: '#7a5a3a' }); H.bench(x + 6, z - 8, true, { color: '#7a5a3a' });
     return;
   }
-  H.patch(R, stone, 'walk', 0.07);
+  H.patch(R, stone, 'walk', 0.085);
   if (kind === 'church') {
     // the chapel: a whitewashed nave under a steep roof, a tower with a spire at its south end
     const nx0 = x - 6, nz0 = z - 15, nx1 = x + 6, nz1 = z + 3, white = '#f4ecd8', rc = q.roofs[1];
@@ -530,7 +530,7 @@ const MKT = { hall: [690, -80, 810, -10], field: [600, -124, 900, 44], tower: [8
 function buildMarket(H) {
   const { K, W, B, F, S } = H, r = U.rng(505), put = H.put;
   const R = PLAN.byKey.market.rect, roofs = W.roofsMkt = [];
-  H.patch([R[0] + 4, R[1] + 4, R[2] - 4, R[3] - 4], '#c9a983', 'walk', 0.062);
+  H.patch([R[0] + 4, R[1] + 4, R[2] - 4, R[3] - 4], '#c9a983', 'walk', 0.045);
   // the hall: columns, a big skateable gable roof
   const [hx0, hz0, hx1, hz1] = MKT.hall;
   const [hlo, hhi] = groundSpan(hx0, hz0, hx1, hz1), hy = hhi + 9;
@@ -618,7 +618,7 @@ function buildMarket(H) {
   marketTower(H, MKT.tower[0], MKT.tower[1]);
   // the great market: rows of stalls all round the hall, each part of the field with its own trade
   const GM = MKT.field;
-  H.patch(GM, '#bfa57e', 'tiles', 0.065);
+  H.patch(GM, '#bfa57e', 'tiles', 0.062);
   const rows = [[-120, 'cloth'], [-108, 'cloth'], [-96, 'spice'], [4, 'fruit'], [16, 'fruit'], [28, 'flower'], [40, 'flower']].map(([z, k]) => [z, k, GM[0] + 6, GM[2] - 4]);
   for (const z of [-70, -58, -46, -34, -22]) rows.push([z, 'spice', GM[0] + 6, hx0 - 8], [z, 'cloth', hx1 + 10, GM[2] - 4]);
   // ---- things to ride, one kind per trade ----

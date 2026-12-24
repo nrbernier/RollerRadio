@@ -170,7 +170,7 @@ function buildCanals(H) {
 function buildDocks(H) {
   const { K, W, B, F, S } = H, r = U.rng(707);
   const R = PLAN.byKey.docks.rect, QZ = PLAN.docksQuayZ;
-  H.patch([Math.max(R[0] - 4, 232 - XF.dx), R[1] - 6, R[2] + 20, QZ], '#8c877e', 'walk', 0.03);      // (from the siding east: west of it the paving ran under the canal quarter's houses and paths)
+  H.patch([Math.max(R[0] - 4, 232 - XF.dx), R[1] - 6, R[2] + 20, QZ], '#8c877e', 'walk', 0.02);      // (from the siding east: west of it the paving ran under the canal quarter's houses and paths)
   // quay edge: a stone wall down into the harbour, bollards
   for (let x = R[0] - 4; x < R[2] + 20; x += 40) {
     B.box(x, -6, QZ, Math.min(R[2] + 20, x + 40), 3.9, QZ + 1, '#6f6a62', 'brick', { outlineT: 0, edges: false });

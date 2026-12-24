@@ -419,14 +419,14 @@ function buildBusiness(H) {
     const x = xs[i] + jog[i][j], za = j === 0 ? R[1] + 4 : zs[j] - street / 2, zb = j === zs.length - 2 ? R[3] - 4 : zs[j + 1] + street / 2;
     // (north of downtown the metro runs in a cutting: the street crosses it on a bridge)
     const cut = j === 0 ? cuttingSpan(W.metro, x, za, zb) : null;
-    for (const [a, b] of (cut ? [[za, cut[0]], [cut[1], zb]] : [[za, zb]])) { groundRibbon(B, [[x, a], [x, b]], street + 6, '#cfc8bb', 'walk', 0.07); const P = groundRibbon(B, [[x, a], [x, b]], street - 4, '#55535f', 'road', 0.1); roadDashes(B, P); }
+    for (const [a, b] of (cut ? [[za, cut[0]], [cut[1], zb]] : [[za, zb]])) { groundRibbon(B, [[x, a], [x, b]], street + 6, '#c8c1b4', 'walk', 0.07); const P = groundRibbon(B, [[x, a], [x, b]], street - 4, '#5a5868', 'road', 0.1); roadDashes(B, P); }
     if (cut) { deckBridge(H, x, cut[0], x, cut[1], street + 6, { piers: [0.2, 0.8], lamps: false }); H.reserve([x - 14, cut[0] - 2, x + 14, cut[1] + 2]); }
     W.walkLines.push([[x - street / 2 - 1, za + 4], [x - street / 2 - 1, zb - 4]], [[x + street / 2 + 1, za + 4], [x + street / 2 + 1, zb - 4]]);
     W.bizStreets.push({ x, z0: za, z1: zb });
   }
-  for (const z of zs.slice(1, -1)) { if (z === -492) continue;      /* (the cross street runs here) */ for (const [a, b] of cutSpans(VALLEY.bridges.includes(z) ? [[R[0] + 4, VALLEY.x - VALLEY.rimHalf], [VALLEY.x + VALLEY.rimHalf, R[2] - 4]] : [[R[0] + 4, R[2] - 4]], placeRects().filter(q => z + street / 2 > q[1] && z - street / 2 < q[3]).map(q => [q[0], q[2]]))) { groundRibbon(B, [[a, z], [b, z]], street + 6, '#cfc8bb', 'walk', 0.07); groundRibbon(B, [[a, z], [b, z]], street - 4, '#55535f', 'road', 0.1); } W.walkLines.push([[R[0] + 10, z - street / 2 - 1], [R[2] - 10, z - street / 2 - 1]]); }
+  for (const z of zs.slice(1, -1)) { if (z === -492) continue;      /* (the cross street runs here) */ for (const [a, b] of cutSpans(VALLEY.bridges.includes(z) ? [[R[0] + 4, VALLEY.x - VALLEY.rimHalf], [VALLEY.x + VALLEY.rimHalf, R[2] - 4]] : [[R[0] + 4, R[2] - 4]], placeRects().filter(q => z + street / 2 > q[1] && z - street / 2 < q[3]).map(q => [q[0], q[2]]))) { groundRibbon(B, [[a, z], [b, z]], street + 6, '#c8c1b4', 'walk', 0.07); groundRibbon(B, [[a, z], [b, z]], street - 4, '#5a5868', 'road', 0.1); } W.walkLines.push([[R[0] + 10, z - street / 2 - 1], [R[2] - 10, z - street / 2 - 1]]); }
   // (the old oblique avenue up to Hilltop is gone: the compact city's old town has its own streets)
-  H.patch(plaza, '#d8cfbf', 'tiles', 0.08); H.reserve(plaza);
+  H.patch(plaza, '#d8cfbf', 'tiles', 0.09); H.reserve(plaza);
   // fountain in the plaza
   const fx = cs[0] + 40, fz = cs[1] + 32, fy = terrainAt(fx, fz);
   K.cyl(fx, fy - 0.2, fz, 6, 0.8, '#bdb4a4', { outline: 0.08, seg: 24 }); K.cyl(fx, fy - 0.2, fz, 1.0, 2.6, '#bdb4a4', { outline: 0.06, seg: 12 });
@@ -750,7 +750,7 @@ function buildGarage(H, x0, z0, x1, z1) {
   H.reserve([x0 - 10, z0 - 10, x1 + 10, z1 + 10]);
   const [lo, hi] = groundSpan(x0, z0, x1, z1), g0 = hi + 0.05, lvl = 4.2, nL = 4, sw = 7.6;
   const fx0 = x0 + sw, fx1 = x1 - sw, zc = (z0 + z1) / 2;
-  H.patch([x0 - 4, z0 - 4, x1 + 4, z1 + 4], '#b9b3a8', 'walk');
+  H.patch([x0 - 4, z0 - 4, x1 + 4, z1 + 4], '#b9b3a8', 'walk', 0.055);
   for (let k = 0; k <= nL; k++) {
     const y = g0 + k * lvl;
     if (k > 0) {
@@ -833,7 +833,7 @@ function buildPark(H) {
   W.pond = pond;
   // a sandy rim where the water meets the bank, lying on the ground (it was half a metre above it: you waded through sand to the knee)
   { const pos = [], NA = 96, r0 = pond.r * 0.7, r1 = pond.r * 0.8, uv = [], pt = (rr, a) => [pond.x + Math.cos(a) * rr, pond.z + Math.sin(a) * rr];
-    for (let k = 0; k < NA; k++) { const a0 = k / NA * Math.PI * 2, a1 = (k + 1) / NA * Math.PI * 2; for (let i = 0; i < 3; i++) { const ra = U.lerp(r0, r1, i / 3), rb = U.lerp(r0, r1, (i + 1) / 3), A = pt(ra, a0), Bq = pt(rb, a0), C = pt(rb, a1), D = pt(ra, a1); drapeTri(pos, uv, A, C, Bq, 0.07); drapeTri(pos, uv, A, D, C, 0.07); } }
+    for (let k = 0; k < NA; k++) { const a0 = k / NA * Math.PI * 2, a1 = (k + 1) / NA * Math.PI * 2; for (let i = 0; i < 3; i++) { const ra = U.lerp(r0, r1, i / 3), rb = U.lerp(r0, r1, (i + 1) / 3), A = pt(ra, a0), Bq = pt(rb, a0), C = pt(rb, a1), D = pt(ra, a1); drapeTri(pos, uv, A, C, Bq, 0.052); drapeTri(pos, uv, A, D, C, 0.052); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
     if (g.attributes.normal.array[1] < 0) { const p2 = g.attributes.position.array; for (let i = 0; i < p2.length; i += 9) for (let k = 0; k < 3; k++) { const t = p2[i + 3 + k]; p2[i + 3 + k] = p2[i + 6 + k]; p2[i + 6 + k] = t; } g.computeVertexNormals(); }
     B.add(g, null, '#a89466', 'gravel', { outlineT: 0, edges: false }); }
