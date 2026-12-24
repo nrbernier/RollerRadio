@@ -8513,16 +8513,15 @@ function buildCanal(K, S, F) {
   // walls + coping, in 8 m pieces (every second sample), each side
   // everything stops on the harbour's quay line: there the canal opens into the basin
   const dry = (k) => P[k][1] < PLAN.docksQuayZ, pier = dry;
-  for (let i = 0; i < n - 1; i += 2) {
-    let j = Math.min(n - 1, i + 2); if (pier(i) && !pier(j)) j = i + 1;
-    if (!pier(i) || !pier(j)) continue;
-    for (const sd of [-1, 1]) {
-      const o = C.half + 0.5, ax = P[i][0] + N[i][0] * o * sd, az = P[i][1] + N[i][1] * o * sd, bx = P[j][0] + N[j][0] * o * sd, bz = P[j][1] + N[j][1] * o * sd;
-      obox(ax, az, bx, bz, 0, 1, C.bedY, C.quayY - 0.05, wall, 'brick', 0);
-      const o2 = C.half + 0.3, cx = P[i][0] + N[i][0] * o2 * sd, cz = P[i][1] + N[i][1] * o2 * sd, dx = P[j][0] + N[j][0] * o2 * sd, dz = P[j][1] + N[j][1] * o2 * sd;
-      obox(cx, cz, dx, dz, 0, 1.4, C.quayY - 0.05, C.quayY + 0.2, top, 'paving', 0.04);
-    }
-  }
+  // (one skin along each bank: as boxes end to end, their hidden ends drew a black line down the wall at every joint)
+  { const WV = [], CP = [], face = (T, a, b, c, d, out) => { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2], q = (uy * vz - uz * vy) * out[0] + (uz * vx - ux * vz) * out[1] + (ux * vy - uy * vx) * out[2]; if (q > 0) T.push(...a, ...b, ...c, ...a, ...c, ...d); else T.push(...a, ...c, ...b, ...a, ...d, ...c); };
+    for (let i = 0; i < n - 1; i++) { if (!pier(i) || !pier(i + 1)) continue;
+      for (const sd of [-1, 1]) { const at = (k, o, y) => [P[k][0] + N[k][0] * o * sd, y, P[k][1] + N[k][1] * o * sd], j = i + 1, inn = [-N[i][0] * sd, 0, -N[i][1] * sd], out = [N[i][0] * sd, 0, N[i][1] * sd], h = C.half, y0 = C.quayY - 0.05, y1 = C.quayY + 0.2;
+        face(WV, at(i, h, C.bedY), at(j, h, C.bedY), at(j, h, y0), at(i, h, y0), inn);
+        face(CP, at(i, h - 0.4, y0), at(j, h - 0.4, y0), at(j, h - 0.4, y1), at(i, h - 0.4, y1), inn); face(CP, at(i, h - 0.4, y0), at(j, h - 0.4, y0), at(j, h, y0), at(i, h, y0), [0, -1, 0]);
+        face(CP, at(i, h - 0.4, y1), at(j, h - 0.4, y1), at(j, h + 1, y1), at(i, h + 1, y1), [0, 1, 0]); face(CP, at(i, h + 1, y0 - 0.25), at(j, h + 1, y0 - 0.25), at(j, h + 1, y1), at(i, h + 1, y1), out);
+        const L = Math.hypot(P[j][0] - P[i][0], P[j][1] - P[i][1]), m = Math.max(1, Math.round(L)); for (let k = 0; k < m; k++) { const t = (k + 0.5) / m, a = at(i, h + 0.35, 0), b = at(j, h + 0.35, 0), x = U.lerp(a[0], b[0], t), z = U.lerp(a[2], b[2], t), hx = Math.abs(b[0] - a[0]) / m / 2 + Math.abs(N[i][0]) * 0.6, hz = Math.abs(b[2] - a[2]) / m / 2 + Math.abs(N[i][1]) * 0.6; W.boxes.push({ x0: x - hx, y0: C.bedY, z0: z - hz, x1: x + hx, y1, z1: z + hz, tag: 'quay', nocam: true }); } } }
+    for (const [T, col, kind] of [[WV, wall, 'brick'], [CP, top, 'paving']]) { const per = 18 * 40; for (let o = 0; o < T.length; o += per) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(T.slice(o, o + per), 3)); g.computeVertexNormals(); g.userData.wedge = true; B.add(g, new THREE.Matrix4(), col, kind, { outlineT: 0, edges: false, solid: false }); } } }
   // strips along the path: (inner offset, outer offset, y at inner, y at outer or null = on the terrain)
   const strip = (o0, o1, y0, y1, col, kind, mesh, far = 0) => {
     const pos = [], uv = [];
