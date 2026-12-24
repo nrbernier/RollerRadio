@@ -685,7 +685,7 @@ function paveDowntown(B) {
   B.add(g, null, '#a39d92', 'paving', { outlineT: 0, edges: false });
 }
 // a street that joins another one at a slant is drawn on until it has slipped under it (it began with a square end beside it)
-function leadIn(key, rp, width) {
+function leadIn(key, rp, width, walk = 0) {
   rp = rp.slice(); let out = rp; const ends = (P, back) => { const n = P.length - 1, E = P[n], A = P[Math.max(0, n - 2)], l = Math.hypot(E[0] - A[0], E[1] - A[1]) || 1, u = [(E[0] - A[0]) / l, (E[1] - A[1]) / l];
     for (const [k2, r2] of Object.entries(PLAN.roads)) { if (k2 === key) continue; const Q = r2.path.pts; let bi = -1, bd = r2.width / 2 + 2; for (let i = 0; i < Q.length; i++) { const d = Math.hypot(Q[i][0] - E[0], Q[i][1] - E[1]); if (d < bd) { bd = d; bi = i; } } if (bi < 0) continue;
       const at = (i) => Q[(i % Q.length + Q.length) % Q.length], q0 = at(bi - 1), q1 = at(bi + 1), ql = Math.hypot(q1[0] - q0[0], q1[1] - q0[1]) || 1, v = [(q1[0] - q0[0]) / ql, (q1[1] - q0[1]) / ql]; if (Math.abs(u[0] * v[1] - u[1] * v[0]) > 0.5) continue;
@@ -694,7 +694,10 @@ function leadIn(key, rp, width) {
   // (and one that ends across another stops at its near kerb: its corners came out on the far side)
   const trim = (P) => { const n = P.length - 1; for (const [k2, r2] of Object.entries(PLAN.roads)) { if (k2 === key) continue;
       let m = -1, md = r2.width / 2; for (let i = n; i > Math.max(1, n - 5); i--) { const d = pathDist(r2.path, P[i][0], P[i][1], 40).d; if (d < md) { md = d; m = i; } } if (m < 0) continue;
-      const Q = r2.path.pts; let j = 0, bd = 1e9; Q.forEach((q, i) => { const d = Math.hypot(q[0] - P[m][0], q[1] - P[m][1]); if (i < Q.length - 1 && d < bd) { bd = d; j = i; } });
+      const Q = r2.path.pts, E = P[n];
+      // (two streets that both end at the same corner: each goes on to the far kerb of the other. Both stopped at the near one, and the corner itself was bare paving)
+      if (!r2.loop && [Q[0], Q[Q.length - 1]].some(q => Math.hypot(q[0] - E[0], q[1] - E[1]) < 3)) { const A = P[Math.max(0, n - 2)], B2 = Math.hypot(Q[0][0] - E[0], Q[0][1] - E[1]) < 3 ? [Q[0], Q[2]] : [Q[Q.length - 1], Q[Q.length - 3]], l = Math.hypot(E[0] - A[0], E[1] - A[1]) || 1, u = [(E[0] - A[0]) / l, (E[1] - A[1]) / l], l2 = Math.hypot(B2[1][0] - B2[0][0], B2[1][1] - B2[0][1]) || 1, s = Math.abs(u[0] * (B2[1][1] - B2[0][1]) - u[1] * (B2[1][0] - B2[0][0])) / l2; if (s > 0.6) { const e = r2.width / 2 + walk; return [...P, [E[0] + u[0] * e / 2, E[1] + u[1] * e / 2], [E[0] + u[0] * e, E[1] + u[1] * e]]; } }
+      let j = 0, bd = 1e9; Q.forEach((q, i) => { const d = Math.hypot(q[0] - P[m][0], q[1] - P[m][1]); if (i < Q.length - 1 && d < bd) { bd = d; j = i; } });
       const u = [P[m][0] - P[m - 1][0], P[m][1] - P[m - 1][1]], v = [Q[j + 1][0] - Q[j][0], Q[j + 1][1] - Q[j][1]]; if (Math.abs(u[0] * v[1] - u[1] * v[0]) / (Math.hypot(...u) * Math.hypot(...v) || 1) < 0.6) continue;
       while (m > 2 && pathDist(r2.path, P[m][0], P[m][1], 40).d < r2.width / 2 - 0.5) m--; return P.slice(0, m + 1); } return P; };
   rp = trim(trim(rp).reverse()).reverse(); out = rp;
@@ -713,7 +716,7 @@ function buildRoads(K, S, F) {
     if (run.length > 1) runs.push(run);
     const P = [];
     for (const rp of runs) {
-      const lp = leadIn(key, rp, width); groundRibbon(B, lp, width + 7, '#c8c1b4', 'walk', 0.07);
+      const lp = leadIn(key, rp, width); groundRibbon(B, leadIn(key, rp, width, 3.5), width + 7, '#c8c1b4', 'walk', 0.07);
       const Pr = groundRibbon(B, lp, width, '#5a5868', 'road', 0.1);
       roadDashes(B, lp === rp ? Pr : rp); P.push(...Pr);
     }

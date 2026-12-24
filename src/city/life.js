@@ -4,7 +4,7 @@
 const Life = (() => {
   const aboard = [];
   let W, cars = [], buses = [], boats = [], flocks = [], pigeons = [], ducks = [], gulls = [];
-  let birdIM, duckIM, dogIM;
+  let birdIM, duckIM, swanIM, dogIM;
   const walkers = [], standers = [], all = [], dogs = [], actors = [];
   const L = { crowdNear: 0 };
   const STYLE = {
@@ -384,12 +384,7 @@ const Life = (() => {
     // a dog that chases the old-town square's pigeons now and then
     if (W.bell) { const sq = (W.pigeonSpots || []).reduce((b, p) => Math.hypot(p[0] - W.bell.x, p[1] - W.bell.z) < Math.hypot(b[0] - W.bell.x, b[1] - W.bell.z) ? p : b, [W.bell.x + 10, W.bell.z]); dogs.push({ chase: { x: sq[0], z: sq[1] }, col: '#c8a060', sc: 0.8, x: sq[0] + 8, z: sq[1], y: 0, yaw: 0, t: r() * 20 }); }
     // dogs (one instanced mesh)
-    const dogG = mergeParts([
-      [new THREE.BoxGeometry(0.26, 0.26, 0.62), T4(0, 0.42, 0), '#ffffff'], [new THREE.BoxGeometry(0.22, 0.22, 0.26), T4(0, 0.6, 0.38), '#ffffff'],
-      [new THREE.BoxGeometry(0.12, 0.1, 0.14), T4(0, 0.56, 0.54), '#ffffff'], [new THREE.BoxGeometry(0.06, 0.12, 0.06), T4(-0.08, 0.76, 0.34), '#ffffff'], [new THREE.BoxGeometry(0.06, 0.12, 0.06), T4(0.08, 0.76, 0.34), '#ffffff'],
-      [new THREE.BoxGeometry(0.05, 0.05, 0.26), T4(0, 0.6, -0.4, -0.7, 0, 0), '#ffffff'],
-      ...[[-0.09, 0.22], [0.09, 0.22], [-0.09, -0.22], [0.09, -0.22]].map(([lx, lz]) => [new THREE.BoxGeometry(0.07, 0.32, 0.07), T4(lx, 0.16, lz), '#ffffff']),
-    ]);
+    const dogG = Animals.dog();
     dogIM = new THREE.InstancedMesh(dogG, toon('#ffffff', { noCache: true }), Math.max(1, dogs.length)); dogIM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); dogIM.frustumCulled = false; dogIM.count = 0; dogIM.setColorAt(0, _c.set('#ffffff')); W.group.add(dogIM);
     // cars on the big roads, two lanes each way: on a street with ends they U-turn there, round a loop they just
     // keep going (half one way, half the other). Everyone on a street keeps the same speed and the same gaps (they
@@ -449,17 +444,26 @@ const Life = (() => {
     for (const [cx, cz, nP, y0] of perches) perch(cx, cz, nP, '#f4f4f0', 0.9, y0, 6);
     if (birdIM.instanceColor) birdIM.instanceColor.needsUpdate = true;
     // ducks on the pond and the canal, swans by the shore: they paddle about and drift away from you
+    const EL = (rx, ry, rz) => new THREE.SphereGeometry(1, 10, 7).scale(rx, ry, rz);
     const duckG = mergeParts([
-      [new THREE.SphereGeometry(0.3, 8, 5), new THREE.Matrix4().makeScale(0.8, 0.55, 1.2), '#ffffff'],
-      [new THREE.SphereGeometry(0.14, 6, 5), T4(0, 0.3, 0.3), '#ffffff'], [new THREE.ConeGeometry(0.06, 0.16, 4), T4(0, 0.28, 0.48, Math.PI / 2, 0, 0), '#e8a040'],
+      [EL(0.21, 0.16, 0.34), T4(0, 0.05, 0), '#ffffff'], [EL(0.19, 0.12, 0.25), T4(0, 0.11, -0.05, 0.10, 0, 0), '#d8d2c8'], [new THREE.ConeGeometry(0.09, 0.22, 6), T4(0, 0.15, -0.36, -1.15, 0, 0), '#e8e4da'],
+      [new THREE.CylinderGeometry(0.07, 0.09, 0.2, 7), T4(0, 0.2, 0.24, 0.25, 0, 0), '#ffffff'], [EL(0.11, 0.105, 0.125), T4(0, 0.33, 0.29), '#ffffff'], [EL(0.05, 0.02, 0.09), T4(0, 0.31, 0.43), '#e8a040'],
+    ]);
+    const swanG = mergeParts([
+      [EL(0.24, 0.19, 0.40), T4(0, 0.07, -0.02), '#ffffff'], [EL(0.10, 0.17, 0.34), T4(-0.15, 0.17, -0.10, 0.22, 0.16, 0.30), '#f4f2ee'], [EL(0.10, 0.17, 0.34), T4(0.15, 0.17, -0.10, 0.22, -0.16, -0.30), '#f4f2ee'], [new THREE.ConeGeometry(0.09, 0.24, 6), T4(0, 0.17, -0.44, -1.1, 0, 0), '#ffffff'],
+      ...[[0.12, 0.30, 0.42, 0.46, 0.075], [0.40, 0.45, 0.60, 0.36, 0.055], [0.58, 0.36, 0.74, 0.40, 0.05]].map(([y0, z0, y1, z1, r0]) => { const L = Math.hypot(y1 - y0, z1 - z0), g = new THREE.CylinderGeometry(r0 * 0.86, r0, L * 1.15, 7); g.rotateX(Math.atan2(z1 - z0, y1 - y0)); return [g.translate(0, (y0 + y1) / 2, (z0 + z1) / 2), null, '#ffffff']; }),
+      [EL(0.065, 0.06, 0.10), T4(0, 0.765, 0.45), '#ffffff'], [EL(0.03, 0.025, 0.09), T4(0, 0.745, 0.58, 0.2, 0, 0), '#e8762e'], [EL(0.03, 0.03, 0.03), T4(0, 0.79, 0.53), '#2a2a34'],
     ]);
     const swimSpots = [];
     const pond = PLAN.pond;
-    if (W.pond) for (let i = 0; i < 16; i++) { const a = r() * 6.28, d = r() * pond.r * 0.6; swimSpots.push({ x: pond.x + Math.cos(a) * d, z: pond.z + Math.sin(a) * d, y: W.pond.y, ok: (x, z) => Math.hypot(x - pond.x, z - pond.z) < pond.r * 0.78, col: pick(r, ['#6a5a3a', '#6a5a3a', '#f2efe6', '#3a5a3a']), sc: 1 }); }
+    if (W.pond) for (let i = 0; i < 16; i++) { const a = r() * 6.28, d = r() * pond.r * 0.6; swimSpots.push({ x: pond.x + Math.cos(a) * d, z: pond.z + Math.sin(a) * d, y: W.pond.y, ok: (x, z) => Math.hypot(x - pond.x, z - pond.z) < pond.r * 0.68, col: pick(r, ['#6a5a3a', '#6a5a3a', '#f2efe6', '#3a5a3a']), sc: 1 }); }
     for (let i = 0; i < 26; i++) { const CP = C.path.pts, k = 8 + Math.floor(r() * (CP.length - 16)), [x, z] = [CP[k][0] + (r() - 0.5) * C.half, CP[k][1] + (r() - 0.5) * C.half]; swimSpots.push({ x, z, y: C.waterY, ok: (x, z) => inCanal(x, z) && pathDist(C.path, x, z, 30).d < C.half - 2, col: pick(r, ['#6a5a3a', '#7a6a4a', '#f2efe6']), sc: 1 }); }
-    for (let i = 0; i < 14; i++) { const x = -620 + r() * 640, z = shoreZ(x) + 14 + r() * 40; swimSpots.push({ x, z, y: 0.05, ok: (x, z) => z > shoreZ(x) + 8 && z < shoreZ(x) + 80 && x > -640 && x < 60, col: '#ffffff', sc: 1.9 }); }
-    duckIM = new THREE.InstancedMesh(duckG, toon('#ffffff', { noCache: true }), swimSpots.length); duckIM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); duckIM.frustumCulled = false; W.group.add(duckIM);
-    swimSpots.forEach((d, i) => { duckIM.setColorAt(i, _c.set(d.col)); ducks.push(Object.assign(d, { i, yaw: r() * 6, sp: 0.3 + r() * 0.3, turn: 0, flee: 0, t: r() * 9 })); });
+    // (not through the jetties, the boats at their moorings and the lido's posts: they swam right through the planks)
+    const bq = [], clear = (x, z) => [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => W.groundAt(x + a, z + b, 1.5, 0.3).y < -0.12) && !W.near(x - 1, z - 1, x + 1, z + 1, bq).some(b => !b.dyn && b.y0 < 1.3 && b.y1 > -0.3 && x > b.x0 - 0.9 && x < b.x1 + 0.9 && z > b.z0 - 0.9 && z < b.z1 + 0.9);
+    for (let i = 0; i < 14; i++) { const x = -620 + r() * 640; let z = shoreZ(x) + 14 + r() * 40; for (let k = 0; k < 12 && !clear(x, z); k++) z += 5; if (!clear(x, z)) continue; swimSpots.push({ x, z, y: 0.05, ok: (x, z) => z > shoreZ(x) + 8 && z < shoreZ(x) + 110 && x > -640 && x < 60 && clear(x, z), col: '#ffffff', sc: 1.9 }); }
+    const swans = swimSpots.filter(d => d.sc > 1).length, mkSwim = (g, n) => { const im = new THREE.InstancedMesh(g, toon('#ffffff', { noCache: true }), n); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.frustumCulled = false; W.group.add(im); return im; }, at = [0, 0];
+    duckIM = mkSwim(duckG, swimSpots.length - swans); swanIM = mkSwim(swanG, swans);
+    swimSpots.forEach((d) => { const sw = d.sc > 1 ? 1 : 0, i = at[sw]++; d.im = sw ? swanIM : duckIM; if (sw) d.sc = 1.5; d.im.setColorAt(i, _c.set(d.col)); ducks.push(Object.assign(d, { i, yaw: r() * 6, sp: 0.3 + r() * 0.3, turn: 0, flee: 0, t: r() * 9 })); });
     if (duckIM.instanceColor) duckIM.instanceColor.needsUpdate = true;
     // gondolas on the cable car
     if (W.cable) {
@@ -687,9 +691,9 @@ const Life = (() => {
       const nx = d.x + Math.sin(d.yaw) * v * dt, nz = d.z + Math.cos(d.yaw) * v * dt;
       if (d.ok(nx, nz)) { d.x = nx; d.z = nz; } else d.yaw += Math.PI * (0.5 + Math.random() * 0.5);
       _q.setFromAxisAngle(Y, d.yaw); _m.compose(_v.set(d.x, d.y + 0.08 + Math.sin(d.t * 2) * 0.02, d.z), _q, _s.setScalar(d.sc));
-      duckIM.setMatrixAt(d.i, _m);
+      d.im.setMatrixAt(d.i, _m);
     }
-    duckIM.instanceMatrix.needsUpdate = true;
+    duckIM.instanceMatrix.needsUpdate = swanIM.instanceMatrix.needsUpdate = true;
     // cars (where they are: traffic.js)
     if (dt > 0) Traffic.update(dt, pl, walkers);
     for (const c of cars) {
@@ -819,5 +823,5 @@ const Life = (() => {
   // somebody more, once the city's people are about (streetlife.js): on a route, or standing somewhere
   let addR = null;
   function add(style, o, walks) { addR = addR || U.rng(777); const p = person(style, addR, o); if (o.apron) { p.acc = ['apron']; p.accC = [0xf2efe6]; } p.yaw = p.yaw0 || 0; if (o.sport) { p.acc = p.acc.filter(a => a === 'scarf' || a === 'headphones'); p.accC = p.accC.slice(0, p.acc.length); p.phone = false; p.umb = false; p.torso = 'jacket'; p.leg = 'trousers'; if (p.hat && p.hat !== 'cap' && p.hat !== 'beanie') p.hat = null; detail(p); p.dt.tee = p.dt.shorts = true; p.dt.spec = p.dt.beard && false; if (o.sport === 'bat') { p.acc = p.acc.concat('bat'); p.accC = p.accC.concat(addR() < 0.5 ? 0xc4322a : 0x2f5f8a); } } (walks ? walkers : standers).push(p); return p; }
-  return Object.assign(L, { add, feet: () => feet, init, update, hits, walkers, standers, applaud, cars });
+  return Object.assign(L, { ducks, dogs, add, feet: () => feet, init, update, hits, walkers, standers, applaud, cars });
 })();

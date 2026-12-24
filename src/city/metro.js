@@ -426,6 +426,8 @@ function buildStations(K, M, S, F) {
           { const cm = sd * (IN + WIDTH / 2 + 0.45), [ax, ay, az] = L(a, cm, CAN), [bx, by, bz] = L(b, cm, CAN); const s = S.add(ax, ay, az, bx, by, bz, WIDTH / 2 + 0.15); if (s) s.th = 0.35; B.solidBox((ax + bx) / 2, (ay + by) / 2 - 0.17, (az + bz) / 2, WIDTH + 0.3, 0.26, Math.hypot(bx - ax, bz - az) + 0.05, Math.atan2(bx - ax, bz - az)); }
           if (k % 4 === 0) { const [px, , pz] = L(a, sd * (IN + WIDTH - 0.6)); K.cyl(px, p.y + PH, pz, 0.14, CAN - PH, '#3a3550', { outline: 0.03, seg: 6 }); W.boxes.push({ x0: px - 0.2, y0: p.y + PH, z0: pz - 0.2, x1: px + 0.2, y1: p.y + CAN, z1: pz + 0.2 }); }
         }
+        // lights under the canopy: the platforms were the darkest places in town
+        if (!st.under && k % 5 === 0 && Math.abs(k) < hn * 0.66) { const [lx, , lz] = L(a, sd * (IN + WIDTH * 0.52)), ry = Math.atan2(a.dx, a.dz); B.add(new THREE.BoxGeometry(0.22, 0.1, 1.9), new THREE.Matrix4().makeRotationY(ry).setPosition(lx, p.y + CAN - 0.37, lz), '#ffe9c4', 'lamp', { outlineT: 0.02, edges: false, solid: false }); if (k % 10 === 0) W.lamps.push([lx, p.y + CAN - 0.7, lz]); }
         if (k % 3 === 0) { const [fx, , fz] = L(a, om); F.add(new THREE.BoxGeometry(WIDTH - 0.4, 2, M.step * 3), new THREE.Matrix4().makeRotationY(Math.atan2(a.dx, a.dz)).setPosition(fx, p.y - 0.2, fz), '#c8c0b0'); }
       }
       // name boards and benches along the platform

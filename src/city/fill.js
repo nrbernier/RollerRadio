@@ -202,6 +202,32 @@ function fillKit(H) {
     for (let i = 0; i < n; i++) { const a = r() * Math.PI * 2, d = Math.sqrt(r()) * rad, fx = x + Math.cos(a) * d, fz = z + Math.sin(a) * d; flower(fx, (y ?? terrainAt(fx, fz)) + 0.15, fz, 0.28, 0.22, pick(r, FLOWERS)); }
     for (let i = 0; i < n / 3; i++) { const a = r() * Math.PI * 2, d = Math.sqrt(r()) * rad, fx = x + Math.cos(a) * d, fz = z + Math.sin(a) * d; put(ICO, fx, (y ?? terrainAt(fx, fz)) + 0.1, fz, 0.4, 0.25, 0.4, '#4f8a4a', Paint.on ? 'vine' : 'flat', 0); }
   };
+  // a garden shed: boarded walls, a felt roof with eaves, a door on the house's side (fz), a little window, tools and a water butt
+  H.shed = (x, z, fz, seed) => {
+    const q = U.rng(seed * 17 + 3), ys = [[-1.2, -1], [1.2, -1], [-1.2, 1], [1.2, 1]].map(([a, b]) => terrainAt(x + a, z + b)), lo = Math.min(...ys), y = Math.max(...ys) - 0.05, wall = pick(q, ['#8a6a4a', '#7a8a72', '#9a7a56', '#6f8494']), trim = '#efe6d2', dk = '#5a4433';
+    K.box(x - 1.15, lo - 0.3, z - 0.95, x + 1.15, y + 1.85, z + 0.95, wall, 'wood', { outlineT: 0.04 });
+    for (const s of [-1, 1]) { put(BOX, x + s * 0.68, y + 2.14, z, 1.62, 0.08, 2.35, '#5b4a48', 'plain', 0.03, 0, 0, -s * 0.44); put(BOX, x + s * 0.60, y + 1.98, z, 1.1, 0.34, 1.84, wall, 'wood', 0, 0, 0, -s * 0.44); }
+    put(BOX, x, y + 2.05, z, 0.8, 0.44, 1.86, wall, 'wood', 0); put(BOX, x, y + 2.19, z, 0.37, 0.37, 1.86, wall, 'wood', 0, 0, 0, Math.PI / 4);
+    const f = z + fz * 0.97; put(BOX, x - 0.35, y + 0.86, f, 0.78, 1.66, 0.06, dk, 'wood', 0.02); for (const h of [0.35, 1.35]) put(BOX, x - 0.35, y + h, f + fz * 0.04, 0.7, 0.09, 0.03, trim, 'plain', 0); put(BALL, x - 0.06, y + 0.86, f + fz * 0.07, 0.035, 0.035, 0.035, '#d8b45a', 'plain', 0.008);
+    put(BOX, x + 0.58, y + 1.22, f, 0.6, 0.5, 0.05, trim, 'plain', 0.015); put(BOX, x + 0.58, y + 1.22, f + fz * 0.03, 0.48, 0.38, 0.03, '#3f5561', 'plain', 0); put(BOX, x + 0.58, y + 1.22, f + fz * 0.05, 0.03, 0.4, 0.02, trim, 'plain', 0);
+    const gy = terrainAt(x + 1.45, z + fz * 0.6); put(CYL, x + 1.48, gy + 0.42, z + fz * 0.55, 0.28, 0.9, 0.28, '#3f6a5a', 'plain', 0.03); put(CYL, x + 1.48, gy + 0.88, z + fz * 0.55, 0.25, 0.02, 0.25, '#6fa8b8', 'plain', 0);
+    B.fine++; for (const [u, c] of [[0.15, '#a87a4a'], [0.28, '#b08a5a']]) { put(CYL6, x + u, y + 0.75, f + fz * 0.10, 0.016, 1.4, 0.016, c, 'plain', 0.006, 0, fz * -0.08); put(BOX, x + u, y + 0.12, f + fz * 0.16, 0.14, 0.2, 0.03, '#7a8288', 'plain', 0.008); } B.fine--;
+  };
+  // a vegetable patch: three earthed-up rows, a different thing in each (it was a bare brown oval on the grass)
+  H.vegBed = (x, z, seed, alongZ) => {
+    const q = U.rng(seed * 31 + 7), at = (u, v) => alongZ ? [x + v, z + u] : [x + u, z + v], KINDS = ['cabbage', 'lettuce', 'leek', 'tomato', 'pumpkin', 'bean', 'red'], off = Math.floor(q() * 7);
+    for (let k = 0; k < 3; k++) {
+      const v = -0.8 + k * 0.8, kind = KINDS[(off + k * 2) % 7]; for (let j = 0; j < 5; j++) { const [mx, mz] = at(-1.92 + j * 0.96, v); put(BALL, mx, terrainAt(mx, mz) + 0.01, mz, alongZ ? 0.34 : 0.62, 0.15, alongZ ? 0.62 : 0.34, q() < 0.5 ? '#6e5236' : '#65492f', 'flat', 0); }
+      B.fine++;
+      const n = kind === 'pumpkin' ? 4 : kind === 'leek' ? 13 : 8; for (let j = 0; j < n; j++) { const [px, pz] = at(-2.1 + (j + 0.5) * 4.2 / n + (q() - 0.5) * 0.12, v + (q() - 0.5) * 0.1), y = terrainAt(px, pz) + 0.13, a = q() * 6.28;
+        if (kind === 'cabbage' || kind === 'red') { const c = kind === 'red' ? ['#7a4a6e', '#94608a'] : ['#7fa886', '#a9cf9a']; put(ICO, px, y + 0.09, pz, 0.25, 0.13, 0.25, c[0], 'flat', 0.012, a); put(BALL, px, y + 0.16, pz, 0.14, 0.13, 0.14, c[1], 'plain', 0.01); }
+        else if (kind === 'lettuce') { put(ICO, px, y + 0.08, pz, 0.19, 0.12, 0.19, '#8fc24a', 'flat', 0.012, a); put(ICO, px, y + 0.14, pz, 0.11, 0.09, 0.11, '#b9dd6a', 'flat', 0, a + 1); }
+        else if (kind === 'leek') { put(CYL6, px, y + 0.08, pz, 0.022, 0.2, 0.022, '#e6ecd4', 'plain', 0.008); for (const s of [-1, 1]) put(BOX, px + (alongZ ? s * 0.07 : 0), y + 0.31, pz + (alongZ ? 0 : s * 0.07), 0.035, 0.32, 0.035, '#4f8a5a', 'plain', 0.006, 0, alongZ ? 0 : s * 0.4, alongZ ? -s * 0.4 : 0); }
+        else if (kind === 'tomato' || kind === 'bean') { const h = kind === 'bean' ? 1.5 : 1.0; put(CYL6, px, y + h / 2, pz, 0.018, h, 0.018, '#b08a5a', 'plain', 0.006); for (let s = 0; s < 4; s++) put(ICO, px + Math.cos(a + s * 2) * 0.08, y + 0.2 + s * h * 0.22, pz + Math.sin(a + s * 2) * 0.08, 0.15 - s * 0.015, 0.16, 0.15 - s * 0.015, s % 2 ? '#4f8a3f' : '#5f9a4a', 'vine', 0); for (let s = 0; s < 3; s++) put(BALL, px + Math.cos(a + s * 2.3) * 0.17, y + 0.26 + s * h * 0.22, pz + Math.sin(a + s * 2.3) * 0.17, 0.055, kind === 'bean' ? 0.04 : 0.055, 0.055, kind === 'bean' ? '#e8604a' : s ? '#d9382a' : '#e8923a', 'plain', 0.006); }
+        else { put(ICO, px, y + 0.05, pz, 0.36, 0.12, 0.30, '#4f8f45', 'vine', 0, a); put(BALL, px + 0.12, y + 0.15, pz + 0.05, 0.21, 0.16, 0.21, j % 2 ? '#e8862e' : '#d9762a', 'plain', 0.014); put(CYL6, px + 0.12, y + 0.33, pz + 0.05, 0.02, 0.08, 0.02, '#6a7a3a', 'plain', 0); } }
+      B.fine--;
+    }
+  };
   // a statue on a plinth (the plinth is a ledge)
   H.statue = (x, z, col = '#6a8a7a') => {
     const y = terrainAt(x, z);
@@ -623,8 +649,19 @@ function fillObservatory(H) {
   // wildflowers, picnics, a few people looking at the view
   for (let i = 0; i < 40; i++) { const x = R[0] + 20 + r() * (R[2] - R[0] - 40), z = R[1] + 20 + r() * (R[3] - R[1] - 40); if (H.clearOf(x - 3, z - 3, x + 3, z + 3, 1)) { H.flowerBed(x, z, 2.5 + r() * 2, r); H.reserve([x - 3, z - 3, x + 3, z + 3]); } }
   for (let i = 0; i < 16; i++) { const x = R[0] + 20 + r() * (R[2] - R[0] - 40), z = R[1] + 60 + r() * (R[3] - R[1] - 80); if (H.clearOf(x - 2, z - 2, x + 2, z + 2, 1)) { H.picnic(x, z, 'obs', r); H.reserve([x - 2, z - 2, x + 2, z + 2]); } }
-  // sheep, grazing
-  for (let i = 0; i < 26; i++) { const x = 120 + r() * 85, z = -1360 + r() * 60; if (!H.clearOf(x - 1, z - 1, x + 1, z + 1, 0)) continue; const y = terrainAt(x, z); const a = r() * 6, fx = Math.sin(a), fz = Math.cos(a); H.put(H.SH.ICO, x, y + 0.72, z, 0.6, 0.48, 0.8, '#f2efe6', 'flat', 0.04, a); H.put(H.SH.BOX, x + fx * 0.75, y + 0.78, z + fz * 0.75, 0.3, 0.32, 0.38, '#2a2a32', 'plain', 0.02, a); for (const [lx, lz] of [[-0.25, 0.4], [0.25, 0.4], [-0.25, -0.4], [0.25, -0.4]]) H.put(H.SH.BOX, x + fz * lx + fx * lz, y + 0.2, z - fx * lx + fz * lz, 0.1, 0.45, 0.1, '#2a2a32', 'plain', 0, a); }
+  // sheep, grazing: a cloud of wool on dark legs, the head down in the grass or up to look at you
+  { const B0 = Animals.ball, wool = '#f4efe4', wool2 = '#e6dfd2', face = '#3a3438', LG = Animals.limb;
+    const flock = (up) => mergeParts([B0(0.40, 0.36, 0.56, 0, 0.72, 0, wool), B0(0.34, 0.32, 0.32, 0, 0.80, 0.30, wool), B0(0.36, 0.33, 0.32, 0, 0.78, -0.32, wool2), B0(0.28, 0.22, 0.30, 0.15, 0.90, 0.02, wool), B0(0.28, 0.22, 0.30, -0.15, 0.90, -0.06, wool2), B0(0.09, 0.11, 0.08, 0, 0.74, -0.62, wool2),
+      ...(up ? [LG([0, 0.86, 0.48], [0, 1.02, 0.66], 0.16, 0.10, wool), B0(0.095, 0.11, 0.16, 0, 1.06, 0.76, face, 0.35), B0(0.11, 0.07, 0.09, 0, 1.17, 0.68, wool), ...Animals.both(s => [B0(0.085, 0.022, 0.045, s * 0.15, 1.08, 0.68, face, 0, 0, -s * 0.35)])]
+        : [LG([0, 0.72, 0.50], [0, 0.46, 0.76], 0.16, 0.10, wool), B0(0.09, 0.15, 0.11, 0, 0.32, 0.86, face, -0.35), B0(0.11, 0.08, 0.09, 0, 0.47, 0.80, wool), ...Animals.both(s => [B0(0.085, 0.022, 0.045, s * 0.15, 0.41, 0.82, face, 0, 0, -s * 0.35)])]),
+      ...[-1, 1].flatMap(s => [LG([s * 0.17, 0.52, 0.30], [s * 0.17, 0, 0.31], 0.052, 0.036, face, 6), LG([s * 0.17, 0.52, -0.32], [s * 0.17, 0, -0.33], 0.052, 0.036, face, 6)])]);
+    const G2 = [flock(false), flock(true)], c = new THREE.Color();
+    for (let i = 0; i < 26; i++) { const x = 120 + r() * 85, z = -1360 + r() * 60; if (!H.clearOf(x - 1, z - 1, x + 1, z + 1, 0)) continue; const y = terrainAt(x, z), a = r() * 6, g = G2[i % 3 === 0 ? 1 : 0], M = new THREE.Matrix4().makeRotationY(a).setPosition(x, y - 0.02, z), P = g.attributes.color.array;
+      // (one piece per colour: the batch gives each piece a single one)
+      const by = {}; for (let v = 0; v < P.length; v += 9) { const k = [P[v], P[v + 1], P[v + 2]].map(q => q.toFixed(3)).join(); (by[k] = by[k] || []).push(v); }
+      for (const k in by) { const idx = by[k], pos = new Float32Array(idx.length * 9), nor = new Float32Array(idx.length * 9); idx.forEach((v, n) => { for (let q = 0; q < 9; q++) { pos[n * 9 + q] = g.attributes.position.array[v + q]; nor[n * 9 + q] = g.attributes.normal.array[v + q]; } }); const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); gg.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); const [cr, cg, cb] = k.split(',').map(Number); B.add(gg, M, '#' + c.setRGB(cr, cg, cb).getHexString(), 'plain', { outlineT: 0, edges: false, solid: false }); }
+      W.boxes.push({ x0: x - 0.45, y0: y - 0.5, z0: z - 0.45, x1: x + 0.45, y1: y + 1.0, z1: z + 0.45, tag: 'sheep' }); }
+  }
   H.walkers([[[10, -1170], [50, -1200], [96, -1250], [148, -1268]]], 8, 'obs');
 }
 
@@ -975,7 +1012,7 @@ function carousel(H, x, z, r) {
   H.blob(x, z, 14, 14, '#d8cbb0', 'tiles', 0.07, 7);
   K.cyl(x, y - 0.3, z, 7.6, 0.55, '#c9a24a', { outline: 0.06, seg: 24 });          // the fixed base
   W.boxes.push({ x0: x - 0.6, y0: y, z0: z - 0.6, x1: x + 0.6, y1: y + 5, z1: z + 0.6, tag: 'column' });
-  W.carousel = { x, z, y: y + 0.55, R: 7.2, w: 0.45, a: 0 };
+  W.carousel = { x, z, y: y + 0.55, R: 7.2, w: 0.45, a: 0 }; for (const a of [0.8, 2.9, 5.0]) W.lamps.push([x + Math.cos(a) * 5.2, y + 4.1, z + Math.sin(a) * 5.2]);      // (its bulbs light the horses)
   H.spot('carousel', x, z, 30);
   const ring = []; for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; ring.push([x + Math.cos(a) * 10, y + 0.9, z + Math.sin(a) * 10]); }
   K.rail(ring, { loop: true, color: '#e9e4f5', postColor: '#c4523a', round: 1 });

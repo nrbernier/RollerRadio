@@ -16,42 +16,38 @@ const Fauna = (() => {
     W = world;
     const r = U.rng(9090);
     // ---- deer: a body with legs, and a neck+head that dips to graze ----
-    const body = mergeParts([
-      [new THREE.BoxGeometry(0.42, 0.5, 1.15), T4(0, 1.05, 0), '#ffffff'],
-      ...[[-0.14, 0.42], [0.14, 0.42], [-0.14, -0.42], [0.14, -0.42]].map(([x, z]) => [new THREE.BoxGeometry(0.08, 0.85, 0.08), T4(x, 0.42, z), '#ffffff']),
-      [new THREE.BoxGeometry(0.12, 0.16, 0.08), T4(0, 1.2, -0.6, 0.5, 0, 0), '#ffffff'],
-    ]);
-    const neck = mergeParts([
-      [new THREE.BoxGeometry(0.16, 0.6, 0.18), T4(0, 0.28, 0.06, 0.35, 0, 0), '#ffffff'],
-      [new THREE.BoxGeometry(0.2, 0.2, 0.42), T4(0, 0.6, 0.24), '#ffffff'],
-      [new THREE.BoxGeometry(0.05, 0.16, 0.08), T4(-0.1, 0.76, 0.1, 0, 0, 0.4), '#ffffff'], [new THREE.BoxGeometry(0.05, 0.16, 0.08), T4(0.1, 0.76, 0.1, 0, 0, -0.4), '#ffffff'],
-    ]);
+    const body = Animals.deerBody(), neck = Animals.deerNeck();
     const herds = [[-640, -700], [-560, -440], [-690, -160], [-600, 40], [-380, -700], [-300, -230], [-180, -760]];      // in the forest
     for (const [hx, hz] of herds) { const n = 2 + Math.floor(r() * 3); for (let i = 0; i < n; i++) deer.push({ hx, hz, x: hx + (r() - 0.5) * 20, z: hz + (r() - 0.5) * 20, yaw: r() * 6, st: 'graze', t: r() * 5, sp: 0, head: 0, col: pick(r, ['#9a6a42', '#8a5a3a', '#a87a4a']), sc: 0.8 + r() * 0.35 }); }
     IM.deerB = mkIM(body, deer.length); IM.deerN = mkIM(neck, deer.length);
-    deer.forEach((d, i) => { IM.deerB.setColorAt(i, _c.set(d.col)); IM.deerN.setColorAt(i, _c); });
+    IM.deerA = mkIM(Animals.antlers(), deer.length);      // (every third one is a stag)
+    deer.forEach((d, i) => { d.stag = i % 3 === 0; IM.deerB.setColorAt(i, _c.set(d.col)); IM.deerN.setColorAt(i, _c); });
     // ---- rabbits ----
-    const rab = mergeParts([[new THREE.SphereGeometry(0.16, 6, 5), new THREE.Matrix4().makeScale(1, 0.85, 1.3).setPosition(0, 0.15, 0), '#ffffff'], [new THREE.SphereGeometry(0.1, 5, 4), T4(0, 0.28, 0.17), '#ffffff'], [new THREE.BoxGeometry(0.04, 0.16, 0.05), T4(-0.04, 0.42, 0.14, -0.2, 0, 0), '#ffffff'], [new THREE.BoxGeometry(0.04, 0.16, 0.05), T4(0.04, 0.42, 0.14, -0.2, 0, 0), '#ffffff'], [new THREE.SphereGeometry(0.06, 4, 3), T4(0, 0.2, -0.2), '#ffffff']]);
+    const rab = Animals.rabbit();
     const meadows = [[-600, -300, 70], [-520, 190, 50], [-660, -620, 50], [-150, -560, 50], [470, -250, 50]];       // forest glades, the pond's lawn, the summit, the old town's gardens
     for (let i = 0; i < 46; i++) { const [mx, mz, mr] = meadows[i % meadows.length], a = r() * 6.28, dd = Math.sqrt(r()) * mr; rabbits.push({ hx: mx + Math.cos(a) * dd, hz: mz + Math.sin(a) * dd, x: 0, z: 0, yaw: r() * 6, hop: 0, flee: 0, t: r() * 9, col: pick(r, ['#8a7a6a', '#a89a8a', '#6a5a4a', '#e8e2d4']) }); }
     for (const b of rabbits) { b.x = b.hx; b.z = b.hz; }
     IM.rab = mkIM(rab, rabbits.length); rabbits.forEach((b, i) => IM.rab.setColorAt(i, _c.set(b.col)));
     // ---- squirrels on the park's trees ----
-    const sq = mergeParts([[new THREE.BoxGeometry(0.1, 0.12, 0.22), T4(0, 0.08, 0), '#ffffff'], [new THREE.SphereGeometry(0.06, 4, 3), T4(0, 0.15, 0.12), '#ffffff'], [new THREE.BoxGeometry(0.1, 0.26, 0.08), T4(0, 0.2, -0.14, -0.5, 0, 0), '#ffffff']]);
+    const sq = Animals.squirrel();
     const trees = (W.treeList || []).filter(t => t[0] < -280 && t[2] < 150);
     for (let i = 0; i < 28 && trees.length; i++) { const t = trees[Math.floor(r() * trees.length)]; squirrels.push({ tx: t[0], ty: t[1], tz: t[2], th: t[3], a: r() * 6, x: t[0], y: t[1], z: t[2], st: 'ground', t: r() * 9, yaw: 0 }); }
     IM.sq = mkIM(sq, squirrels.length); squirrels.forEach((s, i) => IM.sq.setColorAt(i, _c.set('#a0522d')));
     // ---- a heron at the pond ----
     const P = PLAN.pond;
     if (W.pond) {
+      // grey back, long neck in an S, black brow and plume, yellow dagger of a bill; its wings only show in flight
+      const E = (rx, ry, rz) => new THREE.SphereGeometry(1, 10, 7).scale(rx, ry, rz), seg = (p, q, r0, r1) => { const d = V3(0, q[0] - p[0], q[1] - p[1]), L = d.length(), g = new THREE.CylinderGeometry(r1, r0, L * 1.12, 6); g.rotateX(Math.atan2(d.z, d.y)); return g.translate(0, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); };
+      const N = [[1.18, 0.26], [1.40, 0.47], [1.60, 0.44], [1.78, 0.34], [1.95, 0.40]], neck = N.slice(1).map((q, k) => [seg(N[k], q, 0.085 - k * 0.012, 0.075 - k * 0.012), null, '#dfe3e8']);
       const hb = solid([
-        [new THREE.BoxGeometry(0.3, 0.32, 0.7), T4(0, 1.05, 0, -0.3, 0, 0), '#9aa0a8'], [new THREE.BoxGeometry(0.08, 0.6, 0.08), T4(0, 1.45, 0.32, 0.25, 0, 0), '#c9ccd2'],
-        [new THREE.BoxGeometry(0.12, 0.12, 0.2), T4(0, 1.78, 0.42), '#f2efe6'], [new THREE.ConeGeometry(0.035, 0.3, 4), T4(0, 1.78, 0.66, Math.PI / 2, 0, 0), '#e8b84a'],
-        [new THREE.BoxGeometry(0.03, 0.85, 0.03), T4(-0.06, 0.45, 0), '#c9a24a'], [new THREE.BoxGeometry(0.03, 0.85, 0.03), T4(0.06, 0.45, 0), '#c9a24a'],
-      ], 0.03);
-      const wings = solid([[new THREE.BoxGeometry(1.0, 0.03, 0.45), T4(-0.6, 1.12, 0), '#7a808a'], [new THREE.BoxGeometry(1.0, 0.03, 0.45), T4(0.6, 1.12, 0), '#7a808a']], 0.02);
+        [E(0.17, 0.19, 0.40), T4(0, 1.10, 0, -0.32, 0, 0), '#a7b0bb'], [E(0.19, 0.13, 0.42), T4(0, 1.14, -0.10, -0.28, 0, 0), '#7f8a97'], [new THREE.ConeGeometry(0.10, 0.42, 6), T4(0, 0.93, -0.50, -1.9, 0, 0), '#5d6773'], ...neck,
+        [E(0.075, 0.075, 0.13), T4(0, 2.0, 0.46), '#f2efe6'], [E(0.045, 0.03, 0.15), T4(0, 2.055, 0.40, 0.25, 0, 0), '#2a2f3a'], [new THREE.ConeGeometry(0.02, 0.26, 4), T4(0, 2.0, 0.22, -1.9, 0, 0), '#2a2f3a'], [new THREE.ConeGeometry(0.032, 0.36, 5), T4(0, 1.98, 0.74, Math.PI / 2, 0, 0), '#e8b84a'],
+        [new THREE.CylinderGeometry(0.02, 0.02, 1.0, 5), T4(-0.06, 0.5, 0.02), '#a8894a'], [new THREE.CylinderGeometry(0.02, 0.02, 1.0, 5), T4(0.06, 0.5, 0.02), '#a8894a'],
+      ], 0.018);
+      const wing = (s) => { const w = solid([[E(0.55, 0.025, 0.24), T4(s * 0.55, 0, 0, 0, s * 0.12, 0), '#8c97a4'], [E(0.42, 0.02, 0.17), T4(s * 1.15, 0, -0.10, 0, s * 0.35, 0), '#3d4552']], 0.018); w.position.set(s * 0.10, 1.2, 0.05); return w; };
+      const wings = new THREE.Group(); wings.L = wing(-1); wings.R = wing(1); wings.add(wings.L, wings.R);
       const g = new THREE.Group(); g.add(hb, wings); W.group.add(g);
-      const a = 0.4; heron = { g, wings, x: P.x + Math.cos(a) * P.r * 0.82, z: P.z + Math.sin(a) * P.r * 0.82, y: W.pond.y - 0.2, st: 'stand', t: 0, from: null, to: null, a };
+      const a = 0.4; heron = { g, wings, x: P.x + Math.cos(a) * P.r * 0.725, z: P.z + Math.sin(a) * P.r * 0.725, y: W.pond.y - 0.16, st: 'stand', t: 0, from: null, to: null, a };
     }
     // ---- fireflies: points that glow at night over the clearings, the pond and the lawn ----
     const nF = 360, fp = new Float32Array(nF * 3), fc = new Float32Array(nF * 3), base = [];
@@ -137,11 +133,7 @@ const Fauna = (() => {
       // bulbs round the canopy (they glow at night)
       const bl = []; for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2; bl.push([new THREE.SphereGeometry(0.12, 5, 4), T4(Math.cos(a) * (cr.R + 0.7), 4.2, Math.sin(a) * (cr.R + 0.7)), i % 2 ? '#ffe9b0' : '#ffd0a0']); }
       rot.add(new THREE.Mesh(mergeParts(bl), W.mats.lamp));
-      const horse = mergeParts([
-        [new THREE.BoxGeometry(0.34, 0.5, 1.1), T4(0, 0, 0), '#ffffff'], [new THREE.BoxGeometry(0.2, 0.6, 0.22), T4(0, 0.4, 0.45, 0.5, 0, 0), '#ffffff'], [new THREE.BoxGeometry(0.22, 0.24, 0.46), T4(0, 0.7, 0.66), '#ffffff'],
-        ...[[-0.11, 0.38], [0.11, 0.38], [-0.11, -0.38], [0.11, -0.38]].map(([hx, hz]) => [new THREE.BoxGeometry(0.08, 0.55, 0.08), T4(hx, -0.45, hz, hz > 0 ? -0.5 : 0.5, 0, 0), '#ffffff']),
-        [new THREE.BoxGeometry(0.36, 0.08, 0.5), T4(0, 0.27, -0.05), '#c4523a'],
-      ]);
+      const horse = Animals.horse();
       IM.horse = mkIM(horse, 12);
       for (let i = 0; i < 12; i++) IM.horse.setColorAt(i, _c.set(['#f2efe6', '#e8c070', '#c9d2dc', '#f2efe6', '#d9a0a0', '#b8d0b0'][i % 6]));
       cr.rot = rot; cr.hit = { vx: 0, vz: 0, carousel: true };
@@ -161,7 +153,7 @@ const Fauna = (() => {
     let k = 0;
     for (const d of deer) {
       const i = k++, near = Math.abs(d.x - focus.x) < 260 && Math.abs(d.z - focus.z) < 260;
-      if (!near) { IM.deerB.setMatrixAt(i, zero); IM.deerN.setMatrixAt(i, zero); continue; }
+      if (!near) { IM.deerB.setMatrixAt(i, zero); IM.deerN.setMatrixAt(i, zero); IM.deerA.setMatrixAt(i, zero); continue; }
       d.t += dt;
       const dx = d.x - px, dz = d.z - pz, dist = Math.hypot(dx, dz);
       if (d.st !== 'flee' && (dist < 13 || (dist < 22 && sp > 6))) { d.st = 'flee'; d.t = 0; d.yaw = Math.atan2(dx, dz) + (Math.random() - 0.5) * 0.6; if (t > (Fauna.deerCD || 0)) { Sound.sfx.touch('deer'); Fauna.deerCD = t + 3; } }
@@ -175,9 +167,9 @@ const Fauna = (() => {
       const y = terrainAt(d.x, d.z) + (d.st === 'flee' ? Math.abs(Math.sin(d.t * 7)) * 0.5 : 0);
       d.head = U.damp(d.head, d.st === 'graze' && d.sp < 0.2 ? 1 : 0, 3, dt);
       _q.setFromAxisAngle(Y, d.yaw); _m.compose(_v.set(d.x, y, d.z), _q, _s.setScalar(d.sc)); IM.deerB.setMatrixAt(i, _m);
-      _e.set(d.head * 1.25, 0, 0); _m2.makeRotationFromEuler(_e).setPosition(0, 1.25, 0.5); IM.deerN.setMatrixAt(i, _m.multiply(_m2));
+      _e.set(d.head * 1.25, 0, 0); _m2.makeRotationFromEuler(_e).setPosition(0, 1.25, 0.5); IM.deerN.setMatrixAt(i, _m.multiply(_m2)); IM.deerA.setMatrixAt(i, d.stag ? _m : zero);
     }
-    IM.deerB.instanceMatrix.needsUpdate = true; IM.deerN.instanceMatrix.needsUpdate = true;
+    IM.deerB.instanceMatrix.needsUpdate = true; IM.deerN.instanceMatrix.needsUpdate = IM.deerA.instanceMatrix.needsUpdate = true;
     // rabbits
     k = 0;
     for (const b of rabbits) {
@@ -218,14 +210,15 @@ const Fauna = (() => {
     // the heron: lifts off when you come close and glides to the far side of the pond
     if (heron) {
       const h = heron, P = PLAN.pond;
-      if (h.st === 'stand' && Math.hypot(h.x - px, h.z - pz) < 14) { h.st = 'fly'; h.t = 0; h.from = [h.x, h.z]; h.a += Math.PI * (0.7 + Math.random() * 0.6); h.to = [P.x + Math.cos(h.a) * P.r * 0.82, P.z + Math.sin(h.a) * P.r * 0.82]; Sound.sfx.touch('heron'); }
+      if (h.st === 'stand' && Math.hypot(h.x - px, h.z - pz) < 14) { h.st = 'fly'; h.t = 0; h.from = [h.x, h.z]; h.a += Math.PI * (0.7 + Math.random() * 0.6); h.to = [P.x + Math.cos(h.a) * P.r * 0.725, P.z + Math.sin(h.a) * P.r * 0.725];      // (in the shallows: further out it stood to its belly in the gravel)
+        Sound.sfx.touch('heron'); }
       if (h.st === 'fly') {
         h.t += dt; const u = Math.min(1, h.t / 7);
         h.x = U.lerp(h.from[0], h.to[0], u); h.z = U.lerp(h.from[1], h.to[1], u);
         h.g.position.set(h.x, h.y + Math.sin(u * Math.PI) * 9, h.z); h.g.rotation.y = Math.atan2(h.to[0] - h.from[0], h.to[1] - h.from[1]);
-        h.wings.scale.y = 1; h.wings.rotation.z = 0; h.wings.children; h.wings.position.y = Math.sin(t * 5) * 0.25; h.wings.scale.x = 1 + Math.sin(t * 5) * 0.1;
+{ const f = Math.sin(t * 5.2) * 0.62; h.wings.visible = true; h.wings.L.rotation.z = -f - 0.12; h.wings.R.rotation.z = f + 0.12; }
         if (u >= 1) h.st = 'stand';
-      } else { h.g.position.set(h.x, h.y, h.z); h.wings.position.y = -0.35; h.wings.scale.x = 0.25; }
+      } else { h.g.position.set(h.x, h.y, h.z); h.wings.visible = false; }
     }
     // sun shafts: lean along the sun's direction, turn to face you, fade when the sun is low or gone
     if (IM.rays) {
@@ -314,5 +307,5 @@ const Fauna = (() => {
       else h.m.visible = false;
     }
   }
-  return { init, update, get deer() { return deer; }, get rabbits() { return rabbits; }, get heron() { return heron; }, get kites() { return kites; } };
+  return { init, update, get deer() { return deer; }, get rabbits() { return rabbits; }, get squirrels() { return squirrels; }, get heron() { return heron; }, get kites() { return kites; } };
 })();

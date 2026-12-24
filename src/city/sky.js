@@ -181,9 +181,10 @@ void main(){ float k = vQ.w, z = k < .5 ? 330. : k < 1.5 ? 210. : 90.; vec2 p = 
     if (M.tower) M.tower.emissiveIntensity = S.night * 0.85;
     if (M.grid) M.grid.emissiveIntensity = S.night * 0.85;
     if (M.deco) M.deco.emissiveIntensity = S.night * 0.85;
-    if (W.lighthouse) { W.lighthouse.beam.position.set(60, 0, 0); W.lighthouse.piv.rotation.y += dt * 0.5; W.lighthouse.beam.material.opacity = S.night * 0.22; }
+    if (W.lighthouse) { W.lighthouse.beam.position.set(W.lighthouse.half, 0, 0); W.lighthouse.beam.visible = S.night > 0.02; W.lighthouse.piv.rotation.y += dt * 0.5; W.lighthouse.beam.material.opacity = S.night * 0.22; }
     M.lamp.color.copy(_a.copy(lampDay).lerp(lampNight, S.night)).multiplyScalar(0.75 + S.night * 0.5);
     if (W.lakeMat) W.lakeMat.color.copy(_a.set('#6fb0c8').lerp(k.fog, 0.35).multiplyScalar(1 - S.night * 0.45));
+    if (W.pondMesh) W.pondMesh.material.color.copy(_a.set('#3f6f5a').multiplyScalar(1 - S.night * 0.62));      // (it shone turquoise in the dark)
     if (W.canalWaterMat) W.canalWaterMat.color.copy(_a.set('#5f9fa0').multiplyScalar(1 - S.night * 0.5));
     if (Paint.on) Paint.sky(S, sunH, ambC, S.lm, G.scene.fog.color, sunShows(camPos || G.camera.position));
     return S;
