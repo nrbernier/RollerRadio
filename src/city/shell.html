@@ -54,6 +54,8 @@ body.leap #leapHint { opacity: .95; }
 #title h1 { margin: 0; font-family: var(--f-title); font-weight: 300; font-size: clamp(54px, 11vw, 120px); letter-spacing: .02em; line-height: 1; text-shadow: 0 2px 30px rgba(0,0,0,.3); }
 #title p { margin: 14px 0 0; font-family: var(--f-title); font-weight: 300; font-size: clamp(16px, 2.6vw, 21px); opacity: .9; text-shadow: 0 1px 14px rgba(0,0,0,.4); }
 #title .go { margin-top: 38px; font-family: var(--f-ui); font-size: 13px; letter-spacing: .22em; text-transform: uppercase; opacity: .9; text-shadow: 0 1px 10px rgba(0,0,0,.6); animation: breathe 3.2s ease-in-out infinite; }
+#newVersion { margin-top: 20px; padding: 10px 18px; border-radius: 20px; border: 1.5px solid rgba(255,255,255,.6); background: rgba(14,20,30,.4); font: 500 14px var(--f-ui); }
+#verDate { font-size: 12px; opacity: .65; } #verNote { margin: -4px 0 0; padding-left: calc(7.5em + 10px); font-size: 12px; opacity: .65; min-height: 1.4em; }
 #title .small { margin-top: 10px; font-size: 12px; letter-spacing: .1em; opacity: .75; font-family: var(--f-ui); text-shadow: 0 1px 8px rgba(0,0,0,.6); }
 @keyframes breathe { 50% { opacity: .35 } }
 #loading { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: #b0cce0; font-family: var(--f-title); font-weight: 300; font-size: 20px; color: #24323e; letter-spacing: .06em; }
@@ -95,6 +97,7 @@ body.photo #btnPause, body.photo #touch, body.photo #buttons, body.photo #stickb
   #pause .card label { margin: 3px 0; padding: 0; min-height: 0; } #pause .card label select, #pause .card label button { padding-top: 5px; padding-bottom: 5px; min-height: 0; } #pause .card .row { margin: 8px 0 4px; } #pause .card .row button { padding-top: 9px; padding-bottom: 9px; }
   #pause #map { grid-column: 1; grid-row: 1 / span 10; width: min(80vh, 42vw); margin: 0; align-self: start; }
 }
+.card #verRow { margin-top: 18px; }
 </style>
 <div id="loading"><div><span>building the city…</span><b><i></i></b></div></div>
 <canvas id="gl"></canvas>
@@ -113,6 +116,7 @@ body.photo #btnPause, body.photo #touch, body.photo #buttons, body.photo #stickb
     <p>a city that keeps changing its tune</p>
     <div class="go">tap to wander</div>
     <div class="small">headphones on</div>
+    <button id="newVersion" type="button" hidden>load the new version</button>
   </div>
 </div>
 <div id="photo" hidden>
@@ -134,6 +138,8 @@ body.photo #btnPause, body.photo #touch, body.photo #buttons, body.photo #stickb
     <label>Graphics <button id="btnLook" type="button"></button></label>
     <div class="row"><button class="main" id="btnResume">Carry on</button><button id="btnPhoto" type="button">Take a photo</button></div>
     <ul class="howto" id="howto"></ul>
+    <label id="verRow" hidden><span>Version<br><span id="verDate"></span></span> <button id="btnVersion" type="button">Check for a new version</button></label>
+    <p id="verNote" aria-live="polite" hidden></p>
     <small>Nothing to win, nothing to collect. Stop on a bench, or just stand still, to listen.</small>
   </div>
 </div>
