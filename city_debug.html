@@ -56,6 +56,8 @@ body.leap #leapHint { opacity: .95; }
 #title h1 { margin: 0; font-family: var(--f-title); font-weight: 300; font-size: clamp(54px, 11vw, 120px); letter-spacing: .02em; line-height: 1; text-shadow: 0 2px 30px rgba(0,0,0,.3); }
 #title p { margin: 14px 0 0; font-family: var(--f-title); font-weight: 300; font-size: clamp(16px, 2.6vw, 21px); opacity: .9; text-shadow: 0 1px 14px rgba(0,0,0,.4); }
 #title .go { margin-top: 38px; font-family: var(--f-ui); font-size: 13px; letter-spacing: .22em; text-transform: uppercase; opacity: .9; text-shadow: 0 1px 10px rgba(0,0,0,.6); animation: breathe 3.2s ease-in-out infinite; }
+#newVersion { margin-top: 20px; padding: 10px 18px; border-radius: 20px; border: 1.5px solid rgba(255,255,255,.6); background: rgba(14,20,30,.4); font: 500 14px var(--f-ui); }
+#verDate { font-size: 12px; opacity: .65; } #verNote { margin: -4px 0 0; padding-left: calc(7.5em + 10px); font-size: 12px; opacity: .65; min-height: 1.4em; }
 #title .small { margin-top: 10px; font-size: 12px; letter-spacing: .1em; opacity: .75; font-family: var(--f-ui); text-shadow: 0 1px 8px rgba(0,0,0,.6); }
 @keyframes breathe { 50% { opacity: .35 } }
 #loading { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: #b0cce0; font-family: var(--f-title); font-weight: 300; font-size: 20px; color: #24323e; letter-spacing: .06em; }
@@ -97,6 +99,7 @@ body.photo #btnPause, body.photo #touch, body.photo #buttons, body.photo #stickb
   #pause .card label { margin: 3px 0; padding: 0; min-height: 0; } #pause .card label select, #pause .card label button { padding-top: 5px; padding-bottom: 5px; min-height: 0; } #pause .card .row { margin: 8px 0 4px; } #pause .card .row button { padding-top: 9px; padding-bottom: 9px; }
   #pause #map { grid-column: 1; grid-row: 1 / span 10; width: min(80vh, 42vw); margin: 0; align-self: start; }
 }
+.card #verRow { margin-top: 18px; }
 </style>
 <div id="loading"><div><span>building the city…</span><b><i></i></b></div></div>
 </head><body><canvas id="gl"></canvas>
@@ -115,6 +118,7 @@ body.photo #btnPause, body.photo #touch, body.photo #buttons, body.photo #stickb
     <p>a city that keeps changing its tune</p>
     <div class="go">tap to wander</div>
     <div class="small">headphones on</div>
+    <button id="newVersion" type="button" hidden>load the new version</button>
   </div>
 </div>
 <div id="photo" hidden>
@@ -136,6 +140,8 @@ body.photo #btnPause, body.photo #touch, body.photo #buttons, body.photo #stickb
     <label>Graphics <button id="btnLook" type="button"></button></label>
     <div class="row"><button class="main" id="btnResume">Carry on</button><button id="btnPhoto" type="button">Take a photo</button></div>
     <ul class="howto" id="howto"></ul>
+    <label id="verRow" hidden><span>Version<br><span id="verDate"></span></span> <button id="btnVersion" type="button">Check for a new version</button></label>
+    <p id="verNote" aria-live="polite" hidden></p>
     <small>Nothing to win, nothing to collect. Stop on a bench, or just stand still, to listen.</small>
   </div>
 </div>
@@ -17455,6 +17461,70 @@ const Photo = (() => {
 })();
 
 // ============================================================
+//  OFFLINE — the game is saved on the device at the first visit and opens from there ever after (city-sw.js serves it).
+//  A look at the small file city-version.json says whether a newer one exists; it is only downloaded when you ask for it.
+//  A new version is fetched whole and checked file by file (SHA-256) before it replaces the old one: a lost connection
+//  half way leaves the game as it was. Only city.html has window.DOWNTONE (written by build.py): elsewhere this does nothing.
+// ============================================================
+const Offline = (() => {
+  const ME = window.DOWNTONE, CACHE = 'downtone', on = !!(ME && 'serviceWorker' in navigator && window.caches && window.isSecureContext && window.crypto && crypto.subtle);
+  const url = (p) => new URL(p, location.href.split(/[?#]/)[0]).href;
+  const day = (d) => { const t = new Date(d); return isNaN(t) ? '' : t.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ', ' + t.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); };
+  const say = (note, btn, busy) => { $('verNote').textContent = note; if (btn) $('btnVersion').textContent = btn; $('btnVersion').disabled = !!busy; };
+  let newer = null, saved = false, working = false;
+
+  async function latest() {
+    const c = new AbortController(), t = setTimeout(() => c.abort(), 10000);
+    try { const r = await fetch(url('city-version.json') + '?fresh=' + Date.now(), { cache: 'no-store', signal: c.signal }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); } finally { clearTimeout(t); }
+  }
+  const sha = async (b) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map(x => x.toString(16).padStart(2, '0')).join('');
+  // everything in memory first, then into the cache, the page itself last
+  async function save(info, progress = () => {}) {
+    const cache = await caches.open(CACHE), got = []; let n = 0;
+    for (const f of info.files) {
+      const have = await cache.match(url(f.path)); progress(++n / info.files.length);
+      if (have && have.headers.get('X-Sha') === f.sha) continue;
+      let buf = null;
+      for (const again of info.version === ME.version ? [false, true] : [true]) {      // (the version now running: the browser may still have its files)
+        const r = await fetch(url(f.path) + (again ? '?fresh=' + f.sha.slice(0, 10) : ''), { cache: again ? 'no-store' : 'default' }); if (!r.ok) continue;
+        const b = await r.arrayBuffer(); if (await sha(b) === f.sha) { buf = b; break; }
+      }
+      if (!buf) throw new Error('incomplete: ' + f.path);
+      got.push([url(f.path), new Response(buf, { headers: { 'Content-Type': f.type, 'X-Sha': f.sha } })]);
+    }
+    for (const [u, r] of got) await cache.put(u, r);
+    const keep = new Set(info.files.map(f => url(f.path))); for (const q of await cache.keys()) if (!keep.has(q.url)) await cache.delete(q);
+  }
+  const idle = () => say(saved ? 'Saved on this device: it opens without a connection.' : '', newer ? 'Load the new version' : 'Check for a new version');
+
+  async function update() {
+    if (working) return; working = true; say('Looking…', null, true);
+    try {
+      let info; try { info = await latest(); } catch (e) { working = false; say('No connection. ' + (saved ? 'The saved game works without one.' : ''), 'Check for a new version'); return; }
+      if (info.version === ME.version) { if (!saved) { await save(info); saved = true; } newer = null; $('newVersion').hidden = true; working = false; say('This is the latest version.', 'Check for a new version'); return; }
+      const show = (k) => { const w = `Loading the new version… ${Math.round(k * 100)} %`; say(w, null, true); $('newVersion').textContent = w; }; show(0);
+      await save(info, show); location.reload();
+    } catch (e) { console.warn(e); working = false; idle(); say('It didn’t come through whole. Try again in a minute.'); $('newVersion').textContent = 'try the new version again'; }
+  }
+
+  // once the city stands
+  async function init() {
+    if (!on) return;
+    $('verRow').hidden = $('verNote').hidden = false; $('verDate').textContent = day(ME.date); idle();
+    $('btnVersion').onclick = update; const nv = $('newVersion'); nv.addEventListener('pointerdown', (e) => e.stopPropagation()); nv.onclick = (e) => { e.stopPropagation(); update(); };
+    try {
+      await navigator.serviceWorker.register('city-sw.js', { scope: './city.html', updateViaCache: 'none' });
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+      const c = await caches.open(CACHE); saved = !!(await c.match(url('city.html'))); idle();
+      const info = await latest(); if (working) return; working = true;
+      if (!saved) { say('Saving the game on this device…', null, true); await save(info); saved = true; }      // (what is saved is always the newest)
+      newer = info.version !== ME.version ? info : null; nv.hidden = !newer; working = false; idle();
+    } catch (e) { working = false; idle(); }
+  }
+  return { init, update, get saved() { return saved; }, get newer() { return newer; } };
+})();
+
+// ============================================================
 //  RUBATO — the city game: wander, listen, play the city
 // ============================================================
 const $ = (id) => document.getElementById(id);
@@ -17639,7 +17709,7 @@ async function boot() {
   bindUI();
   if (U.isTouch) document.body.classList.add('touch');
   await step('waking everyone up', 0.94); await warmUp(W);
-  $('loading').hidden = true; $('title').hidden = false; Game.state = 'title';
+  $('loading').hidden = true; $('title').hidden = false; Game.state = 'title'; Offline.init();
   Game.last = performance.now();
   requestAnimationFrame(loop);
 }

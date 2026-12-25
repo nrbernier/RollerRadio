@@ -183,7 +183,7 @@ async function boot() {
   bindUI();
   if (U.isTouch) document.body.classList.add('touch');
   await step('waking everyone up', 0.94); await warmUp(W);
-  $('loading').hidden = true; $('title').hidden = false; Game.state = 'title';
+  $('loading').hidden = true; $('title').hidden = false; Game.state = 'title'; Offline.init();
   Game.last = performance.now();
   requestAnimationFrame(loop);
 }

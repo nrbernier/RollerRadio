@@ -1,0 +1,51 @@
+{
+ "version": "785fc85a9f16",
+ "date": "2026-12-25T14:15Z",
+ "files": [
+  {
+   "path": "lib/three-0.149.0.min.js",
+   "sha": "8a5f7249903b54d30f79f708699d2fed2d6a1d0741a4cd41377d1f01bb5a2271",
+   "type": "text/javascript"
+  },
+  {
+   "path": "lib/fraunces-5.3.2.woff2",
+   "sha": "460720442a1e802a99354e83b86bb39c1aef13bf3ccf421affa5cfcd34a302ae",
+   "type": "font/woff2"
+  },
+  {
+   "path": "lib/m-plus-rounded-1c-5.3.1.woff2",
+   "sha": "9a7980fa96341230341fd240f68d14a327c8b856d260eeff2e426db78b7eab87",
+   "type": "font/woff2"
+  },
+  {
+   "path": "city.webmanifest",
+   "sha": "01f98094d54cabaf2a1bb363cdb91776639cdec09d95192f81fa90418229a840",
+   "type": "application/manifest+json"
+  },
+  {
+   "path": "icons/city-32.png",
+   "sha": "4a91223a407e61d575e96270debfbce9832c2bc2a0b29e0422d07e658350c0b3",
+   "type": "image/png"
+  },
+  {
+   "path": "icons/city-192.png",
+   "sha": "db5368f73efc8f90d70bd6675a53eb8d485f64140488b7d18a054f3e9af9ba2f",
+   "type": "image/png"
+  },
+  {
+   "path": "icons/city-512.png",
+   "sha": "00e581fdef8b5db40af7e986b5949774c200d99281de72cf9512fe02b7491267",
+   "type": "image/png"
+  },
+  {
+   "path": "icons/city-apple-touch-icon.png",
+   "sha": "58b083c313da0c7e9afca762f812906f1d2845de58d5cd7c019875f61b4bc823",
+   "type": "image/png"
+  },
+  {
+   "path": "city.html",
+   "sha": "9ab0cd0ea28081cdff3df3043058326476cd54396b19e61b893cb154f370c379",
+   "type": "text/html; charset=utf-8"
+  }
+ ]
+}
