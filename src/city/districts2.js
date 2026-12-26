@@ -376,7 +376,17 @@ function buildLido(H) {
     const uv = wm.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 8, uv.getY(i) * 4); uv.needsUpdate = true; }
   W.waters.push({ x0: px0, z0: pz0, x1: px1, z1: pz1, y: L.waterY, pool: true });
   // lanes: ropes of red and white floats, dark lines on the floor
-  for (let k = 1; k < 6; k++) { const z = pz0 + k * (pz1 - pz0) / 6; for (let x = px0 + 0.6; x < px1 - 0.4; x += 0.8) B.box(x - 0.18, L.waterY - 0.08, z - 0.18, x + 0.18, L.waterY + 0.1, z + 0.18, Math.floor(x) % 4 < 2 ? '#e4572e' : '#ffffff', 'plain', { outlineT: 0, edges: false }); }
+  // (you can grind them, end to end: the last metres of each rise to a hook on the coping)
+  for (let k = 1; k < 6; k++) {
+    const z = pz0 + k * (pz1 - pz0) / 6, top = L.waterY + 0.14, flat = { outlineT: 0, edges: false }, disc = new THREE.CylinderGeometry(0.17, 0.17, 0.26, 10).rotateZ(Math.PI / 2);
+    for (let x = px0 + 2.4; x < px1 - 2.3; x += 0.42) { const end = Math.min(x - px0, px1 - x); B.add(disc, new THREE.Matrix4().makeTranslation(x, L.waterY, z), end < 7 ? '#e4572e' : Math.floor((x - px0) / 2.52) % 2 ? '#ffffff' : k === 3 ? '#f2c14e' : '#2f8f9d', 'plain', flat); }
+    for (const [e, s] of [[px0, 1], [px1, -1]]) {
+      const a = [e - s * 0.1, y + 0.16], b = [e + s * 2.3, L.waterY + 0.02], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      B.add(new THREE.CylinderGeometry(0.035, 0.035, l, 6), new THREE.Matrix4().makeRotationZ(Math.PI / 2 + Math.atan2(b[1] - a[1], b[0] - a[0])).setPosition((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z), '#f2efe6', 'plain', flat);
+      B.box(e - s * 0.1 - 0.09, y + 0.1, z - 0.09, e - s * 0.1 + 0.09, y + 0.24, z + 0.09, '#8fa0ac', 'plain', { outlineT: 0.02, edges: false });
+    }
+    K.rail([[px0 - 0.1, y + 0.26, z], [px0 + 2.3, top, z], [px1 - 2.3, top, z], [px1 + 0.1, y + 0.26, z]], { hidden: true, voice: 'float', endBoost: 1.5 });
+  }
   for (let k = 0; k < 6; k++) { const z = pz0 + (k + 0.5) * (pz1 - pz0) / 6; B.box(px0 + 2, L.waterY - 0.49, z - 0.25, px1 - 2, L.waterY - 0.46, z + 0.25, '#2f5f8a', 'plain', { outlineT: 0, edges: false }); }
   // starting blocks at the west end, a ladder at each corner
   for (let k = 0; k < 6; k++) { const z = pz0 + (k + 0.5) * (pz1 - pz0) / 6; K.box(px0 - 1.6, y, z - 0.45, px0 - 0.6, y + 0.75, z + 0.45, k % 2 ? '#2f8f9d' : '#f2efe6', 'plain', { outlineT: 0.04 }); }

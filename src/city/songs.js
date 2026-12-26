@@ -104,14 +104,14 @@ const SONGS = (() => {
         if (s === 0) I.strings(t, ch(3, 0), sd * 11.8, v * (two ? 0.8 : 0.5));
       }
     },
-    // LIDO: the bridge goes to Dm; two guitars trade phrases, the organ sizzles
+    // LIDO: the bridge drifts to D; two guitars take turns, unhurried, the vibes and strings come in behind them
     lido: {
-      len: 16, prog: [[3], [3], [0], [0], [5], [5], [4], [4]],
-      MEL: [[[0, 3, 3], [3, 5, 3], [6, 7, 2], [8, 9, 8]], [[0, 10, 3], [3, 9, 3], [6, 7, 2], [8, 5, 8]], [[0, 7, 3], [3, 9, 3], [6, 11, 2], [8, 9, 8]], [[0, 7, 3], [3, 4, 3], [6, 2, 2], [8, 0, 8]], [[0, 5, 3], [3, 7, 3], [6, 9, 2], [8, 7, 8]], [[0, 8, 3], [3, 7, 3], [6, 5, 2], [8, 3, 8]], [[0, 4, 2], [2, 6, 2], [4, 8, 2], [6, 6, 2], [8, 8, 2], [10, 10, 2], [12, 8, 4]], [[0, 11, 2], [2, 10, 2], [4, 8, 2], [6, 6, 2], [8, 4, 8]]],
+      len: 16, prog: [[3], [3], [0], [0], [3], [3], [1], [4]],
+      MEL: [[[0, 9, 6], [6, 8, 2], [8, 7, 8]], [[4, 5, 2], [6, 7, 2], [8, 8, 8]], [[0, 9, 4], [4, 8, 2], [6, 7, 2], [8, 6, 8]], [[4, 4, 2], [6, 6, 2], [8, 7, 8]], [[0, 10, 6], [6, 9, 2], [8, 7, 8]], [[4, 5, 2], [6, 7, 2], [8, 9, 8]], [[0, 8, 6], [6, 7, 2], [8, 5, 8]], [[0, 6, 6], [6, 4, 2], [8, 8, 8]]],
       play(c) {
         const { s, t, sd, v, bar } = c, two = bar >= 8;
-        if (!c.theme) at(this.MEL[bar % 8], s, (d, l) => { I.twang(t, deg(d, two && bar % 2 ? 0 : -1), l * sd * 0.95, v * 0.9); if (two) I.brass(t, [deg(d, 0)], l * sd * 0.8, v * 0.6); });
-        if (s % 4 === 2) I.organ(t, ch(3, 0), sd * 1.2, v * 0.6); if (s === 0 && bar % 8 === 0) I.crash(t, v * 0.6);
+        if (!c.theme) at(this.MEL[bar % 8], s, (d, l) => { if (bar % 2) I.pluck(t, deg(d, 0), v * 1.1, out(), 0.8); I.twang(t, deg(d, 0), l * sd * 1.02, v * (bar % 2 ? 0.5 : 0.8), out(), bar % 2 ? 0.35 : 0.5); if (two) I.vibes(t, deg(d + 2, 0), v * 0.4, out(), l * sd + 0.5); });
+        if (s === 0) I.strings(t, ch(3, 0), sd * 15.5, v * (two ? 0.6 : 0.35));
       }
     },
     // THE ISLE: up to F and C, a lute and a fiddle, the old tower's bell on the first beat
@@ -201,8 +201,8 @@ const SONGS = (() => {
       play(c) {
         const { s, t, sd, v, bar } = c, ct = ch(3, 0);
         if (s === 0 && bar % 2 === 0) I.kick(t, v * 0.6, out(), 105, 46, 0.3); if (s === 0 && bar % 2 === 1) I.brush(t, v * 0.8); if (s % 4 === 0) I.tamb(t, v * 0.3);
-        if (s === 0) { I.ebass(t, low(deg(H().deg, -2)), sd * 14, v * 0.6); I.organ(t, ct, sd * 14, v * 0.45); } if (s % 4 === 0) I.twang(t, [ct[0], ct[1], ct[2], ct[1]][s / 4], sd * 6, v * 0.5);
-        if (!c.theme && bar % 8 >= 4) at([[[0, 7, 10], [12, 8, 4]], [[0, 9, 8], [8, 7, 8]], [[0, 5, 10], [12, 7, 4]], [[0, 6, 16]]][bar % 4], s, (d, l) => { for (let k = 0; k < l; k += 0.75) I.twang(t + k * sd, deg(d, 0), sd * 0.7, v * 0.5 * (1 - k / l * 0.6)); });
+        if (s === 0) { I.ebass(t, low(deg(H().deg, -2)), sd * 14, v * 0.6); I.organ(t, ct, sd * 14, v * 0.45); } if (s % 4 === 0) I.twang(t, [ct[0], ct[1], ct[2], ct[1]][s / 4], sd * 6, v * 0.4, out(), 0.4);
+        if (!c.theme && bar % 8 >= 4) at([[[0, 7, 10], [12, 8, 4]], [[0, 9, 8], [8, 7, 8]], [[0, 5, 10], [12, 7, 4]], [[0, 6, 16]]][bar % 4], s, (d, l) => { for (let k = 0; k < l; k += 0.75) I.twang(t + k * sd, deg(d, 0), sd * 0.7, v * 0.45 * (1 - k / l * 0.6), out(), 0.5); });
         if (s === 0 && bar % 8 === 0) I.waves(t, sd * 40, v);
       }
     },
@@ -259,7 +259,7 @@ const SONGS = (() => {
   const LEAD = {
     obs: (t, m, d, v) => { I.piano(t, [m], d * 1.3, v * 0.95); I.harp(t, m + 12, v * 0.35); }, park: (t, m, d, v) => { I.flute(t, m + 12, d, v * 0.8); I.pluck(t, m, v * 0.7, out(), 0.7); },
     business: (t, m, d, v) => { I.trumpet(t, m, d, v * 1.05); I.ep(t, [m], d, v * 0.7); }, oldtown: (t, m, d, v) => { I.fiddle(t, m + 12, d, v * 0.8); I.accordion(t, [m], d, v * 1.1); }, market: (t, m, d, v) => { I.brass(t, [m, m + 12], d, v * 0.8); I.pluck(t, m + 12, v * 0.8); },
-    canals: (t, m, d, v) => { I.melodica(t, m + 12, d, v * 0.8); I.trumpet(t, m, d, v * 0.7); }, docks: (t, m, d, v) => { I.seq(t, m + 12, d, v * 1.4, out(), 3200); I.seq(t + 0.01, m, d, v, out(), 1800); }, lake: (t, m, d, v) => { I.steelpan(t, m + 12, v * 0.95); I.vibes(t, m, v * 0.6, out(), d + 0.5); }, lido: (t, m, d, v) => I.twang(t, m, d, v * 1.1), isle: (t, m, d, v) => { I.flute(t, m + 12, d, v * 0.9); I.harp(t, m, v * 0.7); I.fiddle(t, m, d, v * 0.5); },
+    canals: (t, m, d, v) => { I.melodica(t, m + 12, d, v * 0.8); I.trumpet(t, m, d, v * 0.7); }, docks: (t, m, d, v) => { I.seq(t, m + 12, d, v * 1.4, out(), 3200); I.seq(t + 0.01, m, d, v, out(), 1800); }, lake: (t, m, d, v) => { I.steelpan(t, m + 12, v * 0.95); I.vibes(t, m, v * 0.6, out(), d + 0.5); }, lido: (t, m, d, v) => I.twang(t, m, d, v, out(), 0.5), isle: (t, m, d, v) => { I.flute(t, m + 12, d, v * 0.9); I.harp(t, m, v * 0.7); I.fiddle(t, m, d, v * 0.5); },
   };
   const TH = { on: false, want: null, bar0: 0, heard: {}, cd: 0, big: 0 };
   function theme(why) { if (!TH.on) TH.want = why || 'asked'; }

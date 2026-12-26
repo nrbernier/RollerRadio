@@ -442,29 +442,29 @@ const Sound = (() => {
         if (r() < 0.04) I.bell(t + r() * sd, deg(Math.floor(r() * 9), 1), v * (0.2 + r() * 0.3), musicOut, 3.2);
       }
     },
-    // ---- LIDO: surf. A driving tom beat and tambourine, an octave-jumping bass, a twangy guitar tune in harmonic
-    //      minor; the second half the guitar tremolo-picks long notes and the toms roll at every fourth bar.
+    // ---- LIDO: a surf ballad, for lying by the pool. A major key, a slow beat with a rim instead of a snare; a soft
+    //      guitar with its arm gently rocking sings the tune over its own rolled chords; the vibes answer it.
     lido: {
-      bpm: 138, beats: 4, sub: 4, swing: 0, root: 57, mode: 'harmonic', rev: 0.55, dly: 0.25,
-      moods: ['harmonic', 'harmonic', 'aeolian'], nightTempo: 0.06, nightGain: 1,
-      prog: [[0], [5], [6], [4]],                                   // Am – F – G – E
-      MEL: [[[0, 4, 2], [2, 4, 1], [3, 3, 1], [4, 2, 2], [6, 3, 2], [8, 4, 4], [12, 0, 4]], [[0, 5, 2], [2, 5, 1], [3, 4, 1], [4, 3, 2], [6, 4, 2], [8, 5, 6], [14, 4, 2]],
-        [[0, 6, 2], [2, 4, 2], [4, 6, 2], [6, 7, 2], [8, 6, 4], [12, 4, 4]], [[0, 6, 3], [3, 5, 1], [4, 4, 4], [8, 3, 2], [10, 2, 2], [12, 1, 4]]],
-      TR: [7, 5, 6, 4],
+      bpm: 96, beats: 4, sub: 4, swing: 0.1, root: 57, mode: 'major', rev: 0.6, dly: 0.25,
+      moods: ['major', 'major', 'lydian'], nightTempo: 0.08, nightGain: 1,
+      prog: [[0], [2], [3], [3], [0], [5], [1], [4]],               // A – C♯m – D – D – A – F♯m – Bm – E
+      MEL: [
+        [[2, 4, 2], [4, 6, 2], [6, 7, 6], [12, 6, 2], [14, 4, 2]], [[0, 6, 9], [10, 4, 2], [12, 2, 4]], [[2, 3, 2], [4, 5, 2], [6, 7, 6], [12, 8, 2], [14, 7, 2]], [[0, 5, 11], [12, 4, 4]],
+        [[2, 4, 2], [4, 6, 2], [6, 7, 6], [12, 8, 2], [14, 9, 2]], [[0, 9, 6], [6, 7, 2], [8, 5, 8]], [[2, 8, 2], [4, 7, 2], [6, 5, 4], [10, 3, 6]], [[0, 4, 4], [4, 3, 2], [6, 1, 9]]],
+      VB: [[[4, 7, 2], [6, 9, 4], [12, 8, 4]], [[4, 6, 2], [6, 8, 6]], [[4, 7, 2], [6, 9, 2], [8, 10, 6]], [[6, 7, 2], [8, 5, 6]]],
       play(c) {
-        const { s, t, sd, v, r, st, e, bar } = c, b4 = bar % 4, b16 = bar % 16, trem = b16 >= 8;
-        st.sec = trem ? 'tremolo guitar' : b16 < 4 ? 'beat and bass' : 'guitar tune';
-        if (s === 0 || s === 8 || (s === 10 && e > 0.4)) I.kick(t, v * 0.8, musicOut, 120, 50, 0.2);
-        if (s === 4 || s === 12) I.snare(t, v * 0.7);
-        if (s % 2 === 0) I.shaker(t, v * (s % 8 === 4 ? 0.9 : 0.5));
-        if (b4 === 3 && s >= 8) I.conga(t, [150, 150, 130, 130, 115, 115, 100, 100][s - 8], v * 0.75);
-        else if (s === 6 || s === 14) I.conga(t, 140, v * 0.45);
-        if (s % 2 === 0) { const oct = s % 4 === 2 ? 12 : 0; I.ebass(t, low(deg(H.deg, -2)) + oct, sd * 1.6, v * 0.65); }
-        if (e > 0.3 && s % 4 === 2) I.organ(t, chord(3, 0), sd * 1.4, v * 0.55);
-        if (c.tune !== false && b16 >= 4 && !trem) at(this.MEL[b4], s, (d, l) => I.twang(t, deg(d, 0), l * sd * 0.9, v * 0.85));
-        if (c.tune !== false && trem) I.twang(t, deg(this.TR[b4], s % 8 < 6 ? 1 : 0), sd * 0.9, v * (s % 4 === 0 ? 0.55 : 0.38));
-        if (s === 0 && bar % 8 === 0) I.waves(t, sd * 24, v * 0.6);
-        if (r() < 0.015) I.whistle(t, deg(4, 1), deg(7, 1), sd * 3, v * 0.25);       // the lifeguard
+        const { s, t, sd, v, r, st, bar } = c, b8 = bar % 8, b16 = bar % 16, rest = b16 >= 8 && b16 < 12, ct = chord(4, 0);
+        st.sec = rest ? 'vibes by the pool' : b16 >= 12 ? 'guitar and vibes' : 'guitar tune';
+        if (s === 0 || (s === 10 && bar % 2)) I.softKick(t, v * 0.7);
+        if (s === 4 || s === 12) I.rim(t, v * 0.45);
+        if (s % 2 === 0) I.shaker(t, v * (s % 8 === 4 ? 0.7 : 0.4)); if (s === 8 && bar % 4 === 3) I.brush(t, v * 0.5, musicOut, true);
+        at(bar % 2 ? [[0, 0, 6], [8, 4, 6]] : [[0, 0, 6], [6, 4, 2], [8, 0, 6]], s, (d, l) => I.ebass(t, low(deg(H.deg + d, -2)), l * sd * 0.95, v * 0.6));
+        if (s === 0) I.organ(t, chord(3, 0), sd * 15, v * 0.4);
+        // (the chord, rolled slowly up and down)
+        if (s % 2 === 0) I.pluck(t, [ct[0], ct[1], ct[2], ct[3], ct[2], ct[1], ct[2], ct[3]][s / 2], v * (s % 8 ? 0.36 : 0.48), musicOut, 0.6);
+        if (c.tune !== false && !rest) at(this.MEL[b8], s, (d, l) => { I.twang(t, deg(d, 0), l * sd * 1.02, v * 0.8, musicOut, 0.5); if (b16 >= 12) I.vibes(t, deg(d - 2, 0), v * 0.4, musicOut, l * sd + 0.4); });
+        if (c.tune !== false && rest) at(this.VB[b16 % 4], s, (d, l) => I.vibes(t, deg(d, 0), v * 0.65, musicOut, l * sd + 0.6));
+        if (s === 0 && bar % 8 === 0) I.waves(t, sd * 28, v * 0.8);
       }
     },
     // ---- THE ISLE: an old dance in twelve-eight for the castle's court. A recorder's tune over a harp and a drone;

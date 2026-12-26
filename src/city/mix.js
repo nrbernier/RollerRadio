@@ -14,7 +14,7 @@ const MIX = {
     canals: { hat: 6, sub: -7.5, ebass: -6, organ: 5, chop: 5.5, kick: -7, rim: 0.5, melodica: 4, conga: -3, metal: 4.5, trumpet: -1, strings: 6, piano: 13.5, skank: 13 },
     docks: { kick: -3, hat: 4.5, ebass: -7, clap: 8.5, snare: 8, seq: 9, sub: -5, pad: -4, crash: 6, chop: 5.5, clar: 6, rim: 5, bell: 16.5, waves: 9.5, foghorn: -2, shaker: 16, vibes: 8 },
     lake: { rim: 3.5, shaker: 2.5, chop: 4, upright: -5.5, steelpan: 7, pad: 4.5, conga: -1.5, waves: -3, flute: 1, vibes: 6, strings: 2.5, piano: 10.5, brush: 6 },
-    lido: { kick: -4, shaker: 3, ebass: -8.5, waves: -2, organ: 4, snare: 2, conga: -5, whistle: 9, twang: 8.5, crash: 6.5, brass: 10, tamb: 6, brush: 1.5 },
+    lido: { ebass: -8.5, twang: 8, vibes: 7, pluck: 4, organ: 2, kick: -3 },
     isle: { strings: 2.5, upright: -3, harp: 3, frame: -4, waves: 3, fiddle: 4, tamb: 1.5, choir: -1, musicbox: 3.5, bell: 10, pluck: 10 },
     canalsN: { hat: 6, sub: -8.5, ebass: -3, organ: 5, chop: 5.5, kick: -7, rim: 0.5, melodica: 10.5, conga: -3, metal: 4.5, trumpet: -1, strings: 9, piano: 16, skank: 13 },
     '~': { _: 4 },
@@ -51,7 +51,7 @@ const MIX = {
     '>oldtown': { pluck: 16, glock: 11, upright: -1, accordion: 12, chop: 12, _: 4 },
     '>docks': { acid: 9, seq: 18, metal: 2, skank: 15, clap: 8, kick: -1, _: 4 },
     '>lake': { pluck: 17, kalimba: 11, upright: 0, chop: 11, _: 4 },
-    '>lido': { sax: 12, twang: 10, ebass: -4, conga: 0, brass: 10, organ: 10, _: 4 },
+    '>lido': { sax: 10.5, tamb: 0, twang: 10, ebass: -4, conga: 0, brass: 10, organ: 10, _: 4 },
     '>isle': { pluck: 17, harp: 11, upright: 0, frame: 0, _: 4 },
   },
   // how far the band steps back for a spot, when you stand right in it (1: silent)

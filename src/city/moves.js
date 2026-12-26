@@ -238,7 +238,7 @@ const MOVES = (() => {
     if (!E.ctx) return;
     if (G.scr) scrapeOff();
     G.on = true; G.end = null; G.n = 0; G.i0 = -1; G.inv = false; G.voice = info.voice || 'rail'; G.h = info.h || 0; G.seed = Math.abs(info.seed | 0);
-    if (G.voice !== 'cable') scrapeOn();
+    if (G.voice !== 'cable' && G.voice !== 'float') scrapeOn();
   }
   function grindEnd(q) { if (G.on) G.end = q || 'good'; G.on = false; scrapeOff(); }
   function cadence(c, q) {
@@ -264,6 +264,7 @@ const MOVES = (() => {
     const pv = 0.3 + Math.min(0.35, sp / 40);
     if (vc === 'metro') { if (c.s % 2 === 0) I.clack(c.t, c.s % c.S.sub === 0 ? 0.36 : 0.22); if (c.s === 0 && c.bar % 2 === 0) I.sub(c.t, lowp(0), c.sd * 7, 0.4); }
     else if (vc === 'cable') { if (c.s === 0 && c.bar % 2 === 0) I.waves(c.t, c.sd * c.per * 2, 0.45); }
+    else if (vc === 'float') { if (c.s % 2 === 0 || Math.random() < 0.4) I.drops(c.t, 0.8 + pv * 2, undefined, c.s % c.S.sub === 0 ? pitch([0, 4, 2, 6][Math.floor(c.s / c.S.sub) % 4], 2, 100) : null); if (c.s % (2 * c.S.sub) === c.S.sub) I.shaker(c.t, pv); }      // (a pool's float line: the water answers)
     else S.perc(c, pv);
     if (G.scr) { G.scr.bp.frequency.setTargetAtTime(Math.min(5000, E.midiF(pitch(0, 2, 96)) * (1 + sp / 60)), c.t, 0.06); G.scr.g.gain.setTargetAtTime(Math.min(0.09, 0.015 + sp / 260), c.t, 0.08); }
     if (part >= 1 && c.s === 0 && vc !== 'cable') S.bass(c.t, lowp(0), c.sd * (part === 3 ? 3 : 6), 0.55);

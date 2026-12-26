@@ -56,6 +56,7 @@ const STAGE = (() => {
     if (o.dur !== undefined && o.dur < end) { g.gain.setTargetAtTime(0, t + o.dur, o.rel || 0.06); s.stop(t + Math.min(end, o.dur + (o.rel || 0.06) * 7)); }
     let n = s; if (o.lp) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = Math.min(18000, o.lp); f.Q.value = o.q || 0.5; s.connect(f); n = f; }
     n.connect(g); if (o.bend) { s.detune ? (s.detune.setValueAtTime(o.bend, t), s.detune.linearRampToValueAtTime(0, t + (o.bendT || 0.05))) : 0; }
+    if (o.vib && s.detune) { const l = ctx.createOscillator(), a = ctx.createGain(), e = t + Math.min(end, (o.dur || end) + 0.6); l.frequency.value = 4.3; a.gain.setValueAtTime(0, t + 0.2); a.gain.linearRampToValueAtTime(o.vib, t + 0.7); l.connect(a); a.connect(s.detune); l.start(t); l.stop(e); }
     return g;
   }
   const note = (k, m, t, v, d, o) => { const p = BANK.pick(k, m); return p && play(p[0], p[1], t, v, d, o); };
@@ -152,7 +153,8 @@ const STAGE = (() => {
     steelpan: (t, m, v = 1, d) => { if (!E.voice(1)) return 1; const g = note('steelpan', m, t, LV.steelpan * v, d, { lp: soft(v, 2200, 12000) }); if (g) E.sends(g, 0.42, 0.2); return g; },
     // (dull: a nylon-string guitar in the park; bright: the market's oud)
     pluck: (t, m, v = 1, d, bright = 1) => { if (!E.voice(0.8)) return 1; const ny = bright < 0.85, g = note(ny ? 'nylon' : 'oud', m, t, LV.pluck * v * (ny ? 0.6 : 1), d, { lp: soft(v, 1700, 7500) * (ny ? 1 : bright) }); if (g) E.sends(g, 0.25, 0.12); return g; },
-    twang: (t, m, dur, v = 1, d) => { if (!E.voice(dur)) return 1; const g = note('surf', m, t, LV.twang * v, d, { dur: Math.max(0.06, dur), rel: 0.05, lp: 5200, bend: -28, bendT: 0.04 }); if (g) E.sends(g, 0.7, 0.28); return g; },
+    // (bright 1: by the bridge; less: the tone rolled off, and the arm rocking on long notes)
+    twang: (t, m, dur, v = 1, d, bright = 1) => { if (!E.voice(dur)) return 1; const g = note('surf', m, t, LV.twang * v, d, { dur: Math.max(0.06, dur), rel: bright < 1 ? 0.14 : 0.05, lp: 5200 * bright, bend: -28, bendT: bright < 1 ? 0.07 : 0.04, vib: bright < 1 && dur > 0.45 ? 15 : 0 }); if (g) E.sends(g, 0.7, bright < 1 ? 0.2 : 0.28); return g; },
     // guitars: a short bright chop on the archtop, a longer dull one on nylon; strummed down, then up
     chop: (t, notes, v = 1, dec = 0.14, bright = 1, d, dl = 0.1) => {
       if (!E.voice(dec)) return 1; const ny = bright < 0.65 || dec > 0.22, L = lead('chop', notes, 63, true), g = struck(ny ? 'nylon' : 'archtop', L, t, LV.chop * v * (L.length > 1 ? 0.8 : 1.15), d, { dur: dec * 0.8, rel: dec * 0.3, lp: 2600 + 3600 * bright, gap: ny ? 0.011 : 0.006, up: strum = !strum });

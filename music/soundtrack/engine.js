@@ -199,7 +199,7 @@ const MIX = {
     canals: { hat: 6, sub: -7.5, ebass: -6, organ: 5, chop: 5.5, kick: -7, rim: 0.5, melodica: 4, conga: -3, metal: 4.5, trumpet: -1, strings: 6, piano: 13.5, skank: 13 },
     docks: { kick: -3, hat: 4.5, ebass: -7, clap: 8.5, snare: 8, seq: 9, sub: -5, pad: -4, crash: 6, chop: 5.5, clar: 6, rim: 5, bell: 16.5, waves: 9.5, foghorn: -2, shaker: 16, vibes: 8 },
     lake: { rim: 3.5, shaker: 2.5, chop: 4, upright: -5.5, steelpan: 7, pad: 4.5, conga: -1.5, waves: -3, flute: 1, vibes: 6, strings: 2.5, piano: 10.5, brush: 6 },
-    lido: { kick: -4, shaker: 3, ebass: -8.5, waves: -2, organ: 4, snare: 2, conga: -5, whistle: 9, twang: 8.5, crash: 6.5, brass: 10, tamb: 6, brush: 1.5 },
+    lido: { ebass: -8.5, twang: 8, vibes: 7, pluck: 4, organ: 2, kick: -3 },
     isle: { strings: 2.5, upright: -3, harp: 3, frame: -4, waves: 3, fiddle: 4, tamb: 1.5, choir: -1, musicbox: 3.5, bell: 10, pluck: 10 },
     canalsN: { hat: 6, sub: -8.5, ebass: -3, organ: 5, chop: 5.5, kick: -7, rim: 0.5, melodica: 10.5, conga: -3, metal: 4.5, trumpet: -1, strings: 9, piano: 16, skank: 13 },
     '~': { _: 4 },
@@ -236,7 +236,7 @@ const MIX = {
     '>oldtown': { pluck: 16, glock: 11, upright: -1, accordion: 12, chop: 12, _: 4 },
     '>docks': { acid: 9, seq: 18, metal: 2, skank: 15, clap: 8, kick: -1, _: 4 },
     '>lake': { pluck: 17, kalimba: 11, upright: 0, chop: 11, _: 4 },
-    '>lido': { sax: 12, twang: 10, ebass: -4, conga: 0, brass: 10, organ: 10, _: 4 },
+    '>lido': { sax: 10.5, tamb: 0, twang: 10, ebass: -4, conga: 0, brass: 10, organ: 10, _: 4 },
     '>isle': { pluck: 17, harp: 11, upright: 0, frame: 0, _: 4 },
   },
   // how far the band steps back for a spot, when you stand right in it (1: silent)
@@ -305,6 +305,7 @@ const STAGE = (() => {
     if (o.dur !== undefined && o.dur < end) { g.gain.setTargetAtTime(0, t + o.dur, o.rel || 0.06); s.stop(t + Math.min(end, o.dur + (o.rel || 0.06) * 7)); }
     let n = s; if (o.lp) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = Math.min(18000, o.lp); f.Q.value = o.q || 0.5; s.connect(f); n = f; }
     n.connect(g); if (o.bend) { s.detune ? (s.detune.setValueAtTime(o.bend, t), s.detune.linearRampToValueAtTime(0, t + (o.bendT || 0.05))) : 0; }
+    if (o.vib && s.detune) { const l = ctx.createOscillator(), a = ctx.createGain(), e = t + Math.min(end, (o.dur || end) + 0.6); l.frequency.value = 4.3; a.gain.setValueAtTime(0, t + 0.2); a.gain.linearRampToValueAtTime(o.vib, t + 0.7); l.connect(a); a.connect(s.detune); l.start(t); l.stop(e); }
     return g;
   }
   const note = (k, m, t, v, d, o) => { const p = BANK.pick(k, m); return p && play(p[0], p[1], t, v, d, o); };
@@ -401,7 +402,8 @@ const STAGE = (() => {
     steelpan: (t, m, v = 1, d) => { if (!E.voice(1)) return 1; const g = note('steelpan', m, t, LV.steelpan * v, d, { lp: soft(v, 2200, 12000) }); if (g) E.sends(g, 0.42, 0.2); return g; },
     // (dull: a nylon-string guitar in the park; bright: the market's oud)
     pluck: (t, m, v = 1, d, bright = 1) => { if (!E.voice(0.8)) return 1; const ny = bright < 0.85, g = note(ny ? 'nylon' : 'oud', m, t, LV.pluck * v * (ny ? 0.6 : 1), d, { lp: soft(v, 1700, 7500) * (ny ? 1 : bright) }); if (g) E.sends(g, 0.25, 0.12); return g; },
-    twang: (t, m, dur, v = 1, d) => { if (!E.voice(dur)) return 1; const g = note('surf', m, t, LV.twang * v, d, { dur: Math.max(0.06, dur), rel: 0.05, lp: 5200, bend: -28, bendT: 0.04 }); if (g) E.sends(g, 0.7, 0.28); return g; },
+    // (bright 1: by the bridge; less: the tone rolled off, and the arm rocking on long notes)
+    twang: (t, m, dur, v = 1, d, bright = 1) => { if (!E.voice(dur)) return 1; const g = note('surf', m, t, LV.twang * v, d, { dur: Math.max(0.06, dur), rel: bright < 1 ? 0.14 : 0.05, lp: 5200 * bright, bend: -28, bendT: bright < 1 ? 0.07 : 0.04, vib: bright < 1 && dur > 0.45 ? 15 : 0 }); if (g) E.sends(g, 0.7, bright < 1 ? 0.2 : 0.28); return g; },
     // guitars: a short bright chop on the archtop, a longer dull one on nylon; strummed down, then up
     chop: (t, notes, v = 1, dec = 0.14, bright = 1, d, dl = 0.1) => {
       if (!E.voice(dec)) return 1; const ny = bright < 0.65 || dec > 0.22, L = lead('chop', notes, 63, true), g = struck(ny ? 'nylon' : 'archtop', L, t, LV.chop * v * (L.length > 1 ? 0.8 : 1.15), d, { dur: dec * 0.8, rel: dec * 0.3, lp: 2600 + 3600 * bright, gap: ny ? 0.011 : 0.006, up: strum = !strum });
@@ -569,14 +571,14 @@ const SONGS = (() => {
         if (s === 0) I.strings(t, ch(3, 0), sd * 11.8, v * (two ? 0.8 : 0.5));
       }
     },
-    // LIDO: the bridge goes to Dm; two guitars trade phrases, the organ sizzles
+    // LIDO: the bridge drifts to D; two guitars take turns, unhurried, the vibes and strings come in behind them
     lido: {
-      len: 16, prog: [[3], [3], [0], [0], [5], [5], [4], [4]],
-      MEL: [[[0, 3, 3], [3, 5, 3], [6, 7, 2], [8, 9, 8]], [[0, 10, 3], [3, 9, 3], [6, 7, 2], [8, 5, 8]], [[0, 7, 3], [3, 9, 3], [6, 11, 2], [8, 9, 8]], [[0, 7, 3], [3, 4, 3], [6, 2, 2], [8, 0, 8]], [[0, 5, 3], [3, 7, 3], [6, 9, 2], [8, 7, 8]], [[0, 8, 3], [3, 7, 3], [6, 5, 2], [8, 3, 8]], [[0, 4, 2], [2, 6, 2], [4, 8, 2], [6, 6, 2], [8, 8, 2], [10, 10, 2], [12, 8, 4]], [[0, 11, 2], [2, 10, 2], [4, 8, 2], [6, 6, 2], [8, 4, 8]]],
+      len: 16, prog: [[3], [3], [0], [0], [3], [3], [1], [4]],
+      MEL: [[[0, 9, 6], [6, 8, 2], [8, 7, 8]], [[4, 5, 2], [6, 7, 2], [8, 8, 8]], [[0, 9, 4], [4, 8, 2], [6, 7, 2], [8, 6, 8]], [[4, 4, 2], [6, 6, 2], [8, 7, 8]], [[0, 10, 6], [6, 9, 2], [8, 7, 8]], [[4, 5, 2], [6, 7, 2], [8, 9, 8]], [[0, 8, 6], [6, 7, 2], [8, 5, 8]], [[0, 6, 6], [6, 4, 2], [8, 8, 8]]],
       play(c) {
         const { s, t, sd, v, bar } = c, two = bar >= 8;
-        if (!c.theme) at(this.MEL[bar % 8], s, (d, l) => { I.twang(t, deg(d, two && bar % 2 ? 0 : -1), l * sd * 0.95, v * 0.9); if (two) I.brass(t, [deg(d, 0)], l * sd * 0.8, v * 0.6); });
-        if (s % 4 === 2) I.organ(t, ch(3, 0), sd * 1.2, v * 0.6); if (s === 0 && bar % 8 === 0) I.crash(t, v * 0.6);
+        if (!c.theme) at(this.MEL[bar % 8], s, (d, l) => { if (bar % 2) I.pluck(t, deg(d, 0), v * 1.1, out(), 0.8); I.twang(t, deg(d, 0), l * sd * 1.02, v * (bar % 2 ? 0.5 : 0.8), out(), bar % 2 ? 0.35 : 0.5); if (two) I.vibes(t, deg(d + 2, 0), v * 0.4, out(), l * sd + 0.5); });
+        if (s === 0) I.strings(t, ch(3, 0), sd * 15.5, v * (two ? 0.6 : 0.35));
       }
     },
     // THE ISLE: up to F and C, a lute and a fiddle, the old tower's bell on the first beat
@@ -666,8 +668,8 @@ const SONGS = (() => {
       play(c) {
         const { s, t, sd, v, bar } = c, ct = ch(3, 0);
         if (s === 0 && bar % 2 === 0) I.kick(t, v * 0.6, out(), 105, 46, 0.3); if (s === 0 && bar % 2 === 1) I.brush(t, v * 0.8); if (s % 4 === 0) I.tamb(t, v * 0.3);
-        if (s === 0) { I.ebass(t, low(deg(H().deg, -2)), sd * 14, v * 0.6); I.organ(t, ct, sd * 14, v * 0.45); } if (s % 4 === 0) I.twang(t, [ct[0], ct[1], ct[2], ct[1]][s / 4], sd * 6, v * 0.5);
-        if (!c.theme && bar % 8 >= 4) at([[[0, 7, 10], [12, 8, 4]], [[0, 9, 8], [8, 7, 8]], [[0, 5, 10], [12, 7, 4]], [[0, 6, 16]]][bar % 4], s, (d, l) => { for (let k = 0; k < l; k += 0.75) I.twang(t + k * sd, deg(d, 0), sd * 0.7, v * 0.5 * (1 - k / l * 0.6)); });
+        if (s === 0) { I.ebass(t, low(deg(H().deg, -2)), sd * 14, v * 0.6); I.organ(t, ct, sd * 14, v * 0.45); } if (s % 4 === 0) I.twang(t, [ct[0], ct[1], ct[2], ct[1]][s / 4], sd * 6, v * 0.4, out(), 0.4);
+        if (!c.theme && bar % 8 >= 4) at([[[0, 7, 10], [12, 8, 4]], [[0, 9, 8], [8, 7, 8]], [[0, 5, 10], [12, 7, 4]], [[0, 6, 16]]][bar % 4], s, (d, l) => { for (let k = 0; k < l; k += 0.75) I.twang(t + k * sd, deg(d, 0), sd * 0.7, v * 0.45 * (1 - k / l * 0.6), out(), 0.5); });
         if (s === 0 && bar % 8 === 0) I.waves(t, sd * 40, v);
       }
     },
@@ -724,7 +726,7 @@ const SONGS = (() => {
   const LEAD = {
     obs: (t, m, d, v) => { I.piano(t, [m], d * 1.3, v * 0.95); I.harp(t, m + 12, v * 0.35); }, park: (t, m, d, v) => { I.flute(t, m + 12, d, v * 0.8); I.pluck(t, m, v * 0.7, out(), 0.7); },
     business: (t, m, d, v) => { I.trumpet(t, m, d, v * 1.05); I.ep(t, [m], d, v * 0.7); }, oldtown: (t, m, d, v) => { I.fiddle(t, m + 12, d, v * 0.8); I.accordion(t, [m], d, v * 1.1); }, market: (t, m, d, v) => { I.brass(t, [m, m + 12], d, v * 0.8); I.pluck(t, m + 12, v * 0.8); },
-    canals: (t, m, d, v) => { I.melodica(t, m + 12, d, v * 0.8); I.trumpet(t, m, d, v * 0.7); }, docks: (t, m, d, v) => { I.seq(t, m + 12, d, v * 1.4, out(), 3200); I.seq(t + 0.01, m, d, v, out(), 1800); }, lake: (t, m, d, v) => { I.steelpan(t, m + 12, v * 0.95); I.vibes(t, m, v * 0.6, out(), d + 0.5); }, lido: (t, m, d, v) => I.twang(t, m, d, v * 1.1), isle: (t, m, d, v) => { I.flute(t, m + 12, d, v * 0.9); I.harp(t, m, v * 0.7); I.fiddle(t, m, d, v * 0.5); },
+    canals: (t, m, d, v) => { I.melodica(t, m + 12, d, v * 0.8); I.trumpet(t, m, d, v * 0.7); }, docks: (t, m, d, v) => { I.seq(t, m + 12, d, v * 1.4, out(), 3200); I.seq(t + 0.01, m, d, v, out(), 1800); }, lake: (t, m, d, v) => { I.steelpan(t, m + 12, v * 0.95); I.vibes(t, m, v * 0.6, out(), d + 0.5); }, lido: (t, m, d, v) => I.twang(t, m, d, v, out(), 0.5), isle: (t, m, d, v) => { I.flute(t, m + 12, d, v * 0.9); I.harp(t, m, v * 0.7); I.fiddle(t, m, d, v * 0.5); },
   };
   const TH = { on: false, want: null, bar0: 0, heard: {}, cd: 0, big: 0 };
   function theme(why) { if (!TH.on) TH.want = why || 'asked'; }
@@ -1243,29 +1245,29 @@ const Sound = (() => {
         if (r() < 0.04) I.bell(t + r() * sd, deg(Math.floor(r() * 9), 1), v * (0.2 + r() * 0.3), musicOut, 3.2);
       }
     },
-    // ---- LIDO: surf. A driving tom beat and tambourine, an octave-jumping bass, a twangy guitar tune in harmonic
-    //      minor; the second half the guitar tremolo-picks long notes and the toms roll at every fourth bar.
+    // ---- LIDO: a surf ballad, for lying by the pool. A major key, a slow beat with a rim instead of a snare; a soft
+    //      guitar with its arm gently rocking sings the tune over its own rolled chords; the vibes answer it.
     lido: {
-      bpm: 138, beats: 4, sub: 4, swing: 0, root: 57, mode: 'harmonic', rev: 0.55, dly: 0.25,
-      moods: ['harmonic', 'harmonic', 'aeolian'], nightTempo: 0.06, nightGain: 1,
-      prog: [[0], [5], [6], [4]],                                   // Am – F – G – E
-      MEL: [[[0, 4, 2], [2, 4, 1], [3, 3, 1], [4, 2, 2], [6, 3, 2], [8, 4, 4], [12, 0, 4]], [[0, 5, 2], [2, 5, 1], [3, 4, 1], [4, 3, 2], [6, 4, 2], [8, 5, 6], [14, 4, 2]],
-        [[0, 6, 2], [2, 4, 2], [4, 6, 2], [6, 7, 2], [8, 6, 4], [12, 4, 4]], [[0, 6, 3], [3, 5, 1], [4, 4, 4], [8, 3, 2], [10, 2, 2], [12, 1, 4]]],
-      TR: [7, 5, 6, 4],
+      bpm: 96, beats: 4, sub: 4, swing: 0.1, root: 57, mode: 'major', rev: 0.6, dly: 0.25,
+      moods: ['major', 'major', 'lydian'], nightTempo: 0.08, nightGain: 1,
+      prog: [[0], [2], [3], [3], [0], [5], [1], [4]],               // A – C♯m – D – D – A – F♯m – Bm – E
+      MEL: [
+        [[2, 4, 2], [4, 6, 2], [6, 7, 6], [12, 6, 2], [14, 4, 2]], [[0, 6, 9], [10, 4, 2], [12, 2, 4]], [[2, 3, 2], [4, 5, 2], [6, 7, 6], [12, 8, 2], [14, 7, 2]], [[0, 5, 11], [12, 4, 4]],
+        [[2, 4, 2], [4, 6, 2], [6, 7, 6], [12, 8, 2], [14, 9, 2]], [[0, 9, 6], [6, 7, 2], [8, 5, 8]], [[2, 8, 2], [4, 7, 2], [6, 5, 4], [10, 3, 6]], [[0, 4, 4], [4, 3, 2], [6, 1, 9]]],
+      VB: [[[4, 7, 2], [6, 9, 4], [12, 8, 4]], [[4, 6, 2], [6, 8, 6]], [[4, 7, 2], [6, 9, 2], [8, 10, 6]], [[6, 7, 2], [8, 5, 6]]],
       play(c) {
-        const { s, t, sd, v, r, st, e, bar } = c, b4 = bar % 4, b16 = bar % 16, trem = b16 >= 8;
-        st.sec = trem ? 'tremolo guitar' : b16 < 4 ? 'beat and bass' : 'guitar tune';
-        if (s === 0 || s === 8 || (s === 10 && e > 0.4)) I.kick(t, v * 0.8, musicOut, 120, 50, 0.2);
-        if (s === 4 || s === 12) I.snare(t, v * 0.7);
-        if (s % 2 === 0) I.shaker(t, v * (s % 8 === 4 ? 0.9 : 0.5));
-        if (b4 === 3 && s >= 8) I.conga(t, [150, 150, 130, 130, 115, 115, 100, 100][s - 8], v * 0.75);
-        else if (s === 6 || s === 14) I.conga(t, 140, v * 0.45);
-        if (s % 2 === 0) { const oct = s % 4 === 2 ? 12 : 0; I.ebass(t, low(deg(H.deg, -2)) + oct, sd * 1.6, v * 0.65); }
-        if (e > 0.3 && s % 4 === 2) I.organ(t, chord(3, 0), sd * 1.4, v * 0.55);
-        if (c.tune !== false && b16 >= 4 && !trem) at(this.MEL[b4], s, (d, l) => I.twang(t, deg(d, 0), l * sd * 0.9, v * 0.85));
-        if (c.tune !== false && trem) I.twang(t, deg(this.TR[b4], s % 8 < 6 ? 1 : 0), sd * 0.9, v * (s % 4 === 0 ? 0.55 : 0.38));
-        if (s === 0 && bar % 8 === 0) I.waves(t, sd * 24, v * 0.6);
-        if (r() < 0.015) I.whistle(t, deg(4, 1), deg(7, 1), sd * 3, v * 0.25);       // the lifeguard
+        const { s, t, sd, v, r, st, bar } = c, b8 = bar % 8, b16 = bar % 16, rest = b16 >= 8 && b16 < 12, ct = chord(4, 0);
+        st.sec = rest ? 'vibes by the pool' : b16 >= 12 ? 'guitar and vibes' : 'guitar tune';
+        if (s === 0 || (s === 10 && bar % 2)) I.softKick(t, v * 0.7);
+        if (s === 4 || s === 12) I.rim(t, v * 0.45);
+        if (s % 2 === 0) I.shaker(t, v * (s % 8 === 4 ? 0.7 : 0.4)); if (s === 8 && bar % 4 === 3) I.brush(t, v * 0.5, musicOut, true);
+        at(bar % 2 ? [[0, 0, 6], [8, 4, 6]] : [[0, 0, 6], [6, 4, 2], [8, 0, 6]], s, (d, l) => I.ebass(t, low(deg(H.deg + d, -2)), l * sd * 0.95, v * 0.6));
+        if (s === 0) I.organ(t, chord(3, 0), sd * 15, v * 0.4);
+        // (the chord, rolled slowly up and down)
+        if (s % 2 === 0) I.pluck(t, [ct[0], ct[1], ct[2], ct[3], ct[2], ct[1], ct[2], ct[3]][s / 2], v * (s % 8 ? 0.36 : 0.48), musicOut, 0.6);
+        if (c.tune !== false && !rest) at(this.MEL[b8], s, (d, l) => { I.twang(t, deg(d, 0), l * sd * 1.02, v * 0.8, musicOut, 0.5); if (b16 >= 12) I.vibes(t, deg(d - 2, 0), v * 0.4, musicOut, l * sd + 0.4); });
+        if (c.tune !== false && rest) at(this.VB[b16 % 4], s, (d, l) => I.vibes(t, deg(d, 0), v * 0.65, musicOut, l * sd + 0.6));
+        if (s === 0 && bar % 8 === 0) I.waves(t, sd * 28, v * 0.8);
       }
     },
     // ---- THE ISLE: an old dance in twelve-eight for the castle's court. A recorder's tune over a harp and a drone;
@@ -2064,7 +2066,7 @@ const MOVES = (() => {
     if (!E.ctx) return;
     if (G.scr) scrapeOff();
     G.on = true; G.end = null; G.n = 0; G.i0 = -1; G.inv = false; G.voice = info.voice || 'rail'; G.h = info.h || 0; G.seed = Math.abs(info.seed | 0);
-    if (G.voice !== 'cable') scrapeOn();
+    if (G.voice !== 'cable' && G.voice !== 'float') scrapeOn();
   }
   function grindEnd(q) { if (G.on) G.end = q || 'good'; G.on = false; scrapeOff(); }
   function cadence(c, q) {
@@ -2090,6 +2092,7 @@ const MOVES = (() => {
     const pv = 0.3 + Math.min(0.35, sp / 40);
     if (vc === 'metro') { if (c.s % 2 === 0) I.clack(c.t, c.s % c.S.sub === 0 ? 0.36 : 0.22); if (c.s === 0 && c.bar % 2 === 0) I.sub(c.t, lowp(0), c.sd * 7, 0.4); }
     else if (vc === 'cable') { if (c.s === 0 && c.bar % 2 === 0) I.waves(c.t, c.sd * c.per * 2, 0.45); }
+    else if (vc === 'float') { if (c.s % 2 === 0 || Math.random() < 0.4) I.drops(c.t, 0.8 + pv * 2, undefined, c.s % c.S.sub === 0 ? pitch([0, 4, 2, 6][Math.floor(c.s / c.S.sub) % 4], 2, 100) : null); if (c.s % (2 * c.S.sub) === c.S.sub) I.shaker(c.t, pv); }      // (a pool's float line: the water answers)
     else S.perc(c, pv);
     if (G.scr) { G.scr.bp.frequency.setTargetAtTime(Math.min(5000, E.midiF(pitch(0, 2, 96)) * (1 + sp / 60)), c.t, 0.06); G.scr.g.gain.setTargetAtTime(Math.min(0.09, 0.015 + sp / 260), c.t, 0.08); }
     if (part >= 1 && c.s === 0 && vc !== 'cable') S.bass(c.t, lowp(0), c.sd * (part === 3 ? 3 : 6), 0.55);
