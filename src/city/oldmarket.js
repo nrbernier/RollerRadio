@@ -831,7 +831,7 @@ function buildMarket(H) {
     } }
   W.marketAlleys = alleys;
   H.standers(vendors, 'market');
-  H.busker('oud', 650, -45, 1.57);
+  H.busker('oud', 650, -39.5, 0.3);
   H.walkers(alleys, 90, 'market');
   (W.pigeonSpots = W.pigeonSpots || []).push([620, 120, 12], [930, -200, 10]);
 }

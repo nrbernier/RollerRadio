@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Downtone soundtrack</title>
+<meta name="claude:search" content="A listening page for the music of Downtone, a calm city game. Tap a place on the map or a picture to hear its tunes, played live by the game's own band, by day or night, in any season and weather. Deep teal page with cartoon screenshots of the city, a player at the bottom. Also: game soundtrack, jukebox, music demo.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+@font-face{font-family:Fraunces;font-weight:100 900;font-display:swap;src:url(../../lib/fraunces-5.3.2.woff2) format('woff2')}
+@font-face{font-family:'M PLUS Rounded 1c';font-weight:500;font-display:swap;src:url(../../lib/m-plus-rounded-1c-5.3.1.woff2) format('woff2')}
+:root{color-scheme:dark;--bg:#0f3a48;--deep:#0a2a35;--up:#17505f;--ink:#f4f8f6;--soft:#b9d3d6;--sun:#ffd15c;--g:max(16px,env(safe-area-inset-left,0px))}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 'M PLUS Rounded 1c',system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:400;line-height:1.08;margin:0;text-wrap:balance}
+p{margin:0;max-width:62ch}img{display:block;width:100%;height:auto}
+button,select{font:inherit;color:inherit}button{cursor:pointer;text-align:left}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+html{scroll-padding-top:16px}
+section{padding:44px var(--g);max-width:1240px;margin-inline:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.top{position:relative;background:#6f7f9a}.top img{height:min(56vh,520px);object-fit:cover;object-position:50% 60%}
+.top div{position:absolute;inset:auto 0 0;padding:90px var(--g) 22px;background:linear-gradient(#0f3a4800,#0f3a48e6 70%,var(--bg))}
+.top h1{font-size:clamp(38px,8vw,60px)}.top p{margin-top:8px;font-size:17px}
+</style>
+<header class="top"><img src="img/gold.jpg" alt="The city from the observatory as the light turns gold" width="1200" height="750"><div><h1>Downtone soundtrack</h1><p>Tap a place or a picture to hear what plays there.</p></div></header>
+<style>
+#where{display:grid;gap:24px;padding-top:20px}@media(min-width:820px){#where{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}}
+.map{position:relative;max-width:560px;width:100%;margin-inline:auto}.map img{border-radius:18px}
+.map button{position:absolute;width:44px;height:44px;margin:-22px;border:0;background:none;padding:0;display:grid;place-items:center}
+.map button::before{content:"";width:20px;height:20px;border-radius:50%;background:#e4572e;border:3px solid #fff;box-shadow:0 2px 5px #0006}
+.map button.on::before{background:var(--sun);width:28px;height:28px;border-color:#1b1a24}
+#list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 18px;margin-top:14px}#list a{color:inherit;text-decoration-color:#ffffff55;text-underline-offset:4px;padding:9px 0;font-size:17px}
+</style>
+<section id="where"><div class="map" id="map"><img src="img/map.png" alt="Map of the city, with a dot for each place that has its own music" width="1000" height="1000"></div>
+<div><h2 style="font-size:32px">Ten places, each with its own band</h2><p style="margin-top:10px;color:var(--soft)">Every place has two tunes and a night version. The hour, the season and the weather in the player at the bottom change whatever is playing. The band plays live here, as in the game, so it never plays quite the same twice.</p><div id="list"></div></div></section>
+<style>
+.place{border-top:1px solid #ffffff1f}
+.main{display:grid;gap:18px}@media(min-width:820px){.main{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;align-items:center}}
+.pic{position:relative;border-radius:18px;overflow:hidden;background:var(--deep);aspect-ratio:8/5}.pic img{position:absolute;inset:0;height:100%;object-fit:cover;transition:opacity .8s}.pic img+img{opacity:0}.pic.night img+img{opacity:1}
+.place h2{font-size:36px}.place .say{color:var(--soft);margin:6px 0 14px}
+.tunes{display:grid;gap:8px}.tunes button{border:0;border-radius:14px;background:var(--up);padding:10px 14px;min-height:52px;display:block;width:100%}.tunes b{display:block;font-weight:500;font-size:17px}.tunes span{display:block;font-size:14px;color:var(--soft);line-height:1.35}
+.tunes button.on{background:var(--sun);color:#1b1a24}.tunes button.on span{color:#4a3f1c}
+.near{font-size:22px;margin:26px 0 12px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:14px}
+.tile{border:0;padding:0;border-radius:16px;overflow:hidden;background:var(--up);display:flex;flex-direction:column}.tile img{aspect-ratio:8/5;object-fit:cover}.tile>span{padding:10px 14px 14px;display:block}.tile b{display:block;font-weight:500;font-size:17px}.tile i{font-style:normal;display:block;font-size:14px;line-height:1.4;color:var(--soft)}
+.tile.on{background:var(--sun);color:#1b1a24}.tile.on i{color:#4a3f1c}
+@media(max-width:560px){.tiles{grid-template-columns:minmax(0,1fr)}.tile{flex-direction:row}.tile img{width:42%;flex:none;aspect-ratio:auto;height:auto;min-height:100%}}
+</style>
+<div id="places"></div>
+<section class="place"><h2>The year and the weather</h2><p class="say">These join whatever is playing. In the game a season lasts a day.</p><div class="tiles" id="sky"></div></section>
+<section class="place"><h2>Moments and rides</h2><p class="say">Music that comes to you when something happens, or when you climb aboard.</p><div class="tiles" id="moments"></div></section>
+<style>
+#deck{position:fixed;inset:auto 0 0;z-index:5;background:var(--deep);border-top:1px solid #ffffff26;padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) var(--g)}
+#deck>div{max-width:1208px;margin:auto;display:grid;gap:8px 16px}@media(min-width:820px){#deck>div{grid-template-columns:minmax(0,1fr) auto;align-items:center}}
+.now{display:flex;gap:12px;align-items:center}.now div{flex:1}.now b{display:block;font:400 19px/1.2 Fraunces,Georgia,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.now small{display:block;font-size:13px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stop{border:0;border-radius:50%;width:48px;height:48px;background:var(--sun);display:grid;place-items:center;flex:none}#stop::before{content:"";width:16px;height:16px;background:#1b1a24;border-radius:3px}#stop.play::before{width:0;height:0;background:none;border-radius:0;border:10px solid #0000;border-left:16px solid #1b1a24;border-right:0;margin-left:4px}
+.sets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.sets select{appearance:none;width:100%;height:44px;border-radius:12px;border:1px solid #ffffff3a;background:var(--up);padding:0 12px;font-size:16px}.sets select.set{background:#f4f8f6;color:#1b1a24}
+</style>
+<div id="deck" role="group" aria-label="Player"><div><div class="now"><button id="stop" class="play" aria-label="Play"></button><div aria-live="polite"><b id="title">Observatory</b><small id="sub">Tap play, or any picture</small></div></div>
+<div class="sets"><select id="hour" aria-label="Hour"><option value="0">Day</option><option value="1">Night</option></select><select id="season" aria-label="Season"><option value="">Summer</option><option>Autumn</option><option>Winter</option><option>Spring</option></select><select id="weather" aria-label="Weather"><option value="">Dry</option><option>Rain</option><option>Snow</option><option>Fog</option></select></div></div></div>
+<script src="engine.js"></script>
+<script>
+{
+// at: where on the map (metres) · a, b, n: the first tune, the second, the night · spots: what changes near a certain spot
+const PLACES = [
+  { k: 'obs', name: 'Observatory', at: [-56, -680], say: 'The summit, where you start. No drums.', a: 'Two mallet players on the same pattern. Every four bars one slips a step ahead.', b: 'A piano looks up, with strings under it.', n: 'Each star has its own note and its own time, so the sky never repeats.', spots: [
+    { img: 'dish', name: 'Radio dish, tuned to the market', say: 'Another part of town comes in through the static.', mix: { obs: .25, market: .75 }, place: 'market', spot: 'radio' },
+    { img: 'dish2', name: 'Radio dish, tuned to the docks', say: 'The same, from the dish further east.', mix: { obs: .25, docks: .75 }, place: 'docks', spot: 'radio' },
+    { img: 'dish3', name: 'Radio dish, tuned to the canals', say: 'The dish on the west side.', mix: { obs: .25, canals: .75 }, place: 'canals', spot: 'radio' }] },
+  { k: 'park', name: 'Forest park', at: [-430, -190], say: 'Five beats to the bar, under the trees.', a: 'A clarinet tune over a plucked guitar. A flute answers, a kalimba wanders.', b: 'Out into a clearing: harp, and clarinet and flute in thirds.', n: 'Kalimba and harp, slow strings, a flute far off.', spots: [
+    { img: 'wood', name: 'Deep in the wood', say: 'The same band in a darker scale.', zone: 'deepwood' },
+    { img: 'glass', name: 'Glasshouse', say: 'A music box, and more echo.', spot: 'glasshouse', zone: 'deepwood' },
+    { img: 'crag', name: 'The crag', say: 'Wind on the rock, an alphorn’s slow call, a cowbell.', spot: 'crag' },
+    { img: 'pond', name: 'The pond', say: 'Frogs in the reeds. They sing up at night.', spot: 'frogs', zone: 'pond' },
+    { img: 'rink', name: 'The frozen pond', say: 'In winter: the city’s tune on a music box, for the skaters.', spot: 'rink', zone: 'pond', set: { season: 'Winter' } },
+    { img: 'busk_flute', name: 'Flute player', say: 'By the pond.', spot: 'busk_flute', zone: 'pond' }] },
+  { k: 'business', name: 'Downtown', at: [40, 90], say: 'Jazz-funk, a little swung.', a: 'A bass riff, electric piano, a horn hook that keeps coming back, a vibraphone solo.', b: 'The bridge: a muted trumpet, then vibraphone and strings.', n: 'After hours: a piano trio with a trumpet.', spots: [
+    { img: 'deck', name: 'Sky deck', say: 'Thin air: a high pad, slow glass notes falling, the band far below.', spot: 'skydeck' },
+    { img: 'roof', name: 'Rooftop garden', say: 'A trumpet solo.', spot: 'rooftop' },
+    { img: 'site', name: 'Building site', say: 'Hammers in three against the bar, rivets, a beeper.', spot: 'site' },
+    { img: 'busk_sax', name: 'Saxophone player', say: 'At the foot of the tower.', spot: 'busk_sax' }] },
+  { k: 'oldtown', name: 'Old town', at: [300, -310], say: 'Swing for guitars, up in the walled town.', a: 'A clarinet tune, then the accordion and the glockenspiel take it.', b: 'A fiddle has the bridge. The accordion joins it.', n: 'A music box in some window, a harp, the accordion barely breathing.', spots: [
+    { img: 'bell', name: 'Bell tower', say: 'Bells, and the scale turns major.', spot: 'belltower', zone: 'square' },
+    { img: 'st_old', name: 'Flea market', say: 'Every other morning: accordion on the off-beats, a clarinet going round.', spot: 'stalls', zone: 'square' },
+    { img: 'fair', name: 'Winter fair', say: 'Sleigh bells, and the city’s tune as a carol.', spot: 'fair', zone: 'square', set: { season: 'Winter' } },
+    { img: 'busk_trumpet', name: 'Trumpet player', say: 'On the square.', spot: 'busk_trumpet', zone: 'square' }] },
+  { k: 'market', name: 'Market', at: [470, -10], say: 'Highlife: two guitars that lock together.', a: 'A bell pattern, congas, organ on the off-beat, horns in thirds.', b: 'The oud takes the tune, the crowd answers.', n: 'By lantern light: an oud, a drum, a drone.', spots: [
+    { img: 'st_mkt', name: 'Farmers’ market', say: 'Every morning, a stall band on top.', spot: 'stalls' },
+    { img: 'cellar', name: 'Record shop', say: 'Down the ramp: crackle, a slow beat, everything muffled.', spot: 'cellar', zone: 'cellar' },
+    { img: 'busk_oud', name: 'Oud player', say: 'Among the spices.', spot: 'busk_oud' }] },
+  { k: 'canals', name: 'Canals', at: [-330, 345], say: 'Dub, with a bass line that sings.', a: 'A melodica theme, then the trumpet joins. Now and then all falls away into echo.', b: 'A long trumpet line, strings under it.', n: 'Deeper: bass, echo, rare piano.', spots: [
+    { img: 'arch', name: 'Under the stone bridge', say: 'The echo goes on and on.', spot: 'arch' },
+    { img: 'st_can', name: 'Flower market', say: 'By the water, on the days between flea markets.', spot: 'stalls' },
+    { img: 'busk_accordion', name: 'Accordion player', say: 'On the quay.', spot: 'busk_accordion' }] },
+  { k: 'docks', name: 'Docks', at: [560, 330], say: 'Electro with a long arc.', a: 'A groove, an arpeggio in threes, a breakdown, then the drop.', b: 'The lights come up: a wide lead over pulsing chords.', n: 'After the last shift: half the speed, deep bass, a clarinet far off, buoys.', spots: [
+    { img: 'tower', name: 'Water tower', say: 'A hum, and drips on metal.', spot: 'watertower' }] },
+  { k: 'lake', name: 'Lakeshore', at: [-60, 560], say: 'Bossa and calypso on the beach.', a: 'A steel pan tune, then flute and vibraphone while the waves come in.', b: 'The flute first, then steel pan and vibraphone over strings.', n: 'Under the moon: piano, vibraphone, almost no drums.', spots: [
+    { img: 'light', name: 'Lighthouse', say: 'A foghorn at the end of the pier.', spot: 'lighthouse', zone: 'pier' },
+    { img: 'ferris', name: 'On the big wheel', say: 'A music box while you ride.', spot: 'ferrisride' },
+    { img: 'carousel', name: 'Carousel', say: 'A fairground organ in threes.', spot: 'carousel' },
+    { img: 'band', name: 'Bandstand', say: 'A small brass band.', spot: 'bandstand' },
+    { img: 'march', name: 'Marching band', say: 'Up and down the promenade with the city’s tune.', spot: 'march' },
+    { img: 'st_lake', name: 'Night market', say: 'Hot food under lanterns, every evening.', spot: 'stalls', set: { hour: '1' } },
+    { img: 'busk_pan', name: 'Steel pan player', say: 'On the promenade.', spot: 'busk_pan' }] },
+  { k: 'lido', name: 'The lido', at: [-560, 566], say: 'Surf guitar by the pool.', a: 'A driving beat, a twangy tune, then the guitar trembles on long notes.', b: 'Two guitars trade phrases, the organ sizzles.', n: 'After closing: a slow dance.', spots: [] },
+  { k: 'isle', name: 'The isle', at: [40, 640], say: 'Across the lake by steamer: an old dance for the castle.', a: 'A recorder over harp and drone, then a fiddle and a drum join in.', b: 'A lute and a fiddle, and the old tower’s bell.', n: 'A music box in the tower, a choir far below, the water.', spots: [
+    { img: 'busk_accordion1', name: 'Accordion player', say: 'By the landing.', spot: 'busk_accordion' }] },
+];
+const SKY = [
+  { img: 'summer', name: 'Summer', say: 'How the places were written.', set: { season: '' } }, { img: 'autumn', name: 'Autumn', say: 'A clarinet that sighs downwards, a low string line.', set: { season: 'Autumn' } },
+  { img: 'winter', name: 'Winter', say: 'A music box high up, a choir, faint sleigh bells. A little slower.', set: { season: 'Winter' } }, { img: 'spring', name: 'Spring', say: 'A flute, a harp running up. A little brisker.', set: { season: 'Spring' } },
+  { img: 'rain', name: 'Rain', say: 'Piano notes fall with the drops, long strings.', set: { weather: 'Rain' } }, { img: 'snow', name: 'Snow', say: 'Small bells far apart, a choir.', set: { weather: 'Snow' } }, { img: 'fog', name: 'Fog', say: 'A foghorn on the lake, slow glass.', set: { weather: 'Fog' } } ];
+const MOMENTS = [
+  { img: 'dawn', name: 'Sunrise', say: 'The band plays the city’s tune, with the full strings. Here by the lake.', place: 'lake', part: 'T', big: 1 },
+  { img: 'gold', name: 'Golden hour', say: 'The city’s tune again as the light turns, here from the observatory.', place: 'obs', part: 'T', big: 1 },
+  { img: 'fire', name: 'Midnight fireworks', say: 'Rockets on the beat, with a drum and a harp for each.', place: 'lake', part: 'T', big: 1, fire: 1, set: { hour: '1' } },
+  { img: 'aurora', name: 'Northern lights', say: 'A high choir comes and goes over the night music.', place: 'obs', aurora: 1, set: { hour: '1' } },
+  { img: 'steamer', name: 'On board the steamer', say: 'Piano, fiddle and harp in the saloon play a tea dance.', place: 'lake', spot: 'salon' },
+  { img: 'glide', name: 'Paraglider', say: 'The band stays on the ground: strings, harp and a flute on the chords of the place below.', place: 'park', sky: 1 },
+  { img: 'gondola', name: 'Cable car', say: 'A pad that opens up as you climb.', place: 'park', spot: 'gondolaride' },
+  { img: 'metro', name: 'On the metro’s roof', say: 'The rail joints keep the beat.', place: 'business', train: 1 } ];
+const $ = i => document.getElementById(i), pic = (n, alt) => `<img src="img/${n}.jpg" alt="${alt}" loading="lazy" width="1200" height="750">`, ITEMS = [];
+const tile = q => (ITEMS.push(q), `<button class="tile" data-i="${ITEMS.length - 1}">${pic(q.img, '')}<span><b>${q.name}</b><i>${q.say}</i></span></button>`);
+$('places').innerHTML = PLACES.map(p => { const tune = (part, name, say, set) => (ITEMS.push({ place: p.k, part, name: `${p.name}: ${name.toLowerCase()}`, set, home: 1 }), `<button data-i="${ITEMS.length - 1}" data-t="${p.k}${part}"><b>${name}</b><span>${say}</span></button>`);
+  return `<section class="place" id="${p.k}"><div class="main"><div class="pic" id="pic-${p.k}">${pic('p_' + p.k, p.name + ' by day')}${pic('n_' + p.k, p.name + ' at night')}</div><div><h2>${p.name}</h2><p class="say">${p.say}</p><div class="tunes">${tune('A', 'First tune', p.a, { hour: '0' })}${tune('B', 'Second tune', p.b, { hour: '0' })}${tune('N', 'Late at night', p.n, { hour: '1' })}${tune('T', 'The city’s tune', 'One melody the whole city knows, played this place’s way. You hear it soon after you first arrive.')}</div></div></div>${p.spots.length ? `<h3 class="near">Around here</h3><div class="tiles">${p.spots.map(q => tile({ place: p.k, ...q })).join('')}</div>` : ''}</section>`; }).join('');
+$('sky').innerHTML = SKY.map(q => tile({ ...q, add: 1 })).join(''); $('moments').innerHTML = MOMENTS.map(tile).join('');
+$('list').innerHTML = PLACES.map(p => `<a href="#${p.k}">${p.name}</a>`).join('');
+for (const p of PLACES) { const b = document.createElement('button'); b.dataset.m = p.k; b.setAttribute('aria-label', 'Play ' + p.name); b.style.left = (p.at[0] + 720) / 14.4 + '%'; b.style.top = (p.at[1] + 760) / 14.4 + '%'; $('map').append(b); }
+
+// ---------- the band ----------
+let cur = null, last = ITEMS[0], tuned = false, seq = 0; const live = new Set(), wait = ms => new Promise(r => setTimeout(r, ms));
+(function tune() { if (BANK.step(10)) { tuned = true; return; } setTimeout(tune, 15); })();      // (the instruments are worked out in the browser: a few seconds)
+function wire() { const c = Sound.ctx; for (const f of ['createOscillator', 'createBufferSource']) { const make = c[f].bind(c); c[f] = () => { const n = make(); live.add(n); n.addEventListener('ended', () => live.delete(n)); return n; }; } Sound._E.weather = WX.music; for (const p of PLACES) SONGS.TH.heard[p.k] = true; }
+const night = () => +$('hour').value, SEAS = { Spring: [1, 0, 0], Autumn: [0, 1, 0], Winter: [0, 0, 1] };
+function state() { const q = cur || {}, w = $('weather').value; Object.assign(WX.S, { rain: w === 'Rain' ? .8 : 0, snow: w === 'Snow' ? 1 : 0, white: w === 'Snow' ? 1 : 0, fog: w === 'Fog' ? 1 : 0 }); EV.S.fire = q.fire || 0; EV.S.aurora = q.aurora || 0;
+  return { speed: 5, grinding: false, combo: 0, listen: 0, night: night(), seas: SEAS[$('season').value] || [0, 0, 0], zone: q.zone || null, spots: q.spot ? { [q.spot]: q.spot.startsWith('busk') ? .8 : 1 } : {}, train: q.train || 0, sky: q.sky || 0, lift: q.sky ? 1 + Math.sin(performance.now() / 6000) * 1.5 : 0, alt: q.spot === 'gondolaride' ? 20 + Math.sin(performance.now() / 9000) * 20 : 0, dawn: q.img === 'dawn' ? 1 : 0, under: 0, water: 0, crowd: 0 }; }
+async function play(q) {
+  const me = ++seq; for (const k in q.set || {}) $(k).value = q.set[k]; look();
+  if (q.add) { if (cur) return mark(); q = last; if (!q.home) q = ITEMS.find(x => x.home && x.place === (last.place || 'park')); }
+  const first = !Sound.ready; Sound.init(); if (!Sound.ready) { $('sub').textContent = 'This browser can’t play sound here'; return; } if (first) wire(); Sound.suspend(false);
+  cur = last = q; mark(); $('title').textContent = title(q);
+  while (!tuned) { if (me !== seq) return; $('sub').textContent = `Tuning up, ${Math.round(100 - 100 * BANK.left / Math.max(1, BANK.total))} %`; await wait(120); }
+  Sound.setVolume(0); Sound.clk.playing = false; await wait(first ? 20 : 220); if (me !== seq) return;
+  for (const n of live) try { n.stop(); } catch (e) {} live.clear(); VOICES.length = 0;
+  const rc = Sound.REC[q.place], TH = SONGS.TH, A = ['docks', 'obs'].includes(q.place) ? 32 : 16, bar = q.part === 'B' ? A : 0;
+  for (const k in Sound.REC) { const r = Sound.REC[k]; r.moodI = 0; r.isNight = night() > .5; r.e = .75; } Sound.H.bell = 0;
+  Sound.update(.1, state()); Sound.jump(q.place); if (q.mix) for (const k in q.mix) { Sound.REC[k].w = Sound.REC[k].wt = q.mix[k]; }
+  Object.assign(TH, { on: q.part === 'T', want: null, bar0: 0, cd: q.part === 'T' ? 8 : 0, big: q.big || 0 });
+  Sound.start(); Sound.clk.tick = bar * 12 * rc.beats; Sound.clk.beatT.length = 0; Sound.setVolume(.85); $('stop').className = ''; $('stop').setAttribute('aria-label', 'Stop');
+}
+function title(q) { const p = PLACES.find(x => x.k === q.place); return q.home || q.mix || !p ? q.name : `${q.name} · ${p.name}`; }
+async function stop() { seq++; cur = null; mark(); $('stop').className = 'play'; $('stop').setAttribute('aria-label', 'Play'); $('sub').textContent = 'Stopped'; if (!Sound.ready) return; const me = seq; Sound.setVolume(0); Sound.clk.playing = false; await wait(260); if (me !== seq) return; for (const n of live) try { n.stop(); } catch (e) {} live.clear(); Sound.suspend(true); }
+// which tune is on now (it moves on by itself: first tune, second tune, and round again)
+const part = () => { const rc = Sound.REC[cur.place]; if (SONGS.TH.on) return 'T'; if (rc.isNight) return 'N'; return rc.st.sec && rc.st.sec.startsWith('second') ? 'B' : 'A'; };
+function mark() { const t = cur && cur.home && Sound.ready && Sound.clk.playing && tuned ? cur.place + part() : cur && cur.home ? cur.place + cur.part : '';
+  document.querySelectorAll('[data-i]').forEach(b => { const q = ITEMS[b.dataset.i], on = q.add ? Object.entries(q.set).every(([k, v]) => $(k).value === v) : b.dataset.t ? b.dataset.t === t : q === cur; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  document.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('on', !!cur && b.dataset.m === (cur.mix ? 'obs' : cur.place))); }
+function look() { for (const k of ['hour', 'season', 'weather']) $(k).classList.toggle('set', !!+($(k).value ? k === 'hour' ? $(k).value : 1 : 0)); document.querySelectorAll('.pic').forEach(p => p.classList.toggle('night', night() > .5)); }
+document.addEventListener('click', e => { const b = e.target.closest('[data-i],[data-m]'); if (!b) return; if (b.dataset.m) return play(ITEMS.find(q => q.home && q.place === b.dataset.m && q.part === (night() ? 'N' : 'A'))); const q = ITEMS[b.dataset.i]; if (q === cur && !q.home) return stop(); play(q); });
+$('stop').onclick = () => cur ? stop() : play(last);
+for (const k of ['hour', 'season', 'weather']) $(k).onchange = () => { look(); mark(); };
+const NOTE = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'], MODE = { harmonic: 'harmonic minor', aeolian: 'minor' };
+setInterval(() => { if (!cur || !Sound.ready || !Sound.clk.playing) return; Sound.setPlace(cur.mix || { [cur.place]: 1 }, .1); Sound.update(.1, state());
+  const m = Sound.modeName, s = SONGS.TH.on ? 'the city’s tune' : Sound.REC[Sound.place].st.sec || ''; $('sub').textContent = `${Math.round(Sound.bpm / (Sound.REC[Sound.place].f || 1))} bpm, ${NOTE[Sound.H.root % 12]} ${MODE[m] || m}${s ? ', ' + s : ''}`; mark(); }, 100);
+look(); mark(); window.PAGE = { play, stop, ITEMS, get cur() { return cur; } };
+}
+</script>
+</body></html>

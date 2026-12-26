@@ -42,7 +42,7 @@ const Life = (() => {
   const outNow = {}; let outT = -1;
   // (somebody comes or goes only while you are not looking, or from far away)
   function present(p, fx, fz) {
-    if (p.free === undefined) { p.free = !!(p.when || p.flag || p.inst || p.drum || p.loop || p.seat !== undefined || p.script || p.nearBusk || p.gest && p.gest.kind === 'taichi'); p.u = p.u ?? (p.ph * 37.73) % 1; p.hr = p.sc < 0.8 ? 'kids' : p.pose === 'sit' ? (p.onBench ? 'bench' : 'cafe') : OUT[p.style] ? p.style : 'business'; }
+    if (p.free === undefined) { p.free = !!(p.when || p.play || p.flag || p.inst || p.drum || p.loop || p.seat !== undefined || p.script || p.nearBusk || p.gest && p.gest.kind === 'taichi'); p.u = p.u ?? (p.ph * 37.73) % 1; p.hr = p.sc < 0.8 ? 'kids' : p.pose === 'sit' ? (p.onBench ? 'bench' : 'cafe') : OUT[p.style] ? p.style : 'business'; }
     if (p.free) return true;
     const want = p.u < outNow[p.hr]; if (want !== p.on) { const cp = G.camera.position, dx = p.x - cp.x, dz = p.z - cp.z, d = Math.hypot(dx, dz); if (p.on === undefined || d > 95 || (d > 14 && (dx * camF.x + dz * camF.z) < -0.1 * d) || Game.state !== 'play') { p.on = want; if (p.segs && !p.bike && (p.hr === 'park' || p.hr === 'lake')) { const early = Sky.phase > 0.21 && Sky.phase < 0.34; if (p.j0 === undefined) { p.j0 = p.jog; p.s0 = p.sp; } p.jog = p.j0 || early && (p.u * 7.7) % 1 < 0.55 && p.sc > 0.8; p.sp = p.jog && !p.j0 ? 2.5 + (p.u * 13) % 1 * 0.7 : p.s0; } } }
     return p.on;
@@ -91,6 +91,8 @@ const Life = (() => {
       bass: [[new THREE.CylinderGeometry(0.42, 0.42, 0.36, 16), T4(0, -0.36, 0.5, 0, 0, Math.PI / 2), '#f2ead8'], [new THREE.CylinderGeometry(0.435, 0.435, 0.05, 16), T4(0.17, -0.36, 0.5, 0, 0, Math.PI / 2), '#b5362f'], [new THREE.CylinderGeometry(0.435, 0.435, 0.05, 16), T4(-0.17, -0.36, 0.5, 0, 0, Math.PI / 2), '#b5362f']],
     };
     PM.inst = {}; for (const k in inst) { PM.inst[k] = { t: mk(mergeParts(inst[k]), 6) }; PM.inst[k].t.material.side = THREE.DoubleSide; PV.push(PM.inst[k]); }
+    // the buskers' (buskers.js)
+    { const q = Busker.parts(); PM.busk = {}; for (const k in q) { PM.busk[k] = { t: mk(mergeParts(q[k]), 6) }; PM.busk[k].t.material.side = THREE.DoubleSide; PV.push(PM.busk[k]); } }
     PM.cap = n;
     // close up: the soft bodies of people.js, for a hundred or so
     const F = Folk.build(), nn = Math.min(n, 80), im = (g, c) => { const q = mk(g, c); q.material.side = THREE.DoubleSide; return q; }, V = (q, c = nn) => { const v = {}; if (q.t) v.t = im(q.t, c); if (q.f) v.f = im(q.f, c); PV.push(v); return v; }, all = (o, c) => { const r = {}; for (const k in o) r[k] = V(o[k], c); return r; };
@@ -203,13 +205,14 @@ const Life = (() => {
     }
     const a = bend(p, swing, pose), nude = p.torso === 'dress', X = 0.2;
     for (const [s, ax, az, el, M] of [[-1, a.lx, a.lz, a.le, _mL], [1, a.rx, a.rz, a.re, _mR]]) {
-      _e.set(ax, 0, az); _m2.makeRotationFromEuler(_e).setPosition(s * X, 1.365, 0); _t1.multiplyMatrices(b, _m2); _e.set(-el, 0, s * a.inn, 'ZXY'); _m2.makeRotationFromEuler(_e).setPosition(0, -0.27, 0); _e.order = 'XYZ'; _t2.multiplyMatrices(_t1, _m2); if (s < 0) _t2.scale(_s.set(-1, 1, 1));
+      if (p.play) { Busker.reach(s, X, s > 0 ? p.hands.l : p.hands.r, _m2, _m4); _t1.multiplyMatrices(b, _m2); _t2.multiplyMatrices(b, _m4); } else {
+      _e.set(ax, 0, az); _m2.makeRotationFromEuler(_e).setPosition(s * X, 1.365, 0); _t1.multiplyMatrices(b, _m2); _e.set(-el, 0, s * a.inn, 'ZXY'); _m2.makeRotationFromEuler(_e).setPosition(0, -0.27, 0); _e.order = 'XYZ'; _t2.multiplyMatrices(_t1, _m2); } if (s < 0) _t2.scale(_s.set(-1, 1, 1));
       if (nude) put(N.bareUpper, _t1, p.skin); else if (tee) { put(N.sleeve, _t1, p.top); put(N.bareUpper, _t1, p.skin); } else put(N.upper, _t1, p.top); put(nude || tee ? N.bareFore : N.fore, _t2, nude || tee ? p.skin : p.top); put(N.hand, _t2, p.skin);
       if (s < 0) _t2.scale(_s.set(-1, 1, 1)); M.copy(_t2).multiply(_m2.makeTranslation(0, 0.27, 0));      // (what they carry hangs from the hand)
     }
     return a;
   }
-  const _t3 = new THREE.Matrix4();
+  const _t3 = new THREE.Matrix4(), _m4 = new THREE.Matrix4(), aim = (h, sx) => { const x = h[0] - sx, y = h[1] - 1.38, z = h[2], l = Math.hypot(x, y, z); return [Math.atan2(-z, -y), Math.asin(U.clamp(x / l, -1, 1))]; };
   function arms(p, swing, pose) {
     const a = _arm; a.prop = false;
     if (pose === 'walk') { a.lx = -swing * 0.9; a.rx = swing * 0.9; a.lz = -0.1; a.rz = 0.1; }
@@ -220,6 +223,7 @@ const Life = (() => {
     if (p.flag) { a.rx = -2.75; a.rz = 0.15; }
     if (p.brolly) { a.rx = -0.95; a.rz = -0.12; }
     if (p.inst) { const d = p.inst === 'snare' || p.inst === 'bass'; a.lx = a.rx = d ? -0.75 : -1.35; a.lz = 0.28; a.rz = -0.28; if (d) { const k = p.beatK || 0; a.rx -= 0.35 * k; if (p.inst === 'snare') a.lx -= 0.35 * (1 - k); } }
+    if (p.play) { [a.lx, a.lz] = aim(p.hands.r, -0.27); [a.rx, a.rz] = aim(p.hands.l, 0.27); }
     if (p.phone && pose !== 'walk') { a.rx = -1.9; a.rz = 0.35; a.prop = true; if (pose !== 'sit') { a.lx = -0.7; a.lz = -0.3; } }
     if (g && t < g.until) {
       const k = Math.min(1, (t - g.t0) * 5, (g.until - t) * 5);
@@ -261,6 +265,10 @@ const Life = (() => {
     if (a.prop) put(PM.acc.phone, mR, 0x1b1a24);
     if (p.brolly) { _m2.makeRotationX(-0.2).setPosition(0.13, 1.0 + (pose === 'sit' ? 0.0 : 0.02), 0.42); put(PM.umb, _m3.multiplyMatrices(_m, _m2), _c.set(UMB[Math.floor(p.ph * 91) % UMB.length]).getHex()); }
     if (p.inst) { _m2.makeTranslation(0, p.inst === 'horn' || p.inst === 'slide' ? 1.5 : 1.45, 0.08); put(PM.inst[p.inst], _m3.multiplyMatrices(_m, _m2), 0xffffff); }
+    if (p.play) { const B = PM.busk, W1 = 0xffffff;
+      if (p.play === 'accordion') { ['accR', 'accL', 'accB'].forEach((k, i) => put(B[k], _m3.multiplyMatrices(_m, Busker.held(p.play, i, _m2)), W1)); put(B.accS, _m, W1); }
+      else if (p.play === 'pan') { for (let i = 0; i < 2; i++) put(B.mallet, _m3.multiplyMatrices(_m, Busker.held(p.play, i, _m2)), W1); _q.setFromAxisAngle(Y, p.yaw0); _m3.compose(_v.set(p.x, p.y, p.z), _q, _s.setScalar(p.sc)); put(B.pan, _m3, W1); }      // (it stands on the ground)
+      else put(B[p.play], _m, W1); }
     if (p.flag && flagN < 8) { _m2.makeTranslation(0, -0.62, 0); put(PM.flag, _m3.multiplyMatrices(mR, _m2), _c.set(p.flag).getHex()); flagN++; }
   }
   const _mL = new THREE.Matrix4(), _mR = new THREE.Matrix4();
@@ -334,9 +342,10 @@ const Life = (() => {
         // pts: [x, z, yaw, y, pose]; for 'sit' y is the seat, for 'ground' it's the ground
         for (const pt of e.pts) {
           const pose = pt[4] || e.pose, y = pt[3] ?? terrainAt(pt[0], pt[1]);
-          if (pose !== 'sit' && blocked(pt[0], pt[1], y)) continue;      // (people built into a wall or a house: left out)
+          if (pose !== 'sit' && !e.play && blocked(pt[0], pt[1], y)) continue;      // (people built into a wall or a house: left out)
           const s = person(e.style, r, { x: pt[0], z: pt[1], yaw0: pt[2] || 0, pose, sit: pose === 'sit' || pose === 'ground' });
           s.y = pose === 'sit' ? y - 0.8 * s.sc : pose === 'ground' ? y - 0.82 * s.sc + 0.12 : y;
+          if (e.play) { const w = Busker.WHO[e.play]; Object.assign(s, { play: e.play, torso: w.torso === 'tee' ? 'jacket' : w.torso, top: w.top, pants: w.pants, leg: w.leg, hat: null, skin: w.skin, hair: w.hair, hairV: w.hairV, acc: [], accC: [], style: w.style, sc: w.torso === 'dress' ? 0.95 : 1, wide: 1, ph: 1.4, umb: false, dt: Object.assign({ spec: false, beard: false, shorts: false, hair: w.hairV, tee: w.torso === 'tee' }, w.look) }); }
           if (e.kids) s.sc = 0.62 + r() * 0.1;
           if (pose === 'ground') s.when = () => Sky.night < 0.55;      // (picnics and sunbathers go home at night)
           standers.push(s);
@@ -350,7 +359,7 @@ const Life = (() => {
       const st = person(pickStyle(x, z), r, { x: x - Math.sin(yaw) * 0.1, z: z - Math.cos(yaw) * 0.1, yaw0: yaw, pose: 'sit', sit: true, onBench: true });
       st.y = b.y + 0.5 - 0.8 * st.sc; standers.push(st); b.half = end;
     }
-    for (const s of standers) { s.yaw = s.yaw0; if (!s.talk && !s.sit && r() < 0.18) s.phone = true; if (s.sit && r() < 0.2) s.phone = true; }
+    for (const s of standers) { s.yaw = s.yaw0; if (!s.talk && !s.sit && r() < 0.18 && !s.play) s.phone = true; if (s.sit && r() < 0.2) s.phone = true; }
     const busks = (W.spots || []).filter(sp => sp.key.startsWith('busk_'));
     for (const s of standers) s.nearBusk = busks.some(b => Math.hypot(b.x - s.x, b.z - s.z) < 18 && Math.hypot(b.x - s.x, b.z - s.z) > 1.5);
     // a few extra listeners round each busker
@@ -633,6 +642,8 @@ const Life = (() => {
       if (s.sport) s.yaw = s.yaw0; else if (s.talk) s.yaw = s.yaw0 + Math.sin(s.t * 0.7 + s.ph) * 0.25;
       else if (!s.sit) s.yaw = s.yaw0 + Math.sin(s.t * 0.23 + s.ph) * 0.35;
       if (s.talk && ds < 5 && Game.t > (L.murmurCD || 0)) { Sound.sfx.murmur(); L.murmurCD = Game.t + 7; }
+      // the buskers play in time with the band
+      if (s.play) { s.hands = Busker.hands(s.play, bi ? bi.b : s.t * 1.7); s.yaw = s.yaw0 + s.hands.sway; emit(s, 0, s.hands.bob, 'stand'); if (ds < 12) crowd++; continue; }
       // some wave as you go by, and turn to watch you
       if (ds < 7 && pl.speed > 3 && !s.phone && Game.t > (s.waveCD || 0)) { s.waveCD = Game.t + 20; if (Math.random() < 0.35) s.gest = { kind: 'wave', t0: Game.t, until: Game.t + 1.6 }; }
       if (s.gest && Game.t < s.gest.until && s.gest.kind !== 'taichi') s.yaw = U.lerp(s.yaw, Math.atan2(pl.pos.x - s.x, pl.pos.z - s.z), 0.1);
