@@ -16,20 +16,21 @@ const STAGE = (() => {
   const LV = { marimba: 0.162, vibes: 0.172, kalimba: 0.19, glock: 0.17, bell: 0.247, musicbox: 0.234, steelpan: 0.168, pluck: 0.21, twang: 0.228, chop: 0.085, ep: 0.132, piano: 0.204, harp: 0.17, upright: 1.054, ebass: 1.25,
     kick: 0.5, snare: 0.504, brush: 0.2, rim: 0.54, hat: 0.405, ride: 0.36, crash: 0.224, clap: 0.21, shaker: 0.18, tamb: 0.264, conga: 0.63, doum: 0.562, tek: 0.368, woodblock: 0.51, frame: 0.462, cowbell: 0.15, agogo: 0.24, metal: 0.261, tom: 0.5, crackle: 0.08 };
 
+  // (one strip for each instrument in each band: the level is the mix's, mix.js)
   function strip(k) {
-    if (strips[k]) return strips[k];
-    const [p = 0, hp = 0] = AT[k] || [], g = ctx.createGain(); let o = g;
+    const id = (E.who || '') + ' ' + k; if (strips[id]) return strips[id];
+    const [p = 0, hp = 0] = AT[k] || [], g = ctx.createGain(); g.gain.value = MIX.gain(E.who, k); let o = g;
     if (hp) { const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = hp; f.Q.value = 0.6; o.connect(f); o = f; }
     if (ctx.createStereoPanner && (p || k === 'ep' || k === 'seq')) {
       const s = ctx.createStereoPanner(); s.pan.value = p; o.connect(s); o = s;
       // the Rhodes sways from side to side, the sequencer drifts slowly
       if (k === 'ep' || k === 'seq') { const l = ctx.createOscillator(), a = ctx.createGain(); l.frequency.value = k === 'ep' ? 2.9 : 0.13; a.gain.value = k === 'ep' ? 0.32 : 0.5; l.connect(a); a.connect(s.pan); l.start(); }
     }
-    o.connect(BEDS.has(k) ? bed : E.musicOut); return strips[k] = g;
+    o.connect(BEDS.has(k) ? bed : E.musicOut); return strips[id] = g;
   }
   // (music.js asks this where a note goes: to its instrument's strip instead of straight to the mix)
   const route = d => cur && d === E.musicOut ? cur : d;
-  function side(p) { const s = ctx.createStereoPanner(); s.pan.value = p; s.connect(E.musicOut); return s; }
+  function side(p, k) { const s = ctx.createStereoPanner(), g = ctx.createGain(); g.gain.value = MIX.gain(E.who, k); s.pan.value = p; g.connect(s); s.connect(E.musicOut); return g; }
 
   // ---------- chords by the shortest way ----------
   // the same notes, spread and turned so that each voice moves as little as it can from the last chord, near `mid`
@@ -70,13 +71,33 @@ const STAGE = (() => {
   function held(k, notes, t, dur, v, d, o = {}) {
     if (!BANK.pick(k, notes[0])) return null; const two = d === E.musicOut && ctx.createStereoPanner && o.wide !== 0, g0 = [];
     for (const s of two ? [-1, 1] : [0]) {
-      let dst = d; if (two) { const key = k + s; dst = sides[key]; if (!dst) { dst = sides[key] = ctx.createStereoPanner(); dst.pan.value = s * (o.wide || 0.6); dst.connect(strip(k)); } }
+      let dst = d; if (two) { const key = (E.who || '') + ' ' + k + s; dst = sides[key]; if (!dst) { dst = sides[key] = ctx.createStereoPanner(); dst.pan.value = s * (o.wide || 0.6); dst.connect(strip(k)); } }
       const g = E.gain(dst, 0); let into = g; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v * (two ? 0.75 : 1) * (o.swell ? 0.8 : 1), t + o.a); if (o.swell) g.gain.linearRampToValueAtTime(v * (two ? 0.75 : 1), t + dur * 0.6); if (o.fade) g.gain.linearRampToValueAtTime(0.0001, t + dur + o.fade); else g.gain.setTargetAtTime(0, t + Math.max(o.a, dur), o.rel);
       if (o.lp) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 0.6; f.frequency.value = o.lp; f.connect(g); into = f; }
       const end = t + dur + (o.fade || o.rel * 7) + 0.02;
       notes.forEach((m) => { const p = BANK.pick(k, m), b = ctx.createBufferSource(); b.buffer = p[0]; b.loop = true; b.playbackRate.value = p[1] * (1 + s * 0.0012); b.connect(into); b.start(t, R() * p[0].duration * 0.98); b.stop(end); }); g0.push(g);
     }
     return g0;
+  }
+  // a brass instrument. What makes it brass: the harder it's blown the more high harmonics it has, and they arrive after
+  // the low ones and leave before them. So: two waves in step, a round one and a bright one, the bright one with its own
+  // envelope; a lip that slides into the note, vibrato that comes late and moves the brightness too, a bell that favours
+  // 1–3 kHz. (Shaped against measurements of a real trumpet; every sound here is still made by oscillators.)
+  const ROUND = [1, 0.8, 0.56, 0.28, 0.10, 0.05, 0.02], BRIGHT = Array.from({ length: 20 }, (_, i) => i ? 0.95 * Math.pow(0.93, i) : 0.7), BUZZ = Array.from({ length: 24 }, (_, i) => [0.5, 0.3, 0.3, 0.45][i] || 0.85 * Math.pow(0.95, i));
+  const wv = (k, a) => wave[k] || (wave[k] = ctx.createPeriodicWave(Float32Array.from([0, ...a.map((x, i) => x * Math.sin(0.3 * i * i))]), Float32Array.from([0, ...a.map((x, i) => x * Math.cos(0.3 * i * i))]), { disableNormalization: true }));
+  function brassy(t, m, dur, v, d, o = {}) {
+    const f = E.midiF(m), mute = !!o.mute, g = E.gain(d, 0), hold = Math.max(0.07, dur * (o.len ?? 0.94)), end = t + hold + 0.35, b = (o.b ?? 1) * soft(v, 0.3, 1), pk = (o.lv ?? 0.1) * v;
+    const a = g.gain; a.setValueAtTime(0.0001, t); a.linearRampToValueAtTime(pk * 0.5, t + 0.012); a.linearRampToValueAtTime(pk * 1.08, t + 0.036); a.linearRampToValueAtTime(pk * 0.86, t + Math.min(hold, 0.12)); if (hold > 0.3) a.linearRampToValueAtTime(pk * (o.swell ?? 1.04), t + hold * 0.7); a.setTargetAtTime(0, t + hold, 0.04);
+    // the bell (or the mute in it: a hollow at 850, a buzz above)
+    const pks = mute ? [[850, 1.1, -11], [1900, 1.4, 8], [4300, 1.2, 5]] : [[1250, 0.8, 4], [2600, 1.2, 3]]; let out = g; for (const [q, w, dB] of pks) { const p = ctx.createBiquadFilter(); p.type = 'peaking'; p.frequency.value = q; p.Q.value = w; p.gain.value = dB; p.connect(out); out = p; }
+    const cut = mute ? 4600 : (o.cut ?? 1) * (1700 + 1100 * b), l2 = E.filt('lowpass', cut * 1.15, 0.9, out), l1 = E.filt('lowpass', cut, 0.6, l2);
+    const br = ctx.createGain(), B = br.gain, h = b * (mute ? 0.5 : 0.62); br.connect(l1); B.setValueAtTime(0, t); B.linearRampToValueAtTime(h * 0.2, t + 0.015); B.linearRampToValueAtTime(h * 1.15, t + 0.05); B.linearRampToValueAtTime(h * 0.7, t + Math.min(hold, 0.16)); if (hold > 0.3) B.linearRampToValueAtTime(h, t + hold * 0.7); B.setTargetAtTime(0, t + hold * 0.98, 0.022);
+    const rd = ctx.createGain(); rd.gain.value = mute ? 0.35 : 0.8; rd.connect(out);
+    const c0 = (R() - 0.5) * 8 + (o.det || 0), lip = o.lip ?? 60, vib = dur > 0.3 ? o.vib ?? 13 : 0; let lf = null, lg = null;
+    if (vib) { lf = ctx.createOscillator(); lf.frequency.value = 5.1 + R() * 0.6; lg = ctx.createGain(); lg.gain.setValueAtTime(0, t + 0.18); lg.gain.linearRampToValueAtTime(vib, t + Math.min(hold, 0.6)); lf.connect(lg); const lb = ctx.createGain(); lb.gain.value = h * 0.16 / vib; lg.connect(lb); lb.connect(B); lf.start(t); lf.stop(end); }
+    for (const [k, w, to] of [['round', ROUND, rd], mute ? ['buzz', BUZZ, br] : ['bright', BRIGHT, br]]) { const s = ctx.createOscillator(); s.setPeriodicWave(wv(k, w)); s.frequency.value = f; s.detune.setValueAtTime(c0 - lip, t); s.detune.linearRampToValueAtTime(c0 + 7, t + 0.03); s.detune.linearRampToValueAtTime(c0, t + 0.07); if (lg) lg.connect(s.detune); s.connect(to); s.start(t); s.stop(end); }
+    const n = E.gain(g, mute ? 0.10 : 0.06); E.noise(t, Math.min(0.06, hold), E.filt('bandpass', mute ? 3200 : 1700, 1, n));      // (the breath before the note)
+    return g;
   }
   const sendAll = (G, a, b) => { for (const g of G) E.sends(g, a, b); };
   // a wind instrument or a bowed string: its own spectrum, a breath of noise, a scoop into the note, vibrato that comes late
@@ -140,9 +161,9 @@ const STAGE = (() => {
     flute: (t, m, dur, v = 1, d) => { if (!E.voice(dur)) return 1; const g = wind('flute', t, m, dur, v, d, { lv: 0.156, a: 0.045, lp: 4200, air: 0.3, chiff: 0.5, vib: 11, vibR: 4.9, scoop: 22, rel: 0.07 }); E.sends(g, 0.5, 0.18); return g; },
     sax: (t, m, dur, v = 1, d) => { if (!E.voice(dur)) return 1; const g = wind('sax', t, m, dur, v, d, { lv: 0.19, a: 0.018, lp: 4200, open: 0.05, air: 0.07, vib: 9, vibR: 5.1, scoop: 45, scoopT: 0.05 }); E.sends(g, 0.28, 0.10); return g; },
     clar: (t, m, dur, v = 1, d) => { if (!E.voice(dur)) return 1; const g = wind('clar', t, m, dur, v, d, { lv: 0.21, a: 0.028, lp: 3400, open: 0.06, air: 0.05, vib: 7, vibR: 5.3, scoop: 34, scoopT: 0.045 }); E.sends(g, 0.28, 0.08); return g; },
-    trumpet: (t, m, dur, v = 1, d, mute = true) => { if (!E.voice(dur)) return 1; const g = wind(mute ? 'mute' : 'trumpet', t, m, dur, v, d, { lv: mute ? 0.058 : 0.07, a: 0.03, lp: mute ? 5200 : 4600, open: 0.07, air: 0.04, vib: 12, vibR: 5.1, scoop: 45, scoopT: 0.06, swell: 1.15 }); E.sends(g, 0.32, 0.16); return g; },
+    trumpet: (t, m, dur, v = 1, d, mute = true) => { if (!E.voice(dur)) return 1; const g = brassy(t, E.fold(m, 83), dur, v, d, { mute, lv: mute ? 0.085 : 0.07 }); E.sends(g, 0.26, 0.10); return g; },
     melodica: (t, m, dur, v = 1, d) => { if (!E.voice(dur)) return 1; const g = wind('melodica', t, m, dur, v, d, { lv: 0.135, a: 0.035, lp: 3400, det: [-4, 5], air: 0.12, vib: 8, vibR: 4.4, scoop: 30 }); E.sends(g, 0.28, 0.42); return g; },
-    brass: (t, notes, dur, v = 1, d) => { let g; notes.forEach((m, i) => { if (!E.voice(dur)) { g = 1; return; } g = wind(i % 2 ? 'horn' : 'trumpet', t + R() * 0.008, m, dur, v, d, { lv: 0.115, a: 0.022, lp: 5600, open: 0.05, vib: 6, scoop: 40, scoopT: 0.04, det: [(R() - 0.5) * 14] }); E.sends(g, 0.22, 0.08); }); return g; },
+    brass: (t, notes, dur, v = 1, d) => { let g; notes.forEach((m, i) => { if (!E.voice(dur)) { g = 1; return; } g = brassy(t + R() * 0.010, m, dur, v, d, { lv: 0.05, b: i % 2 ? 0.7 : 1, cut: i % 2 ? 0.75 : 1, vib: 6, det: (R() - 0.5) * 14 }); E.sends(g, 0.18, 0.06); }); return g; },
     accordion: (t, notes, dur, v = 1, d) => { if (!E.voice(dur)) return 1; const g = held('accordion', lead('accordion', notes, 62), t, dur * 0.95, 0.16 * v, d, { a: 0.03, rel: 0.045, wide: 0, swell: 1 }); if (g) sendAll(g, 0.22); return g; },
     // a string section: each note bowed by two desks, left and right
     strings: (t, notes, dur, v = 1, d) => { if (!E.voice(dur)) return 1; const g = held('strings', lead('strings', notes, 62), t, dur, 0.105 * v, d, { a: Math.min(0.55, dur * 0.3), rel: 0.28, wide: 0.7, swell: 1 }); if (g) sendAll(g, 0.5); return g || I.pad(t, notes, dur, v); },
@@ -169,7 +190,7 @@ const STAGE = (() => {
     for (const k of new Set([...Object.keys(I), ...Object.keys(N)])) {
       if (k === 'init' || (!I[k] && !N[k])) continue; const neu = N[k], old = OLD[k], loose = TIGHT.has(k) ? 0.0025 : 0.008;
       I[k] = (t, ...a) => {
-        const was = cur, h = E.dom.key === 'docks' ? 0.12 : 1; cur = WIDE.has(k) && ctx.createStereoPanner ? side((R() - 0.5) * 1.5) : strip(k); t = Math.max(ctx.currentTime, t + (R() - 0.4) * loose * h);
+        const was = cur, h = E.dom.key === 'docks' ? 0.12 : 1; cur = WIDE.has(k) && ctx.createStereoPanner ? side((R() - 0.5) * 1.5, k) : strip(k); t = Math.max(ctx.currentTime, t + (R() - 0.4) * loose * h);
         try {
           for (let i = a.length; i < 1; i++) a.push(undefined);
           if (neu) { const f = neu, b = a.slice(); const i = DEST[k]; if (i !== undefined && b[i] === undefined) b[i] = E.musicOut; if (f(t, ...b)) return; }

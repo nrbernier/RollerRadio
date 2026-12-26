@@ -24,5 +24,5 @@ u = '''// built by build.py from src/city: do not edit
 const U = { rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return ((s >>> 0) % 100000) / 100000; }; }, clamp: (x, a, b) => Math.max(a, Math.min(b, x)), lerp: (a, b, t) => a + (b - a) * t, smooth: t => t * t * (3 - 2 * t) };
 '''
 mus = src('music.js'); a = 'ends = [];'; assert mus.count(a) == 1; mus = mus.replace(a, 'ends = window.VOICES = [];')
-(here / 'engine.js').write_text(u + '\n'.join([src('instruments.js'), src('stage.js'), src('songs.js'), mus, src('moves.js')]) + extra)
+(here / 'engine.js').write_text(u + '\n'.join([src('instruments.js'), src('mix.js'), src('stage.js'), src('songs.js'), mus, src('moves.js')]) + extra)
 print('engine', (here / 'engine.js').stat().st_size // 1024, 'KB')

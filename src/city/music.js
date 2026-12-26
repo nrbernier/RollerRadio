@@ -33,7 +33,7 @@ const Sound = (() => {
     ctx = new AC({ latencyHint: 'interactive' });
     ctx.onstatechange = () => { if (ctx.state === 'interrupted' && wantSound) setTimeout(wake, 300); };
     master = ctx.createGain(); master.gain.value = 0.8;
-    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 3.5; comp.attack.value = 0.005; comp.release.value = 0.2;
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -15; comp.knee.value = 12; comp.ratio.value = 2; comp.attack.value = 0.012; comp.release.value = 0.16;      // (gentle: a bass note must not push the whole band down)
     const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.08;
     master.connect(comp); comp.connect(lim); lim.connect(ctx.destination);
     // music: out → gate (stops) → tape (pitch dives) → low-pass (underwater, cellar) → master
@@ -44,7 +44,7 @@ const Sound = (() => {
     // lo-fi crunch path for the record cellar
     crush = ctx.createWaveShaper(); const cc = new Float32Array(512); for (let i = 0; i < 512; i++) { const x = i / 256 - 1; cc[i] = Math.round(x * 10) / 10 * 0.9 + Math.tanh(x * 2) * 0.1; } crush.curve = cc;
     crushMix = ctx.createGain(); crushMix.gain.value = 0; cleanMix = ctx.createGain(); cleanMix.gain.value = 1;
-    musicOut.connect(gate); gate.connect(tape); tape.connect(cleanMix); tape.connect(crush); crush.connect(crushMix); cleanMix.connect(mlp); crushMix.connect(mlp); mlp.connect(master);
+    musicOut.connect(gate); gate.connect(tape); tape.connect(cleanMix); tape.connect(crush); crush.connect(crushMix); cleanMix.connect(mlp); crushMix.connect(mlp); const up = ctx.createGain(); up.gain.value = 1.35; mlp.connect(up); up.connect(master);      // (the mix leaves room; this fills it)
     sfxOut = ctx.createGain(); sfxOut.gain.value = S.sfxVol; sfxOut.connect(master);
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -582,7 +582,7 @@ const Sound = (() => {
     const pos = (c.idx % 16);
     for (const [ss, d, l] of st[key]) if (ss === pos) {
       const m = nearest(deg(d, inst === 'flute' || inst === 'pan' ? 1 : 0), chord(4, 0).concat(chord(4, 1))), dur = Math.min(4, l) * c.dsd;
-      if (inst === 'trumpet') I.trumpet(c.t, m + 12, dur, w * 0.9, musicOut, false);
+      if (inst === 'trumpet') I.trumpet(c.t, fold(m + 12, 79), dur, w * 0.9, musicOut, false);
       else if (inst === 'sax') I.sax(c.t, m, dur, w * 1.1);
       else if (inst === 'oud') I.pluck(c.t, m, w);
       else if (inst === 'accordion') I.accordion(c.t, [m, m + 4], dur, w * 0.9);
@@ -818,9 +818,9 @@ const Sound = (() => {
       // energy wanders on 8-bar phrases
       if (bar % 8 === 0) for (const k in REC) { const rc = REC[k]; rc.e = U.clamp(rc.e + (rc.r() - 0.5) * 0.5 + (0.6 - rc.e) * 0.2, 0.15, 1); }
     }
-    if (_E.moves) _E.moves.tick(T, t, td);
+    if (_E.moves) { _E.who = '>' + dom.key; _E.moves.tick(T, t, td); }
     // each audible recipe plays its own steps (its own meter: polymeter in the overlaps)
-    const total = Object.values(REC).reduce((a, rc) => a + rc.w, 0) || 1;
+    const total = Object.values(REC).reduce((a, rc) => a + rc.w, 0) || 1, room = MIX.room(R.spots) * (_E.moves && R.grinding ? MIX.GRIND : 1);      // (the band steps back for a busker)
     for (const k in REC) {
       const rc = REC[k]; if (rc.w < 0.02) continue;
       const stepT = TPB * rc.f / rc.sub; if (T % stepT !== 0) continue;
@@ -829,18 +829,18 @@ const Sound = (() => {
       const night = R.night, listenBoost = 1 + R.listen * 0.15;
       const ng = U.lerp(1, rc.nightGain ?? 1, night), ne = rc.key === 'docks' ? night * 0.35 : -night * 0.3;
       const c = { s, bar, idx, t: tt, sd: stepT * td, v: Math.pow(rc.w / total, 0.8) * listenBoost * ng * (rc.lv ?? 1) * (_E.weather ? _E.weather.v : 1) * (1 - 0.94 * (R.sky || 0)), r: rc.r, st: rc.st, e: U.clamp(rc.e * (1 + ne) + R.listen * 0.25 + Math.min(0.2, R.speed / 80), 0, 1), night, newPhrase: s === 0 && bar % 8 === 0, listen: R.listen, nextDeg: H.nextDeg, crowd: R.crowd || 0 };
-      try { SONGS.play(rc, c); } catch (e) { console.warn(k, e); }
+      c.v *= room; _E.who = rc.isNight && MIX.T[k + 'N'] ? k + 'N' : k; try { SONGS.play(rc, c); } catch (e) { console.warn(k, e); }
     }
     // the dominant grid: player layers, spots, train
     const dstep = TPB * dom.f / 4;
     if (T % dstep === 0) {
       const di = T / dstep, ds = di % 4, dbar = Math.floor(di / (4 * dom.beats));
       const c = { t, ds, dsub: di, idx: di, dbar, dsd: dstep * td, newPhrase: di % (dom.beats * 32) === 0 };
-      for (const k in R.spots) { const w = R.spots[k]; if (w > 0.03 && SPOTS[k]) SPOTS[k](c, w); }
+      for (const k in R.spots) { const w = R.spots[k]; if (w > 0.03 && SPOTS[k]) { _E.who = '@' + k; SPOTS[k](c, w); } } _E.who = '~';
       if (R.train > 0.5 && ds % 2 === 0) I.clack(t, (ds === 0 ? 0.5 : 0.3) * R.train);
       const gc = { t, ds, di, dsd: dstep * td };
       if (!_E.moves) { grindStep(gc); comboStep(gc); } birdsong(gc);
-      try { SONGS.step(gc, dbar); if (_E.weather) _E.weather.step(gc, dbar); if (typeof Ambience !== 'undefined') Ambience.crickets(gc); } catch (e) { console.warn('songs', e); }
+      try { SONGS.step(gc, dbar); _E.who = '~'; if (_E.weather) _E.weather.step(gc, dbar); if (typeof Ambience !== 'undefined') Ambience.crickets(gc); } catch (e) { console.warn('songs', e); }
       // night: a soft pad under the places that have no bed of their own
       if (ds === 0 && di % (4 * dom.beats * 2) === 0 && R.night > 0.3 && !(R.sky > 0.5) && !['lake', 'obs', 'park'].includes(dom.key) && !dom.isNight) I.pad(t, chord(3, 0), dstep * td * 4 * dom.beats * 2, R.night * 0.5, musicOut, 0.7);
       // quantized one-shots from the world (lamps, bollards, landings…)

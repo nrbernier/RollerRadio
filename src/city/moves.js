@@ -109,7 +109,7 @@ const MOVES = (() => {
     // DOCKS — electro. An acid line that repeats and jumps the octave; metal for tricks; claps on your landings.
     docks: {
       sub: 4, oct: -1, toct: 0, harm: 7,
-      lead: (t, m, v, dur, acc) => I.acid(t, m, Math.min(0.3, dur * 0.9), v * 5, !!acc),
+      lead: (t, m, v, dur, acc) => { I.acid(t, m, Math.min(0.3, dur * 0.9), v * 2.4, !!acc); I.seq(t, m + 12, Math.max(0.14, dur * 0.95), v * 1.4, out(), acc ? 3600 : 2600); },
       trick: (t, m, v) => I.metal(t, m, v * 2.2, out(), 0.35),
       stab: (t, v) => { I.skank(t, ch(3, 0), v * 1.8); I.clap(t, v * 0.8); },
       bass: (t, m, d, v) => I.acid(t, m, d * 0.5, v * 2.2, true),

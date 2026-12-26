@@ -20,7 +20,7 @@ const SONGS = (() => {
         [[0, 3, 3], [4, 4, 2], [6, 5, 4], [12, 7, 3]], [[0, 8, 4], [6, 7, 2], [8, 6, 4], [14, 4, 2]], [[0, 7, 6], [8, 4, 2], [10, 6, 2], [12, 7, 4]], [[0, 8, 3], [4, 6, 2], [6, 4, 8]]],
       play(c) {
         const { s, t, sd, v, bar } = c, two = bar >= 8;
-        if (!c.theme) at(this.MEL[bar % 8], s, (d, l) => two ? (I.vibes(t, deg(d, 1), v * 0.75, out(), l * sd + 0.4), I.flute(t, deg(d, 0), l * sd, v * 0.4)) : I.trumpet(t, deg(d, 0), l * sd * 0.95, v));
+        if (!c.theme) at(this.MEL[bar % 8], s, (d, l) => two ? (I.vibes(t, deg(d, 1), v * 0.75, out(), l * sd + 0.4), I.flute(t, deg(d, 0), l * sd, v * 0.4)) : I.trumpet(t, deg(d, 0), l * sd * 0.98, v, out(), false));
         if (s === 0 && two) I.strings(t, ch(4, 0), sd * 15.5, v * 0.7);
         if (s === 0 && bar === 0) I.crash(t, v * 0.5);
         if (s % 4 === 2) I.tamb(t, v * 0.35);
@@ -305,7 +305,7 @@ const SONGS = (() => {
       // new to you: after a few bars its band plays the city's tune
       if (!TH.on && !TH.heard[d.key]) { if ((TH.at = TH.at && TH.at[0] === d.key ? TH.at : [d.key, bar])[1] + 6 <= bar) { TH.heard[d.key] = true; theme('hello'); } }
     }
-    if (!TH.on) return;
+    if (!TH.on) return; E.who = d.key;      // (the city's tune: played by the place's band, at its levels)
     const b = bar - TH.bar0; if (b < 0 || b > 7) return; const beat = (c.di % (4 * beats)) / 4, k = beats / 4, L = LEAD[d.key] || LEAD.park, v = 0.95;
     for (const [q, dd, l] of THEME[b]) { const at = Math.round(q * k * (d.sub === 3 && d.f === 1 ? 3 : 2)) / (d.sub === 3 && d.f === 1 ? 3 : 2); if (Math.abs(at - beat) < 0.13) { const t = c.t + (at - beat) * 4 * c.dsd; L(t, deg(dd, 0), l * k * 4 * c.dsd * 0.94, v); if (TH.big) I.strings(t, [deg(dd, 0), deg(dd, 1), deg(dd - 5, 1)], l * k * 4 * c.dsd, 0.7); } }
     if (TH.big && beat === 0) { I.strings(c.t, ch(4, 0), c.dsd * 4 * beats * 0.98, 0.9); if (b === 0 || b === 4) I.crash(c.t, 0.35); }

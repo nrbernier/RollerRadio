@@ -184,6 +184,70 @@ const BANK = (() => {
 })();
 
 // ============================================================
+//  THE MIX — how loud each instrument is in each place, in dB on top of its own level (stage.js, LV).
+//  Set by measuring every instrument alone (tools/aud_mix.py): the tune on top, then a second voice, then the bass,
+//  the drums, the chords. A place's name: its band ('canalsN': at night) · '@' and a spot's name: what is added there · '>': your moves ·
+//  '~': seasons, weather, the evening. '_' is for every instrument not named.
+// ============================================================
+const MIX = {
+  T: {
+    obs: { marimba: 13, glock: 8, drone: -3, sub: -12, seq: 6, bell: 9.5, kalimba: 6, piano: 12, strings: -0.5, harp: 8.5, flute: 5.5, musicbox: 11, upright: -3.5 },
+    park: { frame: -1, shaker: 4, pluck: 5, upright: -5, drone: 3.5, rim: 3.5, kalimba: 4, strings: 0.5, harp: 4 },
+    business: { kick: -4.5, hat: 5.5, ebass: -9.5, ep: 2, shaker: 6, chop: 13, snare: 3.5, brush: -2, conga: -4, vibes: 5, trumpet: 0.5, crash: 13.5, tamb: 7, flute: 10.5, strings: 3.5, ride: 3.5, upright: -5.5, piano: 9 },
+    oldtown: { chop: 9, upright: -5, brush: 3.5, clar: 0.5, accordion: 2.5, glock: 6.5, fiddle: 4, harp: 1, musicbox: 1 },
+    market: { agogo: 2.5, shaker: 3, chop: 5, kick: -3, ebass: -9, tek: 4, hat: 2, organ: 4.5, rim: 1, conga: -1.5, snare: 12, brass: 2, vox: 5.5, pluck: 9, tamb: 3.5, doum: -5, drone: -1, upright: -3, flute: 1 },
+    canals: { hat: 6, sub: -7.5, ebass: -6, organ: 5, chop: 5.5, kick: -7, rim: 0.5, melodica: 4, conga: -3, metal: 4.5, trumpet: -1, strings: 6, piano: 13.5, skank: 13 },
+    docks: { kick: -3, hat: 4.5, ebass: -7, clap: 8.5, snare: 8, seq: 9, sub: -5, pad: -4, crash: 6, chop: 5.5, clar: 6, rim: 5, bell: 16.5, waves: 9.5, foghorn: -2, shaker: 16, vibes: 8 },
+    lake: { rim: 3.5, shaker: 2.5, chop: 4, upright: -5.5, steelpan: 7, pad: 4.5, conga: -1.5, waves: -3, flute: 1, vibes: 6, strings: 2.5, piano: 10.5, brush: 6 },
+    lido: { kick: -4, shaker: 3, ebass: -8.5, waves: -2, organ: 4, snare: 2, conga: -5, whistle: 9, twang: 8.5, crash: 6.5, brass: 10, tamb: 6, brush: 1.5 },
+    isle: { strings: 2.5, upright: -3, harp: 3, frame: -4, waves: 3, fiddle: 4, tamb: 1.5, choir: -1, musicbox: 3.5, bell: 10, pluck: 10 },
+    canalsN: { hat: 6, sub: -8.5, ebass: -3, organ: 5, chop: 5.5, kick: -7, rim: 0.5, melodica: 10.5, conga: -3, metal: 4.5, trumpet: -1, strings: 9, piano: 16, skank: 13 },
+    '~': { _: 4 },
+    '@frogs': { _: 4 },
+    '@busk_trumpet': { _: 3.5 },
+    '@busk_sax': { _: 5 },
+    '@busk_flute': { _: 3.5 },
+    '@busk_oud': { _: 13.5 },
+    '@busk_accordion': { _: 11 },
+    '@busk_pan': { _: 8.5 },
+    '@bandstand': { _: 0, sub: -8.5 },
+    '@rooftop': { _: 5.5 },
+    '@carousel': { _: 4, sub: -8 },
+    '@march': { _: -3.5, ebass: -8.5 },
+    '@stalls': { _: -0.5, sub: -8.5 },
+    '@belltower': { _: 3 },
+    '@glasshouse': { _: 2 },
+    '@crag': { _: 4 },
+    '@ferrisride': { _: 5 },
+    '@rink': { _: 3 },
+    '@fair': { _: 0.5 },
+    '@site': { _: -1.5 },
+    '@skydeck': { _: 4 },
+    '@cellar': { _: -2.5 },
+    '@watertower': { _: 1 },
+    '@lighthouse': { _: -7 },
+    '@salon': { _: 2, ebass: -3 },
+    '@gondolaride': { _: 7 },
+    '>obs': { bell: 6, musicbox: 8, drone: 3, pad: 5, _: 4 },
+    '>park': { marimba: 16, kalimba: 11, upright: -2, frame: 0, pluck: 10, _: 4 },
+    '>business': { ep: 16, vibes: 12, ebass: -5, brass: 10, conga: 2, kick: 0, _: 4 },
+    '>market': { pluck: 17, ebass: -4, organ: 12, doum: 2, _: 4 },
+    '>canals': { vibes: 13, chop: 12, sub: -8.5, skank: 15, kick: -2, _: 4 },
+    '>oldtown': { pluck: 16, glock: 11, upright: -1, accordion: 12, chop: 12, _: 4 },
+    '>docks': { acid: 9, seq: 18, metal: 2, skank: 15, clap: 8, kick: -1, _: 4 },
+    '>lake': { pluck: 17, kalimba: 11, upright: 0, chop: 11, _: 4 },
+    '>lido': { sax: 12, twang: 10, ebass: -4, conga: 0, brass: 10, organ: 10, _: 4 },
+    '>isle': { pluck: 17, harp: 11, upright: 0, frame: 0, _: 4 },
+  },
+  // how far the band steps back for a spot, when you stand right in it (1: silent)
+  ROOM: { busk_trumpet: 0.5, busk_oud: 0.5, busk_accordion: 0.5, busk_pan: 0.5, busk_flute: 0.5, busk_sax: 0.5, rooftop: 0.4, bandstand: 0.45, carousel: 0.35, march: 0.45, rink: 0.4, fair: 0.4, ferrisride: 0.3, stalls: 0.25, belltower: 0.25, crag: 0.2, glasshouse: 0.25 },
+  GRIND: 0.7,      // … and while you grind (3 dB)
+  db(who, k) { const T = MIX.T[who]; return T ? T[k] ?? T._ ?? 0 : 0; },
+  gain: (who, k) => Math.pow(10, MIX.db(who, k) / 20),
+  room(spots) { let r = 1; for (const k in spots) if (MIX.ROOM[k]) r *= 1 - MIX.ROOM[k] * Math.min(1, spots[k]); return r; },
+};
+
+// ============================================================
 //  STAGE — who plays what, and where they stand. Puts the rendered instruments (instruments.js) in the band's hands:
 //  every instrument in music.js keeps its name and its arguments, so the recipes don't change; each one gets its own
 //  strip (place left to right, a low cut where it needs one), touch (soft notes are duller), a little human timing,
@@ -201,20 +265,21 @@ const STAGE = (() => {
   const LV = { marimba: 0.162, vibes: 0.172, kalimba: 0.19, glock: 0.17, bell: 0.247, musicbox: 0.234, steelpan: 0.168, pluck: 0.21, twang: 0.228, chop: 0.085, ep: 0.132, piano: 0.204, harp: 0.17, upright: 1.054, ebass: 1.25,
     kick: 0.5, snare: 0.504, brush: 0.2, rim: 0.54, hat: 0.405, ride: 0.36, crash: 0.224, clap: 0.21, shaker: 0.18, tamb: 0.264, conga: 0.63, doum: 0.562, tek: 0.368, woodblock: 0.51, frame: 0.462, cowbell: 0.15, agogo: 0.24, metal: 0.261, tom: 0.5, crackle: 0.08 };
 
+  // (one strip for each instrument in each band: the level is the mix's, mix.js)
   function strip(k) {
-    if (strips[k]) return strips[k];
-    const [p = 0, hp = 0] = AT[k] || [], g = ctx.createGain(); let o = g;
+    const id = (E.who || '') + ' ' + k; if (strips[id]) return strips[id];
+    const [p = 0, hp = 0] = AT[k] || [], g = ctx.createGain(); g.gain.value = MIX.gain(E.who, k); let o = g;
     if (hp) { const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = hp; f.Q.value = 0.6; o.connect(f); o = f; }
     if (ctx.createStereoPanner && (p || k === 'ep' || k === 'seq')) {
       const s = ctx.createStereoPanner(); s.pan.value = p; o.connect(s); o = s;
       // the Rhodes sways from side to side, the sequencer drifts slowly
       if (k === 'ep' || k === 'seq') { const l = ctx.createOscillator(), a = ctx.createGain(); l.frequency.value = k === 'ep' ? 2.9 : 0.13; a.gain.value = k === 'ep' ? 0.32 : 0.5; l.connect(a); a.connect(s.pan); l.start(); }
     }
-    o.connect(BEDS.has(k) ? bed : E.musicOut); return strips[k] = g;
+    o.connect(BEDS.has(k) ? bed : E.musicOut); return strips[id] = g;
   }
   // (music.js asks this where a note goes: to its instrument's strip instead of straight to the mix)
   const route = d => cur && d === E.musicOut ? cur : d;
-  function side(p) { const s = ctx.createStereoPanner(); s.pan.value = p; s.connect(E.musicOut); return s; }
+  function side(p, k) { const s = ctx.createStereoPanner(), g = ctx.createGain(); g.gain.value = MIX.gain(E.who, k); s.pan.value = p; g.connect(s); s.connect(E.musicOut); return g; }
 
   // ---------- chords by the shortest way ----------
   // the same notes, spread and turned so that each voice moves as little as it can from the last chord, near `mid`
@@ -255,13 +320,33 @@ const STAGE = (() => {
   function held(k, notes, t, dur, v, d, o = {}) {
     if (!BANK.pick(k, notes[0])) return null; const two = d === E.musicOut && ctx.createStereoPanner && o.wide !== 0, g0 = [];
     for (const s of two ? [-1, 1] : [0]) {
-      let dst = d; if (two) { const key = k + s; dst = sides[key]; if (!dst) { dst = sides[key] = ctx.createStereoPanner(); dst.pan.value = s * (o.wide || 0.6); dst.connect(strip(k)); } }
+      let dst = d; if (two) { const key = (E.who || '') + ' ' + k + s; dst = sides[key]; if (!dst) { dst = sides[key] = ctx.createStereoPanner(); dst.pan.value = s * (o.wide || 0.6); dst.connect(strip(k)); } }
       const g = E.gain(dst, 0); let into = g; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v * (two ? 0.75 : 1) * (o.swell ? 0.8 : 1), t + o.a); if (o.swell) g.gain.linearRampToValueAtTime(v * (two ? 0.75 : 1), t + dur * 0.6); if (o.fade) g.gain.linearRampToValueAtTime(0.0001, t + dur + o.fade); else g.gain.setTargetAtTime(0, t + Math.max(o.a, dur), o.rel);
       if (o.lp) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 0.6; f.frequency.value = o.lp; f.connect(g); into = f; }
       const end = t + dur + (o.fade || o.rel * 7) + 0.02;
       notes.forEach((m) => { const p = BANK.pick(k, m), b = ctx.createBufferSource(); b.buffer = p[0]; b.loop = true; b.playbackRate.value = p[1] * (1 + s * 0.0012); b.connect(into); b.start(t, R() * p[0].duration * 0.98); b.stop(end); }); g0.push(g);
     }
     return g0;
+  }
+  // a brass instrument. What makes it brass: the harder it's blown the more high harmonics it has, and they arrive after
+  // the low ones and leave before them. So: two waves in step, a round one and a bright one, the bright one with its own
+  // envelope; a lip that slides into the note, vibrato that comes late and moves the brightness too, a bell that favours
+  // 1–3 kHz. (Shaped against measurements of a real trumpet; every sound here is still made by oscillators.)
+  const ROUND = [1, 0.8, 0.56, 0.28, 0.10, 0.05, 0.02], BRIGHT = Array.from({ length: 20 }, (_, i) => i ? 0.95 * Math.pow(0.93, i) : 0.7), BUZZ = Array.from({ length: 24 }, (_, i) => [0.5, 0.3, 0.3, 0.45][i] || 0.85 * Math.pow(0.95, i));
+  const wv = (k, a) => wave[k] || (wave[k] = ctx.createPeriodicWave(Float32Array.from([0, ...a.map((x, i) => x * Math.sin(0.3 * i * i))]), Float32Array.from([0, ...a.map((x, i) => x * Math.cos(0.3 * i * i))]), { disableNormalization: true }));
+  function brassy(t, m, dur, v, d, o = {}) {
+    const f = E.midiF(m), mute = !!o.mute, g = E.gain(d, 0), hold = Math.max(0.07, dur * (o.len ?? 0.94)), end = t + hold + 0.35, b = (o.b ?? 1) * soft(v, 0.3, 1), pk = (o.lv ?? 0.1) * v;
+    const a = g.gain; a.setValueAtTime(0.0001, t); a.linearRampToValueAtTime(pk * 0.5, t + 0.012); a.linearRampToValueAtTime(pk * 1.08, t + 0.036); a.linearRampToValueAtTime(pk * 0.86, t + Math.min(hold, 0.12)); if (hold > 0.3) a.linearRampToValueAtTime(pk * (o.swell ?? 1.04), t + hold * 0.7); a.setTargetAtTime(0, t + hold, 0.04);
+    // the bell (or the mute in it: a hollow at 850, a buzz above)
+    const pks = mute ? [[850, 1.1, -11], [1900, 1.4, 8], [4300, 1.2, 5]] : [[1250, 0.8, 4], [2600, 1.2, 3]]; let out = g; for (const [q, w, dB] of pks) { const p = ctx.createBiquadFilter(); p.type = 'peaking'; p.frequency.value = q; p.Q.value = w; p.gain.value = dB; p.connect(out); out = p; }
+    const cut = mute ? 4600 : (o.cut ?? 1) * (1700 + 1100 * b), l2 = E.filt('lowpass', cut * 1.15, 0.9, out), l1 = E.filt('lowpass', cut, 0.6, l2);
+    const br = ctx.createGain(), B = br.gain, h = b * (mute ? 0.5 : 0.62); br.connect(l1); B.setValueAtTime(0, t); B.linearRampToValueAtTime(h * 0.2, t + 0.015); B.linearRampToValueAtTime(h * 1.15, t + 0.05); B.linearRampToValueAtTime(h * 0.7, t + Math.min(hold, 0.16)); if (hold > 0.3) B.linearRampToValueAtTime(h, t + hold * 0.7); B.setTargetAtTime(0, t + hold * 0.98, 0.022);
+    const rd = ctx.createGain(); rd.gain.value = mute ? 0.35 : 0.8; rd.connect(out);
+    const c0 = (R() - 0.5) * 8 + (o.det || 0), lip = o.lip ?? 60, vib = dur > 0.3 ? o.vib ?? 13 : 0; let lf = null, lg = null;
+    if (vib) { lf = ctx.createOscillator(); lf.frequency.value = 5.1 + R() * 0.6; lg = ctx.createGain(); lg.gain.setValueAtTime(0, t + 0.18); lg.gain.linearRampToValueAtTime(vib, t + Math.min(hold, 0.6)); lf.connect(lg); const lb = ctx.createGain(); lb.gain.value = h * 0.16 / vib; lg.connect(lb); lb.connect(B); lf.start(t); lf.stop(end); }
+    for (const [k, w, to] of [['round', ROUND, rd], mute ? ['buzz', BUZZ, br] : ['bright', BRIGHT, br]]) { const s = ctx.createOscillator(); s.setPeriodicWave(wv(k, w)); s.frequency.value = f; s.detune.setValueAtTime(c0 - lip, t); s.detune.linearRampToValueAtTime(c0 + 7, t + 0.03); s.detune.linearRampToValueAtTime(c0, t + 0.07); if (lg) lg.connect(s.detune); s.connect(to); s.start(t); s.stop(end); }
+    const n = E.gain(g, mute ? 0.10 : 0.06); E.noise(t, Math.min(0.06, hold), E.filt('bandpass', mute ? 3200 : 1700, 1, n));      // (the breath before the note)
+    return g;
   }
   const sendAll = (G, a, b) => { for (const g of G) E.sends(g, a, b); };
   // a wind instrument or a bowed string: its own spectrum, a breath of noise, a scoop into the note, vibrato that comes late
@@ -325,9 +410,9 @@ const STAGE = (() => {
     flute: (t, m, dur, v = 1, d) => { if (!E.voice(dur)) return 1; const g = wind('flute', t, m, dur, v, d, { lv: 0.156, a: 0.045, lp: 4200, air: 0.3, chiff: 0.5, vib: 11, vibR: 4.9, scoop: 22, rel: 0.07 }); E.sends(g, 0.5, 0.18); return g; },
     sax: (t, m, dur, v = 1, d) => { if (!E.voice(dur)) return 1; const g = wind('sax', t, m, dur, v, d, { lv: 0.19, a: 0.018, lp: 4200, open: 0.05, air: 0.07, vib: 9, vibR: 5.1, scoop: 45, scoopT: 0.05 }); E.sends(g, 0.28, 0.10); return g; },
     clar: (t, m, dur, v = 1, d) => { if (!E.voice(dur)) return 1; const g = wind('clar', t, m, dur, v, d, { lv: 0.21, a: 0.028, lp: 3400, open: 0.06, air: 0.05, vib: 7, vibR: 5.3, scoop: 34, scoopT: 0.045 }); E.sends(g, 0.28, 0.08); return g; },
-    trumpet: (t, m, dur, v = 1, d, mute = true) => { if (!E.voice(dur)) return 1; const g = wind(mute ? 'mute' : 'trumpet', t, m, dur, v, d, { lv: mute ? 0.058 : 0.07, a: 0.03, lp: mute ? 5200 : 4600, open: 0.07, air: 0.04, vib: 12, vibR: 5.1, scoop: 45, scoopT: 0.06, swell: 1.15 }); E.sends(g, 0.32, 0.16); return g; },
+    trumpet: (t, m, dur, v = 1, d, mute = true) => { if (!E.voice(dur)) return 1; const g = brassy(t, E.fold(m, 83), dur, v, d, { mute, lv: mute ? 0.085 : 0.07 }); E.sends(g, 0.26, 0.10); return g; },
     melodica: (t, m, dur, v = 1, d) => { if (!E.voice(dur)) return 1; const g = wind('melodica', t, m, dur, v, d, { lv: 0.135, a: 0.035, lp: 3400, det: [-4, 5], air: 0.12, vib: 8, vibR: 4.4, scoop: 30 }); E.sends(g, 0.28, 0.42); return g; },
-    brass: (t, notes, dur, v = 1, d) => { let g; notes.forEach((m, i) => { if (!E.voice(dur)) { g = 1; return; } g = wind(i % 2 ? 'horn' : 'trumpet', t + R() * 0.008, m, dur, v, d, { lv: 0.115, a: 0.022, lp: 5600, open: 0.05, vib: 6, scoop: 40, scoopT: 0.04, det: [(R() - 0.5) * 14] }); E.sends(g, 0.22, 0.08); }); return g; },
+    brass: (t, notes, dur, v = 1, d) => { let g; notes.forEach((m, i) => { if (!E.voice(dur)) { g = 1; return; } g = brassy(t + R() * 0.010, m, dur, v, d, { lv: 0.05, b: i % 2 ? 0.7 : 1, cut: i % 2 ? 0.75 : 1, vib: 6, det: (R() - 0.5) * 14 }); E.sends(g, 0.18, 0.06); }); return g; },
     accordion: (t, notes, dur, v = 1, d) => { if (!E.voice(dur)) return 1; const g = held('accordion', lead('accordion', notes, 62), t, dur * 0.95, 0.16 * v, d, { a: 0.03, rel: 0.045, wide: 0, swell: 1 }); if (g) sendAll(g, 0.22); return g; },
     // a string section: each note bowed by two desks, left and right
     strings: (t, notes, dur, v = 1, d) => { if (!E.voice(dur)) return 1; const g = held('strings', lead('strings', notes, 62), t, dur, 0.105 * v, d, { a: Math.min(0.55, dur * 0.3), rel: 0.28, wide: 0.7, swell: 1 }); if (g) sendAll(g, 0.5); return g || I.pad(t, notes, dur, v); },
@@ -354,7 +439,7 @@ const STAGE = (() => {
     for (const k of new Set([...Object.keys(I), ...Object.keys(N)])) {
       if (k === 'init' || (!I[k] && !N[k])) continue; const neu = N[k], old = OLD[k], loose = TIGHT.has(k) ? 0.0025 : 0.008;
       I[k] = (t, ...a) => {
-        const was = cur, h = E.dom.key === 'docks' ? 0.12 : 1; cur = WIDE.has(k) && ctx.createStereoPanner ? side((R() - 0.5) * 1.5) : strip(k); t = Math.max(ctx.currentTime, t + (R() - 0.4) * loose * h);
+        const was = cur, h = E.dom.key === 'docks' ? 0.12 : 1; cur = WIDE.has(k) && ctx.createStereoPanner ? side((R() - 0.5) * 1.5, k) : strip(k); t = Math.max(ctx.currentTime, t + (R() - 0.4) * loose * h);
         try {
           for (let i = a.length; i < 1; i++) a.push(undefined);
           if (neu) { const f = neu, b = a.slice(); const i = DEST[k]; if (i !== undefined && b[i] === undefined) b[i] = E.musicOut; if (f(t, ...b)) return; }
@@ -400,7 +485,7 @@ const SONGS = (() => {
         [[0, 3, 3], [4, 4, 2], [6, 5, 4], [12, 7, 3]], [[0, 8, 4], [6, 7, 2], [8, 6, 4], [14, 4, 2]], [[0, 7, 6], [8, 4, 2], [10, 6, 2], [12, 7, 4]], [[0, 8, 3], [4, 6, 2], [6, 4, 8]]],
       play(c) {
         const { s, t, sd, v, bar } = c, two = bar >= 8;
-        if (!c.theme) at(this.MEL[bar % 8], s, (d, l) => two ? (I.vibes(t, deg(d, 1), v * 0.75, out(), l * sd + 0.4), I.flute(t, deg(d, 0), l * sd, v * 0.4)) : I.trumpet(t, deg(d, 0), l * sd * 0.95, v));
+        if (!c.theme) at(this.MEL[bar % 8], s, (d, l) => two ? (I.vibes(t, deg(d, 1), v * 0.75, out(), l * sd + 0.4), I.flute(t, deg(d, 0), l * sd, v * 0.4)) : I.trumpet(t, deg(d, 0), l * sd * 0.98, v, out(), false));
         if (s === 0 && two) I.strings(t, ch(4, 0), sd * 15.5, v * 0.7);
         if (s === 0 && bar === 0) I.crash(t, v * 0.5);
         if (s % 4 === 2) I.tamb(t, v * 0.35);
@@ -685,7 +770,7 @@ const SONGS = (() => {
       // new to you: after a few bars its band plays the city's tune
       if (!TH.on && !TH.heard[d.key]) { if ((TH.at = TH.at && TH.at[0] === d.key ? TH.at : [d.key, bar])[1] + 6 <= bar) { TH.heard[d.key] = true; theme('hello'); } }
     }
-    if (!TH.on) return;
+    if (!TH.on) return; E.who = d.key;      // (the city's tune: played by the place's band, at its levels)
     const b = bar - TH.bar0; if (b < 0 || b > 7) return; const beat = (c.di % (4 * beats)) / 4, k = beats / 4, L = LEAD[d.key] || LEAD.park, v = 0.95;
     for (const [q, dd, l] of THEME[b]) { const at = Math.round(q * k * (d.sub === 3 && d.f === 1 ? 3 : 2)) / (d.sub === 3 && d.f === 1 ? 3 : 2); if (Math.abs(at - beat) < 0.13) { const t = c.t + (at - beat) * 4 * c.dsd; L(t, deg(dd, 0), l * k * 4 * c.dsd * 0.94, v); if (TH.big) I.strings(t, [deg(dd, 0), deg(dd, 1), deg(dd - 5, 1)], l * k * 4 * c.dsd, 0.7); } }
     if (TH.big && beat === 0) { I.strings(c.t, ch(4, 0), c.dsd * 4 * beats * 0.98, 0.9); if (b === 0 || b === 4) I.crash(c.t, 0.35); }
@@ -749,7 +834,7 @@ const Sound = (() => {
     ctx = new AC({ latencyHint: 'interactive' });
     ctx.onstatechange = () => { if (ctx.state === 'interrupted' && wantSound) setTimeout(wake, 300); };
     master = ctx.createGain(); master.gain.value = 0.8;
-    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 3.5; comp.attack.value = 0.005; comp.release.value = 0.2;
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -15; comp.knee.value = 12; comp.ratio.value = 2; comp.attack.value = 0.012; comp.release.value = 0.16;      // (gentle: a bass note must not push the whole band down)
     const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.08;
     master.connect(comp); comp.connect(lim); lim.connect(ctx.destination);
     // music: out → gate (stops) → tape (pitch dives) → low-pass (underwater, cellar) → master
@@ -760,7 +845,7 @@ const Sound = (() => {
     // lo-fi crunch path for the record cellar
     crush = ctx.createWaveShaper(); const cc = new Float32Array(512); for (let i = 0; i < 512; i++) { const x = i / 256 - 1; cc[i] = Math.round(x * 10) / 10 * 0.9 + Math.tanh(x * 2) * 0.1; } crush.curve = cc;
     crushMix = ctx.createGain(); crushMix.gain.value = 0; cleanMix = ctx.createGain(); cleanMix.gain.value = 1;
-    musicOut.connect(gate); gate.connect(tape); tape.connect(cleanMix); tape.connect(crush); crush.connect(crushMix); cleanMix.connect(mlp); crushMix.connect(mlp); mlp.connect(master);
+    musicOut.connect(gate); gate.connect(tape); tape.connect(cleanMix); tape.connect(crush); crush.connect(crushMix); cleanMix.connect(mlp); crushMix.connect(mlp); const up = ctx.createGain(); up.gain.value = 1.35; mlp.connect(up); up.connect(master);      // (the mix leaves room; this fills it)
     sfxOut = ctx.createGain(); sfxOut.gain.value = S.sfxVol; sfxOut.connect(master);
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -1298,7 +1383,7 @@ const Sound = (() => {
     const pos = (c.idx % 16);
     for (const [ss, d, l] of st[key]) if (ss === pos) {
       const m = nearest(deg(d, inst === 'flute' || inst === 'pan' ? 1 : 0), chord(4, 0).concat(chord(4, 1))), dur = Math.min(4, l) * c.dsd;
-      if (inst === 'trumpet') I.trumpet(c.t, m + 12, dur, w * 0.9, musicOut, false);
+      if (inst === 'trumpet') I.trumpet(c.t, fold(m + 12, 79), dur, w * 0.9, musicOut, false);
       else if (inst === 'sax') I.sax(c.t, m, dur, w * 1.1);
       else if (inst === 'oud') I.pluck(c.t, m, w);
       else if (inst === 'accordion') I.accordion(c.t, [m, m + 4], dur, w * 0.9);
@@ -1534,9 +1619,9 @@ const Sound = (() => {
       // energy wanders on 8-bar phrases
       if (bar % 8 === 0) for (const k in REC) { const rc = REC[k]; rc.e = U.clamp(rc.e + (rc.r() - 0.5) * 0.5 + (0.6 - rc.e) * 0.2, 0.15, 1); }
     }
-    if (_E.moves) _E.moves.tick(T, t, td);
+    if (_E.moves) { _E.who = '>' + dom.key; _E.moves.tick(T, t, td); }
     // each audible recipe plays its own steps (its own meter: polymeter in the overlaps)
-    const total = Object.values(REC).reduce((a, rc) => a + rc.w, 0) || 1;
+    const total = Object.values(REC).reduce((a, rc) => a + rc.w, 0) || 1, room = MIX.room(R.spots) * (_E.moves && R.grinding ? MIX.GRIND : 1);      // (the band steps back for a busker)
     for (const k in REC) {
       const rc = REC[k]; if (rc.w < 0.02) continue;
       const stepT = TPB * rc.f / rc.sub; if (T % stepT !== 0) continue;
@@ -1545,18 +1630,18 @@ const Sound = (() => {
       const night = R.night, listenBoost = 1 + R.listen * 0.15;
       const ng = U.lerp(1, rc.nightGain ?? 1, night), ne = rc.key === 'docks' ? night * 0.35 : -night * 0.3;
       const c = { s, bar, idx, t: tt, sd: stepT * td, v: Math.pow(rc.w / total, 0.8) * listenBoost * ng * (rc.lv ?? 1) * (_E.weather ? _E.weather.v : 1) * (1 - 0.94 * (R.sky || 0)), r: rc.r, st: rc.st, e: U.clamp(rc.e * (1 + ne) + R.listen * 0.25 + Math.min(0.2, R.speed / 80), 0, 1), night, newPhrase: s === 0 && bar % 8 === 0, listen: R.listen, nextDeg: H.nextDeg, crowd: R.crowd || 0 };
-      try { SONGS.play(rc, c); } catch (e) { console.warn(k, e); }
+      c.v *= room; _E.who = rc.isNight && MIX.T[k + 'N'] ? k + 'N' : k; try { SONGS.play(rc, c); } catch (e) { console.warn(k, e); }
     }
     // the dominant grid: player layers, spots, train
     const dstep = TPB * dom.f / 4;
     if (T % dstep === 0) {
       const di = T / dstep, ds = di % 4, dbar = Math.floor(di / (4 * dom.beats));
       const c = { t, ds, dsub: di, idx: di, dbar, dsd: dstep * td, newPhrase: di % (dom.beats * 32) === 0 };
-      for (const k in R.spots) { const w = R.spots[k]; if (w > 0.03 && SPOTS[k]) SPOTS[k](c, w); }
+      for (const k in R.spots) { const w = R.spots[k]; if (w > 0.03 && SPOTS[k]) { _E.who = '@' + k; SPOTS[k](c, w); } } _E.who = '~';
       if (R.train > 0.5 && ds % 2 === 0) I.clack(t, (ds === 0 ? 0.5 : 0.3) * R.train);
       const gc = { t, ds, di, dsd: dstep * td };
       if (!_E.moves) { grindStep(gc); comboStep(gc); } birdsong(gc);
-      try { SONGS.step(gc, dbar); if (_E.weather) _E.weather.step(gc, dbar); if (typeof Ambience !== 'undefined') Ambience.crickets(gc); } catch (e) { console.warn('songs', e); }
+      try { SONGS.step(gc, dbar); _E.who = '~'; if (_E.weather) _E.weather.step(gc, dbar); if (typeof Ambience !== 'undefined') Ambience.crickets(gc); } catch (e) { console.warn('songs', e); }
       // night: a soft pad under the places that have no bed of their own
       if (ds === 0 && di % (4 * dom.beats * 2) === 0 && R.night > 0.3 && !(R.sky > 0.5) && !['lake', 'obs', 'park'].includes(dom.key) && !dom.isNight) I.pad(t, chord(3, 0), dstep * td * 4 * dom.beats * 2, R.night * 0.5, musicOut, 0.7);
       // quantized one-shots from the world (lamps, bollards, landings…)
@@ -1850,7 +1935,7 @@ const MOVES = (() => {
     // DOCKS — electro. An acid line that repeats and jumps the octave; metal for tricks; claps on your landings.
     docks: {
       sub: 4, oct: -1, toct: 0, harm: 7,
-      lead: (t, m, v, dur, acc) => I.acid(t, m, Math.min(0.3, dur * 0.9), v * 5, !!acc),
+      lead: (t, m, v, dur, acc) => { I.acid(t, m, Math.min(0.3, dur * 0.9), v * 2.4, !!acc); I.seq(t, m + 12, Math.max(0.14, dur * 0.95), v * 1.4, out(), acc ? 3600 : 2600); },
       trick: (t, m, v) => I.metal(t, m, v * 2.2, out(), 0.35),
       stab: (t, v) => { I.skank(t, ch(3, 0), v * 1.8); I.clap(t, v * 0.8); },
       bass: (t, m, d, v) => I.acid(t, m, d * 0.5, v * 2.2, true),
