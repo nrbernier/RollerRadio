@@ -5291,7 +5291,7 @@ const STAGE = (() => {
   const AT = {
     kick: [0], softKick: [0], snare: [0.06], brush: [-0.22], rim: [0.24], hat: [0.3], ride: [-0.4], clap: [0.05], shaker: [-0.48], tamb: [0.42], conga: [0.4], doum: [-0.12], tek: [0.3], woodblock: [0.5], frame: [-0.1], cowbell: [0.35], agogo: [0.5], tom: [-0.25], crash: [0.3],
     upright: [0.04], ebass: [-0.03], sub: [0], acid: [0], ep: [-0.2, 90], piano: [-0.12, 60], vibes: [0.34, 120], marimba: [-0.38], kalimba: [0.42], glock: [0.46], musicbox: [0.3], harp: [-0.3, 90], pluck: [-0.28, 70], twang: [-0.14, 110], chop: [-0.36, 130], steelpan: [0.18, 120],
-    flute: [0.26, 200], clar: [0.12, 120], fiddle: [-0.16, 190], trumpet: [0.2, 160], melodica: [0.14, 180], brass: [0.26, 140], accordion: [-0.24, 150], organ: [0.38, 150], skank: [0.36, 200], vox: [-0.1, 120], pad: [0, 160], choir: [0, 160], strings: [0, 150], drone: [0], seq: [0.1, 120], whistle: [0.2, 400],
+    flute: [0.26, 200], clar: [0.12, 120], sax: [-0.2, 140], fiddle: [-0.16, 190], trumpet: [0.2, 160], melodica: [0.14, 180], brass: [0.26, 140], accordion: [-0.24, 150], organ: [0.38, 150], skank: [0.36, 200], vox: [-0.1, 120], pad: [0, 160], choir: [0, 160], strings: [0, 150], drone: [0], seq: [0.1, 120], whistle: [0.2, 400],
   };
   const BEDS = new Set(['pad', 'choir', 'strings', 'drone', 'seq', 'organ']), WIDE = new Set(['bell', 'metal', 'crackle', 'bird', 'clank', 'quack', 'croak', 'drops']);
   const LV = { marimba: 0.162, vibes: 0.172, kalimba: 0.19, glock: 0.17, bell: 0.247, musicbox: 0.234, steelpan: 0.168, pluck: 0.21, twang: 0.228, chop: 0.085, ep: 0.132, piano: 0.204, harp: 0.17, upright: 1.054, ebass: 1.25,
@@ -5419,6 +5419,7 @@ const STAGE = (() => {
       if (g) E.sends(g, 0.15, dl); return g;
     },
     flute: (t, m, dur, v = 1, d) => { if (!E.voice(dur)) return 1; const g = wind('flute', t, m, dur, v, d, { lv: 0.156, a: 0.045, lp: 4200, air: 0.3, chiff: 0.5, vib: 11, vibR: 4.9, scoop: 22, rel: 0.07 }); E.sends(g, 0.5, 0.18); return g; },
+    sax: (t, m, dur, v = 1, d) => { if (!E.voice(dur)) return 1; const g = wind('sax', t, m, dur, v, d, { lv: 0.19, a: 0.018, lp: 4200, open: 0.05, air: 0.07, vib: 9, vibR: 5.1, scoop: 45, scoopT: 0.05 }); E.sends(g, 0.28, 0.10); return g; },
     clar: (t, m, dur, v = 1, d) => { if (!E.voice(dur)) return 1; const g = wind('clar', t, m, dur, v, d, { lv: 0.21, a: 0.028, lp: 3400, open: 0.06, air: 0.05, vib: 7, vibR: 5.3, scoop: 34, scoopT: 0.045 }); E.sends(g, 0.28, 0.08); return g; },
     trumpet: (t, m, dur, v = 1, d, mute = true) => { if (!E.voice(dur)) return 1; const g = wind(mute ? 'mute' : 'trumpet', t, m, dur, v, d, { lv: mute ? 0.058 : 0.07, a: 0.03, lp: mute ? 5200 : 4600, open: 0.07, air: 0.04, vib: 12, vibR: 5.1, scoop: 45, scoopT: 0.06, swell: 1.15 }); E.sends(g, 0.32, 0.16); return g; },
     melodica: (t, m, dur, v = 1, d) => { if (!E.voice(dur)) return 1; const g = wind('melodica', t, m, dur, v, d, { lv: 0.135, a: 0.035, lp: 3400, det: [-4, 5], air: 0.12, vib: 8, vibR: 4.4, scoop: 30 }); E.sends(g, 0.28, 0.42); return g; },
@@ -5444,7 +5445,7 @@ const STAGE = (() => {
   // how loosely they play: melody instruments more than drums, the docks' machines not at all
   const TIGHT = new Set(['kick', 'softKick', 'sub', 'ebass', 'upright', 'clap', 'pad', 'choir', 'strings', 'drone', 'acid', 'seq', 'crackle', 'waves', 'foghorn']);
   function install(engine) {
-    E = engine; I = E.I; ctx = E.ctx; if (!ctx || E.stage) return; if (!BANK.on || !ctx.createPeriodicWave) { for (const [k, o] of [['piano', 'ep'], ['harp', 'kalimba'], ['strings', 'pad'], ['fiddle', 'clar'], ['tamb', 'shaker'], ['crash', 'ride']]) I[k] = I[o]; I.tom = I.conga; I.drops = () => {}; return; } E.stage = true;
+    E = engine; I = E.I; ctx = E.ctx; if (!ctx || E.stage) return; if (!BANK.on || !ctx.createPeriodicWave) { for (const [k, o] of [['piano', 'ep'], ['harp', 'kalimba'], ['strings', 'pad'], ['fiddle', 'clar'], ['sax', 'clar'], ['tamb', 'shaker'], ['crash', 'ride']]) I[k] = I[o]; I.tom = I.conga; I.drops = () => {}; return; } E.stage = true;
     bed = ctx.createGain(); bed.connect(E.musicOut); E.route = route; OLD = Object.assign({}, I);
     for (const k of new Set([...Object.keys(I), ...Object.keys(N)])) {
       if (k === 'init' || (!I[k] && !N[k])) continue; const neu = N[k], old = OLD[k], loose = TIGHT.has(k) ? 0.0025 : 0.008;
@@ -5459,7 +5460,7 @@ const STAGE = (() => {
     }
   }
   // which argument (after the time) is the destination
-  const DEST = { kick: 1, snare: 1, brush: 1, rim: 1, hat: 2, ride: 1, clap: 1, shaker: 1, tamb: 1, crash: 1, tom: 2, conga: 2, doum: 1, tek: 1, frame: 1, cowbell: 1, woodblock: 2, agogo: 2, metal: 2, crackle: 1, upright: 3, ebass: 3, ep: 3, piano: 3, harp: 2, vibes: 2, marimba: 2, kalimba: 2, glock: 2, bell: 2, musicbox: 2, steelpan: 2, pluck: 2, twang: 3, chop: 4, flute: 3, clar: 3, trumpet: 3, melodica: 3, brass: 3, accordion: 3, strings: 3, fiddle: 3, organ: 3, skank: 2, choir: 3, pad: 3, drops: 1 };
+  const DEST = { kick: 1, snare: 1, brush: 1, rim: 1, hat: 2, ride: 1, clap: 1, shaker: 1, tamb: 1, crash: 1, tom: 2, conga: 2, doum: 1, tek: 1, frame: 1, cowbell: 1, woodblock: 2, agogo: 2, metal: 2, crackle: 1, upright: 3, ebass: 3, ep: 3, piano: 3, harp: 2, vibes: 2, marimba: 2, kalimba: 2, glock: 2, bell: 2, musicbox: 2, steelpan: 2, pluck: 2, twang: 3, chop: 4, flute: 3, clar: 3, sax: 3, trumpet: 3, melodica: 3, brass: 3, accordion: 3, strings: 3, fiddle: 3, organ: 3, skank: 2, choir: 3, pad: 3, drops: 1 };
   // a room: early reflections, then a tail whose highs die sooner than its lows, different on each side
   function room(c, T = 2.9) {
     const sr = c.sampleRate, L = Math.floor(sr * 3.1), ir = c.createBuffer(2, L, sr);
@@ -6394,7 +6395,7 @@ const Sound = (() => {
     for (const [ss, d, l] of st[key]) if (ss === pos) {
       const m = nearest(deg(d, inst === 'flute' || inst === 'pan' ? 1 : 0), chord(4, 0).concat(chord(4, 1))), dur = Math.min(4, l) * c.dsd;
       if (inst === 'trumpet') I.trumpet(c.t, m + 12, dur, w * 0.9, musicOut, false);
-      else if (inst === 'sax') I.trumpet(c.t, m, dur, w, musicOut, true);
+      else if (inst === 'sax') I.sax(c.t, m, dur, w * 1.1);
       else if (inst === 'oud') I.pluck(c.t, m, w);
       else if (inst === 'accordion') I.accordion(c.t, [m, m + 4], dur, w * 0.9);
       else if (inst === 'pan') I.steelpan(c.t, m, w);
@@ -6557,7 +6558,7 @@ const Sound = (() => {
     if (!best) return;
     const ct = chord(4, best === 'flute' || best === 'pan' ? 1 : 0), t0 = sd * 8;
     return (t) => { for (let i = 0; i < 4; i++) { const m = ct[3 - i] + 12, tt = t + t0 + i * sd * 1.5, dur = sd * 1.4;
-      if (best === 'trumpet' || best === 'sax') I.trumpet(tt, best === 'sax' ? m - 12 : m, dur, bw, musicOut, best === 'sax');
+      if (best === 'trumpet') I.trumpet(tt, m, dur, bw, musicOut, false); else if (best === 'sax') I.sax(tt, m - 12, dur, bw * 1.1);
       else if (best === 'oud') I.pluck(tt, m - 12, bw); else if (best === 'accordion') I.accordion(tt, [m - 12], dur, bw); else if (best === 'pan') I.steelpan(tt, m, bw); else I.flute(tt, m, dur, bw); } };
   }
   // ---------- moods: each place drifts between a few modes; some corners have their own; night darkens ----------
@@ -6945,10 +6946,10 @@ const MOVES = (() => {
     // DOCKS — electro. An acid line that repeats and jumps the octave; metal for tricks; claps on your landings.
     docks: {
       sub: 4, oct: -1, toct: 0, harm: 7,
-      lead: (t, m, v, dur, acc) => I.acid(t, m, Math.min(0.3, dur * 0.9), v * 0.8, !!acc),
-      trick: (t, m, v) => I.metal(t, m, v * 0.55, out(), 0.3),
-      stab: (t, v) => { I.skank(t, ch(3, 0), v); I.clap(t, v * 0.6); },
-      bass: (t, m, d, v) => I.acid(t, m, d * 0.5, v * 0.6, true),
+      lead: (t, m, v, dur, acc) => I.acid(t, m, Math.min(0.3, dur * 0.9), v * 5, !!acc),
+      trick: (t, m, v) => I.metal(t, m, v * 2.2, out(), 0.35),
+      stab: (t, v) => { I.skank(t, ch(3, 0), v * 1.8); I.clap(t, v * 0.8); },
+      bass: (t, m, d, v) => I.acid(t, m, d * 0.5, v * 2.2, true),
       perc: (c, v) => { if (c.s % 2 === 0) I.hat(c.t, v * 0.7, c.s % 8 === 6); },
       land: (t, v) => { I.kick(t, v * 0.7); I.clap(t, v * 0.4); },
       push: (t, v) => I.hat(t, v * 0.5),
@@ -6979,9 +6980,9 @@ const MOVES = (() => {
     // OBSERVATORY — slow triplets. Bells, far apart; the pattern slips a step in its second bar. Music box for tricks.
     obs: {
       sub: 3, oct: 0, toct: 1, harm: 4,
-      lead: (t, m, v) => I.bell(t, m, v * 0.6, out(), 1.3),
-      trick: (t, m, v) => I.musicbox(t, m, v),
-      stab: (t, v) => I.pad(t, ch(3, 0), 1.4, v * 0.9),
+      lead: (t, m, v) => I.bell(t, m, v * 2.0, out(), 1.3),
+      trick: (t, m, v) => I.musicbox(t, m, v * 1.9),
+      stab: (t, v) => I.pad(t, ch(3, 0), 1.4, v * 1.8),
       bass: (t, m, d, v) => I.drone(t, m, d, v * 0.5),
       perc: (c, v) => { if (Math.random() < 0.4) I.crackle(c.t, v * 2); },
       land: (t, v) => I.bell(t, E.deg(0, -1), v * 0.8, out(), 2.5),
@@ -6992,6 +6993,23 @@ const MOVES = (() => {
         [[0, 4, 1, 0], [1, 6, 1, 1], [2, 7, 4, 0], [6, 6, 1, 0], [7, 4, 1, 1], [8, 2, 4, 0], [12, 4, 1, 0], [13, 6, 1, 1], [14, 9, 4, 0], [18, 7, 1, 0], [19, 6, 1, 1], [20, 4, 4, 0]],
       ],
       riff: [[0, 0, 12]], comp: [0],
+    },
+    // LIDO — surf. The band has the guitars, so you take the saxophone; a fast picked run for tricks, horns and organ when you land.
+    lido: {
+      sub: 4, oct: 0, toct: 1, harm: 2,
+      lead: (t, m, v, dur) => I.sax(t, m, Math.max(0.12, dur * 0.85), v * 0.75),
+      trick: (t, m, v, dur) => I.twang(t, m, Math.max(0.12, dur), v * 0.9),
+      stab: (t, v) => { I.brass(t, ch(3, 0), 0.18, v); I.organ(t, ch(3, 0), 0.24, v); },
+      bass: (t, m, d, v) => I.ebass(t, m, d, v * 0.9),
+      perc: (c, v) => { if (c.s % 4 === 2) I.tamb(c.t, v); if ([0, 3, 6, 11, 14].includes(c.s)) I.conga(c.t, c.s % 2 ? 150 : 115, v * 0.8); },
+      land: (t, v) => { I.conga(t, 110, v * 0.8); I.snare(t, v * 0.5); },
+      push: (t, v, k) => { I.tamb(t, v * 0.7); if (k % 2 === 0) I.conga(t, 115 + (k % 8) * 12, v * 0.6); },
+      licks: [
+        [[0, 0, 2, 0], [2, 2, 2, 0], [4, 4, 3, 0], [7, 4, 1, 1], [8, 6, 2, 0], [10, 4, 2, 1], [12, 2, 4, 0], [16, 4, 2, 0], [18, 6, 2, 0], [20, 7, 3, 0], [23, 7, 1, 1], [24, 6, 2, 0], [26, 4, 2, 1], [28, 2, 1, 0], [29, 1.5, 1, 2], [30, 0, 2, 0]],
+        [[0, 7, 1, 0], [2, 7, 1, 0], [3, 7, 2, 1], [6, 6, 2, 0], [8, 4, 4, 0], [14, 2, 2, 1], [16, 7, 1, 0], [18, 7, 1, 0], [19, 7, 2, 1], [22, 9, 2, 0], [24, 8, 2, 0], [26, 7, 1, 1], [27, 6, 1, 1], [28, 4, 4, 0]],
+        [[0, 4, 5, 0], [6, 3.5, 1, 2], [7, 4, 1, 1], [8, 6, 4, 0], [12, 7, 4, 0], [16, 9, 5, 0], [22, 8, 2, 1], [24, 7, 2, 0], [26, 6, 2, 1], [28, 4, 4, 0]],
+      ],
+      riff: [[0, 0, 2], [2, 7, 1], [4, 0, 2], [6, 7, 1], [8, 4, 2], [10, 4, 1], [12, 2, 2], [14, 4, 2]], comp: [6, 14],
     },
     // THE ISLE — an old dance in triplets. A lute that skips; harp runs for tricks; frame drum and harp when you land.
     isle: {

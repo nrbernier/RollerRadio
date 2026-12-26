@@ -109,10 +109,10 @@ const MOVES = (() => {
     // DOCKS — electro. An acid line that repeats and jumps the octave; metal for tricks; claps on your landings.
     docks: {
       sub: 4, oct: -1, toct: 0, harm: 7,
-      lead: (t, m, v, dur, acc) => I.acid(t, m, Math.min(0.3, dur * 0.9), v * 0.8, !!acc),
-      trick: (t, m, v) => I.metal(t, m, v * 0.55, out(), 0.3),
-      stab: (t, v) => { I.skank(t, ch(3, 0), v); I.clap(t, v * 0.6); },
-      bass: (t, m, d, v) => I.acid(t, m, d * 0.5, v * 0.6, true),
+      lead: (t, m, v, dur, acc) => I.acid(t, m, Math.min(0.3, dur * 0.9), v * 5, !!acc),
+      trick: (t, m, v) => I.metal(t, m, v * 2.2, out(), 0.35),
+      stab: (t, v) => { I.skank(t, ch(3, 0), v * 1.8); I.clap(t, v * 0.8); },
+      bass: (t, m, d, v) => I.acid(t, m, d * 0.5, v * 2.2, true),
       perc: (c, v) => { if (c.s % 2 === 0) I.hat(c.t, v * 0.7, c.s % 8 === 6); },
       land: (t, v) => { I.kick(t, v * 0.7); I.clap(t, v * 0.4); },
       push: (t, v) => I.hat(t, v * 0.5),
@@ -143,9 +143,9 @@ const MOVES = (() => {
     // OBSERVATORY — slow triplets. Bells, far apart; the pattern slips a step in its second bar. Music box for tricks.
     obs: {
       sub: 3, oct: 0, toct: 1, harm: 4,
-      lead: (t, m, v) => I.bell(t, m, v * 0.6, out(), 1.3),
-      trick: (t, m, v) => I.musicbox(t, m, v),
-      stab: (t, v) => I.pad(t, ch(3, 0), 1.4, v * 0.9),
+      lead: (t, m, v) => I.bell(t, m, v * 2.0, out(), 1.3),
+      trick: (t, m, v) => I.musicbox(t, m, v * 1.9),
+      stab: (t, v) => I.pad(t, ch(3, 0), 1.4, v * 1.8),
       bass: (t, m, d, v) => I.drone(t, m, d, v * 0.5),
       perc: (c, v) => { if (Math.random() < 0.4) I.crackle(c.t, v * 2); },
       land: (t, v) => I.bell(t, E.deg(0, -1), v * 0.8, out(), 2.5),
@@ -156,6 +156,23 @@ const MOVES = (() => {
         [[0, 4, 1, 0], [1, 6, 1, 1], [2, 7, 4, 0], [6, 6, 1, 0], [7, 4, 1, 1], [8, 2, 4, 0], [12, 4, 1, 0], [13, 6, 1, 1], [14, 9, 4, 0], [18, 7, 1, 0], [19, 6, 1, 1], [20, 4, 4, 0]],
       ],
       riff: [[0, 0, 12]], comp: [0],
+    },
+    // LIDO — surf. The band has the guitars, so you take the saxophone; a fast picked run for tricks, horns and organ when you land.
+    lido: {
+      sub: 4, oct: 0, toct: 1, harm: 2,
+      lead: (t, m, v, dur) => I.sax(t, m, Math.max(0.12, dur * 0.85), v * 0.75),
+      trick: (t, m, v, dur) => I.twang(t, m, Math.max(0.12, dur), v * 0.9),
+      stab: (t, v) => { I.brass(t, ch(3, 0), 0.18, v); I.organ(t, ch(3, 0), 0.24, v); },
+      bass: (t, m, d, v) => I.ebass(t, m, d, v * 0.9),
+      perc: (c, v) => { if (c.s % 4 === 2) I.tamb(c.t, v); if ([0, 3, 6, 11, 14].includes(c.s)) I.conga(c.t, c.s % 2 ? 150 : 115, v * 0.8); },
+      land: (t, v) => { I.conga(t, 110, v * 0.8); I.snare(t, v * 0.5); },
+      push: (t, v, k) => { I.tamb(t, v * 0.7); if (k % 2 === 0) I.conga(t, 115 + (k % 8) * 12, v * 0.6); },
+      licks: [
+        [[0, 0, 2, 0], [2, 2, 2, 0], [4, 4, 3, 0], [7, 4, 1, 1], [8, 6, 2, 0], [10, 4, 2, 1], [12, 2, 4, 0], [16, 4, 2, 0], [18, 6, 2, 0], [20, 7, 3, 0], [23, 7, 1, 1], [24, 6, 2, 0], [26, 4, 2, 1], [28, 2, 1, 0], [29, 1.5, 1, 2], [30, 0, 2, 0]],
+        [[0, 7, 1, 0], [2, 7, 1, 0], [3, 7, 2, 1], [6, 6, 2, 0], [8, 4, 4, 0], [14, 2, 2, 1], [16, 7, 1, 0], [18, 7, 1, 0], [19, 7, 2, 1], [22, 9, 2, 0], [24, 8, 2, 0], [26, 7, 1, 1], [27, 6, 1, 1], [28, 4, 4, 0]],
+        [[0, 4, 5, 0], [6, 3.5, 1, 2], [7, 4, 1, 1], [8, 6, 4, 0], [12, 7, 4, 0], [16, 9, 5, 0], [22, 8, 2, 1], [24, 7, 2, 0], [26, 6, 2, 1], [28, 4, 4, 0]],
+      ],
+      riff: [[0, 0, 2], [2, 7, 1], [4, 0, 2], [6, 7, 1], [8, 4, 2], [10, 4, 1], [12, 2, 2], [14, 4, 2]], comp: [6, 14],
     },
     // THE ISLE — an old dance in triplets. A lute that skips; harp runs for tricks; frame drum and harp when you land.
     isle: {

@@ -583,7 +583,7 @@ const Sound = (() => {
     for (const [ss, d, l] of st[key]) if (ss === pos) {
       const m = nearest(deg(d, inst === 'flute' || inst === 'pan' ? 1 : 0), chord(4, 0).concat(chord(4, 1))), dur = Math.min(4, l) * c.dsd;
       if (inst === 'trumpet') I.trumpet(c.t, m + 12, dur, w * 0.9, musicOut, false);
-      else if (inst === 'sax') I.trumpet(c.t, m, dur, w, musicOut, true);
+      else if (inst === 'sax') I.sax(c.t, m, dur, w * 1.1);
       else if (inst === 'oud') I.pluck(c.t, m, w);
       else if (inst === 'accordion') I.accordion(c.t, [m, m + 4], dur, w * 0.9);
       else if (inst === 'pan') I.steelpan(c.t, m, w);
@@ -746,7 +746,7 @@ const Sound = (() => {
     if (!best) return;
     const ct = chord(4, best === 'flute' || best === 'pan' ? 1 : 0), t0 = sd * 8;
     return (t) => { for (let i = 0; i < 4; i++) { const m = ct[3 - i] + 12, tt = t + t0 + i * sd * 1.5, dur = sd * 1.4;
-      if (best === 'trumpet' || best === 'sax') I.trumpet(tt, best === 'sax' ? m - 12 : m, dur, bw, musicOut, best === 'sax');
+      if (best === 'trumpet') I.trumpet(tt, m, dur, bw, musicOut, false); else if (best === 'sax') I.sax(tt, m - 12, dur, bw * 1.1);
       else if (best === 'oud') I.pluck(tt, m - 12, bw); else if (best === 'accordion') I.accordion(tt, [m - 12], dur, bw); else if (best === 'pan') I.steelpan(tt, m, bw); else I.flute(tt, m, dur, bw); } };
   }
   // ---------- moods: each place drifts between a few modes; some corners have their own; night darkens ----------
