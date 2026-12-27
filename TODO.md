@@ -2,6 +2,9 @@
 
 ## Painted look (Dec 2026)
 In `src/city/paint.js`, on by default; the pause menu's Graphics button (or `city.html?look=classic`) goes back to the plain look.
+- [x] Nine downtown landmarks had never found a lot on the compact map (library, hotel, cinema, theatre, bank, diner, post, arcade, Roller Radio): each has one now
+  (`LOT_LAND`, fronts.js). Richer opera (`operaFronts`). The old town's station: a stairway from the south platform too, neon, panels, a synth player (`underTown`, fill.js).
+  New music spots: `underground`, `arcade`, `cinema` (events.js)
 - [x] The isle plays medieval music (estampie, pilgrims' song, chant at night; hurdy-gurdy, shawm, rebec, psaltery, recorder: `stage.js`). The opera has its own
   building (`operaHouse`, fronts.js: it stands on the lot the bank had, by the square with the fountain) and its own music (`opera`, events.js), with a soprano and a violinist outside
 - [x] 1. The base: one light for every material (sun, coloured shade, warm lamps, air), cast shadows (still things from a

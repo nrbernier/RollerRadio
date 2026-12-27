@@ -375,7 +375,7 @@ function updateWorld(dt, bi) {
   const spots = {};
   for (const sp of W.spots) {
     const d = Math.hypot(sp.x - pos.x, sp.z - pos.z), dy = Math.abs(sp.y - pos.y);
-    let w = sp.when && !sp.when() ? 0 : U.clamp(1 - d / sp.r, 0, 1); if (dy > 6 && !sp.tall) w *= U.clamp(1 - (dy - 6) / 6, 0, 1);
+    let w = sp.when && !sp.when() ? 0 : U.clamp(sp.inner ? (sp.r - d) / (sp.r - sp.inner) : 1 - d / sp.r, 0, 1); if (dy > 6 && !sp.tall) w *= U.clamp(1 - (dy - 6) / 6, 0, 1);
     sp.w = U.damp(sp.w, U.smooth(w), 2, dt);
     if (sp.w > 0.01) spots[sp.key] = sp.w;
   }

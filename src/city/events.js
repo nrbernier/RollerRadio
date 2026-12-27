@@ -132,6 +132,48 @@ void main(){ float z = texture2D(tD,gl_FragCoord.xy/uRes).r; if ((uNear*uFarP)/(
     aria: line(`A4:4 D5:8 E5:4 | F5:10 E5:2 D5:4 | Bb5:8 A5:4 G5:4 | E5:12 r:4 | A4:4 F5:8 E5:4 | G5:8 E5:4 C5:4 | A5:12 G5:2 F5:2 | E5:8 C#5:4 r:4 | F5:4 Bb5:8 C6:4 | C6:6 A5:2 F5:8 | G5:4 Bb5:8 D6:4 | C6:4 A5:4 F#5:8 | G5:4 D6:8 Bb5:4 | A5:12 F5:4 | E5:6 F5:2 G5:4 C#5:4 | D5:12 r:4`),
     last: line(`G5:4 D6:8 Bb5:4 | D6:12 A5:4 | G5:6 F5:2 E5:4 C#5:4 | D5:14 r:2`),
     ariaC: harmony(`D3/F3,A3,D4 | Bb2/F3,Bb3,D4 | G2/G3,Bb3,D4 | A2/G3,A3,C#4 | D3/F3,A3,D4 | C3/G3,Bb3,E4 | F2/A3,C4,F4 | A2/G3,A3,C#4 | Bb2/F3,Bb3,D4 | A2/F3,A3,C4 | G2/G3,Bb3,D4 | D3/F#3,A3,C4 | G2/G3,Bb3,D4 | A2/F3,A3,D4 | A2/G3,A3,C#4 | D3/F3,A3,D4`) };
+  // UNDER THE OLD TOWN: guitars swing in the streets, and down here it is slow deep house. A soft four on the floor, straight
+  // where the street is in triplets, a chord thrown into a long echo, a sub, a sequence that opens and closes, a gliding lead
+  const UG = {
+    ch: [[60, 64, 67, 71], [60, 64, 67, 71], [57, 60, 64, 67], [57, 60, 64, 67], [60, 62, 65, 69], [60, 62, 65, 69], [59, 62, 67, 71], [59, 62, 64, 68]], root: [33, 33, 41, 41, 38, 38, 40, 40],
+    lead: line(`E5:6 D5:2 C5:4 B4:4 | A4:10 r:2 E5:4 | G5:6 E5:2 D5:4 C5:4 | E5:12 r:4 | F5:6 E5:2 D5:4 C5:4 | A4:6 C5:2 D5:8 | E5:6 G5:2 F#5:4 D5:4 | E5:8 D5:4 B4:4`),
+  };
+  function underground(c, w) {
+    const E = Sound._E, I = E.I, q = c.idx % 16, n = Math.floor(c.idx / 16), bar = n % 8, sx = c.dsd, sec = Math.floor(n / 8) % 4, C = UG.ch[bar], root = UG.root[bar]; if (!I.dub) return;
+    const full = sec !== 0;      // (eight bars of drums and echo, then the lead twice, then the sequence alone)
+    if (q % 4 === 0 && !(sec === 3 && bar === 7 && q > 7)) I.kick(c.t, w * 0.8, undefined, 105, 42, 0.26); if (q % 4 === 2) I.hat(c.t, w * 0.5, true); if (q % 2 === 1 || q % 4 === 0) I.shaker(c.t, w * (q % 4 === 3 ? 0.4 : 0.22)); if (q === 4 || q === 12) I.clap(c.t, w * 0.5); if (bar % 2 && q === 15) I.rim(c.t, w * 0.4);
+    if (q === 3 || q === 10) I.dub(c.t, C, w * (q === 3 ? 1 : 0.75), undefined, 900 + 1100 * (0.5 - 0.5 * Math.cos(n / 16 * Math.PI * 2)));
+    for (const [s, l, o] of [[0, 3, 0], [6, 2, 0], [11, 2, 12], [14, 2, 7]]) if (q === s) I.sub(c.t, root + (o === 7 && root > 38 ? 0 : o), sx * l, w * 0.9);
+    if (sec === 0 || sec === 3 || bar > 3) { const k = [0, 2, 1, 3, 2, 0, 3, 1][(c.idx * 3) % 8]; if (q % 8 !== 7) I.seq(c.t, C[k] + (q % 4 === 3 ? 12 : 0), sx * 0.8, w * (q % 4 === 0 ? 0.9 : 0.6), undefined, 500 + 1700 * (0.5 - 0.5 * Math.cos((n + q / 16) / 8 * Math.PI))); }
+    if ((sec === 1 || sec === 2)) for (const [p, m, l] of UG.lead[bar]) if (p === q) { I.glow(c.t, m, l * sx, w * 0.95); if (sec === 2 && l > 4) I.glow(c.t, E.nearest(m - 5, C.map(x => x + (m > 74 ? 12 : 0))), l * sx, w * 0.35); }
+    if (n % 16 === 8 && q === 0) { I.glock(c.t, 76, w * 0.5); I.glock(c.t + sx * 3, 72, w * 0.5); I.glock(c.t + sx * 6, 67, w * 0.5); }      // (the platform's chime)
+  }
+  // THE ARCADE, downtown: what comes out of its open doors. Three voices and a noise, as in the old consoles
+  const AR = {
+    tune: line(`D5:2 F5:2 A5:2 D6:2 C6:3 A5:1 F5:2 A5:2 | Bb5:3 A5:1 G5:2 F5:2 G5:4 D5:4 | C5:2 E5:2 G5:2 C6:2 Bb5:3 G5:1 E5:2 G5:2 | A5:3 G5:1 F5:2 E5:2 F5:4 A5:4 | D6:2 D6:1 C6:1 A5:2 F5:2 D5:2 F5:2 A5:2 C6:2 | Bb5:2 D6:2 F6:2 D6:2 C6:2 Bb5:2 A5:2 G5:2 | A5:2 E5:2 G5:2 E5:2 C#5:2 E5:2 A5:2 G5:2 | F5:2 E5:2 D5:4 D6:4 r:4`),
+    ch: harmony(`D3/F4,A4,D5 | G2/G4,Bb4,D5 | C3/G4,C5,E5 | F2/F4,A4,C5 | D3/F4,A4,D5 | Bb2/F4,Bb4,D5 | A2/G4,A4,C#5 | D3/F4,A4,D5`),
+  };
+  function arcade(c, w) {
+    const E = Sound._E, I = E.I, q = c.idx % 16, n = Math.floor(c.idx / 16), bar = n % 8, sx = c.dsd, h = AR.ch[bar][0], two = n % 16 > 7; if (!I.chip) return; const t = c.t;
+    for (const [p, m, l] of AR.tune[bar]) if (p === q) { I.chip(t, m, l * sx, w * 0.9); if (two && l > 1) I.chip(t + sx, m - 12, l * sx * 0.8, w * 0.3); }
+    I.chip(t, h[1 + q % 3], sx * 0.45, w * 0.26); I.chip(t + sx / 2, h[1 + (q + 1) % 3] + (two ? 12 : 0), sx * 0.45, w * 0.22);      // (a chord is three notes in a hurry)
+    if (q % 2 === 0) I.chip(t, h[0] + (q % 4 === 2 ? 12 : 0), sx * 1.5, w * 0.5, undefined, 'square');
+    if (q % 8 === 0) I.kick(t, w * 0.55, undefined, 180, 60, 0.12); if (q % 8 === 4) I.snare(t, w * 0.4); if (q % 2 === 0) I.hat(t, w * 0.3);
+    if (n % 8 === 7 && q > 11) I.chip(t, 74 + (q - 12) * 5, sx * 0.7, w * 0.4);
+  }
+  // THE CINEMA: a silent film is on, and somebody plays for it. Left hand strides, right hand runs a little ahead of the beat
+  const CI = {
+    tune: line(`C5:2 A5:3 C5:1 F5:2 A5:4 C6:4 | A5:2 F#5:3 A5:1 C6:2 A5:4 F#5:4 | B5:2 D6:3 B5:1 G5:2 B5:4 D6:4 | C6:2 Bb5:3 G5:1 E5:2 G5:4 C5:4 | C5:2 A5:3 C5:1 F5:2 A5:2 C6:2 F6:4 | E6:2 D6:3 C6:1 A5:2 F#5:4 D5:4 | G5:2 B5:2 D6:2 F6:2 E6:2 C6:2 Bb5:2 G5:2 | F5:4 A5:2 C6:2 F6:4 r:4
+      | D5:2 D6:2 C#6:2 D6:2 A5:4 F5:4 | E5:2 D6:2 C#6:2 Bb5:2 A5:4 G5:4 | F5:2 A5:2 D6:2 F6:2 E6:4 D6:4 | C#6:2 E6:2 A5:2 C#6:2 E5:4 r:4 | Bb5:2 D6:3 Bb5:1 F5:2 D6:4 Bb5:4 | A5:2 C6:3 A5:1 F5:2 C6:4 A5:4 | G5:2 B5:2 D6:2 F6:2 E6:2 Bb5:2 G5:2 E5:2 | F5:2 C5:2 A5:2 C5:2 F5:4 r:4`),
+    ch: harmony(`F2/A3,C4,F4 | D2/A3,C4,F#4 | G2/B3,D4,F4 | C2/Bb3,C4,E4 | F2/A3,C4,F4 | D2/A3,C4,F#4 | G2/B3,D4,F4 C2/Bb3,C4,E4 | F2/A3,C4,F4 | D2/A3,D4,F4 | A2/A3,C#4,G4 | D2/A3,D4,F4 | A2/A3,C#4,G4 | Bb2/Bb3,D4,F4 | F2/A3,C4,F4 | G2/B3,D4,F4 C2/Bb3,C4,E4 | F2/A3,C4,F4`),
+  };
+  function cinema(c, w) {
+    const E = Sound._E, I = E.I, q = c.idx % 16, n = Math.floor(c.idx / 16), bar = n % 16, sx = c.dsd, H = CI.ch[bar], h = H[H.length > 1 && q >= 8 ? 1 : 0]; if (!I.rag) return;
+    if (q % 8 === 0) { const b = h[0] + (q === 8 && H.length < 2 ? (h[0] > 40 ? -5 : 7) : 0); I.rag(c.t, b, sx * 3, w * 0.7); I.rag(c.t, b + 12, sx * 3, w * 0.45); } if (q % 8 === 4) for (const m of h.slice(1)) I.rag(c.t, m, sx * 1.6, w * 0.38);
+    for (const [p, m, l] of CI.tune[bar]) if (p === q) { I.rag(c.t, m, l * sx * 1.1, w); if (n % 32 > 15 || bar > 7) I.rag(c.t, m + (m > 84 ? -12 : 12), l * sx, w * 0.4); }
+    if (q % 2 === 0) I.shaker(c.t, w * 0.14);      // (the projector)
+    if (bar > 7 && bar < 12 && (q % 8 === 0 || q % 8 === 3 || q % 8 === 6)) I.woodblock(c.t, q % 8 ? 79 : 74, w * 0.3);      // (the chase)
+  }
   function opera(c, w) {
     const E = Sound._E, I = E.I; if (c.ds !== 0) return; const n = Math.floor(c.idx / 4), b = n % 4, part = Math.floor(n / 64) % 3, bar = Math.floor(n / 4) % 16, sx = c.dsd, T = c.t; if (!I.soprano) return;
     const each = (L, fn) => { for (const x of L) if (x[0] >= b * 4 && x[0] < b * 4 + 4) fn(T + (x[0] - b * 4) * sx, x[1], x[2] * sx, x); };
@@ -150,5 +192,5 @@ void main(){ float z = texture2D(tD,gl_FragCoord.xy/uRes).r; if ((uNear*uFarP)/(
       if (bar === 15 && b === 3 && full) for (let k = 0; k < 4; k++) I.harp(T + k * sx, [62, 65, 69, 74][k], w * 0.4);
     }
   }
-  return { S, update, step, draw, march, rink, salon, fair, opera, shell };
+  return { S, update, step, draw, march, rink, salon, fair, opera, underground, arcade, cinema, shell };
 })();

@@ -140,7 +140,7 @@ function planMetro() {
       // two off each platform, each in an open well (a terrain hole on the grid's lines)
       const sn = (v, o, c, up) => o + (up ? Math.ceil((v - o) / c - 1e-6) : Math.floor((v - o) / c + 1e-6)) * c;
       st.exits = [];
-      const es = st.exitSide || 1, pairs = st.entrances === 2 ? [[-9, es], [13, es]] : [[-9, -1], [-9, 1], [13, -1], [13, 1]];     // (PLAN can ask for just two: one each side, staggered)
+      const es = st.exitSide || 1, pairs = st.entrances === 2 ? [[-9, es], [13, es], ...(st.also || [])] : [[-9, -1], [-9, 1], [13, -1], [13, 1]];     // (PLAN can ask for just two: one each side, staggered)
       for (const [k, sd] of pairs) {
         const e = pts[(st.i + k + N) % N], nx = -e.dz * sd, nz = e.dx * sd;          // straight out sideways
         const ax = Math.abs(nx) > Math.abs(nz) ? 'x' : 'z';
@@ -551,7 +551,7 @@ function undergroundHall(K, S, M, st, p, ramps, hn, PH) {
   for (const k of [-hn - 1, hn + 1]) { const a = M.pts[idx(k)]; for (const sd of [-1, 1]) for (const oo of [6.9, 8.3]) { const bx = { x0: a.x - a.dz * sd * oo - 0.75 + a.dx * Math.sign(k) * 0.8, y0: a.y - 2, z0: a.z + a.dx * sd * oo - 0.75 + a.dz * Math.sign(k) * 0.8, tag: 'wall' }; bx.x1 = bx.x0 + 1.5; bx.y1 = a.y + CY; bx.z1 = bx.z0 + 1.5; W.boxes.push(bx); W.camBoxes.push(bx); }
     for (const sd of [-1, 1]) q4(wall, L(a, sd * 5.9, -2), L(a, sd * HW, -2), L(a, sd * HW, CY), L(a, sd * 5.9, CY)); }
   const mk = (arr, col, kind) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); g.computeVertexNormals(); g.userData.wedge = true; B.add(g, new THREE.Matrix4(), col, kind, { outlineT: 0, edges: false }); };
-  mk(wall, '#e6dcc4', 'tile'); mk(ceil, '#5d5a54', 'tile');
+  mk(wall, '#737aa3', 'tile'); mk(ceil, '#34344c', 'tile');
   // the stairways
   for (const e of st.exits) {
     const { nx, nz, x0, z0, y0, run, w, gTop, hole, top } = e, at = (d) => [x0 + nx * d, z0 + nz * d];

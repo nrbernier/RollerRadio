@@ -41,6 +41,9 @@ const MIX = {
     '@cellar': { _: -2.5 },
     '@watertower': { _: 1 },
     '@lighthouse': { _: -7 },
+    '@underground': { _: 0, glow: -9.5, kick: -7, sub: -15, dub: -3, seq: 9, hat: 5, clap: 8, shaker: 10, rim: 5, glock: 6 },
+    '@arcade': { _: 0, chip: 2, kick: -5, snare: 5, hat: 10 },
+    '@cinema': { _: 0, rag: 4.5, shaker: 14, woodblock: 0 },
     '@opera': { _: 0, soprano: 5, rebow: 5, harp: -1.5, tom: -3 },
     '@salon': { _: 2, ebass: -3 },
     '@gondolaride': { _: 7 },
@@ -56,7 +59,7 @@ const MIX = {
     '>isle': { psalt: 16, pluck: 14, recorder: 6, frame: 0, _: 4 },
   },
   // how far the band steps back for a spot, when you stand right in it (1: silent)
-  ROOM: { opera: 0.93, busk_trumpet: 0.5, busk_oud: 0.5, busk_accordion: 0.5, busk_pan: 0.5, busk_flute: 0.5, busk_sax: 0.5, rooftop: 0.4, bandstand: 0.45, carousel: 0.35, march: 0.45, rink: 0.4, fair: 0.4, ferrisride: 0.3, stalls: 0.25, belltower: 0.25, crag: 0.2, glasshouse: 0.25 },
+  ROOM: { opera: 0.93, underground: 0.97, arcade: 0.92, cinema: 0.93, busk_trumpet: 0.5, busk_oud: 0.5, busk_accordion: 0.5, busk_pan: 0.5, busk_flute: 0.5, busk_sax: 0.5, rooftop: 0.4, bandstand: 0.45, carousel: 0.35, march: 0.45, rink: 0.4, fair: 0.4, ferrisride: 0.3, stalls: 0.25, belltower: 0.25, crag: 0.2, glasshouse: 0.25 },
   GRIND: 0.7,      // … and while you grind (3 dB)
   db(who, k) { const T = MIX.T[who]; return T ? T[k] ?? T._ ?? 0 : 0; },
   gain: (who, k) => Math.pow(10, MIX.db(who, k) / 20),

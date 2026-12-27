@@ -540,7 +540,7 @@ const Sound = (() => {
     rink: (c, w) => EV.rink(c, w),
     salon: (c, w) => EV.salon(c, w),
     fair: (c, w) => EV.fair(c, w),
-    opera: (c, w) => EV.opera(c, w),
+    opera: (c, w) => EV.opera(c, w), underground: (c, w) => EV.underground(c, w), arcade: (c, w) => EV.arcade(c, w), cinema: (c, w) => EV.cinema(c, w),
     // a market day: an accordion on the off-beats, a clarinet that turns the same few notes over and over, a tambourine
     stalls: (c, w) => {
       const st = SPOTS.st; if (!st.stall || c.newPhrase) st.stall = motif(U.rng(c.dbar + 23), 16, 7, 2, 0.12);
@@ -845,7 +845,7 @@ const Sound = (() => {
       for (const k in R.spots) { const w = R.spots[k]; if (w > 0.03 && SPOTS[k]) { _E.who = '@' + k; SPOTS[k](c, w); } } _E.who = '~';
       if (R.train > 0.5 && ds % 2 === 0) I.clack(t, (ds === 0 ? 0.5 : 0.3) * R.train);
       const gc = { t, ds, di, dsd: dstep * td };
-      if (!_E.moves) { grindStep(gc); comboStep(gc); } birdsong(gc);
+      if (!_E.moves) { grindStep(gc); comboStep(gc); } if (!((R.spots.underground || 0) > 0.5)) birdsong(gc);
       try { SONGS.step(gc, dbar); _E.who = '~'; if (_E.weather) _E.weather.step(gc, dbar); if (typeof Ambience !== 'undefined') Ambience.crickets(gc); } catch (e) { console.warn('songs', e); }
       // night: a soft pad under the places that have no bed of their own
       if (ds === 0 && di % (4 * dom.beats * 2) === 0 && R.night > 0.3 && !(R.sky > 0.5) && !['lake', 'obs', 'park'].includes(dom.key) && !dom.isNight) I.pad(t, chord(3, 0), dstep * td * 4 * dom.beats * 2, R.night * 0.5, musicOut, 0.7);

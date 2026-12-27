@@ -4,8 +4,9 @@
 //  lobbies, stepped plinths, cut corners, forecourts) and the landmark
 //  fronts you find your way by: cinema, theatre, hotel, bank, diner…
 // ============================================================
-// landmark fronts, one per block: 'column,row' of the downtown grid → what stands there
-const BIZ_LAND = { '0,1': 'museum', '3,0': 'library', '4,2': 'hotel', '2,2': 'cinema', '0,3': 'opera', '3,3': 'theatre', '1,5': 'diner', '4,5': 'post', '2,6': 'arcade', '3,7': 'radio', '0,9': 'baths', '4,8': 'bank' };
+// (block and quarter: 0 north-west, 1 north-east, 2 south-west, 3 south-east; and the side its front is on. They used to wait for a lot
+// at the south edge of their own block: on the compact map only three found one, and the other nine were never built)
+const LOT_LAND = { '1,2,2': ['museum', 's'], '1,2,3': ['radio', 's'], '1,3,3': ['arcade', 'e'], '1,4,0': ['post', 'n'], '2,3,0': ['hotel', 's'], '2,4,0': ['cinema', 'n'], '2,4,1': ['bank', 'n'], '2,4,2': ['opera', 's'], '2,4,3': ['theatre', 's'], '3,4,0': ['library', 'n'], '3,4,2': ['diner', 's'], '3,4,3': ['baths', 's'] };
 const BIZ_SHOPS = [['BAKERY', '#f2e2c0', '#7a3a2a'], ['CAFÉ', '#2f5f4a', '#f6f1e7'], ['BOOKS', '#3a4a7a', '#f2ead8'], ['FLOWERS', '#d9779a', '#fff6e0'], ['PHARMACY', '#f6f1e7', '#2f8f4a'], ['MUSIC', '#1b1a24', '#f2c14e'], ['TOYS', '#f2c14e', '#c4302b'], ['BIKES', '#2f8f9d', '#f6f1e7'], ['TAILOR', '#5a3a5a', '#f2e2c0'], ['NOODLES', '#c4302b', '#fff1c4']];
 const LAND_STYLE = { museum: 'steps', library: 'arcade', hotel: 'band', cinema: 'band', bank: 'steps', theatre: 'steps', diner: 'band', post: 'band', arcade: 'band', radio: 'lobby', baths: 'steps', opera: 'steps' };
 
@@ -95,7 +96,7 @@ function bizPodium(H, x0, z0, x1, z1, h, col, style, sr, faces, land) {
       if (skip < 0) K.rail(c, { hidden: true, loop: true, round: 0 }); else K.rail([0, 1, 2, 3].map(i => c[(skip + 1 + i) % 4]), { hidden: true, round: 0 });
     }
     box = [x0 + 2 * s, z0 + 2 * s, x1 - 2 * s, z1 - 2 * s];
-    body(box[0], box[1], box[2], box[3], hi + 0.8, top);
+    body(box[0], box[1], box[2], box[3], hi + 0.8, top, land === 'opera' ? 'plain' : 'building');
     if (!COLUMNED.has(land)) band(box[0], box[1], box[2], box[3], hi + 1.0, hi + 4.2);      // (no shops behind a museum's columns)
     plinth = hi + 0.84;
   } else if (style === 'corner' && faces.length >= 2 && w > 20 && d > 20) {
@@ -136,31 +137,84 @@ function bizPodium(H, x0, z0, x1, z1, h, col, style, sr, faces, land) {
       const db = frBox(fr, -1.3, 1.3, 3.58, 3.66); B.box(db[0], gh + 0.05, db[1], db[2], gh + 2.6, db[3], '#1f2a36', 'door', { outlineT: 0, edges: false });
     }
   }
-  cap(x0, z0, x1, z1, top);
+  if (land !== 'opera') cap(x0, z0, x1, z1, top);
   F.box(box[0], farY, box[1], box[2], top, box[3], col, null, { fac: 'building', ground: farY < hi ? hi : farY });
   return { base, top, lo, hi, box, plinth };
 }
 
+// ---------- the opera ----------
+const OPERA = { stone: '#efe6d4', pale: '#fbf4e4', gold: '#d9a93c', rose: '#c9857a', glow: '#ffcf7a' };
+// a column of rose marble with a gilt foot and head
+function operaColumn(H, [x, z], y0, y1, r = 0.4) {
+  const { K, W } = H, C = OPERA; K.cyl(x, y0 - 0.3, z, r * 1.45, 0.75, C.pale, { seg: 12, outline: 0.03 }); K.cyl(x, y0 + 0.45, z, r, y1 - y0 - 1.05, C.rose, { seg: 14, outline: 0.04 }); K.cyl(x, y1 - 0.62, z, r * 1.2, 0.34, C.gold, { seg: 12, outline: 0.03 }); K.cyl(x, y1 - 0.28, z, r * 1.5, 0.28, C.pale, { seg: 12, outline: 0.02 });
+  W.boxes.push({ x0: x - r, y0: y0 - 1, z0: z - r, x1: x + r, y1, z1: z + r, tag: 'pillar' });
+}
+// a gilt figure with open wings, an arm raised with a light
+function operaFigure(H, x, y, z, s = 1, yaw = 0) {
+  const { B } = H, A = new THREE.Matrix4().makeRotationY(yaw).setPosition(x, y, z), g = (geo, px, py, pz, rx = 0, ry = 0, rz = 0, c = OPERA.gold, k = 'plain') => B.add(geo, A.clone().multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz)).setPosition(px * s, py * s, pz * s)), c, k, { outlineT: k === 'lamp' ? 0 : 0.03, edges: false });
+  g(new THREE.CylinderGeometry(0.75 * s, 0.85 * s, 0.5 * s, 8), 0, 0.25, 0, 0, 0, 0, OPERA.pale); const P = [[0.52, 0.5], [0.40, 0.9], [0.26, 1.6], [0.30, 2.0], [0.24, 2.3], [0.09, 2.42], [0.09, 2.52]].map(([r, h]) => new THREE.Vector2(r * s, h * s)); g(new THREE.LatheGeometry(P, 12), 0, 0, 0); g(new THREE.SphereGeometry(0.21 * s, 10, 8), 0, 2.70, 0);
+  g(new THREE.CylinderGeometry(0.06 * s, 0.08 * s, 0.95 * s, 7), 0.36, 2.62, 0.08, 0, 0, -0.55); g(new THREE.SphereGeometry(0.16 * s, 8, 6), 0.64, 3.12, 0.08, 0, 0, 0, OPERA.glow, 'lamp'); g(new THREE.CylinderGeometry(0.06 * s, 0.08 * s, 0.8 * s, 7), -0.34, 1.85, 0.12, 0.3, 0, -0.45);
+  for (const q of [-1, 1]) for (let i = 0; i < 5; i++) g(new THREE.SphereGeometry(1, 10, 6).scale(0.17 * s, (0.98 - i * 0.13) * s, 0.07 * s), q * (1.02 - i * 0.17), 2.62 - i * 0.24, -0.22 - i * 0.012, 0, 0, -q * (0.24 + i * 0.05)); // (a folded wing: long feathers side by side, their tips up and out)
+}
+// its four fronts: tall round-headed windows with the chandeliers' light in them, on two floors, rose columns between; a gilt band, a deep
+// cornice with a balustrade you can grind all the way round; two corner pavilions; and over the door the balcony of the loggia
+function operaFronts(H, pod, front, y0, ym, hw, eo) {
+  const { K, B, W } = H, C = OPERA, [x0, z0, x1, z1] = pod.box, top = pod.top, flat = { outlineT: 0, edges: false }, thin = { outlineT: 0.04, edges: false };
+  const arch = (w, h, t) => { const s = new THREE.Shape(); s.moveTo(-w / 2, 0); s.lineTo(w / 2, 0); s.lineTo(w / 2, h - w / 2); s.absarc(0, h - w / 2, w / 2, 0, Math.PI); s.lineTo(-w / 2, 0); return new THREE.ExtrudeGeometry(s, { depth: t, bevelEnabled: false, curveSegments: 9 }); };
+  const G = {}; const geo = (w, h, t) => G[w + '/' + h + '/' + t] || (G[w + '/' + h + '/' + t] = arch(w, h, t));
+  for (const f of ['s', 'n', 'e', 'w']) {
+    const fr = faceFrame(f, x0, z0, x1, z1), isF = f === front.f, yaw = frYaw(fr), R = new THREE.Matrix4().makeRotationY(yaw), pav = isF ? 6.8 : 0, L = fr.L - 2 * pav, n = Math.max(3, Math.round(L / 4.3)) | 1, bw = L / n;
+    const put = (g, u, y, o, c, k = 'plain', op = flat) => { const [px, pz] = frPt(fr, u, o); B.add(g, R.clone().setPosition(px, y, pz), c, k, op); };
+    const win = (u, y, w, h, o = 0) => { put(geo(w + 0.55, h + 0.3, 0.10), u, y - 0.05, o + 0.0, C.pale, 'plain', thin); put(geo(w, h, 0.06), u, y, o + 0.10, C.glow, 'lamp'); put(new THREE.BoxGeometry(0.09, h - 0.15, 0.06), u, y + h / 2 - 0.05, o + 0.19, '#6a4a2a'); for (const q of [0.34, 0.66]) put(new THREE.BoxGeometry(w, 0.08, 0.06), u, y + h * q, o + 0.19, '#6a4a2a'); put(new THREE.BoxGeometry(0.34, 0.5, 0.16), u, y + h + 0.1, o + 0.1, C.gold, 'plain', thin); };
+    for (let k = 0; k < n; k++) { const u = -L / 2 + (k + 0.5) * bw, mid = isF && Math.abs(u) < hw - 0.6;
+      if (!mid) win(u, y0 + 0.75, Math.min(2.2, bw - 1.7), ym - y0 - 2.6);      // (behind the portico: the doors)
+      win(u, ym + 0.7, Math.min(2.4, bw - 1.6), top - ym - 2.0); }
+    for (let k = isF ? 0 : 1; k <= (isF ? n : n - 1); k++) { const u = -L / 2 + k * bw, h1 = top - 0.9; for (const [a, b] of [[ym + 0.35, h1]].concat(isF && Math.abs(u) < hw - 0.4 ? [] : [[y0 + 0.1, ym - 0.35]])) { put(new THREE.CylinderGeometry(0.25, 0.28, b - a - 0.7, 10), u, (a + b) / 2, 0.22, C.rose, 'plain', thin); put(new THREE.BoxGeometry(0.72, 0.38, 0.62), u, a + 0.19, 0.2, C.pale, 'plain', thin); put(new THREE.BoxGeometry(0.66, 0.34, 0.58), u, b - 0.17, 0.2, C.gold, 'plain', thin); } }
+    const band = (ya, yb, o, c, op = thin) => { const b = frBox(fr, -fr.L / 2 - o, fr.L / 2 + o, 0, o); B.box(b[0], ya, b[1], b[2], yb, b[3], c, 'plain', op); };
+    band(ym - 0.35, ym + 0.1, 0.55, C.pale); band(ym + 0.1, ym + 0.24, 0.42, C.gold, flat); band(top - 0.9, top - 0.45, 0.5, C.pale); band(top - 0.45, top + 0.06, 0.95, C.pale); band(top - 0.52, top - 0.42, 0.72, C.gold, flat);
+    // the balustrade: posts and little balusters under a rail
+    const m = Math.round(fr.L / 0.62); for (let k = 0; k <= m; k++) { const u = -fr.L / 2 + fr.L * k / m, big = k % 7 === 0; put(new THREE.BoxGeometry(big ? 0.42 : 0.2, 0.86, big ? 0.42 : 0.2), u, top + 0.48, 0.55, big ? C.stone : C.pale, 'plain', big ? thin : flat); }
+    band(top + 0.9, top + 1.05, 0.72, C.pale);
+    if (isF) {
+      for (const s of [-1, 1]) { const uc = s * (fr.L / 2 - 3.4), b = frBox(fr, uc - 3.4 - (s < 0 ? 0.6 : 0), uc + 3.4 + (s > 0 ? 0.6 : 0), 0, 0.85); K.box(b[0], y0 - 0.6, b[1], b[2], top + 1.1, b[3], C.stone, 'plain', { outlineT: 0.08 });
+        win(uc, y0 + 0.75, 2.6, ym - y0 - 2.4, 0.85); win(uc, ym + 0.7, 2.6, top - ym - 1.9, 0.85); for (const e of [-2.5, 2.5]) for (const [a, c] of [[y0 + 0.1, ym - 0.35], [ym + 0.35, top - 0.9]]) { put(new THREE.CylinderGeometry(0.27, 0.30, c - a - 0.7, 10), uc + e, (a + c) / 2, 1.1, C.rose, 'plain', thin); put(new THREE.BoxGeometry(0.76, 0.38, 0.7), uc + e, a + 0.19, 1.06, C.pale, 'plain', thin); put(new THREE.BoxGeometry(0.70, 0.34, 0.66), uc + e, c - 0.17, 1.06, C.gold, 'plain', thin); }
+        for (const [ya, yb, o, c] of [[ym - 0.35, ym + 0.1, 1.45, C.pale], [ym + 0.1, ym + 0.24, 1.3, C.gold], [top - 0.9, top - 0.4, 1.4, C.pale], [top - 0.4, top + 0.1, 1.75, C.pale], [top + 0.95, top + 1.2, 1.2, C.pale]]) { const q = frBox(fr, uc - 3.6 - (s < 0 ? 0.6 : 0), uc + 3.6 + (s > 0 ? 0.6 : 0), 0, o); B.box(q[0], ya, q[1], q[2], yb, q[3], c, 'plain', thin); } }
+      // the balcony over the door
+      const w = hw + 0.1, m2 = Math.round(2 * w / 0.55), edge = [[-w, 0.7], [-w, eo - 0.25], [w, eo - 0.25], [w, 0.7]].map(([u, o]) => { const [px, pz] = frPt(fr, u, o); return [px, ym + 1.0, pz]; });
+      for (let k = 0; k <= m2; k++) put(new THREE.BoxGeometry(k % 6 ? 0.18 : 0.4, 0.85, k % 6 ? 0.18 : 0.4), U.lerp(-w, w, k / m2), ym + 0.45, eo - 0.25, k % 6 ? C.pale : C.stone, 'plain', k % 6 ? flat : thin);
+      { const b = frBox(fr, -w - 0.2, w + 0.2, eo - 0.5, eo); K.box(b[0], ym + 0.85, b[1], b[2], ym + 1.0, b[3], C.pale, 'plain', { outlineT: 0.04 }); } K.rail(edge, { hidden: true, round: 0 });
+      for (const s of [-1, 1]) { const [px, pz] = frPt(fr, s * (w - 0.2), eo - 0.25); operaFigure(H, px, ym + 0.95, pz, 0.8, yaw); }
+    }
+  }
+  const e = 0.6, y = top + 1.12; K.rail([[x0 - e, y, z1 + e], [x0 - e, y, z0 - e], [x1 + e, y, z0 - e], [x1 + e, y, z1 + e]], { hidden: true, round: 0 });
+}
 // what stands on the opera's podium: an attic with gilt figures over the front, the round auditorium under a copper dome with
 // its lantern, and behind it the tall stage house
 function operaHouse(H, x0, z0, x1, z1, y) {
   const { K, B, F } = H, stone = '#efe6d4', pale = '#fbf4e4', gold = '#d9a93c', copper = '#6fb3a0', cx = (x0 + x1) / 2, w = x1 - x0, d = z1 - z0, M = (x, yy, z) => new THREE.Matrix4().makeTranslation(x, yy, z);
   const block = (a, b, c, e, y0, y1, kind = 'plain', col = stone) => { K.box(a, y0, b, c, y1, e, col, kind, { roofColor: '#d8cfbf', outlineT: 0.12 }); B.box(a - 0.25, y1 - 0.45, b - 0.25, c + 0.25, y1 + 0.05, e + 0.25, pale, 'plain', { outlineT: 0.05, edges: false }); F.box(a, y0, b, c, y1, e, col, null, { fac: 'building' }); };
-  // the attic over the front, a figure at each end and a lyre in the middle
-  const az0 = z1 - 6, az1 = z1 - 1.5; block(x0 + 3, az0, x1 - 3, az1, y - 0.2, y + 3.4);
-  for (let k = 0; k < 7; k++) { const x = U.lerp(x0 + 5.5, x1 - 5.5, k / 6); if (k === 3) continue; B.add(new THREE.TorusGeometry(0.72, 0.13, 6, 16), M(x, y + 1.55, az1 + 0.08), gold, 'plain', { outlineT: 0.03, edges: false }); }
-  for (const x of [x0 + 4.2, x1 - 4.2]) { const g = y + 3.45, z = (az0 + az1) / 2; K.box(x - 0.7, g, z - 0.7, x + 0.7, g + 0.7, z + 0.7, pale, 'plain', { outlineT: 0.04 }); K.cyl(x, g + 0.7, z, 0.42, 1.7, gold, { outline: 0.04, seg: 10 }); K.sphere(x, g + 2.72, z, 0.33, gold, { outline: 0.04, seg: 10 }); for (const s of [-1, 1]) B.add(new THREE.ConeGeometry(0.42, 2.0, 5), new THREE.Matrix4().makeRotationZ(s * 0.75).setPosition(x + s * 0.8, g + 2.3, z - 0.15), gold, 'plain', { outlineT: 0.03, edges: false }); }
-  { const g = y + 3.45, z = (az0 + az1) / 2; K.box(cx - 1.1, g, z - 0.6, cx + 1.1, g + 0.6, z + 0.6, pale, 'plain', { outlineT: 0.04 }); B.add(new THREE.TorusGeometry(1.0, 0.15, 7, 18, Math.PI), new THREE.Matrix4().makeRotationZ(Math.PI).setPosition(cx, g + 1.75, z), gold, 'plain', { outlineT: 0.03, edges: false }); for (const s of [-1, 1]) B.add(new THREE.CylinderGeometry(0.09, 0.15, 1.5, 7), new THREE.Matrix4().makeRotationZ(-s * 0.16).setPosition(cx + s * 1.1, g + 2.45, z), gold, 'plain', { outlineT: 0.03, edges: false }); K.box(cx - 1.25, g + 3.0, z - 0.1, cx + 1.25, g + 3.2, z + 0.1, gold, 'plain', { outlineT: 0.03 }); for (let i = -1; i <= 1; i++) B.box(cx + i * 0.42 - 0.03, g + 0.9, z - 0.03, cx + i * 0.42 + 0.03, g + 3.0, z + 0.03, pale, 'plain', { outlineT: 0, edges: false }); }
+  // the attic over the front: a low storey with round windows, a curved gable in the middle with the lyre, a winged figure at each end
+  const az0 = z1 - 7.5, az1 = z1 - 2.6, zf = (az0 + az1) / 2; block(x0 + 7.4, az0, x1 - 7.4, az1, y - 0.2, y + 2.7);
+  for (let k = 0; k < 6; k++) { const x = U.lerp(x0 + 9.2, x1 - 9.2, k / 5); if (Math.abs(x - cx) < 4.6) continue; B.add(new THREE.TorusGeometry(0.72, 0.13, 6, 16), M(x, y + 1.25, az1 + 0.08), gold, 'plain', { outlineT: 0.03, edges: false }); B.add(new THREE.CylinderGeometry(0.66, 0.66, 0.1, 16).rotateX(Math.PI / 2), M(x, y + 1.25, az1 + 0.03), '#ffcf7a', 'lamp', { outlineT: 0, edges: false }); }
+  { const half = (r, t, z, c, sy = 0.72) => { const s = new THREE.Shape(); s.absarc(0, 0, r, 0, Math.PI); B.add(new THREE.ExtrudeGeometry(s, { depth: t, bevelEnabled: false, curveSegments: 20 }).scale(1, sy, 1), M(cx, y + 0.1, z), c, 'plain', { outlineT: 0.06, edges: false }); };
+    half(5.0, 1.6, az1 - 1.2, pale); half(4.5, 0.12, az1 + 0.4, gold); half(4.3, 0.1, az1 + 0.46, '#8a1f33'); H.W.boxes.push({ x0: cx - 4, y0: y, z0: az1 - 1.2, x1: cx + 4, y1: y + 3, z1: az1 + 0.4, tag: 'wall' });
+    const g = y + 0.45, z = az1 + 0.75, L = (geo, x, yy, rz = 0) => B.add(geo, new THREE.Matrix4().makeRotationZ(rz).setPosition(cx + x, g + yy, z), gold, 'plain', { outlineT: 0.03, edges: false });
+    L(new THREE.TorusGeometry(0.78, 0.15, 7, 18, Math.PI), 0, 0.95, Math.PI); for (const s of [-1, 1]) { L(new THREE.CylinderGeometry(0.10, 0.15, 1.15, 7), s * 0.90, 1.45, -s * 0.22); L(new THREE.TorusGeometry(0.17, 0.07, 6, 12), s * 1.16, 2.06); for (let i = 0; i < 4; i++) L(new THREE.SphereGeometry(0.2, 8, 6).scale(1.5, 0.55, 0.5), s * (1.75 + i * 0.42), 0.55 + (i % 2) * 0.28 - i * 0.05, s * 0.5); } L(new THREE.BoxGeometry(1.9, 0.14, 0.14), 0, 1.72); for (let i = -1; i <= 1; i++) L(new THREE.CylinderGeometry(0.03, 0.03, 1.45, 5), i * 0.32, 0.98); }
+  for (const x of [x0 + 8.4, x1 - 8.4]) operaFigure(H, x, y + 2.75, zf + 0.8, 1.05);
+  // the corner pavilions carry a small dome each
+  for (const x of [x0 + 3.4, x1 - 3.4]) { const z = z1 - 3.4, r = 3.0; K.cyl(x, y + 1.0, z, r, 1.0, stone, { seg: 20, outline: 0.06 }); K.cyl(x, y + 1.9, z, r + 0.25, 0.3, pale, { seg: 20, outline: 0.04 }); B.add(new THREE.SphereGeometry(r - 0.1, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.95, 1), M(x, y + 2.2, z), copper, 'plain', { outlineT: 0.07, edges: false }); F.add(new THREE.SphereGeometry(r, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), M(x, y + 2, z), copper);
+    K.cyl(x, y + 4.9, z, 0.5, 0.5, gold, { seg: 10, outline: 0.03 }); B.add(new THREE.ConeGeometry(0.24, 1.7, 8), M(x, y + 6.2, z), gold, 'plain', { outlineT: 0.03, edges: false }); K.sphere(x, y + 5.6, z, 0.34, gold, { outline: 0.03, seg: 10 }); }
   // the auditorium
-  const R = Math.min(w / 2 - 3, 13), cz = az0 - R + 1.2, dh = 5.2;
+  const R = Math.min(w / 2 - 3, 13), cz = az0 - R + 0.6, dh = 5.2;
   K.cyl(cx, y - 0.2, cz, R, dh + 0.2, stone, { seg: 32, outline: 0.12 }); K.cyl(cx, y + dh, cz, R + 0.45, 0.6, pale, { seg: 32, outline: 0.06 }); H.W.boxes.push({ x0: cx - R * 0.72, y0: y - 1, z0: cz - R * 0.72, x1: cx + R * 0.72, y1: y + dh + R * 0.55, z1: cz + R * 0.72, tag: 'dome' });
-  for (let k = 0; k < 20; k++) { const a = (k + 0.5) / 20 * Math.PI * 2, m = new THREE.Matrix4().makeRotationY(a).setPosition(cx + Math.sin(a) * R, y + 2.5, cz + Math.cos(a) * R); B.add(new THREE.BoxGeometry(1.5, 2.9, 0.16), m, '#4a5f7a', 'plain', { outlineT: 0.05, edges: false }); const p = (k + 1) / 20 * Math.PI * 2; B.add(new THREE.CylinderGeometry(0.28, 0.28, dh, 8), M(cx + Math.sin(p) * (R + 0.12), y + dh / 2, cz + Math.cos(p) * (R + 0.12)), pale, 'plain', { outlineT: 0.03, edges: false }); }
+  for (let k = 0; k < 20; k++) { const a = (k + 0.5) / 20 * Math.PI * 2, m = new THREE.Matrix4().makeRotationY(a).setPosition(cx + Math.sin(a) * R, y + 2.5, cz + Math.cos(a) * R); B.add(new THREE.BoxGeometry(1.5, 2.9, 0.16), m, '#ffcf7a', 'lamp', { outlineT: 0.05, edges: false }); const p = (k + 1) / 20 * Math.PI * 2; B.add(new THREE.CylinderGeometry(0.28, 0.28, dh, 8), M(cx + Math.sin(p) * (R + 0.12), y + dh / 2, cz + Math.cos(p) * (R + 0.12)), pale, 'plain', { outlineT: 0.03, edges: false }); }
   const sy = 0.62, dome = (r, a, b, h) => new THREE.SphereGeometry(r, a, b, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, h, 1), top = y + dh + 0.6;
   B.add(dome(R - 0.2, 32, 10, sy), M(cx, top, cz), copper, 'plain', { outlineT: 0.12, edges: false }); F.add(dome(R, 12, 4, sy), M(cx, y + dh, cz), copper); F.add(new THREE.CylinderGeometry(R, R, dh, 12), M(cx, y + dh / 2, cz), stone);
   for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, pts = []; for (let i = 0; i <= 8; i++) { const e = i / 8 * Math.PI * 0.46, q = (R - 0.12) * Math.cos(e); pts.push(new THREE.Vector3(cx + Math.sin(a) * q, top + (R - 0.12) * sy * Math.sin(e), cz + Math.cos(a) * q)); } B.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 10, 0.13, 5), null, '#4f9482', 'plain', { outlineT: 0, edges: false }); }
   const lt = top + (R - 0.2) * sy; K.cyl(cx, lt - 0.5, cz, 1.9, 0.9, pale, { seg: 16, outline: 0.05 }); for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; K.cyl(cx + Math.sin(a) * 1.45, lt + 0.4, cz + Math.cos(a) * 1.45, 0.16, 2.1, pale, { seg: 6, outline: 0.03 }); } K.cyl(cx, lt + 0.4, cz, 0.8, 2.1, '#ffe2a0', { kind: 'lamp', seg: 10, outline: 0 });
   K.cyl(cx, lt + 2.5, cz, 1.85, 0.3, pale, { seg: 16, outline: 0.04 }); B.add(dome(1.6, 16, 6, 1), M(cx, lt + 2.8, cz), copper, 'plain', { outlineT: 0.05, edges: false }); K.cyl(cx, lt + 4.3, cz, 0.12, 1.3, gold, { seg: 6, outline: 0.02 }); K.sphere(cx, lt + 5.9, cz, 0.42, gold, { outline: 0.04, seg: 10 });
   // the stage house: high walls with no windows, a shallow copper roof end to end
+  K.rail(Array.from({ length: 33 }, (_, k) => { const a = k / 32 * Math.PI * 2; return [cx + Math.sin(a) * (R + 0.42), y + dh + 0.68, cz + Math.cos(a) * (R + 0.42)]; }), { hidden: true, loop: true, round: 0 });      // (the ledge at the dome's foot: all the way round)
   const sz1 = Math.max(z0 + 9, Math.min(cz - R * 0.62, z0 + 14)), sh = 14.5; block(x0 + 5, z0 + 1.5, x1 - 5, sz1, y - 0.2, y + sh);
   for (let k = 0; k <= 6; k++) { const x = U.lerp(x0 + 5.4, x1 - 5.4, k / 6); for (const z of [z0 + 1.5, sz1]) B.box(x - 0.35, y, z - 0.18, x + 0.35, y + sh - 0.5, z + 0.18, pale, 'plain', { outlineT: 0.03, edges: false }); }
   { const L = x1 - x0 - 9.4, D = sz1 - z0 - 0.9; B.add(prismGeo(L, 3.4, D, true), M(cx, y + sh + 0.05, (z0 + 1.5 + sz1) / 2), copper, 'plain', { outlineT: 0.08, edges: false }); F.add(prismGeo(L, 3.4, D, true), M(cx, y + sh, (z0 + 1.5 + sz1) / 2), copper); }
@@ -198,6 +252,7 @@ function bizLandmark(H, kind, pod, faces, sr) {
     for (let y = gh + 5.6; y < pod.top + 4.6; y += 1.1) fb(-hw - 0.9, -hw - 0.6, 1.6, 1.7, y, y + 0.5, '#fff1c4', 'lamp', { ol: 0 });
     doors(); for (const u of [-hw + 1.6, hw - 1.6]) fb(u - 1.1, u + 1.1, 0.02, 0.12, gh + 0.7, gh + 3.1, pick(sr, ['#f2c14e', '#2f8f9d', '#d9779a', '#3e8f86']));
     { const b = frBox(fr, -1, 1, 1.6, 3.0); K.box(b[0], gl - 0.5, b[1], b[2], gh + 2.3, b[3], '#f2e2c0', 'plain', { outlineT: 0.05 }); }
+    { const [sx, sz] = frPt(fr, 0, 4); H.spot('cinema', sx, sz, 30); }
     roofBoard(H, 'CINEMA', fr, pod.top, red, '#fff1c4');
   } else if (kind === 'theatre' || kind === 'opera' || kind === 'museum' || kind === 'bank' || kind === 'baths') {
     const stone = kind === 'bank' ? '#cfc8b8' : kind === 'baths' ? '#d8e4e2' : '#efe6d4', n = kind === 'bank' ? 4 : 6, py = pod.plinth;
@@ -213,12 +268,13 @@ function bizLandmark(H, kind, pod, faces, sr) {
       for (const u of [-sw + 0.3, 0, sw - 0.3]) { const a = frPt(fr, u, o1 + 0.5), b = frPt(fr, u, 1.5), c = frPt(fr, u, 0.7); K.rail([[a[0], g0 + 0.95, a[1]], [b[0], py + 0.95, b[1]], [c[0], py + 0.95, c[1]]], { color: '#c9a24a', postColor: '#7a7468', postMax: 1.3, round: 0, radius: 0.05 }); }
       const rr = frBox(fr, -sw - 0.5, sw + 0.5, 0, o1 + 1); H.reserve(rr);
     }
-    for (let k = 0; k < n; k++) { const u = U.lerp(-hw + 1, hw - 1, k / (n - 1)); if (kind === 'bank') { const b = frBox(fr, u - 0.6, u + 0.6, co - 0.6, co + 0.6); K.box(b[0], gl - 1, b[1], b[2], gh + ch, b[3], stone, 'paving', { outlineT: 0.06 }); } else col(u, co, 0.55, gh + ch, stone); }
+    for (let k = 0; k < n; k++) { const u = U.lerp(-hw + 1, hw - 1, k / (n - 1)); if (kind === 'bank') { const b = frBox(fr, u - 0.6, u + 0.6, co - 0.6, co + 0.6); K.box(b[0], gl - 1, b[1], b[2], gh + ch, b[3], stone, 'paving', { outlineT: 0.06 }); } else if (kind === 'opera') operaColumn(H, frPt(fr, u, co), py ?? gl, gh + ch, 0.5); else col(u, co, 0.55, gh + ch, stone); }
     fb(-hw - 0.2, hw + 0.2, 0, eo, gh + ch, gh + ch + 1.1, stone, 'paving', { solid: true });
-    if (kind !== 'bank') { const [px, pz] = frPt(fr, 0, eo / 2), pd = eo + 0.2; B.add(prismGeo(ax ? 2 * hw + 0.8 : pd, 2.6, ax ? pd : 2 * hw + 0.8, !ax), new THREE.Matrix4().makeTranslation(px, gh + ch + 1.1, pz), kind === 'museum' ? '#c9b89a' : kind === 'baths' ? '#5fa8b8' : kind === 'opera' ? '#6fb3a0' : '#b85a3a', 'plain', { outlineT: 0.06, edges: false }); }
+    if (kind !== 'bank' && kind !== 'opera') { const [px, pz] = frPt(fr, 0, eo / 2), pd = eo + 0.2; B.add(prismGeo(ax ? 2 * hw + 0.8 : pd, 2.6, ax ? pd : 2 * hw + 0.8, !ax), new THREE.Matrix4().makeTranslation(px, gh + ch + 1.1, pz), kind === 'museum' ? '#c9b89a' : kind === 'baths' ? '#5fa8b8' : kind === 'opera' ? '#6fb3a0' : '#b85a3a', 'plain', { outlineT: 0.06, edges: false }); }
     doors(py ? py + 0.02 : gh + 0.65); lit(0, 2, gh + ch - 0.3);
-    const [bg, fg, name] = { theatre: ['#7a1f2a', '#f2c14e', 'THEATRE'], opera: ['#1f2a44', '#f2c14e', 'OPERA'], museum: ['#2a2838', '#f6f1e7', 'MUSEUM'], bank: ['#2f3a34', '#e8c87a', 'BANK'], baths: ['#2f8f9d', '#f6f1e7', 'BATHS'] }[kind];
+    const [bg, fg, name] = { theatre: ['#7a1f2a', '#f2c14e', 'THEATRE'], opera: ['#8a1f33', '#f2c14e', 'OPERA'], museum: ['#2a2838', '#f6f1e7', 'MUSEUM'], bank: ['#2f3a34', '#e8c87a', 'BANK'], baths: ['#2f8f9d', '#f6f1e7', 'BATHS'] }[kind];
     if (kind === 'theatre' || kind === 'opera') for (let k = 0; k < n - 1; k++) { const u = U.lerp(-hw + 1, hw - 1, (k + 0.5) / (n - 1)); if (Math.abs(u) > 3) fb(u - 0.5, u + 0.5, 0.05, 0.12, gh + 3.2, gh + ch - 0.4, bg); }
+    if (kind === 'opera') operaFronts(H, pod, fr, py ?? gh, gh + ch + 1.1, hw, eo);
     // the opera's own music, and the two who sing and play for the people on the pavement
     if (kind === 'opera') { const [sx, sz] = frPt(fr, hw - 2, 7), mid = frPt(fr, hw + 4.9, 3.2); H.spot('opera', sx, sz, 48, { crowd: [[0.4, 5.9], [2.6, 6.6], [4.6, 6.3], [6.1, 6.9], [8.4, 6.2], [10.3, 5.2]].map(([u, o]) => { const [x, z] = frPt(fr, hw + u, o); return { x, z, a: Math.atan2(mid[0] - x, mid[1] - z) }; }) }); const yaw = frYaw(fr); for (const [w, u, a] of [['voice', hw + 3.4, 0.1], ['violin', hw + 6.4, -0.25]]) { const [x, z] = frPt(fr, u, 3.2); H.busker(w, x, z, yaw + a, false); } }
     if (kind === 'museum') { const [px, pz] = frPt(fr, py ? hw + 2.4 : hw - 1, py ? 4.4 : 7.5), g = terrainAt(px, pz); K.box(px - 1.1, g - 0.5, pz - 1.1, px + 1.1, g + 0.7, pz + 1.1, '#cfc6b4', 'paving', { outlineT: 0.05 }); put(H.SH.BOX, px, g + 2.1, pz, 1.7, 1.7, 1.7, '#e4572e', 'plain', 0.06, 0.6, 0.62, 0.78); for (const u of [-hw + 0.5, hw - 0.5]) fb(u - 0.45, u + 0.45, 4.25, 4.33, gh + ch - 4.2, gh + ch - 0.2, u < 0 ? '#2f8f9d' : '#e4572e'); }
@@ -254,6 +310,7 @@ function bizLandmark(H, kind, pod, faces, sr) {
     [['#ff5ab0', gh + 4.5], ['#5ad8ff', gh + 3.3], ['#ffe45a', gh + 0.3]].forEach(([c, y]) => fb(-hw, hw, 0.14, 0.22, y, y + 0.12, c, 'lamp', { ol: 0 }));
     for (const u of [-hw + 0.1, hw - 0.1]) fb(u - 0.06, u + 0.06, 0.14, 0.22, gh + 0.3, gh + 4.6, '#ff5ab0', 'lamp', { ol: 0 });
     lit(0, 2.5, gh + 3.2);
+    { const [sx, sz] = frPt(fr, 0, 4); H.spot('arcade', sx, sz, 30); }
     roofBoard(H, 'ARCADE', fr, pod.top, pu, '#ffe45a', 11, 3);
   } else if (kind === 'library') {
     for (const u of [-hw + 1, hw - 1]) { const [px, pz] = frPt(fr, u, 1.8); H.lamp(px, pz, { style: 'globe', h: 3.4, color: '#3a4a7a', sound: 'lamp' }); }

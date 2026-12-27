@@ -268,6 +268,7 @@ const Life = (() => {
     if (p.play) { const B = PM.busk, W1 = 0xffffff;
       if (p.play === 'accordion') { ['accR', 'accL', 'accB'].forEach((k, i) => put(B[k], _m3.multiplyMatrices(_m, Busker.held(p.play, i, _m2)), W1)); put(B.accS, _m, W1); }
       else if (p.play === 'pan') { for (let i = 0; i < 2; i++) put(B.mallet, _m3.multiplyMatrices(_m, Busker.held(p.play, i, _m2)), W1); _q.setFromAxisAngle(Y, p.yaw0); _m3.compose(_v.set(p.x, p.y, p.z), _q, _s.setScalar(p.sc)); put(B.pan, _m3, W1); }      // (it stands on the ground)
+      else if (p.play === 'synth') { _q.setFromAxisAngle(Y, p.yaw0); _m3.compose(_v.set(p.x, p.y, p.z), _q, _s.setScalar(p.sc)); put(B.synth, _m3, W1); }
       else { put(B[p.play], _m, W1); if (p.play === 'violin') put(B.bow, _m3.multiplyMatrices(_m, Busker.held(p.play, 0, _m2)), W1); } }
     if (p.flag && flagN < 8) { _m2.makeTranslation(0, -0.62, 0); put(PM.flag, _m3.multiplyMatrices(mR, _m2), _c.set(p.flag).getHex()); flagN++; }
   }

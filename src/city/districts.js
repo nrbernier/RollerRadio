@@ -257,8 +257,8 @@ function districtKit(K, S, F) {
   H.sound = (x, y, z, r, kind, data = {}) => { W.sounds.push({ x, y, z, r, kind, cd: 0, ...data }); };
   H.spot = (key, x, z, r, extra = {}) => { const y = terrainAt(x, z); W.spots.push(Object.assign({ key, x, y, z, r, w: 0 }, extra)); };
   // a busker: a person, an instrument case, a little tune that grows as you come close
-  H.busker = (inst, x, z, yaw = 0, spot = true) => {
-    const y = Busker.stage({ K, B }, inst, x, z, yaw), y0 = terrainAt(x, z), fx = Math.sin(yaw), fz = Math.cos(yaw);
+  H.busker = (inst, x, z, yaw = 0, spot = true, floor = null) => {
+    const y = Busker.stage({ K, B }, inst, x, z, yaw, floor), y0 = floor ?? terrainAt(x, z), fx = Math.sin(yaw), fz = Math.cos(yaw);
     W.npcs.push({ kind: 'stand', pts: [[x, z, yaw, y]], style: 'market', play: inst });      // (their own collider, below, is no wall to them)
     // (one collider for the player and the instrument)
     if (B.solidBox) B.solidBox(x + fx * 0.35, y + 0.75, z + fz * 0.35, 1.0, 1.5, 1.0, yaw, true);
@@ -432,21 +432,19 @@ function buildBusiness(H) {
   // the rooftop garden: a car park with ramps up to a roof full of plants
   const sp = PLAN.spots.find(s => s.key === 'rooftop').at;
   buildGarage(H, sp[0] - 22, sp[1] - 16, sp[0] + 22, sp[1] + 16);
-  // blocks (a landmark that finds no lot on its own block moves on to the next block that has room)
-  const waiting = [];
+  // blocks
   for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < zs.length - 1; j++) {
     let bx0 = xs[i] + jog[i][j] + street / 2 + 5, bx1 = xs[i + 1] + jog[i + 1][j] - street / 2 - 5; const bz0 = zs[j] + street / 2 + 5, bz1 = zs[j + 1] - street / 2 - 5;
     // (the blocks either side of the sunken street stand back behind the walks along its rims)
     if (valleyRow(j) && i === 0) bx1 = VALLEY.x - VALLEY.rimHalf - 4; if (valleyRow(j) && i === 1) bx0 = VALLEY.x + VALLEY.rimHalf + 7;
     if (bx1 - bx0 < 20 || bz1 - bz0 < 20) continue;
-    let land = BIZ_LAND[i + ',' + j] || null; const own = !!land;
     // centrality: taller near Central and the middle of the district
     const cx = (bx0 + bx1) / 2, cz = (bz0 + bz1) / 2, core = Math.exp(-Math.hypot(cx - 60, cz + 280) / 520);
     // split into lots
     const lots = [];
     if (r() < 0.35) lots.push([bx0, bz0, bx1, bz1]);
     else { const mx = U.lerp(bx0, bx1, 0.4 + r() * 0.2), mz = U.lerp(bz0, bz1, 0.4 + r() * 0.2); lots.push([bx0, bz0, mx - 4, mz - 4], [mx + 4, bz0, bx1, mz - 4], [bx0, mz + 4, mx - 4, bz1], [mx + 4, mz + 4, bx1, bz1]); }
-    for (let [x0, z0, x1, z1] of lots) {
+    for (let [q, [x0, z0, x1, z1]] of lots.entries()) {
       if (x1 - x0 < 12 || z1 - z0 < 12) continue;
       // a lot that brushes a street's or the line's clearance first gives up a few metres along its edges
       if (!H.clearOf(x0, z0, x1, z1, 4)) for (const ins of [2, 4, 6, 8]) { if (x1 - x0 - 2 * ins < 14 || z1 - z0 - 2 * ins < 14) break; if (H.clearOf(x0 + ins, z0 + ins, x1 - ins, z1 - ins, 4)) { x0 += ins; z0 += ins; x1 -= ins; z1 -= ins; break; } }
@@ -466,10 +464,9 @@ function buildBusiness(H) {
         continue;
       }
       const tall = 14 + r() * 20 + core * (40 + r() * 70);
-      let lm = null; if (x1 - x0 > 22 && z1 - z0 > 22 && faces.includes('s')) { if (land) { lm = land; land = null; } else if (!own && waiting.length) lm = waiting.shift(); }
+      const [lm, front] = LOT_LAND[i + ',' + j + ',' + q] || []; if (lm) { faces.length = 0; faces.push(front); }
       bizBuilding(H, x0, z0, x1, z1, tall, r, { faces, land: lm });
     }
-    if (land) waiting.push(land);
     // street trees + lamps along the block edges
     for (let t = bz0 + 6; t < bz1 - 4; t += 18) {
       if (H.clearOf(bx0 - 7, t - 1, bx0 - 5, t + 1, 0)) H.tree(bx0 - 6, t, { s: 0.75, color: '#5aa35a', color2: '#4a8f4a' });
@@ -643,7 +640,7 @@ function bizBuilding(H, x0, z0, x1, z1, tall, r, o = {}) {
   for (let k = 0; k < 3; k++) sr();
   const style = o.land ? LAND_STYLE[o.land] : pick(sr, ['band', 'band', 'arcade', 'arcade', 'pilotis', 'lobby', 'lobby', 'steps', 'corner', 'setback']);
   const ph = (o.land === 'diner' ? 5 : 6) + r() * 5, pc = pick(r, ['#d9d3c4', '#c8bfae', '#b5a993', '#e6dfd0', '#a8a49a']);
-  const pod = bizPodium(H, x0, z0, x1, z1, ph, o.land === 'opera' ? '#ecdfc4' : pc, style, sr, faces, o.land);
+  const pod = bizPodium(H, x0, z0, x1, z1, o.land === 'opera' ? 13.4 : ph, o.land === 'opera' ? '#ecdfc4' : pc, style, sr, faces, o.land);
   if (o.land) bizLandmark(H, o.land, pod, faces, sr); else bizShop(H, pod, faces, sr);
   // the Twist must stay the tallest thing in the city: every body stops well under its sky deck, masts and spires too
   const capTop = TOWER.y + TOWER.deckH - 10; tall = Math.max(8, Math.min(tall, capTop - pod.top));

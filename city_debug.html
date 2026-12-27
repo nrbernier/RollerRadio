@@ -3147,7 +3147,7 @@ const PLAN = {
   stations: [
     { key: 'forest',    name: 'Forest',    at: [-300, -20] },
     { key: 'vineyards', name: 'Vineyards', at: [-210, -338] },
-    { key: 'hilltop',   name: 'Old Town',  at: [232, -417], under: true, entrances: 2, exitSide: -1 },      // (two stairways up into the walled town)
+    { key: 'hilltop',   name: 'Old Town',  at: [232, -417], under: true, entrances: 2, exitSide: -1, also: [[14, 1]] },      // (two stairways up into the walled town from the north platform, one from the south platform to the small square)
     { key: 'market',    name: 'Market',    at: [317, 110] },
     { key: 'canal',     name: 'Canal',     at: [-20, 252] },
   ],
@@ -5277,6 +5277,8 @@ const BANK = (() => {
     sax: [1, 0.8, 0.62, 0.7, 0.42, 0.3, 0.34, 0.2, 0.14, 0.11, 0.08, 0.05, 0.03], reed: [0.8, 0.9, 1, 0.7, 0.75, 0.55, 0.5, 0.42, 0.34, 0.26, 0.2, 0.15, 0.12, 0.09, 0.06],
     // (a shawm: a double reed blown hard, all the strength in the third to the sixth; a rebec: three gut strings on a hollowed pear; a singer's own cords)
     shawm: [0.42, 0.62, 1, 0.95, 0.9, 0.72, 0.5, 0.42, 0.36, 0.28, 0.2, 0.15, 0.11, 0.08, 0.05], rebec: [0.55, 0.9, 1, 0.62, 0.7, 0.42, 0.46, 0.3, 0.26, 0.16, 0.14, 0.1, 0.07, 0.05], recorder: [1, 0.06, 0.24, 0.03, 0.06, 0.012], voice: [1, 0.72, 0.55, 0.44, 0.37, 0.31, 0.27, 0.24, 0.21, 0.19, 0.17, 0.15, 0.14, 0.13, 0.12, 0.11, 0.1, 0.09],
+    // (a games console: a pulse wave, a quarter of it up)
+    pulse: Array.from({ length: 24 }, (_, i) => Math.abs(Math.sin((i + 1) * Math.PI / 4)) / (i + 1)), square: Array.from({ length: 24 }, (_, i) => i % 2 ? 0 : 1 / (i + 1)),
     melodica: [1, 0.7, 0.8, 0.45, 0.42, 0.26, 0.22, 0.14, 0.1, 0.07, 0.05], horn: [1, 0.95, 0.8, 0.58, 0.4, 0.27, 0.18, 0.12, 0.08, 0.05, 0.03],
     strings: [1, 0.62, 0.48, 0.42, 0.3, 0.24, 0.2, 0.15, 0.12, 0.09, 0.07, 0.05, 0.04, 0.03, 0.02],
   };
@@ -5326,6 +5328,9 @@ const MIX = {
     '@cellar': { _: -2.5 },
     '@watertower': { _: 1 },
     '@lighthouse': { _: -7 },
+    '@underground': { _: 0, glow: -9.5, kick: -7, sub: -15, dub: -3, seq: 9, hat: 5, clap: 8, shaker: 10, rim: 5, glock: 6 },
+    '@arcade': { _: 0, chip: 2, kick: -5, snare: 5, hat: 10 },
+    '@cinema': { _: 0, rag: 4.5, shaker: 14, woodblock: 0 },
     '@opera': { _: 0, soprano: 5, rebow: 5, harp: -1.5, tom: -3 },
     '@salon': { _: 2, ebass: -3 },
     '@gondolaride': { _: 7 },
@@ -5341,7 +5346,7 @@ const MIX = {
     '>isle': { psalt: 16, pluck: 14, recorder: 6, frame: 0, _: 4 },
   },
   // how far the band steps back for a spot, when you stand right in it (1: silent)
-  ROOM: { opera: 0.93, busk_trumpet: 0.5, busk_oud: 0.5, busk_accordion: 0.5, busk_pan: 0.5, busk_flute: 0.5, busk_sax: 0.5, rooftop: 0.4, bandstand: 0.45, carousel: 0.35, march: 0.45, rink: 0.4, fair: 0.4, ferrisride: 0.3, stalls: 0.25, belltower: 0.25, crag: 0.2, glasshouse: 0.25 },
+  ROOM: { opera: 0.93, underground: 0.97, arcade: 0.92, cinema: 0.93, busk_trumpet: 0.5, busk_oud: 0.5, busk_accordion: 0.5, busk_pan: 0.5, busk_flute: 0.5, busk_sax: 0.5, rooftop: 0.4, bandstand: 0.45, carousel: 0.35, march: 0.45, rink: 0.4, fair: 0.4, ferrisride: 0.3, stalls: 0.25, belltower: 0.25, crag: 0.2, glasshouse: 0.25 },
   GRIND: 0.7,      // … and while you grind (3 dB)
   db(who, k) { const T = MIX.T[who]; return T ? T[k] ?? T._ ?? 0 : 0; },
   gain: (who, k) => Math.pow(10, MIX.db(who, k) / 20),
@@ -5360,10 +5365,10 @@ const STAGE = (() => {
   const AT = {
     kick: [0], softKick: [0], snare: [0.06], brush: [-0.22], rim: [0.24], hat: [0.3], ride: [-0.4], clap: [0.05], shaker: [-0.48], tamb: [0.42], conga: [0.4], doum: [-0.12], tek: [0.3], woodblock: [0.5], frame: [-0.1], cowbell: [0.35], agogo: [0.5], tom: [-0.25], crash: [0.3],
     upright: [0.04], ebass: [-0.03], sub: [0], acid: [0], ep: [-0.2, 90], piano: [-0.12, 60], vibes: [0.34, 120], marimba: [-0.38], kalimba: [0.42], glock: [0.46], musicbox: [0.3], harp: [-0.3, 90], pluck: [-0.28, 70], twang: [-0.14, 110], chop: [-0.36, 130], steelpan: [0.18, 120],
-    recorder: [0.24, 220], shawm: [0.2, 260], rebec: [-0.2, 190], psalt: [-0.34, 110], hurdy: [0.06, 90], trompette: [0.14, 500], chant: [0, 110], rebow: [0, 150], soprano: [0.05, 200], cello: [0.3, 60],
+    recorder: [0.24, 220], shawm: [0.2, 260], rebec: [-0.2, 190], psalt: [-0.34, 110], hurdy: [0.06, 90], trompette: [0.14, 500], chant: [0, 110], rebow: [0, 150], chip: [0.08, 100], rag: [-0.1, 60], dub: [0, 180], glow: [0.05, 160], soprano: [0.05, 200], cello: [0.3, 60],
     flute: [0.26, 200], clar: [0.12, 120], sax: [-0.2, 140], fiddle: [-0.16, 190], trumpet: [0.2, 160], melodica: [0.14, 180], brass: [0.26, 140], accordion: [-0.24, 150], organ: [0.38, 150], skank: [0.36, 200], vox: [-0.1, 120], pad: [0, 160], choir: [0, 160], strings: [0, 150], drone: [0], seq: [0.1, 120], whistle: [0.2, 400],
   };
-  const BEDS = new Set(['pad', 'choir', 'strings', 'drone', 'seq', 'organ', 'hurdy', 'chant', 'rebow']), WIDE = new Set(['bell', 'metal', 'crackle', 'bird', 'clank', 'quack', 'croak', 'drops']);
+  const BEDS = new Set(['pad', 'choir', 'strings', 'drone', 'seq', 'organ', 'hurdy', 'chant', 'rebow', 'dub']), WIDE = new Set(['bell', 'metal', 'crackle', 'bird', 'clank', 'quack', 'croak', 'drops']);
   const LV = { marimba: 0.162, vibes: 0.172, kalimba: 0.19, glock: 0.17, bell: 0.247, musicbox: 0.234, steelpan: 0.168, pluck: 0.21, twang: 0.228, chop: 0.085, ep: 0.132, piano: 0.204, harp: 0.17, upright: 1.054, ebass: 1.25,
     kick: 0.5, snare: 0.504, brush: 0.2, rim: 0.54, hat: 0.405, ride: 0.36, crash: 0.224, clap: 0.21, shaker: 0.18, tamb: 0.264, conga: 0.63, doum: 0.562, tek: 0.368, woodblock: 0.51, frame: 0.462, cowbell: 0.15, agogo: 0.24, metal: 0.261, tom: 0.5, crackle: 0.08 };
 
@@ -5543,6 +5548,12 @@ const STAGE = (() => {
       s.start(t); s.stop(end); E.sends(g, 0.7, 0.05); return g; },
     cello: (t, m, dur, v = 1, d) => { if (!E.voice(dur)) return 1; const g = wind('strings', t, m, dur, v, d, { lv: 0.17, a: 0.045, lp: 1900, air: 0.03, vib: 9, vibR: 5, scoop: 20, rel: 0.07, swell: 1.1, len: 0.95 }); E.sends(g, 0.35, 0.04); return g; },
     rebow: (t, notes, dur, v = 1, d) => { if (!E.voice(dur)) return 1; const g = held('strings', notes, t, dur, 0.11 * v, d, { a: 0.03, rel: 0.05, wide: 0.6 }); if (g) sendAll(g, 0.35); return g || I.pad(t, notes, dur, v); },
+    // the games console's three voices, and (under the old town) a chord through a long echo and a soft square lead that glides
+    // (a cinema's upright piano, one note at a time, two strings of it not quite agreeing)
+    rag: (t, m, dur, v = 1, d) => { if (!E.voice(dur)) return 1; const o = { dur: Math.max(0.12, dur), rel: 0.09, lp: soft(v, 1600, 8500) }, g = note('piano', m, t, 0.24 * v, d, o); if (g) { note('piano', m, t + 0.004, 0.13 * v, d, Object.assign({ bend: 11, bendT: 9 }, o)); E.sends(g, 0.2, 0.02); } return g || I.ep(t, [m], dur, v); },
+    chip: (t, m, dur, v = 1, d, kind = 'pulse') => { if (!E.voice(dur)) return 1; const g = wind(kind, t, m, dur, v, d, { lv: kind === 'square' ? 0.12 : 0.11, a: 0.002, lp: 7500, vib: dur > 0.3 ? 14 : 0, vibR: 6.5, scoop: 0, rel: 0.012, len: 0.86 }); E.sends(g, 0.06, 0.10); return g; },
+    dub: (t, notes, v = 1, d, cut = 1500) => { if (!E.voice(0.3)) return 1; const g = held('pad', notes, t, 0.10, 0.2 * v, d, { a: 0.004, rel: 0.05, wide: 0.5, lp: cut }); if (g) sendAll(g, 0.5, 0.85); return g; },
+    glow: (t, m, dur, v = 1, d) => { if (!E.voice(dur)) return 1; const g = wind('square', t, m, dur, v, d, { lv: 0.15, a: 0.03, lp: 2300, det: [-6, 5], vib: 10, vibR: 4.6, scoop: 90, scoopT: 0.08, rel: 0.09, len: 0.95 }); E.sends(g, 0.55, 0.4); return g; },
     // one fiddle, close up
     fiddle: (t, m, dur, v = 1, d) => { if (!E.voice(dur)) return 1; const g = wind('strings', t, m, dur, v, d, { lv: 0.13, a: 0.05, lp: 4200, air: 0.05, vib: 14, vibR: 5.7, scoop: 38, scoopT: 0.07, rel: 0.06, swell: 1.2, len: 0.97 }); E.sends(g, 0.34, 0.08); return g; },
     organ: (t, notes, dur, v = 1, d) => { if (!E.voice(dur)) return 1; const g = held('organ', lead('organ', notes, 64), t, Math.max(0.03, dur * 0.85), 0.12 * v, d, { a: 0.006, rel: 0.03, wide: 0.35 }); if (g) sendAll(g, 0.2, 0.1); return g; },
@@ -5561,7 +5572,7 @@ const STAGE = (() => {
   // how loosely they play: melody instruments more than drums, the docks' machines not at all
   const TIGHT = new Set(['kick', 'softKick', 'sub', 'ebass', 'upright', 'clap', 'pad', 'choir', 'strings', 'drone', 'acid', 'seq', 'crackle', 'waves', 'foghorn']);
   function install(engine) {
-    E = engine; I = E.I; ctx = E.ctx; if (!ctx || E.stage) return; if (!BANK.on || !ctx.createPeriodicWave) { for (const [k, o] of [['piano', 'ep'], ['harp', 'kalimba'], ['strings', 'pad'], ['fiddle', 'clar'], ['sax', 'clar'], ['recorder', 'flute'], ['shawm', 'clar'], ['rebec', 'clar'], ['psalt', 'kalimba'], ['hurdy', 'accordion'], ['trompette', 'clar'], ['chant', 'choir'], ['rebow', 'pad'], ['soprano', 'flute'], ['cello', 'clar'], ['tamb', 'shaker'], ['crash', 'ride']]) I[k] = I[o]; I.tom = I.conga; I.drops = () => {}; return; } E.stage = true;
+    E = engine; I = E.I; ctx = E.ctx; if (!ctx || E.stage) return; if (!BANK.on || !ctx.createPeriodicWave) { for (const [k, o] of [['piano', 'ep'], ['harp', 'kalimba'], ['strings', 'pad'], ['fiddle', 'clar'], ['sax', 'clar'], ['recorder', 'flute'], ['shawm', 'clar'], ['rebec', 'clar'], ['psalt', 'kalimba'], ['hurdy', 'accordion'], ['trompette', 'clar'], ['chant', 'choir'], ['rebow', 'pad'], ['chip', 'clar'],  ['glow', 'clar'], ['soprano', 'flute'], ['cello', 'clar'], ['tamb', 'shaker'], ['crash', 'ride']]) I[k] = I[o]; I.dub = (t, n, v) => I.pad(t, n, 0.3, v); I.rag = (t, m, d, v) => I.ep(t, [m], d, v); I.tom = I.conga; I.drops = () => {}; return; } E.stage = true;
     bed = ctx.createGain(); bed.connect(E.musicOut); E.route = route; OLD = Object.assign({}, I);
     for (const k of new Set([...Object.keys(I), ...Object.keys(N)])) {
       if (k === 'init' || (!I[k] && !N[k])) continue; const neu = N[k], old = OLD[k], loose = TIGHT.has(k) ? 0.0025 : 0.008;
@@ -5576,7 +5587,7 @@ const STAGE = (() => {
     }
   }
   // which argument (after the time) is the destination
-  const DEST = { kick: 1, snare: 1, brush: 1, rim: 1, hat: 2, ride: 1, clap: 1, shaker: 1, tamb: 1, crash: 1, tom: 2, conga: 2, doum: 1, tek: 1, frame: 1, cowbell: 1, woodblock: 2, agogo: 2, metal: 2, crackle: 1, upright: 3, ebass: 3, ep: 3, piano: 3, harp: 2, vibes: 2, marimba: 2, kalimba: 2, glock: 2, bell: 2, musicbox: 2, steelpan: 2, pluck: 2, twang: 3, chop: 4, flute: 3, clar: 3, sax: 3, recorder: 3, shawm: 3, rebec: 3, psalt: 2, hurdy: 3, trompette: 3, chant: 3, rebow: 3, soprano: 3, cello: 3, trumpet: 3, melodica: 3, brass: 3, accordion: 3, strings: 3, fiddle: 3, organ: 3, skank: 2, choir: 3, pad: 3, drops: 1 };
+  const DEST = { kick: 1, snare: 1, brush: 1, rim: 1, hat: 2, ride: 1, clap: 1, shaker: 1, tamb: 1, crash: 1, tom: 2, conga: 2, doum: 1, tek: 1, frame: 1, cowbell: 1, woodblock: 2, agogo: 2, metal: 2, crackle: 1, upright: 3, ebass: 3, ep: 3, piano: 3, harp: 2, vibes: 2, marimba: 2, kalimba: 2, glock: 2, bell: 2, musicbox: 2, steelpan: 2, pluck: 2, twang: 3, chop: 4, flute: 3, clar: 3, sax: 3, recorder: 3, shawm: 3, rebec: 3, psalt: 2, hurdy: 3, trompette: 3, chant: 3, rebow: 3, chip: 3, rag: 3, dub: 2, glow: 3, soprano: 3, cello: 3, trumpet: 3, melodica: 3, brass: 3, accordion: 3, strings: 3, fiddle: 3, organ: 3, skank: 2, choir: 3, pad: 3, drops: 1 };
   // a room: early reflections, then a tail whose highs die sooner than its lows, different on each side
   function room(c, T = 2.9) {
     const sr = c.sampleRate, L = Math.floor(sr * 3.1), ir = c.createBuffer(2, L, sr);
@@ -5893,7 +5904,7 @@ const SONGS = (() => {
   function lean(m, i) { const S = E.R.seas; if (!S || i % 2 === 0) return m; for (let k = 0; k < 3; k++) if (S[k] > 0.6) return LEAN[k][m] || m; return m; }
   function step(c, bar) {
     if (E.R.sky > 0.04) air(c, bar, E.R.sky * 1.5);
-    season(c, bar, 0.9 * (1 - (E.R.sky || 0)) * (1 - 0.35 * (E.R.night || 0)) * (1 - 0.95 * Math.min(1, (E.R.spots && E.R.spots.opera) || 0)));
+    season(c, bar, 0.9 * (1 - (E.R.sky || 0)) * (1 - 0.35 * (E.R.night || 0)) * (1 - 0.95 * Math.min(1, ['opera', 'underground', 'arcade', 'cinema'].reduce((a, k) => Math.max(a, (E.R.spots && E.R.spots[k]) || 0), 0))));
     const d = E.dom, beats = d.beats;
     if (c.di % (4 * beats) === 0) {
       if (TH.on && bar - TH.bar0 >= 8) { TH.on = false; TH.cd = bar + 8; }
@@ -6472,7 +6483,7 @@ const Sound = (() => {
     rink: (c, w) => EV.rink(c, w),
     salon: (c, w) => EV.salon(c, w),
     fair: (c, w) => EV.fair(c, w),
-    opera: (c, w) => EV.opera(c, w),
+    opera: (c, w) => EV.opera(c, w), underground: (c, w) => EV.underground(c, w), arcade: (c, w) => EV.arcade(c, w), cinema: (c, w) => EV.cinema(c, w),
     // a market day: an accordion on the off-beats, a clarinet that turns the same few notes over and over, a tambourine
     stalls: (c, w) => {
       const st = SPOTS.st; if (!st.stall || c.newPhrase) st.stall = motif(U.rng(c.dbar + 23), 16, 7, 2, 0.12);
@@ -6777,7 +6788,7 @@ const Sound = (() => {
       for (const k in R.spots) { const w = R.spots[k]; if (w > 0.03 && SPOTS[k]) { _E.who = '@' + k; SPOTS[k](c, w); } } _E.who = '~';
       if (R.train > 0.5 && ds % 2 === 0) I.clack(t, (ds === 0 ? 0.5 : 0.3) * R.train);
       const gc = { t, ds, di, dsd: dstep * td };
-      if (!_E.moves) { grindStep(gc); comboStep(gc); } birdsong(gc);
+      if (!_E.moves) { grindStep(gc); comboStep(gc); } if (!((R.spots.underground || 0) > 0.5)) birdsong(gc);
       try { SONGS.step(gc, dbar); _E.who = '~'; if (_E.weather) _E.weather.step(gc, dbar); if (typeof Ambience !== 'undefined') Ambience.crickets(gc); } catch (e) { console.warn('songs', e); }
       // night: a soft pad under the places that have no bed of their own
       if (ds === 0 && di % (4 * dom.beats * 2) === 0 && R.night > 0.3 && !(R.sky > 0.5) && !['lake', 'obs', 'park'].includes(dom.key) && !dom.isNight) I.pad(t, chord(3, 0), dstep * td * 4 * dom.beats * 2, R.night * 0.5, musicOut, 0.7);
@@ -7491,7 +7502,7 @@ function planMetro() {
       // two off each platform, each in an open well (a terrain hole on the grid's lines)
       const sn = (v, o, c, up) => o + (up ? Math.ceil((v - o) / c - 1e-6) : Math.floor((v - o) / c + 1e-6)) * c;
       st.exits = [];
-      const es = st.exitSide || 1, pairs = st.entrances === 2 ? [[-9, es], [13, es]] : [[-9, -1], [-9, 1], [13, -1], [13, 1]];     // (PLAN can ask for just two: one each side, staggered)
+      const es = st.exitSide || 1, pairs = st.entrances === 2 ? [[-9, es], [13, es], ...(st.also || [])] : [[-9, -1], [-9, 1], [13, -1], [13, 1]];     // (PLAN can ask for just two: one each side, staggered)
       for (const [k, sd] of pairs) {
         const e = pts[(st.i + k + N) % N], nx = -e.dz * sd, nz = e.dx * sd;          // straight out sideways
         const ax = Math.abs(nx) > Math.abs(nz) ? 'x' : 'z';
@@ -7902,7 +7913,7 @@ function undergroundHall(K, S, M, st, p, ramps, hn, PH) {
   for (const k of [-hn - 1, hn + 1]) { const a = M.pts[idx(k)]; for (const sd of [-1, 1]) for (const oo of [6.9, 8.3]) { const bx = { x0: a.x - a.dz * sd * oo - 0.75 + a.dx * Math.sign(k) * 0.8, y0: a.y - 2, z0: a.z + a.dx * sd * oo - 0.75 + a.dz * Math.sign(k) * 0.8, tag: 'wall' }; bx.x1 = bx.x0 + 1.5; bx.y1 = a.y + CY; bx.z1 = bx.z0 + 1.5; W.boxes.push(bx); W.camBoxes.push(bx); }
     for (const sd of [-1, 1]) q4(wall, L(a, sd * 5.9, -2), L(a, sd * HW, -2), L(a, sd * HW, CY), L(a, sd * 5.9, CY)); }
   const mk = (arr, col, kind) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); g.computeVertexNormals(); g.userData.wedge = true; B.add(g, new THREE.Matrix4(), col, kind, { outlineT: 0, edges: false }); };
-  mk(wall, '#e6dcc4', 'tile'); mk(ceil, '#5d5a54', 'tile');
+  mk(wall, '#737aa3', 'tile'); mk(ceil, '#34344c', 'tile');
   // the stairways
   for (const e of st.exits) {
     const { nx, nz, x0, z0, y0, run, w, gTop, hole, top } = e, at = (d) => [x0 + nx * d, z0 + nz * d];
@@ -9248,8 +9259,8 @@ function districtKit(K, S, F) {
   H.sound = (x, y, z, r, kind, data = {}) => { W.sounds.push({ x, y, z, r, kind, cd: 0, ...data }); };
   H.spot = (key, x, z, r, extra = {}) => { const y = terrainAt(x, z); W.spots.push(Object.assign({ key, x, y, z, r, w: 0 }, extra)); };
   // a busker: a person, an instrument case, a little tune that grows as you come close
-  H.busker = (inst, x, z, yaw = 0, spot = true) => {
-    const y = Busker.stage({ K, B }, inst, x, z, yaw), y0 = terrainAt(x, z), fx = Math.sin(yaw), fz = Math.cos(yaw);
+  H.busker = (inst, x, z, yaw = 0, spot = true, floor = null) => {
+    const y = Busker.stage({ K, B }, inst, x, z, yaw, floor), y0 = floor ?? terrainAt(x, z), fx = Math.sin(yaw), fz = Math.cos(yaw);
     W.npcs.push({ kind: 'stand', pts: [[x, z, yaw, y]], style: 'market', play: inst });      // (their own collider, below, is no wall to them)
     // (one collider for the player and the instrument)
     if (B.solidBox) B.solidBox(x + fx * 0.35, y + 0.75, z + fz * 0.35, 1.0, 1.5, 1.0, yaw, true);
@@ -9423,21 +9434,19 @@ function buildBusiness(H) {
   // the rooftop garden: a car park with ramps up to a roof full of plants
   const sp = PLAN.spots.find(s => s.key === 'rooftop').at;
   buildGarage(H, sp[0] - 22, sp[1] - 16, sp[0] + 22, sp[1] + 16);
-  // blocks (a landmark that finds no lot on its own block moves on to the next block that has room)
-  const waiting = [];
+  // blocks
   for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < zs.length - 1; j++) {
     let bx0 = xs[i] + jog[i][j] + street / 2 + 5, bx1 = xs[i + 1] + jog[i + 1][j] - street / 2 - 5; const bz0 = zs[j] + street / 2 + 5, bz1 = zs[j + 1] - street / 2 - 5;
     // (the blocks either side of the sunken street stand back behind the walks along its rims)
     if (valleyRow(j) && i === 0) bx1 = VALLEY.x - VALLEY.rimHalf - 4; if (valleyRow(j) && i === 1) bx0 = VALLEY.x + VALLEY.rimHalf + 7;
     if (bx1 - bx0 < 20 || bz1 - bz0 < 20) continue;
-    let land = BIZ_LAND[i + ',' + j] || null; const own = !!land;
     // centrality: taller near Central and the middle of the district
     const cx = (bx0 + bx1) / 2, cz = (bz0 + bz1) / 2, core = Math.exp(-Math.hypot(cx - 60, cz + 280) / 520);
     // split into lots
     const lots = [];
     if (r() < 0.35) lots.push([bx0, bz0, bx1, bz1]);
     else { const mx = U.lerp(bx0, bx1, 0.4 + r() * 0.2), mz = U.lerp(bz0, bz1, 0.4 + r() * 0.2); lots.push([bx0, bz0, mx - 4, mz - 4], [mx + 4, bz0, bx1, mz - 4], [bx0, mz + 4, mx - 4, bz1], [mx + 4, mz + 4, bx1, bz1]); }
-    for (let [x0, z0, x1, z1] of lots) {
+    for (let [q, [x0, z0, x1, z1]] of lots.entries()) {
       if (x1 - x0 < 12 || z1 - z0 < 12) continue;
       // a lot that brushes a street's or the line's clearance first gives up a few metres along its edges
       if (!H.clearOf(x0, z0, x1, z1, 4)) for (const ins of [2, 4, 6, 8]) { if (x1 - x0 - 2 * ins < 14 || z1 - z0 - 2 * ins < 14) break; if (H.clearOf(x0 + ins, z0 + ins, x1 - ins, z1 - ins, 4)) { x0 += ins; z0 += ins; x1 -= ins; z1 -= ins; break; } }
@@ -9457,10 +9466,9 @@ function buildBusiness(H) {
         continue;
       }
       const tall = 14 + r() * 20 + core * (40 + r() * 70);
-      let lm = null; if (x1 - x0 > 22 && z1 - z0 > 22 && faces.includes('s')) { if (land) { lm = land; land = null; } else if (!own && waiting.length) lm = waiting.shift(); }
+      const [lm, front] = LOT_LAND[i + ',' + j + ',' + q] || []; if (lm) { faces.length = 0; faces.push(front); }
       bizBuilding(H, x0, z0, x1, z1, tall, r, { faces, land: lm });
     }
-    if (land) waiting.push(land);
     // street trees + lamps along the block edges
     for (let t = bz0 + 6; t < bz1 - 4; t += 18) {
       if (H.clearOf(bx0 - 7, t - 1, bx0 - 5, t + 1, 0)) H.tree(bx0 - 6, t, { s: 0.75, color: '#5aa35a', color2: '#4a8f4a' });
@@ -9634,7 +9642,7 @@ function bizBuilding(H, x0, z0, x1, z1, tall, r, o = {}) {
   for (let k = 0; k < 3; k++) sr();
   const style = o.land ? LAND_STYLE[o.land] : pick(sr, ['band', 'band', 'arcade', 'arcade', 'pilotis', 'lobby', 'lobby', 'steps', 'corner', 'setback']);
   const ph = (o.land === 'diner' ? 5 : 6) + r() * 5, pc = pick(r, ['#d9d3c4', '#c8bfae', '#b5a993', '#e6dfd0', '#a8a49a']);
-  const pod = bizPodium(H, x0, z0, x1, z1, ph, o.land === 'opera' ? '#ecdfc4' : pc, style, sr, faces, o.land);
+  const pod = bizPodium(H, x0, z0, x1, z1, o.land === 'opera' ? 13.4 : ph, o.land === 'opera' ? '#ecdfc4' : pc, style, sr, faces, o.land);
   if (o.land) bizLandmark(H, o.land, pod, faces, sr); else bizShop(H, pod, faces, sr);
   // the Twist must stay the tallest thing in the city: every body stops well under its sky deck, masts and spires too
   const capTop = TOWER.y + TOWER.deckH - 10; tall = Math.max(8, Math.min(tall, capTop - pod.top));
@@ -10029,8 +10037,9 @@ function buildObservatory(H) {
 //  lobbies, stepped plinths, cut corners, forecourts) and the landmark
 //  fronts you find your way by: cinema, theatre, hotel, bank, diner…
 // ============================================================
-// landmark fronts, one per block: 'column,row' of the downtown grid → what stands there
-const BIZ_LAND = { '0,1': 'museum', '3,0': 'library', '4,2': 'hotel', '2,2': 'cinema', '0,3': 'opera', '3,3': 'theatre', '1,5': 'diner', '4,5': 'post', '2,6': 'arcade', '3,7': 'radio', '0,9': 'baths', '4,8': 'bank' };
+// (block and quarter: 0 north-west, 1 north-east, 2 south-west, 3 south-east; and the side its front is on. They used to wait for a lot
+// at the south edge of their own block: on the compact map only three found one, and the other nine were never built)
+const LOT_LAND = { '1,2,2': ['museum', 's'], '1,2,3': ['radio', 's'], '1,3,3': ['arcade', 'e'], '1,4,0': ['post', 'n'], '2,3,0': ['hotel', 's'], '2,4,0': ['cinema', 'n'], '2,4,1': ['bank', 'n'], '2,4,2': ['opera', 's'], '2,4,3': ['theatre', 's'], '3,4,0': ['library', 'n'], '3,4,2': ['diner', 's'], '3,4,3': ['baths', 's'] };
 const BIZ_SHOPS = [['BAKERY', '#f2e2c0', '#7a3a2a'], ['CAFÉ', '#2f5f4a', '#f6f1e7'], ['BOOKS', '#3a4a7a', '#f2ead8'], ['FLOWERS', '#d9779a', '#fff6e0'], ['PHARMACY', '#f6f1e7', '#2f8f4a'], ['MUSIC', '#1b1a24', '#f2c14e'], ['TOYS', '#f2c14e', '#c4302b'], ['BIKES', '#2f8f9d', '#f6f1e7'], ['TAILOR', '#5a3a5a', '#f2e2c0'], ['NOODLES', '#c4302b', '#fff1c4']];
 const LAND_STYLE = { museum: 'steps', library: 'arcade', hotel: 'band', cinema: 'band', bank: 'steps', theatre: 'steps', diner: 'band', post: 'band', arcade: 'band', radio: 'lobby', baths: 'steps', opera: 'steps' };
 
@@ -10120,7 +10129,7 @@ function bizPodium(H, x0, z0, x1, z1, h, col, style, sr, faces, land) {
       if (skip < 0) K.rail(c, { hidden: true, loop: true, round: 0 }); else K.rail([0, 1, 2, 3].map(i => c[(skip + 1 + i) % 4]), { hidden: true, round: 0 });
     }
     box = [x0 + 2 * s, z0 + 2 * s, x1 - 2 * s, z1 - 2 * s];
-    body(box[0], box[1], box[2], box[3], hi + 0.8, top);
+    body(box[0], box[1], box[2], box[3], hi + 0.8, top, land === 'opera' ? 'plain' : 'building');
     if (!COLUMNED.has(land)) band(box[0], box[1], box[2], box[3], hi + 1.0, hi + 4.2);      // (no shops behind a museum's columns)
     plinth = hi + 0.84;
   } else if (style === 'corner' && faces.length >= 2 && w > 20 && d > 20) {
@@ -10161,31 +10170,84 @@ function bizPodium(H, x0, z0, x1, z1, h, col, style, sr, faces, land) {
       const db = frBox(fr, -1.3, 1.3, 3.58, 3.66); B.box(db[0], gh + 0.05, db[1], db[2], gh + 2.6, db[3], '#1f2a36', 'door', { outlineT: 0, edges: false });
     }
   }
-  cap(x0, z0, x1, z1, top);
+  if (land !== 'opera') cap(x0, z0, x1, z1, top);
   F.box(box[0], farY, box[1], box[2], top, box[3], col, null, { fac: 'building', ground: farY < hi ? hi : farY });
   return { base, top, lo, hi, box, plinth };
 }
 
+// ---------- the opera ----------
+const OPERA = { stone: '#efe6d4', pale: '#fbf4e4', gold: '#d9a93c', rose: '#c9857a', glow: '#ffcf7a' };
+// a column of rose marble with a gilt foot and head
+function operaColumn(H, [x, z], y0, y1, r = 0.4) {
+  const { K, W } = H, C = OPERA; K.cyl(x, y0 - 0.3, z, r * 1.45, 0.75, C.pale, { seg: 12, outline: 0.03 }); K.cyl(x, y0 + 0.45, z, r, y1 - y0 - 1.05, C.rose, { seg: 14, outline: 0.04 }); K.cyl(x, y1 - 0.62, z, r * 1.2, 0.34, C.gold, { seg: 12, outline: 0.03 }); K.cyl(x, y1 - 0.28, z, r * 1.5, 0.28, C.pale, { seg: 12, outline: 0.02 });
+  W.boxes.push({ x0: x - r, y0: y0 - 1, z0: z - r, x1: x + r, y1, z1: z + r, tag: 'pillar' });
+}
+// a gilt figure with open wings, an arm raised with a light
+function operaFigure(H, x, y, z, s = 1, yaw = 0) {
+  const { B } = H, A = new THREE.Matrix4().makeRotationY(yaw).setPosition(x, y, z), g = (geo, px, py, pz, rx = 0, ry = 0, rz = 0, c = OPERA.gold, k = 'plain') => B.add(geo, A.clone().multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz)).setPosition(px * s, py * s, pz * s)), c, k, { outlineT: k === 'lamp' ? 0 : 0.03, edges: false });
+  g(new THREE.CylinderGeometry(0.75 * s, 0.85 * s, 0.5 * s, 8), 0, 0.25, 0, 0, 0, 0, OPERA.pale); const P = [[0.52, 0.5], [0.40, 0.9], [0.26, 1.6], [0.30, 2.0], [0.24, 2.3], [0.09, 2.42], [0.09, 2.52]].map(([r, h]) => new THREE.Vector2(r * s, h * s)); g(new THREE.LatheGeometry(P, 12), 0, 0, 0); g(new THREE.SphereGeometry(0.21 * s, 10, 8), 0, 2.70, 0);
+  g(new THREE.CylinderGeometry(0.06 * s, 0.08 * s, 0.95 * s, 7), 0.36, 2.62, 0.08, 0, 0, -0.55); g(new THREE.SphereGeometry(0.16 * s, 8, 6), 0.64, 3.12, 0.08, 0, 0, 0, OPERA.glow, 'lamp'); g(new THREE.CylinderGeometry(0.06 * s, 0.08 * s, 0.8 * s, 7), -0.34, 1.85, 0.12, 0.3, 0, -0.45);
+  for (const q of [-1, 1]) for (let i = 0; i < 5; i++) g(new THREE.SphereGeometry(1, 10, 6).scale(0.17 * s, (0.98 - i * 0.13) * s, 0.07 * s), q * (1.02 - i * 0.17), 2.62 - i * 0.24, -0.22 - i * 0.012, 0, 0, -q * (0.24 + i * 0.05)); // (a folded wing: long feathers side by side, their tips up and out)
+}
+// its four fronts: tall round-headed windows with the chandeliers' light in them, on two floors, rose columns between; a gilt band, a deep
+// cornice with a balustrade you can grind all the way round; two corner pavilions; and over the door the balcony of the loggia
+function operaFronts(H, pod, front, y0, ym, hw, eo) {
+  const { K, B, W } = H, C = OPERA, [x0, z0, x1, z1] = pod.box, top = pod.top, flat = { outlineT: 0, edges: false }, thin = { outlineT: 0.04, edges: false };
+  const arch = (w, h, t) => { const s = new THREE.Shape(); s.moveTo(-w / 2, 0); s.lineTo(w / 2, 0); s.lineTo(w / 2, h - w / 2); s.absarc(0, h - w / 2, w / 2, 0, Math.PI); s.lineTo(-w / 2, 0); return new THREE.ExtrudeGeometry(s, { depth: t, bevelEnabled: false, curveSegments: 9 }); };
+  const G = {}; const geo = (w, h, t) => G[w + '/' + h + '/' + t] || (G[w + '/' + h + '/' + t] = arch(w, h, t));
+  for (const f of ['s', 'n', 'e', 'w']) {
+    const fr = faceFrame(f, x0, z0, x1, z1), isF = f === front.f, yaw = frYaw(fr), R = new THREE.Matrix4().makeRotationY(yaw), pav = isF ? 6.8 : 0, L = fr.L - 2 * pav, n = Math.max(3, Math.round(L / 4.3)) | 1, bw = L / n;
+    const put = (g, u, y, o, c, k = 'plain', op = flat) => { const [px, pz] = frPt(fr, u, o); B.add(g, R.clone().setPosition(px, y, pz), c, k, op); };
+    const win = (u, y, w, h, o = 0) => { put(geo(w + 0.55, h + 0.3, 0.10), u, y - 0.05, o + 0.0, C.pale, 'plain', thin); put(geo(w, h, 0.06), u, y, o + 0.10, C.glow, 'lamp'); put(new THREE.BoxGeometry(0.09, h - 0.15, 0.06), u, y + h / 2 - 0.05, o + 0.19, '#6a4a2a'); for (const q of [0.34, 0.66]) put(new THREE.BoxGeometry(w, 0.08, 0.06), u, y + h * q, o + 0.19, '#6a4a2a'); put(new THREE.BoxGeometry(0.34, 0.5, 0.16), u, y + h + 0.1, o + 0.1, C.gold, 'plain', thin); };
+    for (let k = 0; k < n; k++) { const u = -L / 2 + (k + 0.5) * bw, mid = isF && Math.abs(u) < hw - 0.6;
+      if (!mid) win(u, y0 + 0.75, Math.min(2.2, bw - 1.7), ym - y0 - 2.6);      // (behind the portico: the doors)
+      win(u, ym + 0.7, Math.min(2.4, bw - 1.6), top - ym - 2.0); }
+    for (let k = isF ? 0 : 1; k <= (isF ? n : n - 1); k++) { const u = -L / 2 + k * bw, h1 = top - 0.9; for (const [a, b] of [[ym + 0.35, h1]].concat(isF && Math.abs(u) < hw - 0.4 ? [] : [[y0 + 0.1, ym - 0.35]])) { put(new THREE.CylinderGeometry(0.25, 0.28, b - a - 0.7, 10), u, (a + b) / 2, 0.22, C.rose, 'plain', thin); put(new THREE.BoxGeometry(0.72, 0.38, 0.62), u, a + 0.19, 0.2, C.pale, 'plain', thin); put(new THREE.BoxGeometry(0.66, 0.34, 0.58), u, b - 0.17, 0.2, C.gold, 'plain', thin); } }
+    const band = (ya, yb, o, c, op = thin) => { const b = frBox(fr, -fr.L / 2 - o, fr.L / 2 + o, 0, o); B.box(b[0], ya, b[1], b[2], yb, b[3], c, 'plain', op); };
+    band(ym - 0.35, ym + 0.1, 0.55, C.pale); band(ym + 0.1, ym + 0.24, 0.42, C.gold, flat); band(top - 0.9, top - 0.45, 0.5, C.pale); band(top - 0.45, top + 0.06, 0.95, C.pale); band(top - 0.52, top - 0.42, 0.72, C.gold, flat);
+    // the balustrade: posts and little balusters under a rail
+    const m = Math.round(fr.L / 0.62); for (let k = 0; k <= m; k++) { const u = -fr.L / 2 + fr.L * k / m, big = k % 7 === 0; put(new THREE.BoxGeometry(big ? 0.42 : 0.2, 0.86, big ? 0.42 : 0.2), u, top + 0.48, 0.55, big ? C.stone : C.pale, 'plain', big ? thin : flat); }
+    band(top + 0.9, top + 1.05, 0.72, C.pale);
+    if (isF) {
+      for (const s of [-1, 1]) { const uc = s * (fr.L / 2 - 3.4), b = frBox(fr, uc - 3.4 - (s < 0 ? 0.6 : 0), uc + 3.4 + (s > 0 ? 0.6 : 0), 0, 0.85); K.box(b[0], y0 - 0.6, b[1], b[2], top + 1.1, b[3], C.stone, 'plain', { outlineT: 0.08 });
+        win(uc, y0 + 0.75, 2.6, ym - y0 - 2.4, 0.85); win(uc, ym + 0.7, 2.6, top - ym - 1.9, 0.85); for (const e of [-2.5, 2.5]) for (const [a, c] of [[y0 + 0.1, ym - 0.35], [ym + 0.35, top - 0.9]]) { put(new THREE.CylinderGeometry(0.27, 0.30, c - a - 0.7, 10), uc + e, (a + c) / 2, 1.1, C.rose, 'plain', thin); put(new THREE.BoxGeometry(0.76, 0.38, 0.7), uc + e, a + 0.19, 1.06, C.pale, 'plain', thin); put(new THREE.BoxGeometry(0.70, 0.34, 0.66), uc + e, c - 0.17, 1.06, C.gold, 'plain', thin); }
+        for (const [ya, yb, o, c] of [[ym - 0.35, ym + 0.1, 1.45, C.pale], [ym + 0.1, ym + 0.24, 1.3, C.gold], [top - 0.9, top - 0.4, 1.4, C.pale], [top - 0.4, top + 0.1, 1.75, C.pale], [top + 0.95, top + 1.2, 1.2, C.pale]]) { const q = frBox(fr, uc - 3.6 - (s < 0 ? 0.6 : 0), uc + 3.6 + (s > 0 ? 0.6 : 0), 0, o); B.box(q[0], ya, q[1], q[2], yb, q[3], c, 'plain', thin); } }
+      // the balcony over the door
+      const w = hw + 0.1, m2 = Math.round(2 * w / 0.55), edge = [[-w, 0.7], [-w, eo - 0.25], [w, eo - 0.25], [w, 0.7]].map(([u, o]) => { const [px, pz] = frPt(fr, u, o); return [px, ym + 1.0, pz]; });
+      for (let k = 0; k <= m2; k++) put(new THREE.BoxGeometry(k % 6 ? 0.18 : 0.4, 0.85, k % 6 ? 0.18 : 0.4), U.lerp(-w, w, k / m2), ym + 0.45, eo - 0.25, k % 6 ? C.pale : C.stone, 'plain', k % 6 ? flat : thin);
+      { const b = frBox(fr, -w - 0.2, w + 0.2, eo - 0.5, eo); K.box(b[0], ym + 0.85, b[1], b[2], ym + 1.0, b[3], C.pale, 'plain', { outlineT: 0.04 }); } K.rail(edge, { hidden: true, round: 0 });
+      for (const s of [-1, 1]) { const [px, pz] = frPt(fr, s * (w - 0.2), eo - 0.25); operaFigure(H, px, ym + 0.95, pz, 0.8, yaw); }
+    }
+  }
+  const e = 0.6, y = top + 1.12; K.rail([[x0 - e, y, z1 + e], [x0 - e, y, z0 - e], [x1 + e, y, z0 - e], [x1 + e, y, z1 + e]], { hidden: true, round: 0 });
+}
 // what stands on the opera's podium: an attic with gilt figures over the front, the round auditorium under a copper dome with
 // its lantern, and behind it the tall stage house
 function operaHouse(H, x0, z0, x1, z1, y) {
   const { K, B, F } = H, stone = '#efe6d4', pale = '#fbf4e4', gold = '#d9a93c', copper = '#6fb3a0', cx = (x0 + x1) / 2, w = x1 - x0, d = z1 - z0, M = (x, yy, z) => new THREE.Matrix4().makeTranslation(x, yy, z);
   const block = (a, b, c, e, y0, y1, kind = 'plain', col = stone) => { K.box(a, y0, b, c, y1, e, col, kind, { roofColor: '#d8cfbf', outlineT: 0.12 }); B.box(a - 0.25, y1 - 0.45, b - 0.25, c + 0.25, y1 + 0.05, e + 0.25, pale, 'plain', { outlineT: 0.05, edges: false }); F.box(a, y0, b, c, y1, e, col, null, { fac: 'building' }); };
-  // the attic over the front, a figure at each end and a lyre in the middle
-  const az0 = z1 - 6, az1 = z1 - 1.5; block(x0 + 3, az0, x1 - 3, az1, y - 0.2, y + 3.4);
-  for (let k = 0; k < 7; k++) { const x = U.lerp(x0 + 5.5, x1 - 5.5, k / 6); if (k === 3) continue; B.add(new THREE.TorusGeometry(0.72, 0.13, 6, 16), M(x, y + 1.55, az1 + 0.08), gold, 'plain', { outlineT: 0.03, edges: false }); }
-  for (const x of [x0 + 4.2, x1 - 4.2]) { const g = y + 3.45, z = (az0 + az1) / 2; K.box(x - 0.7, g, z - 0.7, x + 0.7, g + 0.7, z + 0.7, pale, 'plain', { outlineT: 0.04 }); K.cyl(x, g + 0.7, z, 0.42, 1.7, gold, { outline: 0.04, seg: 10 }); K.sphere(x, g + 2.72, z, 0.33, gold, { outline: 0.04, seg: 10 }); for (const s of [-1, 1]) B.add(new THREE.ConeGeometry(0.42, 2.0, 5), new THREE.Matrix4().makeRotationZ(s * 0.75).setPosition(x + s * 0.8, g + 2.3, z - 0.15), gold, 'plain', { outlineT: 0.03, edges: false }); }
-  { const g = y + 3.45, z = (az0 + az1) / 2; K.box(cx - 1.1, g, z - 0.6, cx + 1.1, g + 0.6, z + 0.6, pale, 'plain', { outlineT: 0.04 }); B.add(new THREE.TorusGeometry(1.0, 0.15, 7, 18, Math.PI), new THREE.Matrix4().makeRotationZ(Math.PI).setPosition(cx, g + 1.75, z), gold, 'plain', { outlineT: 0.03, edges: false }); for (const s of [-1, 1]) B.add(new THREE.CylinderGeometry(0.09, 0.15, 1.5, 7), new THREE.Matrix4().makeRotationZ(-s * 0.16).setPosition(cx + s * 1.1, g + 2.45, z), gold, 'plain', { outlineT: 0.03, edges: false }); K.box(cx - 1.25, g + 3.0, z - 0.1, cx + 1.25, g + 3.2, z + 0.1, gold, 'plain', { outlineT: 0.03 }); for (let i = -1; i <= 1; i++) B.box(cx + i * 0.42 - 0.03, g + 0.9, z - 0.03, cx + i * 0.42 + 0.03, g + 3.0, z + 0.03, pale, 'plain', { outlineT: 0, edges: false }); }
+  // the attic over the front: a low storey with round windows, a curved gable in the middle with the lyre, a winged figure at each end
+  const az0 = z1 - 7.5, az1 = z1 - 2.6, zf = (az0 + az1) / 2; block(x0 + 7.4, az0, x1 - 7.4, az1, y - 0.2, y + 2.7);
+  for (let k = 0; k < 6; k++) { const x = U.lerp(x0 + 9.2, x1 - 9.2, k / 5); if (Math.abs(x - cx) < 4.6) continue; B.add(new THREE.TorusGeometry(0.72, 0.13, 6, 16), M(x, y + 1.25, az1 + 0.08), gold, 'plain', { outlineT: 0.03, edges: false }); B.add(new THREE.CylinderGeometry(0.66, 0.66, 0.1, 16).rotateX(Math.PI / 2), M(x, y + 1.25, az1 + 0.03), '#ffcf7a', 'lamp', { outlineT: 0, edges: false }); }
+  { const half = (r, t, z, c, sy = 0.72) => { const s = new THREE.Shape(); s.absarc(0, 0, r, 0, Math.PI); B.add(new THREE.ExtrudeGeometry(s, { depth: t, bevelEnabled: false, curveSegments: 20 }).scale(1, sy, 1), M(cx, y + 0.1, z), c, 'plain', { outlineT: 0.06, edges: false }); };
+    half(5.0, 1.6, az1 - 1.2, pale); half(4.5, 0.12, az1 + 0.4, gold); half(4.3, 0.1, az1 + 0.46, '#8a1f33'); H.W.boxes.push({ x0: cx - 4, y0: y, z0: az1 - 1.2, x1: cx + 4, y1: y + 3, z1: az1 + 0.4, tag: 'wall' });
+    const g = y + 0.45, z = az1 + 0.75, L = (geo, x, yy, rz = 0) => B.add(geo, new THREE.Matrix4().makeRotationZ(rz).setPosition(cx + x, g + yy, z), gold, 'plain', { outlineT: 0.03, edges: false });
+    L(new THREE.TorusGeometry(0.78, 0.15, 7, 18, Math.PI), 0, 0.95, Math.PI); for (const s of [-1, 1]) { L(new THREE.CylinderGeometry(0.10, 0.15, 1.15, 7), s * 0.90, 1.45, -s * 0.22); L(new THREE.TorusGeometry(0.17, 0.07, 6, 12), s * 1.16, 2.06); for (let i = 0; i < 4; i++) L(new THREE.SphereGeometry(0.2, 8, 6).scale(1.5, 0.55, 0.5), s * (1.75 + i * 0.42), 0.55 + (i % 2) * 0.28 - i * 0.05, s * 0.5); } L(new THREE.BoxGeometry(1.9, 0.14, 0.14), 0, 1.72); for (let i = -1; i <= 1; i++) L(new THREE.CylinderGeometry(0.03, 0.03, 1.45, 5), i * 0.32, 0.98); }
+  for (const x of [x0 + 8.4, x1 - 8.4]) operaFigure(H, x, y + 2.75, zf + 0.8, 1.05);
+  // the corner pavilions carry a small dome each
+  for (const x of [x0 + 3.4, x1 - 3.4]) { const z = z1 - 3.4, r = 3.0; K.cyl(x, y + 1.0, z, r, 1.0, stone, { seg: 20, outline: 0.06 }); K.cyl(x, y + 1.9, z, r + 0.25, 0.3, pale, { seg: 20, outline: 0.04 }); B.add(new THREE.SphereGeometry(r - 0.1, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.95, 1), M(x, y + 2.2, z), copper, 'plain', { outlineT: 0.07, edges: false }); F.add(new THREE.SphereGeometry(r, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), M(x, y + 2, z), copper);
+    K.cyl(x, y + 4.9, z, 0.5, 0.5, gold, { seg: 10, outline: 0.03 }); B.add(new THREE.ConeGeometry(0.24, 1.7, 8), M(x, y + 6.2, z), gold, 'plain', { outlineT: 0.03, edges: false }); K.sphere(x, y + 5.6, z, 0.34, gold, { outline: 0.03, seg: 10 }); }
   // the auditorium
-  const R = Math.min(w / 2 - 3, 13), cz = az0 - R + 1.2, dh = 5.2;
+  const R = Math.min(w / 2 - 3, 13), cz = az0 - R + 0.6, dh = 5.2;
   K.cyl(cx, y - 0.2, cz, R, dh + 0.2, stone, { seg: 32, outline: 0.12 }); K.cyl(cx, y + dh, cz, R + 0.45, 0.6, pale, { seg: 32, outline: 0.06 }); H.W.boxes.push({ x0: cx - R * 0.72, y0: y - 1, z0: cz - R * 0.72, x1: cx + R * 0.72, y1: y + dh + R * 0.55, z1: cz + R * 0.72, tag: 'dome' });
-  for (let k = 0; k < 20; k++) { const a = (k + 0.5) / 20 * Math.PI * 2, m = new THREE.Matrix4().makeRotationY(a).setPosition(cx + Math.sin(a) * R, y + 2.5, cz + Math.cos(a) * R); B.add(new THREE.BoxGeometry(1.5, 2.9, 0.16), m, '#4a5f7a', 'plain', { outlineT: 0.05, edges: false }); const p = (k + 1) / 20 * Math.PI * 2; B.add(new THREE.CylinderGeometry(0.28, 0.28, dh, 8), M(cx + Math.sin(p) * (R + 0.12), y + dh / 2, cz + Math.cos(p) * (R + 0.12)), pale, 'plain', { outlineT: 0.03, edges: false }); }
+  for (let k = 0; k < 20; k++) { const a = (k + 0.5) / 20 * Math.PI * 2, m = new THREE.Matrix4().makeRotationY(a).setPosition(cx + Math.sin(a) * R, y + 2.5, cz + Math.cos(a) * R); B.add(new THREE.BoxGeometry(1.5, 2.9, 0.16), m, '#ffcf7a', 'lamp', { outlineT: 0.05, edges: false }); const p = (k + 1) / 20 * Math.PI * 2; B.add(new THREE.CylinderGeometry(0.28, 0.28, dh, 8), M(cx + Math.sin(p) * (R + 0.12), y + dh / 2, cz + Math.cos(p) * (R + 0.12)), pale, 'plain', { outlineT: 0.03, edges: false }); }
   const sy = 0.62, dome = (r, a, b, h) => new THREE.SphereGeometry(r, a, b, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, h, 1), top = y + dh + 0.6;
   B.add(dome(R - 0.2, 32, 10, sy), M(cx, top, cz), copper, 'plain', { outlineT: 0.12, edges: false }); F.add(dome(R, 12, 4, sy), M(cx, y + dh, cz), copper); F.add(new THREE.CylinderGeometry(R, R, dh, 12), M(cx, y + dh / 2, cz), stone);
   for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, pts = []; for (let i = 0; i <= 8; i++) { const e = i / 8 * Math.PI * 0.46, q = (R - 0.12) * Math.cos(e); pts.push(new THREE.Vector3(cx + Math.sin(a) * q, top + (R - 0.12) * sy * Math.sin(e), cz + Math.cos(a) * q)); } B.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 10, 0.13, 5), null, '#4f9482', 'plain', { outlineT: 0, edges: false }); }
   const lt = top + (R - 0.2) * sy; K.cyl(cx, lt - 0.5, cz, 1.9, 0.9, pale, { seg: 16, outline: 0.05 }); for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; K.cyl(cx + Math.sin(a) * 1.45, lt + 0.4, cz + Math.cos(a) * 1.45, 0.16, 2.1, pale, { seg: 6, outline: 0.03 }); } K.cyl(cx, lt + 0.4, cz, 0.8, 2.1, '#ffe2a0', { kind: 'lamp', seg: 10, outline: 0 });
   K.cyl(cx, lt + 2.5, cz, 1.85, 0.3, pale, { seg: 16, outline: 0.04 }); B.add(dome(1.6, 16, 6, 1), M(cx, lt + 2.8, cz), copper, 'plain', { outlineT: 0.05, edges: false }); K.cyl(cx, lt + 4.3, cz, 0.12, 1.3, gold, { seg: 6, outline: 0.02 }); K.sphere(cx, lt + 5.9, cz, 0.42, gold, { outline: 0.04, seg: 10 });
   // the stage house: high walls with no windows, a shallow copper roof end to end
+  K.rail(Array.from({ length: 33 }, (_, k) => { const a = k / 32 * Math.PI * 2; return [cx + Math.sin(a) * (R + 0.42), y + dh + 0.68, cz + Math.cos(a) * (R + 0.42)]; }), { hidden: true, loop: true, round: 0 });      // (the ledge at the dome's foot: all the way round)
   const sz1 = Math.max(z0 + 9, Math.min(cz - R * 0.62, z0 + 14)), sh = 14.5; block(x0 + 5, z0 + 1.5, x1 - 5, sz1, y - 0.2, y + sh);
   for (let k = 0; k <= 6; k++) { const x = U.lerp(x0 + 5.4, x1 - 5.4, k / 6); for (const z of [z0 + 1.5, sz1]) B.box(x - 0.35, y, z - 0.18, x + 0.35, y + sh - 0.5, z + 0.18, pale, 'plain', { outlineT: 0.03, edges: false }); }
   { const L = x1 - x0 - 9.4, D = sz1 - z0 - 0.9; B.add(prismGeo(L, 3.4, D, true), M(cx, y + sh + 0.05, (z0 + 1.5 + sz1) / 2), copper, 'plain', { outlineT: 0.08, edges: false }); F.add(prismGeo(L, 3.4, D, true), M(cx, y + sh, (z0 + 1.5 + sz1) / 2), copper); }
@@ -10223,6 +10285,7 @@ function bizLandmark(H, kind, pod, faces, sr) {
     for (let y = gh + 5.6; y < pod.top + 4.6; y += 1.1) fb(-hw - 0.9, -hw - 0.6, 1.6, 1.7, y, y + 0.5, '#fff1c4', 'lamp', { ol: 0 });
     doors(); for (const u of [-hw + 1.6, hw - 1.6]) fb(u - 1.1, u + 1.1, 0.02, 0.12, gh + 0.7, gh + 3.1, pick(sr, ['#f2c14e', '#2f8f9d', '#d9779a', '#3e8f86']));
     { const b = frBox(fr, -1, 1, 1.6, 3.0); K.box(b[0], gl - 0.5, b[1], b[2], gh + 2.3, b[3], '#f2e2c0', 'plain', { outlineT: 0.05 }); }
+    { const [sx, sz] = frPt(fr, 0, 4); H.spot('cinema', sx, sz, 30); }
     roofBoard(H, 'CINEMA', fr, pod.top, red, '#fff1c4');
   } else if (kind === 'theatre' || kind === 'opera' || kind === 'museum' || kind === 'bank' || kind === 'baths') {
     const stone = kind === 'bank' ? '#cfc8b8' : kind === 'baths' ? '#d8e4e2' : '#efe6d4', n = kind === 'bank' ? 4 : 6, py = pod.plinth;
@@ -10238,12 +10301,13 @@ function bizLandmark(H, kind, pod, faces, sr) {
       for (const u of [-sw + 0.3, 0, sw - 0.3]) { const a = frPt(fr, u, o1 + 0.5), b = frPt(fr, u, 1.5), c = frPt(fr, u, 0.7); K.rail([[a[0], g0 + 0.95, a[1]], [b[0], py + 0.95, b[1]], [c[0], py + 0.95, c[1]]], { color: '#c9a24a', postColor: '#7a7468', postMax: 1.3, round: 0, radius: 0.05 }); }
       const rr = frBox(fr, -sw - 0.5, sw + 0.5, 0, o1 + 1); H.reserve(rr);
     }
-    for (let k = 0; k < n; k++) { const u = U.lerp(-hw + 1, hw - 1, k / (n - 1)); if (kind === 'bank') { const b = frBox(fr, u - 0.6, u + 0.6, co - 0.6, co + 0.6); K.box(b[0], gl - 1, b[1], b[2], gh + ch, b[3], stone, 'paving', { outlineT: 0.06 }); } else col(u, co, 0.55, gh + ch, stone); }
+    for (let k = 0; k < n; k++) { const u = U.lerp(-hw + 1, hw - 1, k / (n - 1)); if (kind === 'bank') { const b = frBox(fr, u - 0.6, u + 0.6, co - 0.6, co + 0.6); K.box(b[0], gl - 1, b[1], b[2], gh + ch, b[3], stone, 'paving', { outlineT: 0.06 }); } else if (kind === 'opera') operaColumn(H, frPt(fr, u, co), py ?? gl, gh + ch, 0.5); else col(u, co, 0.55, gh + ch, stone); }
     fb(-hw - 0.2, hw + 0.2, 0, eo, gh + ch, gh + ch + 1.1, stone, 'paving', { solid: true });
-    if (kind !== 'bank') { const [px, pz] = frPt(fr, 0, eo / 2), pd = eo + 0.2; B.add(prismGeo(ax ? 2 * hw + 0.8 : pd, 2.6, ax ? pd : 2 * hw + 0.8, !ax), new THREE.Matrix4().makeTranslation(px, gh + ch + 1.1, pz), kind === 'museum' ? '#c9b89a' : kind === 'baths' ? '#5fa8b8' : kind === 'opera' ? '#6fb3a0' : '#b85a3a', 'plain', { outlineT: 0.06, edges: false }); }
+    if (kind !== 'bank' && kind !== 'opera') { const [px, pz] = frPt(fr, 0, eo / 2), pd = eo + 0.2; B.add(prismGeo(ax ? 2 * hw + 0.8 : pd, 2.6, ax ? pd : 2 * hw + 0.8, !ax), new THREE.Matrix4().makeTranslation(px, gh + ch + 1.1, pz), kind === 'museum' ? '#c9b89a' : kind === 'baths' ? '#5fa8b8' : kind === 'opera' ? '#6fb3a0' : '#b85a3a', 'plain', { outlineT: 0.06, edges: false }); }
     doors(py ? py + 0.02 : gh + 0.65); lit(0, 2, gh + ch - 0.3);
-    const [bg, fg, name] = { theatre: ['#7a1f2a', '#f2c14e', 'THEATRE'], opera: ['#1f2a44', '#f2c14e', 'OPERA'], museum: ['#2a2838', '#f6f1e7', 'MUSEUM'], bank: ['#2f3a34', '#e8c87a', 'BANK'], baths: ['#2f8f9d', '#f6f1e7', 'BATHS'] }[kind];
+    const [bg, fg, name] = { theatre: ['#7a1f2a', '#f2c14e', 'THEATRE'], opera: ['#8a1f33', '#f2c14e', 'OPERA'], museum: ['#2a2838', '#f6f1e7', 'MUSEUM'], bank: ['#2f3a34', '#e8c87a', 'BANK'], baths: ['#2f8f9d', '#f6f1e7', 'BATHS'] }[kind];
     if (kind === 'theatre' || kind === 'opera') for (let k = 0; k < n - 1; k++) { const u = U.lerp(-hw + 1, hw - 1, (k + 0.5) / (n - 1)); if (Math.abs(u) > 3) fb(u - 0.5, u + 0.5, 0.05, 0.12, gh + 3.2, gh + ch - 0.4, bg); }
+    if (kind === 'opera') operaFronts(H, pod, fr, py ?? gh, gh + ch + 1.1, hw, eo);
     // the opera's own music, and the two who sing and play for the people on the pavement
     if (kind === 'opera') { const [sx, sz] = frPt(fr, hw - 2, 7), mid = frPt(fr, hw + 4.9, 3.2); H.spot('opera', sx, sz, 48, { crowd: [[0.4, 5.9], [2.6, 6.6], [4.6, 6.3], [6.1, 6.9], [8.4, 6.2], [10.3, 5.2]].map(([u, o]) => { const [x, z] = frPt(fr, hw + u, o); return { x, z, a: Math.atan2(mid[0] - x, mid[1] - z) }; }) }); const yaw = frYaw(fr); for (const [w, u, a] of [['voice', hw + 3.4, 0.1], ['violin', hw + 6.4, -0.25]]) { const [x, z] = frPt(fr, u, 3.2); H.busker(w, x, z, yaw + a, false); } }
     if (kind === 'museum') { const [px, pz] = frPt(fr, py ? hw + 2.4 : hw - 1, py ? 4.4 : 7.5), g = terrainAt(px, pz); K.box(px - 1.1, g - 0.5, pz - 1.1, px + 1.1, g + 0.7, pz + 1.1, '#cfc6b4', 'paving', { outlineT: 0.05 }); put(H.SH.BOX, px, g + 2.1, pz, 1.7, 1.7, 1.7, '#e4572e', 'plain', 0.06, 0.6, 0.62, 0.78); for (const u of [-hw + 0.5, hw - 0.5]) fb(u - 0.45, u + 0.45, 4.25, 4.33, gh + ch - 4.2, gh + ch - 0.2, u < 0 ? '#2f8f9d' : '#e4572e'); }
@@ -10279,6 +10343,7 @@ function bizLandmark(H, kind, pod, faces, sr) {
     [['#ff5ab0', gh + 4.5], ['#5ad8ff', gh + 3.3], ['#ffe45a', gh + 0.3]].forEach(([c, y]) => fb(-hw, hw, 0.14, 0.22, y, y + 0.12, c, 'lamp', { ol: 0 }));
     for (const u of [-hw + 0.1, hw - 0.1]) fb(u - 0.06, u + 0.06, 0.14, 0.22, gh + 0.3, gh + 4.6, '#ff5ab0', 'lamp', { ol: 0 });
     lit(0, 2.5, gh + 3.2);
+    { const [sx, sz] = frPt(fr, 0, 4); H.spot('arcade', sx, sz, 30); }
     roofBoard(H, 'ARCADE', fr, pod.top, pu, '#ffe45a', 11, 3);
   } else if (kind === 'library') {
     for (const u of [-hw + 1, hw - 1]) { const [px, pz] = frPt(fr, u, 1.8); H.lamp(px, pz, { style: 'globe', h: 3.4, color: '#3a4a7a', sound: 'lamp' }); }
@@ -12830,11 +12895,39 @@ function bandstand(H, bx, bz, r) {
   H.spot('bandstand', bx, bz, 14);
   for (let i = 0; i < 10; i++) { const a = r() * 6.28, d = br + 6 + r() * 10; const x = bx + Math.cos(a) * d, z = bz + Math.sin(a) * d; if (H.clearOf(x - 1.5, z - 1.5, x + 1.5, z + 1.5, 0)) H.picnic(x, z, 'lake', r); }
 }
+// The old town's station: another world from the streets above it. Neon along the walls, big enamel panels, a woman with a
+// synthesizer and her loudspeakers. (The hall itself: undergroundHall, metro.js)
+function underTown(H) {
+  const { K, B, W } = H, st = W.stations.find(s => s.under); if (!st) return; const M = W.metro, N = M.N, PH = 1.2, HW = STN.hw, CY = STN.ceil, p = st.p, hn = 16, flat = { outlineT: 0, edges: false }, thin = { outlineT: 0.03, edges: false };
+  const P = (k) => M.pts[(st.i + k + N) % N], at = (q, o) => [q.x - q.dz * o, q.z + q.dx * o], door = (k, sd) => st.exits.some(e => e.sd === sd && k >= e.k - 1.6 && k <= e.k + 1.6);
+  const PAL = ['#19e0ff', '#3f8dff', '#8a5cff', '#e04bff', '#ff4fa0'], _a = new THREE.Color(), _b = new THREE.Color(), mix = (t) => { const u = U.clamp(t, 0, 0.999) * 4, i = Math.floor(u); return '#' + _a.set(PAL[i]).lerp(_b.set(PAL[i + 1]), u - i).getHexString(); };
+  const NE = [], HA = [];      // (tubes that shine by day too: a lamp's colour only comes up at night; and the glow round them)
+  const wallBox = (k0, k1, sd, o0, y0, y1, t, c, kind = 'plain', op = flat) => { const lit = kind === 'neon'; const a = P(Math.floor(k0)), b = P(Math.floor(k1)), L3 = M.step, ax = a.x + a.dx * L3 * (k0 % 1), az = a.z + a.dz * L3 * (k0 % 1), bx = b.x + b.dx * L3 * (k1 % 1), bz = b.z + b.dz * L3 * (k1 % 1), dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz), o = sd * (HW - o0 - t / 2), mx = (ax + bx) / 2 - dz / l * o, mz = (az + bz) / 2 + dx / l * o;
+    const mm = new THREE.Matrix4().makeRotationY(Math.atan2(dx, dz)).setPosition(mx, a.y + (y0 + y1) / 2, mz), tube = (e) => new THREE.BoxGeometry(t + e, y1 - y0 + e * 2, l + 0.02);
+    if (lit) { NE.push([tube(0), mm, c]); for (const e of [0.10, 0.18, 0.28, 0.40, 0.55, 0.75]) HA.push([new THREE.PlaneGeometry(l, y1 - y0 + e * 2).rotateY(-sd * Math.PI / 2).translate(-sd * (t / 2 + 0.03), 0, 0), mm, c]); } else B.add(tube(0), mm, c, kind, op); };
+  for (let k = -hn; k < hn; k++) for (const sd of [-1, 1]) {
+    const t = (k + hn) / (2 * hn), c = mix(sd > 0 ? t : 1 - t);
+    wallBox(k, k + 1, sd, 0.05, CY - 0.62, CY - 0.5, 0.12, c, 'neon'); if (!door(k + 0.5, sd)) wallBox(k, k + 1, sd, 0.02, PH, PH + 1.05, 0.10, '#2b2f52'), wallBox(k, k + 1, sd, 0.04, PH + 1.05, PH + 1.13, 0.12, c, 'neon');
+  }
+  // the panels: night-blue enamel, moons and hills and rails in flat colours
+  const r = U.rng(909), disc = (q, sd, u, y, rad, c, half, o) => { const [x, z] = at(q, sd * (HW - o)), g = new THREE.CylinderGeometry(rad, rad, 0.05, 28, 1, false, 0, half ? Math.PI : Math.PI * 2); g.rotateZ(Math.PI / 2); B.add(g, new THREE.Matrix4().makeRotationY(Math.atan2(q.dx, q.dz)).setPosition(x + q.dx * u, q.y + y, z + q.dz * u), c, 'plain', flat); };
+  for (const sd of [-1, 1]) for (const k of [-14, -5, 1, 7]) { if ([k, k + 1, k + 2, k + 3].some(j => door(j, sd))) continue; const q = P(k + 1), y0 = PH + 1.5, y1 = CY - 1.0; wallBox(k, k + 3, sd, 0.03, y0, y1, 0.08, '#1c2148', 'plain', thin);
+    const C = ['#ff7a59', '#ffc94d', '#2fc4b2', '#7a6cff', '#f2ead8']; for (let i = 0; i < 4; i++) disc(q, sd, -1.9 + i * 2.35 + r() * 0.5, y0 + 0.02, 0.9 + r() * 0.35, C[(i + k + 20) % 4], true, 0.15 + i * 0.012); disc(q, sd, 1.2 + r() * 2.6, y1 - 0.95, 0.62, C[4], false, 0.14); for (let i = 0; i < 3; i++) wallBox(k + 0.1, k + 2.9, sd, 0.12, y1 - 0.35 - i * 0.16, y1 - 0.28 - i * 0.16, 0.03, C[(i + k + 21) % 4]); }
+  for (const [L, o] of [[NE, { vertexColors: true }], [HA, { vertexColors: true, transparent: true, opacity: 0.085, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }]]) { const m = new THREE.Mesh(mergeParts(L), new THREE.MeshBasicMaterial(o)); m.renderOrder = o.transparent ? 4 : 0; W.group.add(m); }
+  // the player, on the north platform between the two stairways, and her two stacks of speakers
+  const q = P(-2), sd = -1, [bx, bz] = at(q, sd * 7.2), yaw = Math.atan2(q.dz * sd, -q.dx * sd) + Math.PI, py = q.y + PH, F = [-q.dz * -sd, q.dx * -sd];
+  H.busker('synth', bx, bz, Math.atan2(F[0], F[1]), false, py + 0.02);
+  for (const s of [-1, 1]) { const x = bx + q.dx * s * 2.5 - F[0] * 0.55, z = bz + q.dz * s * 2.5 - F[1] * 0.55, m = (dy, o = 0) => new THREE.Matrix4().makeRotationY(Math.atan2(F[0], F[1])).setPosition(x + F[0] * o, py + dy, z + F[1] * o);
+    for (const [h, y, rad] of [[1.05, 0.53, 0.36], [0.85, 1.49, 0.25]]) { B.add(new THREE.BoxGeometry(0.95, h, 0.7), m(y), '#23202e', 'plain', thin); for (const [rr, c, o] of [[rad, '#4a4658', 0.36], [rad * 0.72, '#17151f', 0.375], [rad * 0.3, mix(s > 0 ? 0.85 : 0.1), 0.39]]) { const g = new THREE.CylinderGeometry(rr, rr, 0.03, 20); g.rotateX(Math.PI / 2); B.add(g, m(y, o), c, rr < 0.12 ? 'lamp' : 'plain', flat); } }
+    W.boxes.push({ x0: x - 0.5, y0: py - 0.2, z0: z - 0.45, x1: x + 0.5, y1: py + 1.92, z1: z + 0.45, tag: 'crate' }); }
+  W.spots.push({ key: 'underground', x: p.x + p.dx * 6, y: py, z: p.z + p.dz * 6, r: 66, inner: 46, w: 0, under: true });
+}
 // What had fallen off the edge when the map was drawn together, and was missed: the bandstand and its brass band (on the lawn
 // above the lake road), the saxophone on the tower's plaza, the flute by the forest pond, gulls sitting on the quay and the pier.
 // In real coordinates
 function broughtBack(H) {
   const W = H.W; bandstand(H, -116, 466, U.rng(1911)); H.path([[-116, 478.5], [-116, 491]], 3.4, '#d9cdb0');
+  underTown(H);
   H.busker('sax', 134, -80, 0.5); H.busker('flute', -311, 130, -Math.PI / 2);
   const y = terrainAt(400, PLAN.docksQuayZ - 1.5) + 0.02;
   (W.gullSpots = W.gullSpots || []).push([330, PLAN.docksQuayZ - 1, 5, y], [505, PLAN.docksQuayZ - 1, 6, y], [612, PLAN.docksQuayZ - 1, 4, y]);
@@ -15297,6 +15390,48 @@ void main(){ float z = texture2D(tD,gl_FragCoord.xy/uRes).r; if ((uNear*uFarP)/(
     aria: line(`A4:4 D5:8 E5:4 | F5:10 E5:2 D5:4 | Bb5:8 A5:4 G5:4 | E5:12 r:4 | A4:4 F5:8 E5:4 | G5:8 E5:4 C5:4 | A5:12 G5:2 F5:2 | E5:8 C#5:4 r:4 | F5:4 Bb5:8 C6:4 | C6:6 A5:2 F5:8 | G5:4 Bb5:8 D6:4 | C6:4 A5:4 F#5:8 | G5:4 D6:8 Bb5:4 | A5:12 F5:4 | E5:6 F5:2 G5:4 C#5:4 | D5:12 r:4`),
     last: line(`G5:4 D6:8 Bb5:4 | D6:12 A5:4 | G5:6 F5:2 E5:4 C#5:4 | D5:14 r:2`),
     ariaC: harmony(`D3/F3,A3,D4 | Bb2/F3,Bb3,D4 | G2/G3,Bb3,D4 | A2/G3,A3,C#4 | D3/F3,A3,D4 | C3/G3,Bb3,E4 | F2/A3,C4,F4 | A2/G3,A3,C#4 | Bb2/F3,Bb3,D4 | A2/F3,A3,C4 | G2/G3,Bb3,D4 | D3/F#3,A3,C4 | G2/G3,Bb3,D4 | A2/F3,A3,D4 | A2/G3,A3,C#4 | D3/F3,A3,D4`) };
+  // UNDER THE OLD TOWN: guitars swing in the streets, and down here it is slow deep house. A soft four on the floor, straight
+  // where the street is in triplets, a chord thrown into a long echo, a sub, a sequence that opens and closes, a gliding lead
+  const UG = {
+    ch: [[60, 64, 67, 71], [60, 64, 67, 71], [57, 60, 64, 67], [57, 60, 64, 67], [60, 62, 65, 69], [60, 62, 65, 69], [59, 62, 67, 71], [59, 62, 64, 68]], root: [33, 33, 41, 41, 38, 38, 40, 40],
+    lead: line(`E5:6 D5:2 C5:4 B4:4 | A4:10 r:2 E5:4 | G5:6 E5:2 D5:4 C5:4 | E5:12 r:4 | F5:6 E5:2 D5:4 C5:4 | A4:6 C5:2 D5:8 | E5:6 G5:2 F#5:4 D5:4 | E5:8 D5:4 B4:4`),
+  };
+  function underground(c, w) {
+    const E = Sound._E, I = E.I, q = c.idx % 16, n = Math.floor(c.idx / 16), bar = n % 8, sx = c.dsd, sec = Math.floor(n / 8) % 4, C = UG.ch[bar], root = UG.root[bar]; if (!I.dub) return;
+    const full = sec !== 0;      // (eight bars of drums and echo, then the lead twice, then the sequence alone)
+    if (q % 4 === 0 && !(sec === 3 && bar === 7 && q > 7)) I.kick(c.t, w * 0.8, undefined, 105, 42, 0.26); if (q % 4 === 2) I.hat(c.t, w * 0.5, true); if (q % 2 === 1 || q % 4 === 0) I.shaker(c.t, w * (q % 4 === 3 ? 0.4 : 0.22)); if (q === 4 || q === 12) I.clap(c.t, w * 0.5); if (bar % 2 && q === 15) I.rim(c.t, w * 0.4);
+    if (q === 3 || q === 10) I.dub(c.t, C, w * (q === 3 ? 1 : 0.75), undefined, 900 + 1100 * (0.5 - 0.5 * Math.cos(n / 16 * Math.PI * 2)));
+    for (const [s, l, o] of [[0, 3, 0], [6, 2, 0], [11, 2, 12], [14, 2, 7]]) if (q === s) I.sub(c.t, root + (o === 7 && root > 38 ? 0 : o), sx * l, w * 0.9);
+    if (sec === 0 || sec === 3 || bar > 3) { const k = [0, 2, 1, 3, 2, 0, 3, 1][(c.idx * 3) % 8]; if (q % 8 !== 7) I.seq(c.t, C[k] + (q % 4 === 3 ? 12 : 0), sx * 0.8, w * (q % 4 === 0 ? 0.9 : 0.6), undefined, 500 + 1700 * (0.5 - 0.5 * Math.cos((n + q / 16) / 8 * Math.PI))); }
+    if ((sec === 1 || sec === 2)) for (const [p, m, l] of UG.lead[bar]) if (p === q) { I.glow(c.t, m, l * sx, w * 0.95); if (sec === 2 && l > 4) I.glow(c.t, E.nearest(m - 5, C.map(x => x + (m > 74 ? 12 : 0))), l * sx, w * 0.35); }
+    if (n % 16 === 8 && q === 0) { I.glock(c.t, 76, w * 0.5); I.glock(c.t + sx * 3, 72, w * 0.5); I.glock(c.t + sx * 6, 67, w * 0.5); }      // (the platform's chime)
+  }
+  // THE ARCADE, downtown: what comes out of its open doors. Three voices and a noise, as in the old consoles
+  const AR = {
+    tune: line(`D5:2 F5:2 A5:2 D6:2 C6:3 A5:1 F5:2 A5:2 | Bb5:3 A5:1 G5:2 F5:2 G5:4 D5:4 | C5:2 E5:2 G5:2 C6:2 Bb5:3 G5:1 E5:2 G5:2 | A5:3 G5:1 F5:2 E5:2 F5:4 A5:4 | D6:2 D6:1 C6:1 A5:2 F5:2 D5:2 F5:2 A5:2 C6:2 | Bb5:2 D6:2 F6:2 D6:2 C6:2 Bb5:2 A5:2 G5:2 | A5:2 E5:2 G5:2 E5:2 C#5:2 E5:2 A5:2 G5:2 | F5:2 E5:2 D5:4 D6:4 r:4`),
+    ch: harmony(`D3/F4,A4,D5 | G2/G4,Bb4,D5 | C3/G4,C5,E5 | F2/F4,A4,C5 | D3/F4,A4,D5 | Bb2/F4,Bb4,D5 | A2/G4,A4,C#5 | D3/F4,A4,D5`),
+  };
+  function arcade(c, w) {
+    const E = Sound._E, I = E.I, q = c.idx % 16, n = Math.floor(c.idx / 16), bar = n % 8, sx = c.dsd, h = AR.ch[bar][0], two = n % 16 > 7; if (!I.chip) return; const t = c.t;
+    for (const [p, m, l] of AR.tune[bar]) if (p === q) { I.chip(t, m, l * sx, w * 0.9); if (two && l > 1) I.chip(t + sx, m - 12, l * sx * 0.8, w * 0.3); }
+    I.chip(t, h[1 + q % 3], sx * 0.45, w * 0.26); I.chip(t + sx / 2, h[1 + (q + 1) % 3] + (two ? 12 : 0), sx * 0.45, w * 0.22);      // (a chord is three notes in a hurry)
+    if (q % 2 === 0) I.chip(t, h[0] + (q % 4 === 2 ? 12 : 0), sx * 1.5, w * 0.5, undefined, 'square');
+    if (q % 8 === 0) I.kick(t, w * 0.55, undefined, 180, 60, 0.12); if (q % 8 === 4) I.snare(t, w * 0.4); if (q % 2 === 0) I.hat(t, w * 0.3);
+    if (n % 8 === 7 && q > 11) I.chip(t, 74 + (q - 12) * 5, sx * 0.7, w * 0.4);
+  }
+  // THE CINEMA: a silent film is on, and somebody plays for it. Left hand strides, right hand runs a little ahead of the beat
+  const CI = {
+    tune: line(`C5:2 A5:3 C5:1 F5:2 A5:4 C6:4 | A5:2 F#5:3 A5:1 C6:2 A5:4 F#5:4 | B5:2 D6:3 B5:1 G5:2 B5:4 D6:4 | C6:2 Bb5:3 G5:1 E5:2 G5:4 C5:4 | C5:2 A5:3 C5:1 F5:2 A5:2 C6:2 F6:4 | E6:2 D6:3 C6:1 A5:2 F#5:4 D5:4 | G5:2 B5:2 D6:2 F6:2 E6:2 C6:2 Bb5:2 G5:2 | F5:4 A5:2 C6:2 F6:4 r:4
+      | D5:2 D6:2 C#6:2 D6:2 A5:4 F5:4 | E5:2 D6:2 C#6:2 Bb5:2 A5:4 G5:4 | F5:2 A5:2 D6:2 F6:2 E6:4 D6:4 | C#6:2 E6:2 A5:2 C#6:2 E5:4 r:4 | Bb5:2 D6:3 Bb5:1 F5:2 D6:4 Bb5:4 | A5:2 C6:3 A5:1 F5:2 C6:4 A5:4 | G5:2 B5:2 D6:2 F6:2 E6:2 Bb5:2 G5:2 E5:2 | F5:2 C5:2 A5:2 C5:2 F5:4 r:4`),
+    ch: harmony(`F2/A3,C4,F4 | D2/A3,C4,F#4 | G2/B3,D4,F4 | C2/Bb3,C4,E4 | F2/A3,C4,F4 | D2/A3,C4,F#4 | G2/B3,D4,F4 C2/Bb3,C4,E4 | F2/A3,C4,F4 | D2/A3,D4,F4 | A2/A3,C#4,G4 | D2/A3,D4,F4 | A2/A3,C#4,G4 | Bb2/Bb3,D4,F4 | F2/A3,C4,F4 | G2/B3,D4,F4 C2/Bb3,C4,E4 | F2/A3,C4,F4`),
+  };
+  function cinema(c, w) {
+    const E = Sound._E, I = E.I, q = c.idx % 16, n = Math.floor(c.idx / 16), bar = n % 16, sx = c.dsd, H = CI.ch[bar], h = H[H.length > 1 && q >= 8 ? 1 : 0]; if (!I.rag) return;
+    if (q % 8 === 0) { const b = h[0] + (q === 8 && H.length < 2 ? (h[0] > 40 ? -5 : 7) : 0); I.rag(c.t, b, sx * 3, w * 0.7); I.rag(c.t, b + 12, sx * 3, w * 0.45); } if (q % 8 === 4) for (const m of h.slice(1)) I.rag(c.t, m, sx * 1.6, w * 0.38);
+    for (const [p, m, l] of CI.tune[bar]) if (p === q) { I.rag(c.t, m, l * sx * 1.1, w); if (n % 32 > 15 || bar > 7) I.rag(c.t, m + (m > 84 ? -12 : 12), l * sx, w * 0.4); }
+    if (q % 2 === 0) I.shaker(c.t, w * 0.14);      // (the projector)
+    if (bar > 7 && bar < 12 && (q % 8 === 0 || q % 8 === 3 || q % 8 === 6)) I.woodblock(c.t, q % 8 ? 79 : 74, w * 0.3);      // (the chase)
+  }
   function opera(c, w) {
     const E = Sound._E, I = E.I; if (c.ds !== 0) return; const n = Math.floor(c.idx / 4), b = n % 4, part = Math.floor(n / 64) % 3, bar = Math.floor(n / 4) % 16, sx = c.dsd, T = c.t; if (!I.soprano) return;
     const each = (L, fn) => { for (const x of L) if (x[0] >= b * 4 && x[0] < b * 4 + 4) fn(T + (x[0] - b * 4) * sx, x[1], x[2] * sx, x); };
@@ -15315,7 +15450,7 @@ void main(){ float z = texture2D(tD,gl_FragCoord.xy/uRes).r; if ((uNear*uFarP)/(
       if (bar === 15 && b === 3 && full) for (let k = 0; k < 4; k++) I.harp(T + k * sx, [62, 65, 69, 74][k], w * 0.4);
     }
   }
-  return { S, update, step, draw, march, rink, salon, fair, opera, shell };
+  return { S, update, step, draw, march, rink, salon, fair, opera, underground, arcade, cinema, shell };
 })();
 
 // ============================================================
@@ -15698,6 +15833,14 @@ const Busker = (() => {
       put(bx(0.046, 0.005, 0.026), 0, 0.150, 0.036, '#e8c48a'); put(bx(0.034, 0.085, 0.008), 0, 0.055, 0.034, DARK); put(sph(), 0.052, 0.012, 0.028, DARK, 0.040, 0.026, 0.012); for (let i = 0; i < 4; i++) put(bx(0.0016, 0.37, 0.0016), -0.012 + i * 0.008, 0.285, 0.046, '#fff6e0');
       P.bow = [rod([0, 0.05, 0], [0, -0.66, 0], 0.0055, 0.0045, '#7a3518', 7), rod([-0.012, -0.02, 0], [-0.010, -0.64, 0], 0.0045, 0.0045, PEARL, 6), box([-0.006, 0.0, 0], [0.020, 0.040, 0.012], DARK), box([-0.006, -0.655, 0], [0.018, 0.014, 0.008], PEARL)];
     }
+    { // the synthesizer: on a crossed stand, tilted to the player; a drum machine with lit pads beside the knobs
+      const o = P.synth = [], T = new THREE.Matrix4().makeRotationX(-0.14).setPosition(0, 0.985, 0.50), q = (g, x, y, z, c) => o.push([g, T.clone().multiply(T4(x, y, z)), c]), bx = (a, b, c) => new THREE.BoxGeometry(a, b, c);
+      for (const s of [-1, 1]) o.push(rod([s * 0.34, 0.02, 0.30], [s * 0.34, 0.95, 0.66], 0.014, 0.014, DARK, 8), rod([s * 0.34, 0.02, 0.70], [s * 0.34, 0.95, 0.34], 0.014, 0.014, DARK, 8)); for (const z of [0.30, 0.70]) o.push(rod([-0.40, 0.02, z], [0.40, 0.02, z], 0.016, 0.016, DARK, 8));
+      q(bx(0.98, 0.075, 0.34), 0, 0, 0, '#2c2a3c'); for (const s of [-1, 1]) q(bx(0.022, 0.095, 0.35), s * 0.50, 0.002, 0, '#a8642f'); q(bx(0.92, 0.014, 0.135), 0, 0.040, -0.09, PEARL); for (let i = 1; i < 22; i++) q(bx(0.003, 0.016, 0.135), -0.46 + i * 0.0418, 0.041, -0.09, '#6a6470'); for (let i = 0; i < 21; i++) if (![2, 6].includes(i % 7)) q(bx(0.022, 0.020, 0.082), -0.46 + (i + 1) * 0.0418, 0.050, -0.062, DARK);
+      for (let i = 0; i < 8; i++) for (const z of [0.045, 0.095]) q(new THREE.CylinderGeometry(0.013, 0.015, 0.024, 9), -0.42 + i * 0.056, 0.050, z, i % 3 ? '#e6e0d0' : '#ff7a59'); q(bx(0.20, 0.006, 0.075), 0.12, 0.041, 0.07, '#19e0ff');
+      q(bx(0.24, 0.05, 0.17), 0.355, 0.062, 0.07, '#e6e0d0'); for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) q(bx(0.042, 0.012, 0.045), 0.275 + i * 0.053, 0.092, 0.04 + j * 0.06, ['#ff4fa0', '#ffc94d', '#2fc4b2', '#7a6cff'][(i + j) % 4]);
+      o.push(pipe([[-0.45, 0.96, 0.62], [-0.55, 0.5, 0.60], [-0.75, 0.05, 0.2], [-0.95, 0.03, -0.1]], 0.008, DARK, 14, 5));
+    }
     { // the singer's score, open in her left hand
       const F = (s) => new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-0.75, s * 0.28, 0, 'YXZ')).setPosition(0.09, 1.235, 0.375); P.voice = []; for (const s of [-1, 1]) for (const [w, h, t, z, c] of [[0.165, 0.235, 0.008, 0, '#8a2f3a'], [0.150, 0.215, 0.006, 0.007, PEARL]]) P.voice.push([new THREE.BoxGeometry(w, h, t), F(s).multiply(T4(s * 0.083, 0, z)), c]); for (const s of [-1, 1]) for (let i = 0; i < 6; i++) P.voice.push([new THREE.BoxGeometry(0.115, 0.004, 0.002), F(s).multiply(T4(s * 0.083, 0.075 - i * 0.030, 0.0115)), '#6a6470']);
     }
@@ -15715,6 +15858,7 @@ const Busker = (() => {
     else if (k === 'oud') { const q = S(b * PI * 4); _p.set(0.012, 0.0 + q * 0.035, 0.055).applyMatrix4(OUD); set(H.r, _p.x, _p.y, _p.z); _p.set(0.012, 0.345 + S(b * PI / 2) * 0.05, 0.030).applyMatrix4(OUD); set(H.l, _p.x, _p.y - 0.01, _p.z); H.sway = sl * 0.08; }
     else if (k === 'accordion') { H.open = 0.12 + 0.13 * (0.5 - 0.5 * Math.cos(b * PI / 2)); set(H.r, -0.268, 1.145 + f * 3, 0.325); set(H.l, 0.10 + H.open, 1.135, 0.275); H.sway = sl * 0.12; }
     else if (k === 'violin') { const q = 0.33 + 0.13 * S(b * PI) + 0.02 * S(b * PI * 4); set(H.r, BOWX.x + BOWD.x * q, BOWX.y + BOWD.y * q, BOWX.z + BOWD.z * q); _p.set(0.004, 0.405 + S(b * PI / 2) * 0.02, -0.004).applyMatrix4(VIO); set(H.l, _p.x, _p.y - 0.015, _p.z); H.sway = sl * 0.12; }
+    else if (k === 'synth') { const a = Math.max(0, S(b * PI * 2)), c = Math.max(0, S(b * PI * 4 + 1)); set(H.l, 0.17 + S(b * PI / 4) * 0.05, 1.085 + a * 0.03, 0.40); set(H.r, -0.20 + S(b * PI / 2) * 0.10, 1.085 + c * 0.03, 0.40); H.bob = Math.abs(S(b * PI)) * 0.03; H.sway = sl * 0.10; }
     else if (k === 'voice') { const q = 0.5 - 0.5 * Math.cos(b * PI / 4); set(H.l, 0.10, 1.150, 0.355); set(H.r, -0.30 - q * 0.10, 1.12 + q * 0.24, 0.27 + q * 0.06); H.bob *= 0.4; H.sway = S(b * PI / 4) * 0.12; }
     else if (k === 'pan') { for (const [h, s, o] of [[H.l, 1, 0.5], [H.r, -1, 0]]) { const u = (b * 2 + o) % 1, d = u < 0.25 ? 1 - u * 4 : u > 0.8 ? (u - 0.8) * 5 : 0, w = S(b * 1.7 + s) * 0.05; set(h, s * 0.155 + w, 1.155 - d * 0.035, 0.335); H.hit[s > 0 ? 0 : 1] = d; } H.sway = sl * 0.06; }
     return H;
@@ -15743,18 +15887,21 @@ const Busker = (() => {
     flute: { style: 'park', torso: 'dress', top: 0x2f7f86, pants: 0x2f7f86, leg: 'bare', hat: null, skin: 0xf0c4a0, hair: 0xa8552a, hairV: 'long', rug: ['#2f8f9d', '#f2efe6'], look: { hair: 'long' } },
     oud: { style: 'market', torso: 'tee', top: 0xf2ead8, pants: 0x5a4636, leg: 'trousers', hat: null, skin: 0xb87a4e, hair: 0x1f1a18, hairV: 'short', rug: ['#8a3f6a', '#e8b84a'], look: { beard: true, hair: 'curls' } },
     accordion: { style: 'canals', torso: 'tee', top: 0xf6f1e7, pants: 0x2c3550, leg: 'trousers', hat: null, skin: 0xe6b08a, hair: 0x6b4a30, hairV: 'short', rug: ['#2f5f8a', '#f2efe6'], look: { hair: 'bun' } },
+    synth: { style: 'docks', torso: 'jacket', top: 0x5a3fa0, pants: 0x1f1d2a, leg: 'trousers', hat: null, skin: 0xe2ad84, hair: 0x18141a, hairV: 'short', rug: ['#2b2f52', '#e04bff'], look: { hair: 'bun', spec: true } },
     voice: { style: 'business', torso: 'dress', top: 0x9c2438, pants: 0x9c2438, leg: 'bare', hat: null, skin: 0x8a5636, hair: 0x1f1a18, hairV: 'long', rug: ['#9c2438', '#e8c87a'], look: { hair: 'bun' } },
     violin: { style: 'business', torso: 'jacket', top: 0x24222c, pants: 0x24222c, leg: 'trousers', hat: null, skin: 0xefc4a0, hair: 0x9a9088, hairV: 'short', rug: ['#1f2a44', '#e8c87a'], look: { hair: 'short', spec: true } },
     pan: { style: 'lake', torso: 'tee', top: 0xf2b632, pants: 0x2f6f8f, leg: 'trousers', hat: null, skin: 0x5e3822, hair: 0x18141a, hairV: 'short', rug: ['#3aa88a', '#f2c14e'], look: { hair: 'curls', shorts: true } },
   };
   // a round wooden podium with a rug on it, the instrument's case open in front with its lining and a few coins, a flask
-  function stage(H2, inst, x, z, yaw) {
-    const { K, B } = H2, w = WHO[inst] || WHO.sax, fx = S(yaw), fz = Math.cos(yaw); let y0 = -1e9, y1 = 1e9; for (let i = 0; i < 9; i++) { const a = i / 8 * 6.2832, r = i ? 1.0 : 0, t = terrainAt(x + S(a) * r, z + Math.cos(a) * r); y0 = Math.max(y0, t); y1 = Math.min(y1, t); }
+  function stage(H2, inst, x, z, yaw, floor = null) {
+    const ground = floor === null ? terrainAt : () => floor;
+    const { K, B } = H2, w = WHO[inst] || WHO.sax, fx = S(yaw), fz = Math.cos(yaw); let y0 = -1e9, y1 = 1e9; for (let i = 0; i < 9; i++) { const a = i / 8 * 6.2832, r = i ? 1.0 : 0, t = ground(x + S(a) * r, z + Math.cos(a) * r); y0 = Math.max(y0, t); y1 = Math.min(y1, t); }
     const y = y0 + 0.14, flat = { outlineT: 0, edges: false }, thin = { outlineT: 0.02, edges: false };
     B.add(new THREE.CylinderGeometry(1.06, 1.08, y - y1 + 0.1, 28), T4(x, (y + y1 - 0.1) / 2, z), '#a87a4a', 'plain', { outlineT: 0.03, edges: false }); B.add(new THREE.CylinderGeometry(1.02, 1.02, 0.02, 28), T4(x, y + 0.004, z), '#c79a64', 'plain', flat);
     for (const [r, h, c] of [[0.86, 0.018, w.rug[1]], [0.80, 0.024, w.rug[0]]]) B.add(new THREE.CylinderGeometry(r, r, h, 28), T4(x, y + 0.012 + h / 2, z), c, 'plain', flat);
+    if (inst === 'synth') return y + 0.045;
     // (everything on the ground lies at the ground's own height and slope)
-    const lay = (g, px, py, pz, c, rot = null, o = thin) => { const cx = x + fx * 1.65, cz = z + fz * 1.65, sl = (terrainAt(cx + fx * 0.4, cz + fz * 0.4) - terrainAt(cx - fx * 0.4, cz - fz * 0.4)) / 0.8, sr = (terrainAt(cx + fz * 0.5, cz - fx * 0.5) - terrainAt(cx - fz * 0.5, cz + fx * 0.5)), m = T4(cx, terrainAt(cx, cz), cz).multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-Math.atan(sl), yaw, Math.atan(sr), 'YXZ'))).multiply(T4(px, py, pz, ...(rot || [0, 0, 0]))); B.add(g, m, c, 'plain', o); };
+    const lay = (g, px, py, pz, c, rot = null, o = thin) => { const cx = x + fx * 1.65, cz = z + fz * 1.65, sl = (ground(cx + fx * 0.4, cz + fz * 0.4) - ground(cx - fx * 0.4, cz - fz * 0.4)) / 0.8, sr = (ground(cx + fz * 0.5, cz - fx * 0.5) - ground(cx - fz * 0.5, cz + fx * 0.5)), m = T4(cx, ground(cx, cz), cz).multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-Math.atan(sl), yaw, Math.atan(sr), 'YXZ'))).multiply(T4(px, py, pz, ...(rot || [0, 0, 0]))); B.add(g, m, c, 'plain', o); };
     const [cw, cd] = { sax: [0.86, 0.36], trumpet: [0.62, 0.28], flute: [0.56, 0.16], oud: [0.98, 0.46], accordion: [0.66, 0.46], pan: [0.74, 0.70], violin: [0.78, 0.26], voice: [0.44, 0.32] }[inst] || [0.8, 0.36], BX = (a, b, c) => new THREE.BoxGeometry(a, b, c), shell = '#3a2a2c', lin = w.rug[0];
     lay(BX(cw, 0.11, cd), 0, 0.055, 0, shell); lay(BX(cw - 0.05, 0.012, cd - 0.05), 0, 0.112, 0, lin, null, flat); lay(BX(cw, cd, 0.07), 0, 0.10 + cd * 0.47, -cd / 2 - 0.09, shell, [-0.24, 0, 0]); lay(BX(cw - 0.06, cd - 0.05, 0.012), 0, 0.105 + cd * 0.475, -cd / 2 - 0.052, lin, [-0.24, 0, 0], flat);
     const r = U.rng(inst.length * 31 + Math.abs(x | 0)); for (let i = 0; i < 13; i++) lay(new THREE.CylinderGeometry(0.02, 0.02, 0.007, 9), (r() - 0.5) * (cw - 0.16), 0.122 + (i % 3) * 0.004, (r() - 0.5) * (cd - 0.12), i % 3 ? '#e8b84a' : '#d8dee4', [0.1 * r(), 0, 0.1 * r()], flat); for (let i = 0; i < 2; i++) lay(BX(0.13, 0.004, 0.065), (r() - 0.5) * (cw - 0.3), 0.128, (r() - 0.5) * (cd - 0.14), i ? '#8fb8a0' : '#d9a0a8', [0, r() * 3, 0], flat);
@@ -16128,6 +16275,7 @@ const Life = (() => {
     if (p.play) { const B = PM.busk, W1 = 0xffffff;
       if (p.play === 'accordion') { ['accR', 'accL', 'accB'].forEach((k, i) => put(B[k], _m3.multiplyMatrices(_m, Busker.held(p.play, i, _m2)), W1)); put(B.accS, _m, W1); }
       else if (p.play === 'pan') { for (let i = 0; i < 2; i++) put(B.mallet, _m3.multiplyMatrices(_m, Busker.held(p.play, i, _m2)), W1); _q.setFromAxisAngle(Y, p.yaw0); _m3.compose(_v.set(p.x, p.y, p.z), _q, _s.setScalar(p.sc)); put(B.pan, _m3, W1); }      // (it stands on the ground)
+      else if (p.play === 'synth') { _q.setFromAxisAngle(Y, p.yaw0); _m3.compose(_v.set(p.x, p.y, p.z), _q, _s.setScalar(p.sc)); put(B.synth, _m3, W1); }
       else { put(B[p.play], _m, W1); if (p.play === 'violin') put(B.bow, _m3.multiplyMatrices(_m, Busker.held(p.play, 0, _m2)), W1); } }
     if (p.flag && flagN < 8) { _m2.makeTranslation(0, -0.62, 0); put(PM.flag, _m3.multiplyMatrices(mR, _m2), _c.set(p.flag).getHex()); flagN++; }
   }
@@ -18256,7 +18404,7 @@ function updateWorld(dt, bi) {
   const spots = {};
   for (const sp of W.spots) {
     const d = Math.hypot(sp.x - pos.x, sp.z - pos.z), dy = Math.abs(sp.y - pos.y);
-    let w = sp.when && !sp.when() ? 0 : U.clamp(1 - d / sp.r, 0, 1); if (dy > 6 && !sp.tall) w *= U.clamp(1 - (dy - 6) / 6, 0, 1);
+    let w = sp.when && !sp.when() ? 0 : U.clamp(sp.inner ? (sp.r - d) / (sp.r - sp.inner) : 1 - d / sp.r, 0, 1); if (dy > 6 && !sp.tall) w *= U.clamp(1 - (dy - 6) / 6, 0, 1);
     sp.w = U.damp(sp.w, U.smooth(w), 2, dt);
     if (sp.w > 0.01) spots[sp.key] = sp.w;
   }

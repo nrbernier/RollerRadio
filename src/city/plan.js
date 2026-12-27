@@ -149,7 +149,7 @@ const PLAN = {
   stations: [
     { key: 'forest',    name: 'Forest',    at: [-300, -20] },
     { key: 'vineyards', name: 'Vineyards', at: [-210, -338] },
-    { key: 'hilltop',   name: 'Old Town',  at: [232, -417], under: true, entrances: 2, exitSide: -1 },      // (two stairways up into the walled town)
+    { key: 'hilltop',   name: 'Old Town',  at: [232, -417], under: true, entrances: 2, exitSide: -1, also: [[14, 1]] },      // (two stairways up into the walled town from the north platform, one from the south platform to the small square)
     { key: 'market',    name: 'Market',    at: [317, 110] },
     { key: 'canal',     name: 'Canal',     at: [-20, 252] },
   ],

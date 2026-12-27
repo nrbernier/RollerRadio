@@ -468,11 +468,39 @@ function bandstand(H, bx, bz, r) {
   H.spot('bandstand', bx, bz, 14);
   for (let i = 0; i < 10; i++) { const a = r() * 6.28, d = br + 6 + r() * 10; const x = bx + Math.cos(a) * d, z = bz + Math.sin(a) * d; if (H.clearOf(x - 1.5, z - 1.5, x + 1.5, z + 1.5, 0)) H.picnic(x, z, 'lake', r); }
 }
+// The old town's station: another world from the streets above it. Neon along the walls, big enamel panels, a woman with a
+// synthesizer and her loudspeakers. (The hall itself: undergroundHall, metro.js)
+function underTown(H) {
+  const { K, B, W } = H, st = W.stations.find(s => s.under); if (!st) return; const M = W.metro, N = M.N, PH = 1.2, HW = STN.hw, CY = STN.ceil, p = st.p, hn = 16, flat = { outlineT: 0, edges: false }, thin = { outlineT: 0.03, edges: false };
+  const P = (k) => M.pts[(st.i + k + N) % N], at = (q, o) => [q.x - q.dz * o, q.z + q.dx * o], door = (k, sd) => st.exits.some(e => e.sd === sd && k >= e.k - 1.6 && k <= e.k + 1.6);
+  const PAL = ['#19e0ff', '#3f8dff', '#8a5cff', '#e04bff', '#ff4fa0'], _a = new THREE.Color(), _b = new THREE.Color(), mix = (t) => { const u = U.clamp(t, 0, 0.999) * 4, i = Math.floor(u); return '#' + _a.set(PAL[i]).lerp(_b.set(PAL[i + 1]), u - i).getHexString(); };
+  const NE = [], HA = [];      // (tubes that shine by day too: a lamp's colour only comes up at night; and the glow round them)
+  const wallBox = (k0, k1, sd, o0, y0, y1, t, c, kind = 'plain', op = flat) => { const lit = kind === 'neon'; const a = P(Math.floor(k0)), b = P(Math.floor(k1)), L3 = M.step, ax = a.x + a.dx * L3 * (k0 % 1), az = a.z + a.dz * L3 * (k0 % 1), bx = b.x + b.dx * L3 * (k1 % 1), bz = b.z + b.dz * L3 * (k1 % 1), dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz), o = sd * (HW - o0 - t / 2), mx = (ax + bx) / 2 - dz / l * o, mz = (az + bz) / 2 + dx / l * o;
+    const mm = new THREE.Matrix4().makeRotationY(Math.atan2(dx, dz)).setPosition(mx, a.y + (y0 + y1) / 2, mz), tube = (e) => new THREE.BoxGeometry(t + e, y1 - y0 + e * 2, l + 0.02);
+    if (lit) { NE.push([tube(0), mm, c]); for (const e of [0.10, 0.18, 0.28, 0.40, 0.55, 0.75]) HA.push([new THREE.PlaneGeometry(l, y1 - y0 + e * 2).rotateY(-sd * Math.PI / 2).translate(-sd * (t / 2 + 0.03), 0, 0), mm, c]); } else B.add(tube(0), mm, c, kind, op); };
+  for (let k = -hn; k < hn; k++) for (const sd of [-1, 1]) {
+    const t = (k + hn) / (2 * hn), c = mix(sd > 0 ? t : 1 - t);
+    wallBox(k, k + 1, sd, 0.05, CY - 0.62, CY - 0.5, 0.12, c, 'neon'); if (!door(k + 0.5, sd)) wallBox(k, k + 1, sd, 0.02, PH, PH + 1.05, 0.10, '#2b2f52'), wallBox(k, k + 1, sd, 0.04, PH + 1.05, PH + 1.13, 0.12, c, 'neon');
+  }
+  // the panels: night-blue enamel, moons and hills and rails in flat colours
+  const r = U.rng(909), disc = (q, sd, u, y, rad, c, half, o) => { const [x, z] = at(q, sd * (HW - o)), g = new THREE.CylinderGeometry(rad, rad, 0.05, 28, 1, false, 0, half ? Math.PI : Math.PI * 2); g.rotateZ(Math.PI / 2); B.add(g, new THREE.Matrix4().makeRotationY(Math.atan2(q.dx, q.dz)).setPosition(x + q.dx * u, q.y + y, z + q.dz * u), c, 'plain', flat); };
+  for (const sd of [-1, 1]) for (const k of [-14, -5, 1, 7]) { if ([k, k + 1, k + 2, k + 3].some(j => door(j, sd))) continue; const q = P(k + 1), y0 = PH + 1.5, y1 = CY - 1.0; wallBox(k, k + 3, sd, 0.03, y0, y1, 0.08, '#1c2148', 'plain', thin);
+    const C = ['#ff7a59', '#ffc94d', '#2fc4b2', '#7a6cff', '#f2ead8']; for (let i = 0; i < 4; i++) disc(q, sd, -1.9 + i * 2.35 + r() * 0.5, y0 + 0.02, 0.9 + r() * 0.35, C[(i + k + 20) % 4], true, 0.15 + i * 0.012); disc(q, sd, 1.2 + r() * 2.6, y1 - 0.95, 0.62, C[4], false, 0.14); for (let i = 0; i < 3; i++) wallBox(k + 0.1, k + 2.9, sd, 0.12, y1 - 0.35 - i * 0.16, y1 - 0.28 - i * 0.16, 0.03, C[(i + k + 21) % 4]); }
+  for (const [L, o] of [[NE, { vertexColors: true }], [HA, { vertexColors: true, transparent: true, opacity: 0.085, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }]]) { const m = new THREE.Mesh(mergeParts(L), new THREE.MeshBasicMaterial(o)); m.renderOrder = o.transparent ? 4 : 0; W.group.add(m); }
+  // the player, on the north platform between the two stairways, and her two stacks of speakers
+  const q = P(-2), sd = -1, [bx, bz] = at(q, sd * 7.2), yaw = Math.atan2(q.dz * sd, -q.dx * sd) + Math.PI, py = q.y + PH, F = [-q.dz * -sd, q.dx * -sd];
+  H.busker('synth', bx, bz, Math.atan2(F[0], F[1]), false, py + 0.02);
+  for (const s of [-1, 1]) { const x = bx + q.dx * s * 2.5 - F[0] * 0.55, z = bz + q.dz * s * 2.5 - F[1] * 0.55, m = (dy, o = 0) => new THREE.Matrix4().makeRotationY(Math.atan2(F[0], F[1])).setPosition(x + F[0] * o, py + dy, z + F[1] * o);
+    for (const [h, y, rad] of [[1.05, 0.53, 0.36], [0.85, 1.49, 0.25]]) { B.add(new THREE.BoxGeometry(0.95, h, 0.7), m(y), '#23202e', 'plain', thin); for (const [rr, c, o] of [[rad, '#4a4658', 0.36], [rad * 0.72, '#17151f', 0.375], [rad * 0.3, mix(s > 0 ? 0.85 : 0.1), 0.39]]) { const g = new THREE.CylinderGeometry(rr, rr, 0.03, 20); g.rotateX(Math.PI / 2); B.add(g, m(y, o), c, rr < 0.12 ? 'lamp' : 'plain', flat); } }
+    W.boxes.push({ x0: x - 0.5, y0: py - 0.2, z0: z - 0.45, x1: x + 0.5, y1: py + 1.92, z1: z + 0.45, tag: 'crate' }); }
+  W.spots.push({ key: 'underground', x: p.x + p.dx * 6, y: py, z: p.z + p.dz * 6, r: 66, inner: 46, w: 0, under: true });
+}
 // What had fallen off the edge when the map was drawn together, and was missed: the bandstand and its brass band (on the lawn
 // above the lake road), the saxophone on the tower's plaza, the flute by the forest pond, gulls sitting on the quay and the pier.
 // In real coordinates
 function broughtBack(H) {
   const W = H.W; bandstand(H, -116, 466, U.rng(1911)); H.path([[-116, 478.5], [-116, 491]], 3.4, '#d9cdb0');
+  underTown(H);
   H.busker('sax', 134, -80, 0.5); H.busker('flute', -311, 130, -Math.PI / 2);
   const y = terrainAt(400, PLAN.docksQuayZ - 1.5) + 0.02;
   (W.gullSpots = W.gullSpots || []).push([330, PLAN.docksQuayZ - 1, 5, y], [505, PLAN.docksQuayZ - 1, 6, y], [612, PLAN.docksQuayZ - 1, 4, y]);
