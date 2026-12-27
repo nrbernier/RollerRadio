@@ -1,14 +1,17 @@
 # the page's icon: the game's own scene at dusk, its sun a record, its houses the bars of an equalizer
 import asyncio,pathlib
 from playwright.async_api import async_playwright
-bars=[(74,5,'#f2c078'),(134,8,'#e2714f'),(194,6,'#f4e2c0'),(254,9,'#ffd15c'),(314,5,'#c9d6e2'),(374,7,'#7fc0c8')]
-b=''
-for x,n,c in bars:
-    for k in range(n): b+=f'<rect x="{x}" y="{430-k*27}" width="48" height="19" rx="4" fill="{c}"/>'
-rings=''.join(f'<circle cx="318" cy="168" r="{r}" fill="none" stroke="#2f5663" stroke-width="3"/>' for r in (62,76,90))
-svg=f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c5a6c"/><stop offset=".45" stop-color="#5f8f94"/><stop offset=".68" stop-color="#f0b98a"/></linearGradient></defs>
-<rect width="512" height="512" fill="url(#s)"/><circle cx="318" cy="168" r="106" fill="#14323d"/>{rings}<path d="M318 168L262 78A106 106 0 0 1 292 65ZM318 168L374 258A106 106 0 0 1 344 271Z" fill="#fff" opacity=".13"/><circle cx="318" cy="168" r="42" fill="#fff0c9"/><circle cx="318" cy="168" r="8" fill="#14323d"/>
-<path d="M0 306L92 236L172 288L262 214L362 284L512 232V512H0Z" fill="#4d6f8c"/><path d="M0 372Q130 336 256 356T512 344V512H0Z" fill="#0f3a48"/>{b}</svg>'''
+# (the same places and sizes as in city_icon.py)
+R=lambda x,y,w,h,c,r=0: f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" fill="{c}"/>'
+bars=''.join(R(x,370-k*22-17,w,17,c,3) for x,w,n,c in ((66,54,6,'#f2c078'),(126,58,8,'#e2714f'),(190,50,5,'#f4e2c0'),(322,54,6,'#c9d6e2'),(382,56,9,'#7fc0c8')) for k in range(n))
+X,Y=318,104
+disc=f'<circle cx="{X}" cy="{Y}" r="72" fill="#14323d"/>'+''.join(f'<circle cx="{X}" cy="{Y}" r="{r}" fill="none" stroke="#2f5663" stroke-width="3"/>' for r in (42,52,62))+f'<circle cx="{X}" cy="{Y}" r="29" fill="#fff0c9"/><circle cx="{X}" cy="{Y}" r="6" fill="#14323d"/>'
+piers=''.join(R(x,446,22,66,'#a83f2a') for x in (45,181,317,453))
+train='<path d="M112 426V404Q112 388 128 388H384Q400 388 400 404V426Z" fill="#dfe3dc"/>'+R(112,400,141,12,'#ffd15c')+R(259,400,141,12,'#ffd15c')
+svg=f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c5a6c"/><stop offset=".35" stop-color="#5f8f94"/><stop offset=".6" stop-color="#f0b98a"/></linearGradient></defs>
+<rect width="512" height="512" fill="url(#s)"/>{disc}
+<path d="M0 292L92 212L172 266L262 178L362 256L512 206V340H0Z" fill="#4d6f8c"/>{R(0,312,512,120,'#2f7288')}<path d="M0 362Q130 346 256 356T512 344V512H0Z" fill="#17474d"/>
+{bars}{piers}{train}{R(0,426,512,24,'#d2502f')}</svg>'''
 p=pathlib.Path('icons'); (p/'soundtrack.svg').write_text(svg)
 async def m():
     async with async_playwright() as w:
