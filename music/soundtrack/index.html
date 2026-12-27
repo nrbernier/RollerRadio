@@ -3,6 +3,14 @@
 <title>Downtone soundtrack</title>
 <meta name="claude:search" content="A listening page for the music of Downtone, a calm city game. Tap a place on the map or a picture to hear its tunes, played live by the game's own band, by day or night, in any season and weather. Deep teal page with cartoon screenshots of the city, a player at the bottom. Also: game soundtrack, jukebox, music demo.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="soundtrack.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="../../icons/soundtrack-32.png">
+<link rel="apple-touch-icon" href="../../icons/soundtrack-apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Soundtrack">
+<meta name="theme-color" content="#0f3a48">
 <style>
 @font-face{font-family:Fraunces;font-weight:100 900;font-display:swap;src:url(../../lib/fraunces-5.3.2.woff2) format('woff2')}
 @font-face{font-family:'M PLUS Rounded 1c';font-weight:500;font-display:swap;src:url(../../lib/m-plus-rounded-1c-5.3.1.woff2) format('woff2')}
@@ -49,6 +57,11 @@ section{padding:44px var(--g);max-width:1240px;margin-inline:auto}
 <div id="places"></div>
 <section class="place"><h2>The year and the weather</h2><p class="say">These join whatever is playing. In the game a season lasts a day.</p><div class="tiles" id="sky"></div></section>
 <section class="place"><h2>Moments and rides</h2><p class="say">Music that comes to you when something happens, or when you climb aboard.</p><div class="tiles" id="moments"></div></section>
+<style>
+#offline{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding-top:8px}#offline[hidden]{display:none}#offline p{color:var(--soft)}
+#offline button{min-height:44px;padding:8px 18px;border:2px solid #ffffff40;border-radius:22px;background:var(--up)}#offline button:disabled{opacity:.55;cursor:default}
+</style>
+<section id="offline" hidden><p id="offNote" role="status"></p><button id="offBtn">Check for a new version</button></section>
 <style>
 #deck{position:fixed;inset:auto 0 0;z-index:5;background:var(--deep);border-top:1px solid #ffffff26;padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) var(--g)}
 #deck>div{max-width:1208px;margin:auto;display:grid;gap:8px 16px}@media(min-width:820px){#deck>div{grid-template-columns:minmax(0,1fr) auto;align-items:center}}
@@ -203,5 +216,27 @@ setInterval(() => { if (!cur || !Sound.ready || !Sound.clk.playing) return; Soun
   const m = Sound.modeName, s = SONGS.TH.on ? 'the city’s tune' : Sound.REC[Sound.place].st.sec || ''; $('sub').textContent = `${Math.round(Sound.bpm / (Sound.REC[Sound.place].f || 1))} bpm, ${NOTE[Sound.H.root % 12]} ${MODE[m] || m}${s ? ', ' + s : ''}`; mark(); }, 100);
 look(); mark(); window.PAGE = { play, stop, ITEMS, get cur() { return cur; } };
 }
+</script>
+<script>
+// saved on the device (sw.js); only where the page lives with its keeper
+(async () => {
+  if (!('serviceWorker' in navigator) || !/\.github\.io$|^localhost$/.test(location.hostname)) return;
+  const sw = navigator.serviceWorker, note = document.getElementById('offNote'), btn = document.getElementById('offBtn'), SAVED = 'Saved on this device: it opens without a connection.', CHECK = 'Check for a new version';
+  const say = (t, b, busy) => { note.textContent = t; if (b) btn.textContent = b; btn.disabled = !!busy; }; let reg, asked = false, first = false;
+  const go = () => { say('Loading the new version…', null, true); sw.addEventListener('controllerchange', () => location.reload()); reg.waiting.postMessage('switch'); };
+  const idle = () => reg.waiting ? say('A new version is ready.', 'Load the new version') : say(SAVED, CHECK);
+  const watch = (w) => { if (!w) return; first = !reg.active; if (first || asked) say(first ? 'Saving the page on this device…' : 'Loading the new version…', null, true);
+    w.addEventListener('statechange', () => { if (w.state === 'installed' && !first && asked) go(); else if (w.state === 'installed' && !first) idle(); else if (w.state === 'activated' && first) { first = false; idle(); }
+      else if (w.state === 'redundant' && !reg.waiting) { asked = false; say(reg.active ? 'The new version didn’t come through whole. The saved one still works.' : 'It couldn’t be saved whole. Try again in a minute.', reg.active ? CHECK : 'Save on this device'); } }); };
+  sw.addEventListener('message', (e) => { if (e.data.progress && (first || asked)) say(`${first ? 'Saving the page on this device' : 'Loading the new version'}… ${Math.round(e.data.progress * 100)} %`, null, true); if (e.data.whole === false) say('Part of the page is no longer saved. Open it once with a connection.', CHECK); });
+  const start = async () => { reg = await sw.register('sw.js', { updateViaCache: 'none' }); };
+  btn.onclick = async () => { if (reg && reg.waiting) return go(); asked = true; say('Looking…', null, true);
+    try { if (!reg || !reg.active) { await start(); watch(reg.installing); return; } await reg.update(); if (reg.waiting) return go(); if (!reg.installing) { asked = false; say('This is the latest version.', CHECK); } }
+    catch (e) { asked = false; say('No connection.' + (reg && reg.active ? ' The saved page works without one.' : ''), CHECK); } };
+  try { await start(); } catch (e) { return; }
+  document.getElementById('offline').hidden = false; reg.addEventListener('updatefound', () => watch(reg.installing));
+  if (reg.installing) watch(reg.installing); else { idle(); if (reg.active) reg.active.postMessage('check'); }
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+})();
 </script>
 </body></html>

@@ -1,0 +1,376 @@
+// The soundtrack page's keeper: saves the whole page on the device and hands it out from there, so it opens without the network.
+// build.py writes sw.js from this file, with the list of files and their SHA-256. Any change to the page changes sw.js; the browser
+// notices on the next visit and fetches only the files that differ, each checked before it is kept. The new version then waits
+// until the page is closed, or until you ask for it with the button at the foot of the page: it never cuts a tune short.
+const CACHE = 'downtone-soundtrack', FILES = {
+"index.html": {
+"sha": "79e6e9bcd743286e5557c4513dbe2e5a2e34fd41d94bf2fc18ec2befb3a1e336",
+"type": "text/html; charset=utf-8"
+},
+"engine.js": {
+"sha": "5c6758d01427cdd7819d0505f8fc07d19ab4dd515920e2488978bea08c1fedd3",
+"type": "text/javascript"
+},
+"soundtrack.webmanifest": {
+"sha": "c5182fa657eebbcfde3b215cadcf52a22932f42dcb4cbc3c98f0c783d0e7b8aa",
+"type": "application/manifest+json"
+},
+"img/arcade.jpg": {
+"sha": "47da56f54e1fb7d07b1d55ead3275c51772e22cb4ce74a44f7c93f4cde2caa51",
+"type": "image/jpeg"
+},
+"img/arch.jpg": {
+"sha": "f71500bea7399465b6ebc2607fa449f61ee5b9fef084521af56ba8ef6c1bc337",
+"type": "image/jpeg"
+},
+"img/aurora.jpg": {
+"sha": "99ce7ef3c7df050cc3ebe12e7fa76b94a679d8dfc970ac4a10c58439f24224f5",
+"type": "image/jpeg"
+},
+"img/autumn.jpg": {
+"sha": "ee1abb92daf566c9df6f3c5e3ea005a626c8dbf26add253228296a1f18004310",
+"type": "image/jpeg"
+},
+"img/band.jpg": {
+"sha": "c468d30930f48db97e3177f571c49da1508645bc41112a6ddb97b24d9c4043f0",
+"type": "image/jpeg"
+},
+"img/baths.jpg": {
+"sha": "9607026a59ef3f3bd0e50c783adba82fab52825a60d5e26e6ba628605002ff1b",
+"type": "image/jpeg"
+},
+"img/bell.jpg": {
+"sha": "ebc0011496c9ca90adf4eee74b2889cb265d154ef833ef00ae628d5d313939e9",
+"type": "image/jpeg"
+},
+"img/busk_accordion.jpg": {
+"sha": "b60d0f35491dd4f6ccb74cbd039178bca246242419e9ac9640dc3b697acf6f22",
+"type": "image/jpeg"
+},
+"img/busk_flute.jpg": {
+"sha": "c2cdbf5a0287f1fe6d83b1bb3f015fbb02d95ed6b4fc67a85660171a3d3eb9db",
+"type": "image/jpeg"
+},
+"img/busk_lute.jpg": {
+"sha": "de5b9de9cb982cdd5960c22031b13778021ed153921f186fa884f6240d5b4564",
+"type": "image/jpeg"
+},
+"img/busk_oud.jpg": {
+"sha": "70e24aedd6f26cbffa4a07c07cdeb49c77a92a1d3127734bc2f6b1775bce90fe",
+"type": "image/jpeg"
+},
+"img/busk_pan.jpg": {
+"sha": "2323f4ef09164ba4e4a1024c872a9fd2eb6b85db7804bb13dfc58ceef13f7461",
+"type": "image/jpeg"
+},
+"img/busk_sax.jpg": {
+"sha": "9c11a2c219c0b1904fb9564e57fc79393658e3997d9eb47fee123cd0f1cae976",
+"type": "image/jpeg"
+},
+"img/busk_trumpet.jpg": {
+"sha": "e546c224d7e0dd056ad09fa303b38d3b3504f2599398de721fe8ed2abdc4ebd4",
+"type": "image/jpeg"
+},
+"img/carousel.jpg": {
+"sha": "b0969fd62c1885c92bd66927826f40eb7353d2a738dcfb07371c0c31d9953fa3",
+"type": "image/jpeg"
+},
+"img/castle.jpg": {
+"sha": "3e76ae403895ef7a9b9d586c88ccf8d9d4c263752fea1bceae8c44ae45fe5622",
+"type": "image/jpeg"
+},
+"img/cellar.jpg": {
+"sha": "6dd54ac533f1a863450f666ae89cdc6e7823a6483a0678d275c9ee7517781f8f",
+"type": "image/jpeg"
+},
+"img/cinema.jpg": {
+"sha": "423cbe50beb5b6a48cb3887e18e24db9d381d97a64e35f606e6fe38ade3858a6",
+"type": "image/jpeg"
+},
+"img/crag.jpg": {
+"sha": "8d4365b5e91b37ee6f46d476b1020c0f4d81e10f1810a9e7584e68f4a1e127e6",
+"type": "image/jpeg"
+},
+"img/dawn.jpg": {
+"sha": "033ee10daee12a3fc5bf753c8e3b4e622f75b780b274962c405c32b6dd40299e",
+"type": "image/jpeg"
+},
+"img/deck.jpg": {
+"sha": "0e1a4000f0fc21192e9477cc6ece6cad11e1d7e20197c295e9d3399efd9c04d6",
+"type": "image/jpeg"
+},
+"img/diner.jpg": {
+"sha": "8b04c1998ccc507eccf5eecbf2de6e0dcabc73cbea5838551104c12e43b15757",
+"type": "image/jpeg"
+},
+"img/dish.jpg": {
+"sha": "b22780b1378cea4be8f4db7ad0254ed07fb4aa7d737842a86ed994126bef7b73",
+"type": "image/jpeg"
+},
+"img/dish2.jpg": {
+"sha": "b33820d29e3be98bf2ec920441ddefa625949661e5bb79701845a9184493a865",
+"type": "image/jpeg"
+},
+"img/dish3.jpg": {
+"sha": "015773b2abbb86c148cbdf9f921ee45c6a5301f43b594a3737fc6f35ccd7d947",
+"type": "image/jpeg"
+},
+"img/fair.jpg": {
+"sha": "541407e452af6691b411d60a7354317d38f6ab13c3fff26325507b141c2abb6e",
+"type": "image/jpeg"
+},
+"img/ferris.jpg": {
+"sha": "7920e1f5ec3f20910c9a9a4831ba7f771f8ec94be727ee06904c4dee9f89ad34",
+"type": "image/jpeg"
+},
+"img/fire.jpg": {
+"sha": "1671c9975cb5615b5d0141ff3731f4bf04d6177d8343a540af381af64c820850",
+"type": "image/jpeg"
+},
+"img/fog.jpg": {
+"sha": "9739bf3ff1dee3a641770eebf54fc852538626b01edcdb2bca5cfcc2f493c6f8",
+"type": "image/jpeg"
+},
+"img/glass.jpg": {
+"sha": "c3ee83f3a9709daecbe70abd88599f147fbb3bc8c74338572753ee0adf28228a",
+"type": "image/jpeg"
+},
+"img/glide.jpg": {
+"sha": "8d5005283457bb343bc5997d4727b1120559a1c4e70e738e8de9fff349f977b4",
+"type": "image/jpeg"
+},
+"img/gold.jpg": {
+"sha": "c11a97a8dcedcf24241593f6d18c6e1a1218557e2da5aeef126fcaa9849c9c0e",
+"type": "image/jpeg"
+},
+"img/gondola.jpg": {
+"sha": "509ac72af7659884ef481a8a2b005511b5ab319876c1ec40af3cf55f5564e1f7",
+"type": "image/jpeg"
+},
+"img/library.jpg": {
+"sha": "49cac55fde93d28f03cea2177e585ed5cfe7a5a214ae67c1b01416e115ad9bda",
+"type": "image/jpeg"
+},
+"img/light.jpg": {
+"sha": "5da06462b7b3ae5d182a8c96478d368687df7d487fb50db72f8a0123855f584c",
+"type": "image/jpeg"
+},
+"img/map.png": {
+"sha": "ed6f9c8ade9f7bc09a946b15926c4bee97660064d49655ac6055db22e8cc1ef9",
+"type": "image/png"
+},
+"img/march.jpg": {
+"sha": "62e56749315a5bfd041dabd533fc2e901274d7770312d1e4e36aa22f51e2e27b",
+"type": "image/jpeg"
+},
+"img/metro.jpg": {
+"sha": "3981c274c29b046170a1b47c25fed53504cb5a30d9f103777650b4e3e07d5209",
+"type": "image/jpeg"
+},
+"img/museum.jpg": {
+"sha": "9332cf872d49f8615f8ed2cb8d45d3aabb6297a661223970c31c38029ef5f595",
+"type": "image/jpeg"
+},
+"img/n_business.jpg": {
+"sha": "0ae81ae3119cc9e058ab6ead30ff58b97d25bded4677289f1a066749b5035c8c",
+"type": "image/jpeg"
+},
+"img/n_canals.jpg": {
+"sha": "72c166533b2033a078152ed34d246b9c5b94e3c4dc94df08fe023818938cd388",
+"type": "image/jpeg"
+},
+"img/n_docks.jpg": {
+"sha": "14a79314e60f738e5d9afa3eba081ab46f7840aeb6ba3c88fd34dba5446fa6a3",
+"type": "image/jpeg"
+},
+"img/n_isle.jpg": {
+"sha": "3385c26bd6f82ffe27394dc29b043cf3d4de43c77d247af793a0dffee3b1bfc8",
+"type": "image/jpeg"
+},
+"img/n_lake.jpg": {
+"sha": "03ef474088eda6ae5237ad84648f98e4efbc8563c7b9b5a60b7489ba934ab085",
+"type": "image/jpeg"
+},
+"img/n_lido.jpg": {
+"sha": "fcacd0181bfa47a12eb30e4da6b4bcabe2d831e625103331d9fc77ce3eb1e63d",
+"type": "image/jpeg"
+},
+"img/n_market.jpg": {
+"sha": "4c535720d58928bed9ed86fe00f3870448f841832380766bb542e72cfbf99c8a",
+"type": "image/jpeg"
+},
+"img/n_obs.jpg": {
+"sha": "971ebbe4487efb295092641280f0fa1985012f66abeb2ed4dbbd0b19827ac5ff",
+"type": "image/jpeg"
+},
+"img/n_oldtown.jpg": {
+"sha": "ce63cd71ca83ad424d2bf93a4b438638cd8f9e8904125e8dc98fb81e6c056e6d",
+"type": "image/jpeg"
+},
+"img/n_park.jpg": {
+"sha": "b38eaff46b2b347460f5f66c5106d20017ee9a45f92f25af40614bb2e5a38d8a",
+"type": "image/jpeg"
+},
+"img/opera.jpg": {
+"sha": "b023e65f679dd9dbb15de8320eac4376fd2b32a7e33df0d333a26647d105b4ca",
+"type": "image/jpeg"
+},
+"img/p_business.jpg": {
+"sha": "9c6d4fffee1ac1bd8b0e6257a4449fb8f994aa52166680ac09a9390641f46f2a",
+"type": "image/jpeg"
+},
+"img/p_canals.jpg": {
+"sha": "5e67211150ab6acfa65f8b14b3fe3fd8902afb4c0cf20056bca2235723753edd",
+"type": "image/jpeg"
+},
+"img/p_docks.jpg": {
+"sha": "3242bacf8a07e10d682c13e01eae37463512acaa4d529c34137f3c08d5393a18",
+"type": "image/jpeg"
+},
+"img/p_isle.jpg": {
+"sha": "9e67ef5c374b1330c99192945b775ba75fdef187f1dd0d895b1bc2aa008835ab",
+"type": "image/jpeg"
+},
+"img/p_lake.jpg": {
+"sha": "d239fbf6a6ce0b73840317dd4926cc5119d0bc4f67deb9d62696eac720935c6b",
+"type": "image/jpeg"
+},
+"img/p_lido.jpg": {
+"sha": "be6f146fe9925075eada6e427e5af0f3693dcdac6dac72631c7e7552f1fb3177",
+"type": "image/jpeg"
+},
+"img/p_market.jpg": {
+"sha": "5544d9dc92b95a17bcc0a3b4859359ee8780b95d2fc51fa8bb8bfc2c82fc6942",
+"type": "image/jpeg"
+},
+"img/p_obs.jpg": {
+"sha": "5149588edb6411902bae4d07e9fb01d8f3b19826cdddf93b524d8336a7295614",
+"type": "image/jpeg"
+},
+"img/p_oldtown.jpg": {
+"sha": "e009f15fe4db46d9298551dbf337ec343873d4bce22bf146f86c7d7b23e7e41b",
+"type": "image/jpeg"
+},
+"img/p_park.jpg": {
+"sha": "0442a2cf6b3d19b8f50c5467edebe46c08bebc4e5d76b0999859c3ce599b1793",
+"type": "image/jpeg"
+},
+"img/pond.jpg": {
+"sha": "d7c851243ab5a55c62e1256e1e6caaa84d17de03938d6c5ccbfcc65ecd592a6c",
+"type": "image/jpeg"
+},
+"img/rain.jpg": {
+"sha": "03e94e02e0af095ec20a74bb508e59307f423bef1f1c953e3679dadde8f0b143",
+"type": "image/jpeg"
+},
+"img/rink.jpg": {
+"sha": "6a378a24ed77bcc4ac1f718aa572b787f21b285888c8f77a3735dd5d457fa0c3",
+"type": "image/jpeg"
+},
+"img/roof.jpg": {
+"sha": "470afae5354cce14c59f921232ce1b7895efdc78e2d8b1c0849078bc2fa1cdfb",
+"type": "image/jpeg"
+},
+"img/site.jpg": {
+"sha": "6c1e1c5787be3b7bed0712992eb606b45f3cd3884e930c3445534bc4a5e74d89",
+"type": "image/jpeg"
+},
+"img/snow.jpg": {
+"sha": "1831c5082aa86167ba14eb8f8eb08fd471b3c47fe641a507fc93ce24e253b7ca",
+"type": "image/jpeg"
+},
+"img/spring.jpg": {
+"sha": "9a9e7ce99be98b90525338ec25ecd9c75e096866cb0eee9618368486d30ac135",
+"type": "image/jpeg"
+},
+"img/st_can.jpg": {
+"sha": "5d08a1b57391b1f3240df883731782cbd8c37d9b714010421d91d2d54addc1a1",
+"type": "image/jpeg"
+},
+"img/st_lake.jpg": {
+"sha": "f1dfb5e6b8501b0a37d94c38694a3400fe219cf2207d41082894899eea262ccf",
+"type": "image/jpeg"
+},
+"img/st_mkt.jpg": {
+"sha": "224ddb69a68dfa343c75e524e176249c19825706a52e58d06b319c23c684d4f7",
+"type": "image/jpeg"
+},
+"img/st_old.jpg": {
+"sha": "a71401a759d840ea5d3e82014fafa56c17d34f5a03f1ccdc0b13e7d657355a87",
+"type": "image/jpeg"
+},
+"img/steamer.jpg": {
+"sha": "82d9f5c7a68e6e9dad741381a1e2731e76ab9ee854dea51e85bf75126c40f524",
+"type": "image/jpeg"
+},
+"img/summer.jpg": {
+"sha": "fb6b37a215001260db56059e2836b531323af69837e37bbcdc96638776e8fe89",
+"type": "image/jpeg"
+},
+"img/tower.jpg": {
+"sha": "19056768db1427d0ae68ac81acc66dabb269f3236ab47324afb5de9fc478493f",
+"type": "image/jpeg"
+},
+"img/under.jpg": {
+"sha": "48ce1d71e14f53e6793de1ee44a51abf14828723eb406ae9b12c92937737e7fd",
+"type": "image/jpeg"
+},
+"img/winter.jpg": {
+"sha": "aa7a6fcc8f9c8267c174b4b3d421cfd316c1fa435a3e40c5b66545d4c7db84a7",
+"type": "image/jpeg"
+},
+"img/wood.jpg": {
+"sha": "a8d4a4009e757c68880738ae8ef1d5ce905c61e166f70f88a70f5bb7ae1d21b4",
+"type": "image/jpeg"
+},
+"../../lib/fraunces-5.3.2.woff2": {
+"sha": "460720442a1e802a99354e83b86bb39c1aef13bf3ccf421affa5cfcd34a302ae",
+"type": "font/woff2"
+},
+"../../lib/m-plus-rounded-1c-5.3.1.woff2": {
+"sha": "9a7980fa96341230341fd240f68d14a327c8b856d260eeff2e426db78b7eab87",
+"type": "font/woff2"
+},
+"../../icons/soundtrack-32.png": {
+"sha": "4c4fccabd063f4edc09027e74fe7081db4616c7fcf9f64b62f51d32c2bdd4f15",
+"type": "image/png"
+},
+"../../icons/soundtrack-192.png": {
+"sha": "4aec3ea6a4dbf5676f4fbd6ca62096c8f41da8c68675fb43ac11d0b752b11915",
+"type": "image/png"
+},
+"../../icons/soundtrack-512.png": {
+"sha": "f8744b1e5738ac94851f0d3bb5e95b624b9d824da179e537bd24c57f23d2885d",
+"type": "image/png"
+},
+"../../icons/soundtrack-apple-touch-icon.png": {
+"sha": "9e257305c6bb9dc5bad29bcea405f50a54fb70b31eed19e83e625124ceb49aca",
+"type": "image/png"
+}
+};
+const here = (p) => new URL(p, self.location.href), key = (p) => here(p).href + '?sha=' + FILES[p].sha, BY = new Map(Object.keys(FILES).map(p => [here(p).pathname, p])); BY.set(here('./').pathname, 'index.html');
+const sha = async (b) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map(x => x.toString(16).padStart(2, '0')).join('');
+const tell = async (m) => { for (const c of await self.clients.matchAll({ includeUncontrolled: true })) c.postMessage(m); };
+async function fill() {
+  const cache = await caches.open(CACHE), todo = []; for (const p in FILES) if (!(await cache.match(key(p)))) todo.push(p);
+  const all = todo.length; let n = 0; if (!all) return;
+  const one = async () => { for (let p; (p = todo.shift());) {
+    let buf = null; for (const again of [false, true]) { const r = await fetch(here(p).href + (again ? '?fresh=' + FILES[p].sha.slice(0, 10) : ''), { cache: again ? 'no-store' : 'default' }); if (!r.ok) continue; const b = await r.arrayBuffer(); if (await sha(b) === FILES[p].sha) { buf = b; break; } }
+    if (!buf) { todo.length = 0; throw new Error('incomplete: ' + p); }
+    await cache.put(key(p), new Response(buf, { headers: { 'Content-Type': FILES[p].type } })); tell({ progress: ++n / all });
+  } };
+  await Promise.all([one(), one(), one(), one()]);
+}
+self.addEventListener('install', (e) => e.waitUntil(fill()));
+self.addEventListener('activate', (e) => e.waitUntil((async () => {
+  const cache = await caches.open(CACHE), keep = new Set(Object.keys(FILES).map(key)); for (const q of await cache.keys()) if (!keep.has(q.url)) await cache.delete(q);
+  await self.clients.claim();
+})()));
+self.addEventListener('message', (e) => {
+  if (e.data === 'switch') self.skipWaiting();
+  if (e.data === 'check') e.waitUntil(fill().then(() => e.source.postMessage({ whole: true }), () => e.source.postMessage({ whole: false })));      // (the browser may have thrown something out)
+});
+self.addEventListener('fetch', (e) => {
+  const u = new URL(e.request.url), p = BY.get(u.pathname); if (e.request.method !== 'GET' || u.origin !== self.location.origin || !p || u.searchParams.has('fresh')) return;
+  e.respondWith(caches.open(CACHE).then(c => c.match(key(p))).then(r => r || fetch(e.request)));
+});

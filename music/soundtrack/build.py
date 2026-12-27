@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Writes engine.js for the soundtrack page: the city's own band (src/city), without the city.
-Run it again after changing the music. Pictures: img/ (taken from the game)."""
-import re, pathlib
+"""Writes engine.js for the soundtrack page: the city's own band (src/city), without the city; and sw.js, which keeps the page offline.
+Run it again after changing the music, the page or a picture. Pictures: img/ (taken from the game)."""
+import re, json, hashlib, pathlib
 here = pathlib.Path(__file__).resolve().parent; src = lambda f: (here / '../../src/city' / f).read_text()
 def fn(text, start, end):
     i = text.index(start); return text[i:text.index(end, i)]
@@ -26,3 +26,12 @@ const U = { rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s 
 mus = src('music.js'); a = 'ends = [];'; assert mus.count(a) == 1; mus = mus.replace(a, 'ends = window.VOICES = [];')
 (here / 'engine.js').write_text(u + '\n'.join([src('instruments.js'), src('mix.js'), src('stage.js'), src('songs.js'), mus, src('moves.js')]) + extra)
 print('engine', (here / 'engine.js').stat().st_size // 1024, 'KB')
+
+# sw.js: every file the page is made of, with its SHA-256
+TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.jpg': 'image/jpeg', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json'}
+page = (here / 'index.html').read_text()
+names = ['index.html', 'engine.js', 'soundtrack.webmanifest'] + sorted('img/' + f.name for f in (here / 'img').iterdir() if f.suffix in TYPES) + sorted(set(re.findall(r'\.\./\.\./lib/[\w.-]+', page))) + ['../../icons/soundtrack-%s.png' % n for n in ('32', '192', '512', 'apple-touch-icon')]
+files = {n: {'sha': hashlib.sha256((here / n).read_bytes()).hexdigest(), 'type': TYPES[pathlib.Path(n).suffix]} for n in names}
+t = (here / 'sw.src.js').read_text(); assert t.count('/*FILES*/{}') == 1
+(here / 'sw.js').write_text(t.replace('/*FILES*/{}', json.dumps(files, indent=0)))
+print('sw', len(files), 'files,', sum((here / n).stat().st_size for n in names) // 1024, 'KB')
