@@ -88,7 +88,7 @@ function buildCanals(H) {
       const q = at(s + 3), m = new THREE.Matrix4().makeRotationY(Math.atan2(q.ux, q.uz)).setPosition(q.x + q.nx * (o0 + o1) / 2, (C.bedY + ly) / 2, q.z + q.nz * (o0 + o1) / 2);
       B.add(new THREE.BoxGeometry(o1 - o0, ly - C.bedY, 6.3), m, '#9a8e7a', 'paving', { outlineT: 0.05, edges: false }); }
     K.rail(line((o0 + 0.2), s0, s1, 6).map(([x, z]) => [x, ly + 1, z]), { color: '#e9e4f5', postMax: 1.2, round: 0 });
-    const q = off(main.s, (o0 + o1) / 2); H.spot('arch', q[0], q[1], 15); W.spots[W.spots.length - 1].y = ly;
+    const q = off(main.s, (o0 + o1) / 2); H.spot('arch', q[0], q[1], 22, { inner: 10 }); W.spots[W.spots.length - 1].y = ly;
   }
   // canal houses: narrow, tall, gables to the water, a row on each bank (and a second row where there's room)
   const cols = ['#8a5a4a', '#5a6a6a', '#c8b89a', '#3f5a5a', '#a07a5a', '#d8cfc0', '#6a4a3a', '#7a8a7a', '#9a6a5a', '#b8a888'];
@@ -258,7 +258,10 @@ function buildDocks(H) {
   W.boxes.push({ x0: wt[0] - 7.5, y0: wy + 18, z0: wt[1] - 7.5, x1: wt[0] + 7.5, y1: wy + 27, z1: wt[1] + 7.5, tag: 'tank' });
   F.add(new THREE.CylinderGeometry(7.2, 7.2, 9, 12), new THREE.Matrix4().makeTranslation(wt[0], wy + 22.5, wt[1]), '#8a7a6a');
   H.reserve([wt[0] - 10, wt[1] - 10, wt[0] + 10, wt[1] + 10]);
-  H.spot('watertower', wt[0], wt[1], 24);
+  H.spot('watertower', wt[0], wt[1], 36, { inner: 17 });
+  H.busker('accordion', sx0 + 122, sz1 - 6, Math.PI - 0.25, false, sy); H.busker('violin', sx0 + 118.6, sz1 - 6.4, Math.PI + 0.2, false, sy);
+  // on the ship's deck: a shanty (one spot would be a circle, the ship is long: four along her)
+  for (const x of [sx0 + 40, sx0 + 100, sx0 + 160, sx0 + 220]) { H.spot('ship', x, shz, 46, { inner: 31 }); W.spots[W.spots.length - 1].y = sy; }
   // sodium lamps
   for (let x = R[0] + 20; x < R[2]; x += 48) for (let z = R[1] + 40; z < QZ - 10; z += 72) if (H.clearOf(x - 0.5, z - 0.5, x + 0.5, z + 0.5, 1)) H.lamp(x, z, { h: 7, glow: '#ffb36a', color: '#3a3a3a', sound: 'lamp' });
   H.walkers([[[R[0] + 10, QZ - 10], [R[2] - 10, QZ - 10]], [[R[0] + 10, 600], [R[2] - 10, 600]], [[600, R[1] + 30], [600, QZ - 20]]], 18, 'docks');
@@ -313,7 +316,7 @@ function buildLakeshore(H) {
   beam.rotation.z = Math.PI / 2; beam.position.x = 105; const piv = new THREE.Group(); piv.position.set(lx, py + 19.5, lz); piv.add(beam); W.group.add(piv);
   W.lighthouse = { piv, beam, half: 105 };
   H.bench(px + 4, pz1 + 6, true, { y: py, view: true });
-  H.spot('lighthouse', lx, pz1, 32); W.spots[W.spots.length - 1].y = py;
+  H.spot('lighthouse', lx, pz1, 38, { inner: 18 }); W.spots[W.spots.length - 1].y = py;
   // the marina: pontoons, sailboats with ringing rigging
   // (the pontoon starts at the real waterline: the shore moved, and it lay 17 m up the beach)
   const wlz = (x) => { let a = shoreZ(x) - 10, b = shoreZ(x) + 60; if (terrainAt(x, b) > 0) return shoreZ(x) + 6; for (let k = 0; k < 24; k++) { const m = (a + b) / 2; if (terrainAt(x, m) > 0) a = m; else b = m; } return a; };
@@ -609,4 +612,5 @@ function buildContainerTrail(H) {
     if (E.length > 2) { K.rail(E.map(([x, z]) => [x, Math.max(terrainAt(x, z), 3.4) + 1.0, z]), { color: '#d9a13a', postColor: '#5b6078', postMax: 1.6, round: 3 }); } }
   // bollards and pallets about the yard
   for (let i = 0; i < 26; i++) { const x = U.lerp(300, 630, r()), z = U.lerp(280, 470, r()); if (!H.clearOf(x - 1, z - 1, x + 1, z + 1, 0.5)) continue; const y = terrainAt(x, z); K.box(x - 0.6, y, z - 0.6, x + 0.6, y + 0.15 + 0.15 * Math.floor(r() * 4), z + 0.6, '#a27a4a', 'wood', { outlineT: 0.03 }); }
+  W.spots.push({ key: 'stacks', x: 430, y: terrainAt(430, 400), z: 400, r: 100, inner: 66, w: 0, tall: true });      // (its music: drum and bass among the containers)
 }

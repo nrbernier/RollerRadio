@@ -223,7 +223,7 @@ function buildSite(H) {
   for (const [lx, lz] of [[x0 + 3, z0 + 3], [x1 - 3, z0 + 3], [x0 + 3, z1 - 3], [x1 - 3, z1 - 3]]) H.lamp(lx, lz, { h: 8, glow: '#fff6d8', sound: false });
   H.standers([[fx0 + 10, sz1 + 5, 2.6], [fx0 + 11.5, sz1 + 5.6, -1.2], [hx0 + 5, hz0 + 6.5, 0], [x1 - 27, z1 - 26, 1.2], [fx0 + 20, fz0 + 16, 0.4, y + lv], [fx0 + 9, fz0 + 20, 2.2, y + 2 * lv], [cx - 6, cz + 9, 3.6]], 'docks');
   H.group(x0 + 26, z1 - 20, 3, 'docks');
-  H.spot('site', (x0 + x1) / 2, (z0 + z1) / 2, 78, { tall: true }); W.spots[W.spots.length - 1].y = y;
+  H.spot('site', (x0 + x1) / 2, (z0 + z1) / 2, 72, { tall: true, inner: 34 }); W.spots[W.spots.length - 1].y = y;
 }
 
 // ---------- the tower ----------
@@ -297,7 +297,7 @@ function buildTower(H) {
     for (let k = 0; k < 9; k++) { const r0s = 2.6 + k * 1.6; const [x, z] = ring(r0s, a0); B.box(x - 1.3, deckY + 0.03, z - 0.8, x + 1.3, deckY + 0.07, z + 0.8, k % 2 ? '#ffffff' : red, 'plain', { outlineT: 0, edges: false }); }
     for (const fa of [-1.66, -0.9]) { const [fx, fz] = ring(dh - 0.6, fa); K.cyl(fx, deckY, fz, 0.1, 6, '#ffffff', { outline: 0.02, seg: 6 }); B.box(fx + 0.1, deckY + 4.6, fz - 0.02, fx + 2.2, deckY + 5.9, fz + 0.02, red, 'plain', { outlineT: 0.02, edges: false }); }
     const [sx0, sz] = ring(dh - 3.5, a0), sx = sx0 + 3.4; H.sign('RAMP →', sx, deckY + 3.2, sz, 0, 3.6, 0.9, red, '#fff6e0'); K.cyl(sx, deckY, sz, 0.08, 2.7, '#3a3550', { outline: 0.02, seg: 5 }); }
-  H.spot('skydeck', cx, cz, 46); W.spots[W.spots.length - 1].y = deckY;
+  H.spot('skydeck', cx, cz, 46, { inner: 28 }); W.spots[W.spots.length - 1].y = deckY;
   // the lift: a lit doorway in the foot of the tower, and another in the pavilion on the deck
   const door = (dx, dz, dy, label, f = 1, lab = null) => {      // lab: where its label hangs, if not over the door      // f: the side it faces (+1 south, -1 north)
     const Z = (o) => dz + f * o;

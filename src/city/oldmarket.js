@@ -36,7 +36,7 @@ function buildOldTown(H) {
   K.sphere(tx, ty + 20.4, tz, 1.4, '#b88a3a', { outline: 0.06, seg: 12, sy: 1.1 });
   F.box(tx - 3.5, ty - 1, tz - 3.5, tx + 3.5, ty + 23, tz + 3.5, '#e8dcc4'); F.add(new THREE.ConeGeometry(5.2, 7, 4), new THREE.Matrix4().makeRotationY(Math.PI / 4).setPosition(tx, ty + 27, tz), '#7a5a4a');
   W.bell = { x: tx, y: ty, z: tz };
-  H.spot('belltower', tx, tz + 6, 30);
+  H.spot('belltower', tx, tz + 6, 22, { inner: 11 });
   // the square: a little fountain, café tables, pigeons
   const fx = sq[0] - 8, fz = sq[1] + 6, fy = terrainAt(fx, fz);
   K.cyl(fx, fy - 0.2, fz, 3, 0.7, '#b8a88c', { outline: 0.06, seg: 16 }); K.cyl(fx, fy + 0.44, fz, 2.7, 0.08, '#6fb7d8', { outline: 0, seg: 16 });       // (the basin holds water)
@@ -1019,7 +1019,7 @@ function buildRecordShop(H, r) {
     H.sign('RECORD SHOP  ♪', cx0 + 6.62 - 0.72, fy + 3.5, cz1 - 5, -Math.PI / 2, 5, 0.9, '#1b1a24', '#ffd27a', { oneSide: true, bare: true }); B.box(cx0 + 5.93, fy + 2.98, cz1 - 7.55, cx0 + 6.05, fy + 4.02, cz1 - 2.45, '#1b1a24', 'plain', { outlineT: 0.02, edges: false });      // (its back: from inside the letters showed through, back to front)
   }
   H.reserve([cx0 - 4, cz0 - 4, cx1 + 4, cz1 + 4]);
-  H.spot('cellar', (cx0 + cx1) / 2, (cz0 + cz1) / 2, 17); W.spots[W.spots.length - 1].y = fy;
+  H.spot('cellar', (cx0 + cx1) / 2, (cz0 + cz1) / 2, 17, { inner: 10 }); W.spots[W.spots.length - 1].y = fy;
   H.bench(cx0 + 12, cz1 - 3, true, { y: fy, view: false });
 }
 // six fruit heaped up (within radius 1, from 0 to 1)

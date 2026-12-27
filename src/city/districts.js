@@ -934,7 +934,7 @@ function buildGlasshouse(H, x, z) {
 
   H.bench(x - 2.6, z - 6, false, { y, view: false }); H.bench(x + 2.6, z + 9, false, { y, view: false });
   H.reserve([x - w / 2 - 5, z - d / 2 - 10, x + w / 2 + 5, z + d / 2 + 10]);
-  H.spot('glasshouse', x, z, 20);
+  H.spot('glasshouse', x, z, 24, { inner: 13 });
 }
 
 // ============================================================

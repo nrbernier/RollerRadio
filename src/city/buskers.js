@@ -90,6 +90,7 @@ const Busker = (() => {
     { // the singer's score, open in her left hand
       const F = (s) => new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-0.75, s * 0.28, 0, 'YXZ')).setPosition(0.09, 1.235, 0.375); P.voice = []; for (const s of [-1, 1]) for (const [w, h, t, z, c] of [[0.165, 0.235, 0.008, 0, '#8a2f3a'], [0.150, 0.215, 0.006, 0.007, PEARL]]) P.voice.push([new THREE.BoxGeometry(w, h, t), F(s).multiply(T4(s * 0.083, 0, z)), c]); for (const s of [-1, 1]) for (let i = 0; i < 6; i++) P.voice.push([new THREE.BoxGeometry(0.115, 0.004, 0.002), F(s).multiply(T4(s * 0.083, 0.075 - i * 0.030, 0.0115)), '#6a6470']);
     }
+    P.tenor = P.voice.map(([g, m, c]) => [g.clone(), m, c === '#8a2f3a' ? '#2f4a6a' : c]);
     return P;
   }
 
@@ -105,7 +106,7 @@ const Busker = (() => {
     else if (k === 'accordion') { H.open = 0.12 + 0.13 * (0.5 - 0.5 * Math.cos(b * PI / 2)); set(H.r, -0.268, 1.145 + f * 3, 0.325); set(H.l, 0.10 + H.open, 1.135, 0.275); H.sway = sl * 0.12; }
     else if (k === 'violin') { const q = 0.33 + 0.13 * S(b * PI) + 0.02 * S(b * PI * 4); set(H.r, BOWX.x + BOWD.x * q, BOWX.y + BOWD.y * q, BOWX.z + BOWD.z * q); _p.set(0.004, 0.405 + S(b * PI / 2) * 0.02, -0.004).applyMatrix4(VIO); set(H.l, _p.x, _p.y - 0.015, _p.z); H.sway = sl * 0.12; }
     else if (k === 'synth') { const a = Math.max(0, S(b * PI * 2)), c = Math.max(0, S(b * PI * 4 + 1)); set(H.l, 0.17 + S(b * PI / 4) * 0.05, 1.085 + a * 0.03, 0.40); set(H.r, -0.20 + S(b * PI / 2) * 0.10, 1.085 + c * 0.03, 0.40); H.bob = Math.abs(S(b * PI)) * 0.03; H.sway = sl * 0.10; }
-    else if (k === 'voice') { const q = 0.5 - 0.5 * Math.cos(b * PI / 4); set(H.l, 0.10, 1.150, 0.355); set(H.r, -0.30 - q * 0.10, 1.12 + q * 0.24, 0.27 + q * 0.06); H.bob *= 0.4; H.sway = S(b * PI / 4) * 0.12; }
+    else if (k === 'voice' || k === 'tenor') { const q = 0.5 - (k === 'voice' ? 0.5 : -0.5) * Math.cos(b * PI / 4); set(H.l, 0.10, 1.150, 0.355); set(H.r, -0.30 - q * 0.10, 1.12 + q * 0.24, 0.27 + q * 0.06); H.bob *= 0.4; H.sway = S(b * PI / 4) * 0.12; }
     else if (k === 'pan') { for (const [h, s, o] of [[H.l, 1, 0.5], [H.r, -1, 0]]) { const u = (b * 2 + o) % 1, d = u < 0.25 ? 1 - u * 4 : u > 0.8 ? (u - 0.8) * 5 : 0, w = S(b * 1.7 + s) * 0.05; set(h, s * 0.155 + w, 1.155 - d * 0.035, 0.335); H.hit[s > 0 ? 0 : 1] = d; } H.sway = sl * 0.06; }
     return H;
   }
@@ -135,6 +136,7 @@ const Busker = (() => {
     accordion: { style: 'canals', torso: 'tee', top: 0xf6f1e7, pants: 0x2c3550, leg: 'trousers', hat: null, skin: 0xe6b08a, hair: 0x6b4a30, hairV: 'short', rug: ['#2f5f8a', '#f2efe6'], look: { hair: 'bun' } },
     synth: { style: 'docks', torso: 'jacket', top: 0x5a3fa0, pants: 0x1f1d2a, leg: 'trousers', hat: null, skin: 0xe2ad84, hair: 0x18141a, hairV: 'short', rug: ['#2b2f52', '#e04bff'], look: { hair: 'bun', spec: true } },
     voice: { style: 'business', torso: 'dress', top: 0x9c2438, pants: 0x9c2438, leg: 'bare', hat: null, skin: 0x8a5636, hair: 0x1f1a18, hairV: 'long', rug: ['#9c2438', '#e8c87a'], look: { hair: 'bun' } },
+    tenor: { style: 'business', torso: 'jacket', top: 0x2a2f4a, pants: 0x24222c, leg: 'trousers', hat: null, skin: 0xd9a07a, hair: 0x2a1c14, hairV: 'short', rug: ['#1f2a44', '#e8c87a'], look: { hair: 'curls', beard: true } },
     violin: { style: 'business', torso: 'jacket', top: 0x24222c, pants: 0x24222c, leg: 'trousers', hat: null, skin: 0xefc4a0, hair: 0x9a9088, hairV: 'short', rug: ['#1f2a44', '#e8c87a'], look: { hair: 'short', spec: true } },
     pan: { style: 'lake', torso: 'tee', top: 0xf2b632, pants: 0x2f6f8f, leg: 'trousers', hat: null, skin: 0x5e3822, hair: 0x18141a, hairV: 'short', rug: ['#3aa88a', '#f2c14e'], look: { hair: 'curls', shorts: true } },
   };
@@ -148,7 +150,7 @@ const Busker = (() => {
     if (inst === 'synth') return y + 0.045;
     // (everything on the ground lies at the ground's own height and slope)
     const lay = (g, px, py, pz, c, rot = null, o = thin) => { const cx = x + fx * 1.65, cz = z + fz * 1.65, sl = (ground(cx + fx * 0.4, cz + fz * 0.4) - ground(cx - fx * 0.4, cz - fz * 0.4)) / 0.8, sr = (ground(cx + fz * 0.5, cz - fx * 0.5) - ground(cx - fz * 0.5, cz + fx * 0.5)), m = T4(cx, ground(cx, cz), cz).multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-Math.atan(sl), yaw, Math.atan(sr), 'YXZ'))).multiply(T4(px, py, pz, ...(rot || [0, 0, 0]))); B.add(g, m, c, 'plain', o); };
-    const [cw, cd] = { sax: [0.86, 0.36], trumpet: [0.62, 0.28], flute: [0.56, 0.16], oud: [0.98, 0.46], accordion: [0.66, 0.46], pan: [0.74, 0.70], violin: [0.78, 0.26], voice: [0.44, 0.32] }[inst] || [0.8, 0.36], BX = (a, b, c) => new THREE.BoxGeometry(a, b, c), shell = '#3a2a2c', lin = w.rug[0];
+    const [cw, cd] = { sax: [0.86, 0.36], trumpet: [0.62, 0.28], flute: [0.56, 0.16], oud: [0.98, 0.46], accordion: [0.66, 0.46], pan: [0.74, 0.70], violin: [0.78, 0.26], voice: [0.44, 0.32], tenor: [0.44, 0.32] }[inst] || [0.8, 0.36], BX = (a, b, c) => new THREE.BoxGeometry(a, b, c), shell = '#3a2a2c', lin = w.rug[0];
     lay(BX(cw, 0.11, cd), 0, 0.055, 0, shell); lay(BX(cw - 0.05, 0.012, cd - 0.05), 0, 0.112, 0, lin, null, flat); lay(BX(cw, cd, 0.07), 0, 0.10 + cd * 0.47, -cd / 2 - 0.09, shell, [-0.24, 0, 0]); lay(BX(cw - 0.06, cd - 0.05, 0.012), 0, 0.105 + cd * 0.475, -cd / 2 - 0.052, lin, [-0.24, 0, 0], flat);
     const r = U.rng(inst.length * 31 + Math.abs(x | 0)); for (let i = 0; i < 13; i++) lay(new THREE.CylinderGeometry(0.02, 0.02, 0.007, 9), (r() - 0.5) * (cw - 0.16), 0.122 + (i % 3) * 0.004, (r() - 0.5) * (cd - 0.12), i % 3 ? '#e8b84a' : '#d8dee4', [0.1 * r(), 0, 0.1 * r()], flat); for (let i = 0; i < 2; i++) lay(BX(0.13, 0.004, 0.065), (r() - 0.5) * (cw - 0.3), 0.128, (r() - 0.5) * (cd - 0.14), i ? '#8fb8a0' : '#d9a0a8', [0, r() * 3, 0], flat);
     // a flask and a folded jacket at the back of the podium

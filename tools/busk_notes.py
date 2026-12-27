@@ -5,7 +5,7 @@ import sys, asyncio, pathlib
 from playwright.async_api import async_playwright
 R = pathlib.Path(__file__).resolve().parent.parent; D = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else R / 'src/city'; rd = lambda f: (D / f).read_text()
 eng = (R / 'music/soundtrack/engine.js').read_text(); extra = eng[eng.index('// what the weather and the evening add'):]
-page = '<!doctype html><meta charset=utf-8><script>' + eng.split('\n')[1] + '\n' + rd('instruments.js') + '\nwindow.BANK=BANK;window.U=U;</script><script type="text/plain" id=c>' + '\n'.join(rd(f) for f in ('mix.js', 'stage.js', 'songs.js', 'music.js', 'moves.js')) + extra + '</script>' + r'''<script>
+page = '<!doctype html><meta charset=utf-8><script>' + eng.split('\n')[1] + '\n' + rd('instruments.js') + '\nwindow.BANK=BANK;window.U=U;</script><script type="text/plain" id=c>' + '\n'.join(rd(f) for f in ('mix.js', 'stage.js', 'songs.js', 'pieces.js', 'music.js', 'moves.js')) + extra + '</script>' + r'''<script>
 window.go = (key, spot, zone, night) => { const AC = function () { return new OfflineAudioContext(2, 44100, 44100); };
   const [Sound, SONGS] = new Function('AudioContext', document.getElementById('c').textContent.replace(/window\.AudioContext/g, 'AudioContext') + ';return [Sound,SONGS]')(AC);
   Sound.init(); const E = Sound._E, out = [], POS = { trumpet: 1, sax: 1, flute: 1 }; for (const f of Object.keys(E.I)) if (typeof E.I[f] === 'function' && f !== 'init') E.I[f] = (t, m, d, v) => { if (E.who === '@' + spot) for (const n of [].concat(m)) out.push([t, n, f === 'pluck' || f === 'steelpan' ? 0.3 : d, f === 'pluck' || f === 'steelpan' ? d : v, bar, (n - E.H.root + 120) % 12, E.H.mode.includes((n - E.H.root + 120) % 12), E.chord(4, 0).map(x => x % 12).includes(n % 12), E.H.modeName]); };

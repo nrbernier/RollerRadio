@@ -465,7 +465,7 @@ function bandstand(H, bx, bz, r) {
   band.forEach(([x, z, yaw, y], i) => { const fx = Math.sin(yaw), fz = Math.cos(yaw), put = (g, up, f, side = 0) => B.add(g, new THREE.Matrix4().makeRotationY(yaw).setPosition(x + fx * f + fz * side, y + up, z + fz * f - fx * side), '#e8b53a', 'plain', { outlineT: 0.025, edges: false, solid: false });
     if (i === 2) { put(new THREE.TorusGeometry(0.3, 0.09, 6, 14), 1.05, 0.42); put(new THREE.CylinderGeometry(0.42, 0.08, 0.75, 12), 1.75, 0.45, 0.2); }
     else { put(new THREE.CylinderGeometry(0.045, 0.045, 0.7, 6).rotateX(Math.PI / 2), 1.46, 0.55); put(new THREE.CylinderGeometry(0.05, 0.2, 0.3, 10).rotateX(-Math.PI / 2), 1.46, 1.0); } });
-  H.spot('bandstand', bx, bz, 14);
+  H.spot('bandstand', bx, bz, 30, { inner: 13 });
   for (let i = 0; i < 10; i++) { const a = r() * 6.28, d = br + 6 + r() * 10; const x = bx + Math.cos(a) * d, z = bz + Math.sin(a) * d; if (H.clearOf(x - 1.5, z - 1.5, x + 1.5, z + 1.5, 0)) H.picnic(x, z, 'lake', r); }
 }
 // The old town's station: another world from the streets above it. Neon along the walls, big enamel panels, a woman with a
@@ -1041,7 +1041,7 @@ function carousel(H, x, z, r) {
   K.cyl(x, y - 0.3, z, 7.6, 0.55, '#c9a24a', { outline: 0.06, seg: 24 });          // the fixed base
   W.boxes.push({ x0: x - 0.6, y0: y, z0: z - 0.6, x1: x + 0.6, y1: y + 5, z1: z + 0.6, tag: 'column' });
   W.carousel = { x, z, y: y + 0.55, R: 7.2, w: 0.45, a: 0 }; for (const a of [0.8, 2.9, 5.0]) W.lamps.push([x + Math.cos(a) * 5.2, y + 4.1, z + Math.sin(a) * 5.2]);      // (its bulbs light the horses)
-  H.spot('carousel', x, z, 30);
+  H.spot('carousel', x, z, 32, { inner: 15 });
   const ring = []; for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; ring.push([x + Math.cos(a) * 10, y + 0.9, z + Math.sin(a) * 10]); }
   K.rail(ring, { loop: true, color: '#e9e4f5', postColor: '#c4523a', round: 1 });
   for (let i = 0; i < 8; i++) { const a = r() * 6.28, d = 11 + r() * 2; H.standers([[x + Math.cos(a) * d, z + Math.sin(a) * d, a + Math.PI]], 'business'); }
