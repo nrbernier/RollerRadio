@@ -2,6 +2,8 @@
 
 ## Painted look (Dec 2026)
 In `src/city/paint.js`, on by default; the pause menu's Graphics button (or `city.html?look=classic`) goes back to the plain look.
+- [x] The isle plays medieval music (estampie, pilgrims' song, chant at night; hurdy-gurdy, shawm, rebec, psaltery, recorder: `stage.js`). The opera has its own
+  building (`operaHouse`, fronts.js: it stands on the lot the bank had, by the square with the fountain) and its own music (`opera`, events.js), with a soprano and a violinist outside
 - [x] 1. The base: one light for every material (sun, coloured shade, warm lamps, air), cast shadows (still things from a
   map redrawn when you or the sun move on; moving things near you every frame), ink from depth and face direction (no
   outline shells or edge lines are built any more), frames blended so fine detail stays steady.

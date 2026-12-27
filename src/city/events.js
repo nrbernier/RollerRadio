@@ -120,5 +120,35 @@ void main(){ float z = texture2D(tD,gl_FragCoord.xy/uRes).r; if ((uNear*uFarP)/(
     if (q % 4 === 0) { const ch = E.chord(4, 1); I.harp(c.t, ch[(q / 4) % 4], w * 0.34); if (q === 0) I.pluck(c.t, E.chord(1, -1)[0], w * 0.6); }
     if (!SONGS.TH.on) for (const [at, d, len] of SONGS.THEME[bar % 8]) if (Math.abs(at - q / 4) < 0.1) { const m = E.nearest(E.deg(d, 1), E.chord(4, 1).concat(E.chord(4, 2))); I.glock(c.t, m + 12, w * 0.55); I.musicbox(c.t, m, w * 0.6); if (bar % 16 > 7) I.flute(c.t, m, len * sx * 3.8, w * 0.45); }
   }
-  return { S, update, step, draw, march, rink, salon, fair, shell };
+  // THE OPERA (by the steps, downtown): the only place with classical music. The orchestra's piece, then the aria, then the aria
+  // again with everyone; sixteen bars each, in D minor like the band round the corner, in the band's time but never swung.
+  // (note:length in sixteenths; chords as bass / the three inner parts)
+  const NM = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }, nm = (n) => NM[n[0]] + (n[1] === '#' ? 1 : n[1] === 'b' ? -1 : 0) + 12 * (+n[n.length - 1] + 1);
+  const line = (S) => S.split('|').map(b => { let p = 0; const o = []; for (const w of b.trim().split(/\s+/)) { const [n, l] = w.split(':'); if (n !== 'r') o.push([p, nm(n), +l]); p += +l; } return o; }), harmony = (S) => S.split('|').map(b => b.trim().split(/\s+/).map(w => w.split(/[/,]/).map(nm)));
+  const OP = {
+    tune: line(`A5:4 F5:2 E5:2 D5:4 D5:2 E5:2 | F5:4 A5:4 D6:6 C#6:2 | Bb5:3 A5:1 G5:4 E5:2 G5:2 Bb5:2 G5:2 | F5:2 E5:2 D5:4 A4:4 r:4 | D5:4 Bb5:6 A5:2 G5:2 F5:2 | A5:4 F5:6 E5:2 D5:4 | E5:2 F5:2 G#5:4 B5:4 G#5:4 | A5:4 E5:4 A5:4 r:4
+      | C6:6 A5:2 F5:4 A5:4 | G5:2 A5:2 Bb5:2 G5:2 E5:4 C5:4 | A5:4 C6:4 F6:6 Eb6:2 | D6:6 C6:2 Bb5:4 D6:4 | Bb5:2 A5:2 G5:4 D6:4 Bb5:4 | A5:2 G5:2 E5:4 C#6:4 A5:4 | D6:4 A5:4 G5:2 F5:2 E5:4 | D5:8 r:8`),
+    tuneC: harmony(`D3/A3,D4,F4 | D3/A3,D4,F4 | C#3/A3,E4,G4 | D3/A3,D4,F4 | G2/Bb3,D4,G4 | A2/A3,D4,F4 | G#2/B3,D4,E4 | A2/A3,C#4,E4 | F2/A3,C4,F4 | E2/G3,Bb3,C4 | F2/A3,C4,F4 | Bb2/Bb3,D4,F4 | G2/Bb3,D4,G4 | C#3/A3,E4,G4 | A2/A3,D4,F4 A2/A3,C#4,G4 | D3/A3,D4,F4 D2/A3,D4,F4`),
+    aria: line(`A4:4 D5:8 E5:4 | F5:10 E5:2 D5:4 | Bb5:8 A5:4 G5:4 | E5:12 r:4 | A4:4 F5:8 E5:4 | G5:8 E5:4 C5:4 | A5:12 G5:2 F5:2 | E5:8 C#5:4 r:4 | F5:4 Bb5:8 C6:4 | C6:6 A5:2 F5:8 | G5:4 Bb5:8 D6:4 | C6:4 A5:4 F#5:8 | G5:4 D6:8 Bb5:4 | A5:12 F5:4 | E5:6 F5:2 G5:4 C#5:4 | D5:12 r:4`),
+    last: line(`G5:4 D6:8 Bb5:4 | D6:12 A5:4 | G5:6 F5:2 E5:4 C#5:4 | D5:14 r:2`),
+    ariaC: harmony(`D3/F3,A3,D4 | Bb2/F3,Bb3,D4 | G2/G3,Bb3,D4 | A2/G3,A3,C#4 | D3/F3,A3,D4 | C3/G3,Bb3,E4 | F2/A3,C4,F4 | A2/G3,A3,C#4 | Bb2/F3,Bb3,D4 | A2/F3,A3,C4 | G2/G3,Bb3,D4 | D3/F#3,A3,C4 | G2/G3,Bb3,D4 | A2/F3,A3,D4 | A2/G3,A3,C#4 | D3/F3,A3,D4`) };
+  function opera(c, w) {
+    const E = Sound._E, I = E.I; if (c.ds !== 0) return; const n = Math.floor(c.idx / 4), b = n % 4, part = Math.floor(n / 64) % 3, bar = Math.floor(n / 4) % 16, sx = c.dsd, T = c.t; if (!I.soprano) return;
+    const each = (L, fn) => { for (const x of L) if (x[0] >= b * 4 && x[0] < b * 4 + 4) fn(T + (x[0] - b * 4) * sx, x[1], x[2] * sx, x); };
+    if (part === 0) {      // the overture: first violins on top, the others in quavers, cellos on the beat
+      const H = OP.tuneC[bar], h = H[H.length > 1 && b >= 2 ? 1 : 0], end = bar === 15 || (bar % 8 === 7 && b === 3), big = bar >= 8;
+      each(OP.tune[bar], (t, m, d) => { I.fiddle(t, m, d * 0.94, w * 0.9); if (big) I.fiddle(t, m - 12, d * 0.94, w * 0.45); if (bar >= 12) I.flute(t, m, d * 0.9, w * 0.35); });
+      if (!(end && b % 2)) I.cello(T, h[0] + (b === 1 && !end ? 12 : 0), sx * (end ? 7 : 3), w * (b % 2 ? 0.6 : 0.9));
+      if (end) { if (b % 2 === 0) I.strings(T, h.slice(1), sx * 6, w * 0.9); } else for (const k of [0, 2]) I.rebow(T + k * sx, k ? h.slice(2) : [h[1]], sx * 1.7, w * (k || b % 2 ? 0.5 : 0.7));
+      if (b === 0 && (bar === 0 || bar === 8 || bar === 15)) { I.tom(T, 73, w * 0.5); if (bar === 15) I.tom(T + 8 * sx, 73, w * 0.6); }
+    } else {      // the aria: harp, plucked bass, the strings held; the second time a clarinet answers, horns and a drum for the end
+      const h = OP.ariaC[bar][0], full = part === 2, L = full && bar >= 12 ? OP.last[bar - 12] : OP.aria[bar];
+      each(L, (t, m, d, x) => { const i = L.indexOf(x), pr = i ? L[i - 1] : null, leg = pr && pr[0] + pr[2] === x[0]; I.soprano(t, m, d * (i === L.length - 1 ? 0.95 : 1), w * (m > 79 ? 0.85 : 1), undefined, leg ? pr[1] : null, 'aoea'[(bar + i) % 4]); });
+      const A = [h[1], h[2], h[3], h[1] + 12, h[2] + 12, h[1] + 12, h[3], h[2]]; for (const k of [0, 1]) I.harp(T + k * 2 * sx, A[b * 2 + k], w * (k ? 0.45 : 0.6));
+      if (b % 2 === 0) I.cello(T, b ? h[0] + (h[0] < 45 ? 7 : -5) : h[0], sx * 7, w * 0.6); if (b === 0) I.strings(T, h.slice(1), sx * 15.6, w * (full ? 0.75 : 0.5));
+      if (full) { if (b >= 2 && bar % 2 === 1 && bar < 12) I.clar(T, [h[3] + 12, h[2] + 12][b - 2], sx * 3.8, w * 0.5); if (b === 0 && bar >= 12) I.brass(T, [h[1], h[3]], sx * 14, w * 0.4); if (b === 0 && (bar === 12 || bar === 15)) I.tom(T, 73, w * 0.5); }
+      if (bar === 15 && b === 3 && full) for (let k = 0; k < 4; k++) I.harp(T + k * sx, [62, 65, 69, 74][k], w * 0.4);
+    }
+  }
+  return { S, update, step, draw, march, rink, salon, fair, opera, shell };
 })();

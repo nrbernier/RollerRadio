@@ -54,7 +54,7 @@ function buildIsland(H) {
   for (const [u, v, w, d, f, h, type, shop] of [[-50, -14, 7, 8, 'e', 5.4, 'gable', 1], [-51, -3, 7.5, 7, 'e', 6.4, 'timber', 0], [-49, 8, 7, 8, 'e', 5.0, 'steep', 0], [-40, 20.5, 8.5, 7, 'n', 5.6, 'gable', 0], [-20, -4.5, 7, 7.5, 'w', 5.8, 'timber', 0]]) {
     const x = ISLE.x + u, z = ISLE.z + v; oldHouse(H, x - w / 2, z - d / 2, x + w / 2, z + d / 2, r, { front: f, type, h, shop, slopeX: f === 'n' || f === 's' ? false : true }); H.reserve([x - w / 2 - 1, z - d / 2 - 1, x + w / 2 + 1, z + d / 2 + 1]); }
   H.cafe(px - 27, ISLE.z - 6, px - 16.5, ISLE.z + 5, 'lake', r, { parasol: ['#e4572e', '#f2efe6', '#e8b84a'], busy: 0.8 }); H.reserve([px - 27, ISLE.z - 6, px - 16.5, ISLE.z + 5]);
-  { const x = px - 38, z = ISLE.z - 25; H.busker('accordion', x + 13, z + 11, 2.4); }
+  { const x = px - 38, z = ISLE.z - 25; H.busker('oud', x + 13, z + 11, 2.4); }
   // the harbour: a short jetty on the west shore, rowing boats, nets drying
   { const v = -12; let hx = ISLE.x - 50; while (terrainAt(hx, ISLE.z + v) > 0.5) hx -= 0.5; const zz = ISLE.z + v; S.add(hx + 3, terrainAt(hx + 3, zz) + 0.04, zz, hx - 1, 0.9, zz, 1.2); S.add(hx - 1, 0.9, zz, hx - 17, 0.9, zz, 1.2);
     for (let x = hx - 17; x < hx + 2.5; x += 2) B.box(x, 0.6, zz - 1.2, x + 1.92, 0.88, zz + 1.2, plank, 'wood', { outlineT: 0, edges: false }); for (let x = hx - 16; x < hx; x += 5) for (const s of [-1, 1]) K.cyl(x, -4, zz + s * 1.15, 0.14, 5.4, '#5a4430', { outline: 0, seg: 6 });

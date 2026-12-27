@@ -19,6 +19,7 @@ const Busker = (() => {
 
   // ---------- the instruments ----------
   const OUD = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-0.18, 0.12, -1.18)).setPosition(-0.06, 1.10, 0.235);
+  const VIO = (() => { const y = new THREE.Vector3(0.62, 0.03, 0.78).normalize(), z = new THREE.Vector3(-0.30, 0.95, 0.05), x = new THREE.Vector3().crossVectors(y, z).normalize(); z.crossVectors(x, y); return new THREE.Matrix4().makeBasis(x, y, z).setPosition(0.075, 1.475, 0.105); })(), BOWX = new THREE.Vector3(0, 0.205, 0.052).applyMatrix4(VIO), BOWD = new THREE.Vector3(-0.80, -0.30, 0.52).normalize();      // (where the bow crosses the strings, and the way to the hand)
   const PAN = [0, 1.0, 0.56];      // (the pan's rim: how high, how far out)
   function parts() {
     const P = {};
@@ -70,6 +71,17 @@ const Busker = (() => {
       for (const s of [-1, 1]) o.push(rod([s * 0.325, py - 0.02, pz], [s * 0.25, 0.02, pz + 0.24], 0.011, 0.012, STEEL, 8), rod([s * 0.325, py - 0.02, pz], [s * 0.25, 0.02, pz - 0.20], 0.011, 0.012, STEEL, 8), rod([s * 0.325, py + 0.02, pz], [s * 0.325, py - 0.06, pz], 0.017, 0.017, DARK, 8), rod([s * 0.29, 0.42, pz + 0.12], [s * 0.29, 0.42, pz - 0.10], 0.008, 0.008, STEEL, 6)); o.push(rod([-0.283, 0.30, pz + 0.155], [0.283, 0.30, pz + 0.155], 0.009, 0.009, STEEL, 6));
       P.mallet = [rod([0, 0, 0], [0, -1, 0], 0.0075, 0.0065, '#c98a4a', 7), ball([0, -1, 0], 0.017, 0.075, 0.017, '#d8413a', 9), ball([0, 0.06, 0], 0.0075, 0.10, 0.0075, '#c98a4a', 6)];
     }
+    { // the violin (in its own frame: neck along +y, belly towards +z), under the chin on the left shoulder; the bow
+      const o = P.violin = [], W = '#a8522a', W2 = '#7a3518', put = (g, x, y, z, c, sx = 1, sy = 1, sz = 1) => o.push([g, VIO.clone().multiply(new THREE.Matrix4().makeScale(sx, sy, sz).setPosition(x, y, z)), c]), sph = () => new THREE.SphereGeometry(1, 18, 10), bx = (a, b, c) => new THREE.BoxGeometry(a, b, c);
+      for (const [y, rx, ry] of [[0.085, 0.104, 0.090], [0.255, 0.084, 0.080], [0.175, 0.062, 0.075]]) { put(sph(), 0, y, 0, W2, rx, ry, 0.027); put(sph(), 0, y, 0.004, W, rx * 0.965, ry * 0.965, 0.027); }
+      for (const s of [-1, 1]) { put(bx(0.006, 0.062, 0.003), s * 0.040, 0.150, 0.0275, DARK); put(sph(), s * 0.037, 0.183, 0.0275, DARK, 0.007, 0.007, 0.003); put(sph(), s * 0.043, 0.117, 0.0275, DARK, 0.007, 0.007, 0.003); }
+      put(bx(0.028, 0.27, 0.010), 0, 0.345, 0.034, DARK); put(bx(0.024, 0.15, 0.022), 0, 0.395, 0.016, W2); put(bx(0.026, 0.075, 0.020), 0, 0.505, 0.012, W2); put(sph(), 0, 0.548, 0.008, W2, 0.018, 0.018, 0.018); for (let i = 0; i < 4; i++) put(bx(0.030, 0.008, 0.008), (i % 2 ? 1 : -1) * 0.024, 0.482 + i * 0.014, 0.012, DARK);
+      put(bx(0.046, 0.005, 0.026), 0, 0.150, 0.036, '#e8c48a'); put(bx(0.034, 0.085, 0.008), 0, 0.055, 0.034, DARK); put(sph(), 0.052, 0.012, 0.028, DARK, 0.040, 0.026, 0.012); for (let i = 0; i < 4; i++) put(bx(0.0016, 0.37, 0.0016), -0.012 + i * 0.008, 0.285, 0.046, '#fff6e0');
+      P.bow = [rod([0, 0.05, 0], [0, -0.66, 0], 0.0055, 0.0045, '#7a3518', 7), rod([-0.012, -0.02, 0], [-0.010, -0.64, 0], 0.0045, 0.0045, PEARL, 6), box([-0.006, 0.0, 0], [0.020, 0.040, 0.012], DARK), box([-0.006, -0.655, 0], [0.018, 0.014, 0.008], PEARL)];
+    }
+    { // the singer's score, open in her left hand
+      const F = (s) => new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-0.75, s * 0.28, 0, 'YXZ')).setPosition(0.09, 1.235, 0.375); P.voice = []; for (const s of [-1, 1]) for (const [w, h, t, z, c] of [[0.165, 0.235, 0.008, 0, '#8a2f3a'], [0.150, 0.215, 0.006, 0.007, PEARL]]) P.voice.push([new THREE.BoxGeometry(w, h, t), F(s).multiply(T4(s * 0.083, 0, z)), c]); for (const s of [-1, 1]) for (let i = 0; i < 6; i++) P.voice.push([new THREE.BoxGeometry(0.115, 0.004, 0.002), F(s).multiply(T4(s * 0.083, 0.075 - i * 0.030, 0.0115)), '#6a6470']);
+    }
     return P;
   }
 
@@ -83,6 +95,8 @@ const Busker = (() => {
     else if (k === 'flute') { set(H.l, -0.175, 1.545 + f, 0.225); set(H.r, -0.405, 1.535 - f, 0.250); H.sway = sl * 0.13; }
     else if (k === 'oud') { const q = S(b * PI * 4); _p.set(0.012, 0.0 + q * 0.035, 0.055).applyMatrix4(OUD); set(H.r, _p.x, _p.y, _p.z); _p.set(0.012, 0.345 + S(b * PI / 2) * 0.05, 0.030).applyMatrix4(OUD); set(H.l, _p.x, _p.y - 0.01, _p.z); H.sway = sl * 0.08; }
     else if (k === 'accordion') { H.open = 0.12 + 0.13 * (0.5 - 0.5 * Math.cos(b * PI / 2)); set(H.r, -0.268, 1.145 + f * 3, 0.325); set(H.l, 0.10 + H.open, 1.135, 0.275); H.sway = sl * 0.12; }
+    else if (k === 'violin') { const q = 0.33 + 0.13 * S(b * PI) + 0.02 * S(b * PI * 4); set(H.r, BOWX.x + BOWD.x * q, BOWX.y + BOWD.y * q, BOWX.z + BOWD.z * q); _p.set(0.004, 0.405 + S(b * PI / 2) * 0.02, -0.004).applyMatrix4(VIO); set(H.l, _p.x, _p.y - 0.015, _p.z); H.sway = sl * 0.12; }
+    else if (k === 'voice') { const q = 0.5 - 0.5 * Math.cos(b * PI / 4); set(H.l, 0.10, 1.150, 0.355); set(H.r, -0.30 - q * 0.10, 1.12 + q * 0.24, 0.27 + q * 0.06); H.bob *= 0.4; H.sway = S(b * PI / 4) * 0.12; }
     else if (k === 'pan') { for (const [h, s, o] of [[H.l, 1, 0.5], [H.r, -1, 0]]) { const u = (b * 2 + o) % 1, d = u < 0.25 ? 1 - u * 4 : u > 0.8 ? (u - 0.8) * 5 : 0, w = S(b * 1.7 + s) * 0.05; set(h, s * 0.155 + w, 1.155 - d * 0.035, 0.335); H.hit[s > 0 ? 0 : 1] = d; } H.sway = sl * 0.06; }
     return H;
   }
@@ -98,6 +112,7 @@ const Busker = (() => {
   const _b = new THREE.Vector3(), _w = new THREE.Vector3();
   function held(k, i, m) {
     if (k === 'accordion') { const o = H.open; if (i === 0) m.makeRotationY(0.06).setPosition(-0.09, 1.145, 0.262); else if (i === 1) m.makeRotationFromEuler(_eu.set(0, -0.10 - o * 0.5, -o * 0.35)).setPosition(-0.09 + o, 1.145, 0.262 - o * 0.10); else m.makeRotationFromEuler(_eu.set(0, 0.10 + o * 0.15, -o * 0.10)).scale(_w.set(o, 1, 1)).setPosition(-0.09, 1.145, 0.262); return m; }
+    if (k === 'violin') { _b.set(H.r[0], H.r[1], H.r[2]); return m.compose(_b, _q.setFromUnitVectors(DN, _w.copy(BOWX).sub(_b).normalize()), _u.set(1, 1, 1)); }
     const s = i ? -1 : 1, h = i ? H.r : H.l, d = H.hit[i]; _b.set(h[0], h[1] - 0.01, h[2] + 0.045); _w.set(h[0] * 0.75 + s * 0.02, PAN[1] - 0.045 + (1 - d) * 0.10, PAN[2] + 0.02); const l = _w.sub(_b).length(); return m.compose(_b, _q.setFromUnitVectors(DN, _w.normalize()), _u.set(1, l, 1));
   }
   const _eu = new THREE.Euler();
@@ -109,6 +124,8 @@ const Busker = (() => {
     flute: { style: 'park', torso: 'dress', top: 0x2f7f86, pants: 0x2f7f86, leg: 'bare', hat: null, skin: 0xf0c4a0, hair: 0xa8552a, hairV: 'long', rug: ['#2f8f9d', '#f2efe6'], look: { hair: 'long' } },
     oud: { style: 'market', torso: 'tee', top: 0xf2ead8, pants: 0x5a4636, leg: 'trousers', hat: null, skin: 0xb87a4e, hair: 0x1f1a18, hairV: 'short', rug: ['#8a3f6a', '#e8b84a'], look: { beard: true, hair: 'curls' } },
     accordion: { style: 'canals', torso: 'tee', top: 0xf6f1e7, pants: 0x2c3550, leg: 'trousers', hat: null, skin: 0xe6b08a, hair: 0x6b4a30, hairV: 'short', rug: ['#2f5f8a', '#f2efe6'], look: { hair: 'bun' } },
+    voice: { style: 'business', torso: 'dress', top: 0x9c2438, pants: 0x9c2438, leg: 'bare', hat: null, skin: 0x8a5636, hair: 0x1f1a18, hairV: 'long', rug: ['#9c2438', '#e8c87a'], look: { hair: 'bun' } },
+    violin: { style: 'business', torso: 'jacket', top: 0x24222c, pants: 0x24222c, leg: 'trousers', hat: null, skin: 0xefc4a0, hair: 0x9a9088, hairV: 'short', rug: ['#1f2a44', '#e8c87a'], look: { hair: 'short', spec: true } },
     pan: { style: 'lake', torso: 'tee', top: 0xf2b632, pants: 0x2f6f8f, leg: 'trousers', hat: null, skin: 0x5e3822, hair: 0x18141a, hairV: 'short', rug: ['#3aa88a', '#f2c14e'], look: { hair: 'curls', shorts: true } },
   };
   // a round wooden podium with a rug on it, the instrument's case open in front with its lining and a few coins, a flask
@@ -119,7 +136,7 @@ const Busker = (() => {
     for (const [r, h, c] of [[0.86, 0.018, w.rug[1]], [0.80, 0.024, w.rug[0]]]) B.add(new THREE.CylinderGeometry(r, r, h, 28), T4(x, y + 0.012 + h / 2, z), c, 'plain', flat);
     // (everything on the ground lies at the ground's own height and slope)
     const lay = (g, px, py, pz, c, rot = null, o = thin) => { const cx = x + fx * 1.65, cz = z + fz * 1.65, sl = (terrainAt(cx + fx * 0.4, cz + fz * 0.4) - terrainAt(cx - fx * 0.4, cz - fz * 0.4)) / 0.8, sr = (terrainAt(cx + fz * 0.5, cz - fx * 0.5) - terrainAt(cx - fz * 0.5, cz + fx * 0.5)), m = T4(cx, terrainAt(cx, cz), cz).multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-Math.atan(sl), yaw, Math.atan(sr), 'YXZ'))).multiply(T4(px, py, pz, ...(rot || [0, 0, 0]))); B.add(g, m, c, 'plain', o); };
-    const [cw, cd] = { sax: [0.86, 0.36], trumpet: [0.62, 0.28], flute: [0.56, 0.16], oud: [0.98, 0.46], accordion: [0.66, 0.46], pan: [0.74, 0.70] }[inst] || [0.8, 0.36], BX = (a, b, c) => new THREE.BoxGeometry(a, b, c), shell = '#3a2a2c', lin = w.rug[0];
+    const [cw, cd] = { sax: [0.86, 0.36], trumpet: [0.62, 0.28], flute: [0.56, 0.16], oud: [0.98, 0.46], accordion: [0.66, 0.46], pan: [0.74, 0.70], violin: [0.78, 0.26], voice: [0.44, 0.32] }[inst] || [0.8, 0.36], BX = (a, b, c) => new THREE.BoxGeometry(a, b, c), shell = '#3a2a2c', lin = w.rug[0];
     lay(BX(cw, 0.11, cd), 0, 0.055, 0, shell); lay(BX(cw - 0.05, 0.012, cd - 0.05), 0, 0.112, 0, lin, null, flat); lay(BX(cw, cd, 0.07), 0, 0.10 + cd * 0.47, -cd / 2 - 0.09, shell, [-0.24, 0, 0]); lay(BX(cw - 0.06, cd - 0.05, 0.012), 0, 0.105 + cd * 0.475, -cd / 2 - 0.052, lin, [-0.24, 0, 0], flat);
     const r = U.rng(inst.length * 31 + Math.abs(x | 0)); for (let i = 0; i < 13; i++) lay(new THREE.CylinderGeometry(0.02, 0.02, 0.007, 9), (r() - 0.5) * (cw - 0.16), 0.122 + (i % 3) * 0.004, (r() - 0.5) * (cd - 0.12), i % 3 ? '#e8b84a' : '#d8dee4', [0.1 * r(), 0, 0.1 * r()], flat); for (let i = 0; i < 2; i++) lay(BX(0.13, 0.004, 0.065), (r() - 0.5) * (cw - 0.3), 0.128, (r() - 0.5) * (cd - 0.14), i ? '#8fb8a0' : '#d9a0a8', [0, r() * 3, 0], flat);
     // a flask and a folded jacket at the back of the podium

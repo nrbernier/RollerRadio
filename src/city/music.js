@@ -469,25 +469,30 @@ const Sound = (() => {
     },
     // ---- THE ISLE: an old dance in twelve-eight for the castle's court. A recorder's tune over a harp and a drone;
     //      a fiddle joins it the second time round, with the frame drum and a tambourine.
+    // An estampie, the dance of the 1300s: short strains, each played twice, the first time with an open ending (it stops on
+    // the second degree), then with a closed one (home). No chords: a drone, and voices a fifth apart
     isle: {
-      bpm: 84, beats: 4, sub: 3, swing: 0, root: 62, mode: 'dorian', rev: 0.7, dly: 0.2,
-      moods: ['dorian', 'dorian', 'aeolian'], nightTempo: 0.12, nightGain: 1,
-      prog: [[0], [6], [0], [4], [2], [6], [3], [0]],              // Dm – C – Dm – Am – F – C – G – Dm
-      MEL: [
-        [[0, 0, 2], [2, 1, 1], [3, 2, 2], [5, 3, 1], [6, 4, 3], [9, 4, 2], [11, 5, 1]], [[0, 6, 2], [2, 5, 1], [3, 4, 2], [5, 3, 1], [6, 1, 5], [11, 1, 1]],
-        [[0, 2, 2], [2, 3, 1], [3, 4, 2], [5, 2, 1], [6, 7, 3], [9, 6, 2], [11, 5, 1]], [[0, 4, 6], [8, 3, 1], [9, 2, 2], [11, 1, 1]],
-        [[0, 4, 2], [2, 5, 1], [3, 6, 2], [5, 7, 1], [6, 8, 3], [9, 7, 2], [11, 6, 1]], [[0, 6, 2], [2, 7, 1], [3, 8, 2], [5, 6, 1], [6, 4, 5], [11, 4, 1]],
-        [[0, 5, 2], [2, 4, 1], [3, 3, 2], [5, 2, 1], [6, 3, 2], [8, 4, 1], [9, 3, 2], [11, 1, 1]], [[0, 0, 8]]],
+      bpm: 92, beats: 4, sub: 3, swing: 0, root: 62, mode: 'dorian', rev: 0.7, dly: 0.12,
+      moods: ['dorian', 'dorian', 'mixolydian'], nightTempo: 0.2, nightGain: 1,
+      prog: [[0], [0], [0], [6], [0], [0], [0], [0]],
+      OPEN: [[0, 2, 2], [2, 3, 1], [3, 2, 2], [5, 0, 1], [6, 1, 5]], CLOSED: [[0, 2, 2], [2, 1, 1], [3, 0, 2], [5, -1, 1], [6, 0, 5]],
+      ST: [
+        [[[0, 0, 2], [2, 1, 1], [3, 2, 2], [5, 1, 1], [6, 0, 2], [8, -1, 1], [9, 0, 3]], [[0, 4, 2], [2, 3, 1], [3, 4, 2], [5, 5, 1], [6, 6, 2], [8, 5, 1], [9, 4, 3]], [[0, 4, 1], [1, 5, 1], [2, 4, 1], [3, 3, 2], [5, 2, 1], [6, 3, 1], [7, 4, 1], [8, 3, 1], [9, 2, 2], [11, 1, 1]]],
+        [[[0, 7, 3], [3, 7, 2], [5, 6, 1], [6, 7, 2], [8, 8, 1], [9, 7, 3]], [[0, 6, 2], [2, 7, 1], [3, 6, 2], [5, 5, 1], [6, 4, 3], [9, 4, 2], [11, 5, 1]], [[0, 6, 1], [1, 5, 1], [2, 4, 1], [3, 5, 1], [4, 4, 1], [5, 3, 1], [6, 4, 1], [7, 3, 1], [8, 2, 1], [9, 3, 2], [11, 1, 1]]]],
       play(c) {
-        const { s, t, sd, v, st, e, bar } = c, b8 = bar % 8, two = bar % 16 >= 8, ct = chord(3, 0);
-        st.sec = two ? 'recorder and fiddle' : 'recorder and harp';
-        if (s === 0) I.strings(t, [deg(0, -1), deg(4, -1)], sd * 12.4, v * 0.42);                    // the drone: root and fifth, whatever the chord
-        if (s % 6 === 0) I.upright(t, low(deg(H.deg + (s ? 4 : 0), -2)), sd * 5, v * 0.6);
-        I.harp(t, [ct[0], ct[1], ct[2], ct[0] + 12, ct[2], ct[1]][s % 6], v * (s % 3 === 0 ? 0.6 : 0.4) * (two ? 0.8 : 1));
-        if (two || e > 0.55) { if (s === 0 || s === 6) I.frame(t, v * 0.85); if (s === 5 || s === 9 || s === 11) I.frame(t, v * 0.36); }
-        if (two && (s === 3 || s === 9)) I.tamb(t, v * 0.5);
-        if (c.tune !== false) at(this.MEL[b8], s, (d, l) => { I.flute(t, deg(d, 1), l * sd * 0.93, v * 0.85); if (two) I.fiddle(t, deg(d, 0), l * sd * 0.95, v * 0.6); });
-        if (s === 0 && b8 === 7) I.waves(t, sd * 20, v * 0.5);
+        const { s, t, sd, v, st, e, bar } = c, b16 = bar % 16, loud = b16 >= 8, b4 = b16 % 4, again = b16 % 8 >= 4, L = b4 === 3 ? (again ? this.CLOSED : this.OPEN) : this.ST[loud ? 1 : 0][b4];
+        st.sec = loud ? 'shawm and rebec' : 'recorder and psaltery';
+        if (s === 0 && bar % 2 === 0) I.hurdy(t, [deg(0, -1), deg(4, -1), deg(0, 0)], sd * 24.1, v * 0.5);
+        // (long, short, long, short: the wheel's jerks)
+        const jerk = [1, 0, 0.45, 0.7, 0, 0.45, 0.9, 0, 0.45, 0.7, 0, 0.5][s]; if (jerk && (loud || (again && s % 3 === 0))) I.trompette(t, deg(0, 0), sd * (s % 3 ? 0.8 : 1.4), v * jerk * (loud ? 0.5 : 0.35));
+        if (s === 0 || s === 6) I.pluck(t, deg(s ? 4 : 0, -1), v * 0.6); if (s === 3 || s === 9) I.pluck(t, deg(s === 3 ? 4 : 7, -1), v * 0.4);
+        const dr = [1, 0, 0, 0.4, 0, 0.5, 0.85, 0, 0, 0.45, 0.35, 0.5][s]; if (dr && (loud || e > 0.5)) { I.frame(t, v * dr * (loud ? 1 : 0.7)); if (loud && s % 3 === 0) I.tamb(t, v * dr * 0.45); }
+        if (c.tune !== false) at(L, s, (d, l) => {
+          const D = l * sd * 0.93, grace = l >= 2 && s % 6 === 0 && (bar + s) % 4 !== 1, g = grace ? 0.055 : 0;      // (a finger flicked on the note above)
+          if (!loud) { if (grace) I.recorder(t, deg(d + 1, 1), 0.06, v * 0.6); I.recorder(t + g, deg(d, 1), D - g, v * 0.9); I.psalt(t, deg(d, 0), v * (again ? 0.8 : 0.6)); if (again && l > 1) I.psalt(t + 0.02, deg(d - 4, 0), v * 0.4); }
+          else { if (grace) I.shawm(t, deg(d + 1, 0), 0.06, v * 0.7); I.shawm(t + g, deg(d, 0), D - g, v * 0.9); I.rebec(t, deg(d - 4, 0), D, v * 0.7); if (again) I.recorder(t, deg(d, 1), D, v * 0.45); }
+        });
+        if (s === 0 && bar % 8 === 7) I.waves(t, sd * 20, v * 0.5);
       }
     },
   };
@@ -535,6 +540,7 @@ const Sound = (() => {
     rink: (c, w) => EV.rink(c, w),
     salon: (c, w) => EV.salon(c, w),
     fair: (c, w) => EV.fair(c, w),
+    opera: (c, w) => EV.opera(c, w),
     // a market day: an accordion on the off-beats, a clarinet that turns the same few notes over and over, a tambourine
     stalls: (c, w) => {
       const st = SPOTS.st; if (!st.stall || c.newPhrase) st.stall = motif(U.rng(c.dbar + 23), 16, 7, 2, 0.12);
