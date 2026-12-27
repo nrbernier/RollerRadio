@@ -65,7 +65,7 @@ const Sound = (() => {
   const VMAX = typeof STAGE !== 'undefined' ? 84 : 56, ends = [];      // (a rendered note costs a third of an oscillator one)
   const voice = (dur) => {
     const now = _E.offline ? clk.next : ctx.currentTime;
-    if (ends.length > VMAX) { for (let i = ends.length - 1; i >= 0; i--) if (ends[i] < now) ends.splice(i, 1); if (ends.length > VMAX) return false; }
+    if (ends.length > VMAX) { for (let i = ends.length - 1; i >= 0; i--) if (ends[i] < now) ends.splice(i, 1); if (ends.length > VMAX * (away() ? 4 : 1)) return false; }
     ends.push(now + Math.min(dur, 6) + 0.3); return true;
   };
 
@@ -768,13 +768,16 @@ const Sound = (() => {
     const a = Math.abs(Math.log(rec.bpm / ref)), b = Math.abs(Math.log(rec.bpm * 2 / ref));
     return (b < a && rec.bpm * 2 <= 170) ? 2 : 1;
   }
+  const away = () => typeof document !== 'undefined' && document.hidden;
   function schedule() {
     if (!clk.playing || !ctx) return;
-    const ahead = ctx.currentTime + 0.12;
+    // (out of sight, a browser lets a page's clock run once a second or so: then the notes are laid down well ahead)
+    const ahead = ctx.currentTime + (away() ? 2.6 : 0.12);
     if (clk.paused) {
       if (clk.resumeAt !== null && clk.resumeAt <= ahead) { clk.paused = false; clk.next = clk.resumeAt; clk.resumeAt = null; }
       else return;
     }
+    if (clk.next < ctx.currentTime - 0.08) clk.next = ctx.currentTime + 0.03;      // (held up all the same: go on from here, never a heap of late notes)
     while (clk.next < ahead) {
       // tempo glides a little every tick
       clk.bpm += (clk.target - clk.bpm) * (1 - Math.exp(-tickDur() / 11));   // tempo eases over ~11 s
@@ -857,7 +860,10 @@ const Sound = (() => {
     if (!ctx || clk.playing) return;
     clk.playing = true; clk.next = ctx.currentTime + 0.1; clk.start = clk.next; clk.tick = 0;
     H.root = dom.root; H.modeName = moodOf(dom); H.mode = MODES[H.modeName]; clk.bpm = clk.target = dom.bpm * dom.f;
-    if (!clk.timer) clk.timer = setInterval(schedule, 25);
+    if (!clk.timer) {
+      clk.timer = setInterval(schedule, 25); document.addEventListener('visibilitychange', schedule);
+      try { const u = URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 250)'], { type: 'text/javascript' })), k = new Worker(u); k.onmessage = () => { if (away()) schedule(); }; k.onerror = (e) => e.preventDefault(); } catch (e) {}      // (a worker's clock is not slowed)
+    }
   }
   // where you are: district weights (sum 1) → recipe weights, dominant, tempo target, key
   function setPlace(weights, dt = 1 / 60) {

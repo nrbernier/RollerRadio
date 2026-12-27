@@ -8,7 +8,7 @@ const CACHE = 'downtone-soundtrack', FILES = {
 "type": "text/html; charset=utf-8"
 },
 "engine.js": {
-"sha": "08f90d62f26f1122495c535c60ff3eecebe864e4adc0ec095e1477dd665866ae",
+"sha": "aec38b7bde39daf21f700a05897ac4801d8891b367abc3e119c7ad26f0e586a2",
 "type": "text/javascript"
 },
 "soundtrack.webmanifest": {
