@@ -225,12 +225,14 @@ const STAGE = (() => {
         const was = cur, h = E.dom.key === 'docks' ? 0.12 : 1; cur = WIDE.has(k) && ctx.createStereoPanner ? side((R() - 0.5) * 1.5, k) : strip(k); t = Math.max(ctx.currentTime, t + (R() - 0.4) * loose * h);
         try {
           for (let i = a.length; i < 1; i++) a.push(undefined);
-          if (neu) { const f = neu, b = a.slice(); const i = DEST[k]; if (i !== undefined && b[i] === undefined) b[i] = E.musicOut; if (f(t, ...b)) return; }
+          if (neu) { const f = neu, b = a.slice(); const i = DEST[k]; if (i !== undefined && b[i] === undefined) b[i] = E.musicOut; if (E.duck < 1 && TUNEFUL.has(k) && E.who && E.who[0] !== '@' && E.who[0] !== '>' && E.who[0] !== '~') b[i - 1] = (b[i - 1] ?? 1) * E.duck; if (f(t, ...b)) return; }
           if (old) old(t, ...a);
         } finally { cur = was; }
       };
     }
   }
+  // the instruments that carry a place's own tune: near a busker they hold back
+  const TUNEFUL = new Set(['flute', 'clar', 'sax', 'fiddle', 'trumpet', 'melodica', 'recorder', 'shawm', 'rebec', 'steelpan', 'brass', 'twang']);
   // which argument (after the time) is the destination
   const DEST = { kick: 1, snare: 1, brush: 1, rim: 1, hat: 2, ride: 1, clap: 1, shaker: 1, tamb: 1, crash: 1, tom: 2, conga: 2, doum: 1, tek: 1, frame: 1, cowbell: 1, woodblock: 2, agogo: 2, metal: 2, crackle: 1, upright: 3, ebass: 3, ep: 3, piano: 3, harp: 2, vibes: 2, marimba: 2, kalimba: 2, glock: 2, bell: 2, musicbox: 2, steelpan: 2, pluck: 2, twang: 3, chop: 4, flute: 3, clar: 3, sax: 3, recorder: 3, shawm: 3, rebec: 3, psalt: 2, hurdy: 3, trompette: 3, chant: 3, rebow: 3, chip: 3, rag: 3, dub: 2, glow: 3, soprano: 3, cello: 3, trumpet: 3, melodica: 3, brass: 3, accordion: 3, strings: 3, fiddle: 3, organ: 3, skank: 2, choir: 3, pad: 3, drops: 1 };
   // a room: early reflections, then a tail whose highs die sooner than its lows, different on each side

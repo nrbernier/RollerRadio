@@ -144,7 +144,7 @@ const BANK = (() => {
     choir: { sr: S2, lo: 42, hi: 84, every: 6, sec: 2.7, make: (sr, f, sec) => ens(sr, f, sec, form([[640, 130, 1], [1080, 160, 0.55], [2650, 300, 0.16], [3300, 400, 0.08], [f, 90, 0.5]]), 15, 5, 0.3) },
     pad: { sr: S3, lo: 42, hi: 90, every: 6, sec: 2.9, make: (sr, f, sec) => ens(sr, f, sec, h => 1 / h, 10, 4, 0.2) },
     organ: { sr: S2, lo: 42, hi: 90, every: 6, sec: 1.6, make(sr, f, sec) { const x = ens(sr, f, sec, [1, 0.62, 0.42, 0.12, 0, 0.1, 0, 0.06], [-2, 3], 2); return x; } },
-    accordion: { sr: S2, lo: 45, hi: 93, every: 6, sec: 1.8, make: (sr, f, sec) => ens(sr, f, sec, (h, F) => (SPEC.reed[h - 1] || 0) / (1 + Math.pow(F / 3800, 2)), [-9, 0, 10], 3) },
+    accordion: { sr: S2, lo: 45, hi: 93, every: 6, sec: 1.8, make: (sr, f, sec) => ens(sr, f, sec, (h, F) => (SPEC.reed[h - 1] || 0) / (1 + Math.pow(F / 3800, 2)), [-4, 0, 4], 3) },
   };
   // ---------- the store ----------
   const have = {}, jobs = [], kicks = {};

@@ -146,7 +146,7 @@ const BANK = (() => {
     choir: { sr: S2, lo: 42, hi: 84, every: 6, sec: 2.7, make: (sr, f, sec) => ens(sr, f, sec, form([[640, 130, 1], [1080, 160, 0.55], [2650, 300, 0.16], [3300, 400, 0.08], [f, 90, 0.5]]), 15, 5, 0.3) },
     pad: { sr: S3, lo: 42, hi: 90, every: 6, sec: 2.9, make: (sr, f, sec) => ens(sr, f, sec, h => 1 / h, 10, 4, 0.2) },
     organ: { sr: S2, lo: 42, hi: 90, every: 6, sec: 1.6, make(sr, f, sec) { const x = ens(sr, f, sec, [1, 0.62, 0.42, 0.12, 0, 0.1, 0, 0.06], [-2, 3], 2); return x; } },
-    accordion: { sr: S2, lo: 45, hi: 93, every: 6, sec: 1.8, make: (sr, f, sec) => ens(sr, f, sec, (h, F) => (SPEC.reed[h - 1] || 0) / (1 + Math.pow(F / 3800, 2)), [-9, 0, 10], 3) },
+    accordion: { sr: S2, lo: 45, hi: 93, every: 6, sec: 1.8, make: (sr, f, sec) => ens(sr, f, sec, (h, F) => (SPEC.reed[h - 1] || 0) / (1 + Math.pow(F / 3800, 2)), [-4, 0, 4], 3) },
   };
   // ---------- the store ----------
   const have = {}, jobs = [], kicks = {};
@@ -210,11 +210,11 @@ const MIX = {
     canalsN: { hat: 6, sub: -8.5, ebass: -3, organ: 5, chop: 5.5, kick: -7, rim: 0.5, melodica: 10.5, conga: -3, metal: 4.5, trumpet: -1, strings: 9, piano: 16, skank: 13 },
     '~': { _: 4 },
     '@frogs': { _: 4 },
-    '@busk_trumpet': { _: 3.5 },
-    '@busk_sax': { _: 5 },
-    '@busk_flute': { _: 3.5 },
-    '@busk_oud': { _: 13.5 },
-    '@busk_accordion': { _: 11 },
+    '@busk_trumpet': { _: 1.5 },
+    '@busk_sax': { _: 3 },
+    '@busk_flute': { _: 1.5 },
+    '@busk_oud': { _: 12.5 },
+    '@busk_accordion': { _: 9 },
     '@busk_pan': { _: 8.5 },
     '@bandstand': { _: 0, sub: -8.5 },
     '@rooftop': { _: 5.5 },
@@ -489,12 +489,14 @@ const STAGE = (() => {
         const was = cur, h = E.dom.key === 'docks' ? 0.12 : 1; cur = WIDE.has(k) && ctx.createStereoPanner ? side((R() - 0.5) * 1.5, k) : strip(k); t = Math.max(ctx.currentTime, t + (R() - 0.4) * loose * h);
         try {
           for (let i = a.length; i < 1; i++) a.push(undefined);
-          if (neu) { const f = neu, b = a.slice(); const i = DEST[k]; if (i !== undefined && b[i] === undefined) b[i] = E.musicOut; if (f(t, ...b)) return; }
+          if (neu) { const f = neu, b = a.slice(); const i = DEST[k]; if (i !== undefined && b[i] === undefined) b[i] = E.musicOut; if (E.duck < 1 && TUNEFUL.has(k) && E.who && E.who[0] !== '@' && E.who[0] !== '>' && E.who[0] !== '~') b[i - 1] = (b[i - 1] ?? 1) * E.duck; if (f(t, ...b)) return; }
           if (old) old(t, ...a);
         } finally { cur = was; }
       };
     }
   }
+  // the instruments that carry a place's own tune: near a busker they hold back
+  const TUNEFUL = new Set(['flute', 'clar', 'sax', 'fiddle', 'trumpet', 'melodica', 'recorder', 'shawm', 'rebec', 'steelpan', 'brass', 'twang']);
   // which argument (after the time) is the destination
   const DEST = { kick: 1, snare: 1, brush: 1, rim: 1, hat: 2, ride: 1, clap: 1, shaker: 1, tamb: 1, crash: 1, tom: 2, conga: 2, doum: 1, tek: 1, frame: 1, cowbell: 1, woodblock: 2, agogo: 2, metal: 2, crackle: 1, upright: 3, ebass: 3, ep: 3, piano: 3, harp: 2, vibes: 2, marimba: 2, kalimba: 2, glock: 2, bell: 2, musicbox: 2, steelpan: 2, pluck: 2, twang: 3, chop: 4, flute: 3, clar: 3, sax: 3, recorder: 3, shawm: 3, rebec: 3, psalt: 2, hurdy: 3, trompette: 3, chant: 3, rebow: 3, chip: 3, rag: 3, dub: 2, glow: 3, soprano: 3, cello: 3, trumpet: 3, melodica: 3, brass: 3, accordion: 3, strings: 3, fiddle: 3, organ: 3, skank: 2, choir: 3, pad: 3, drops: 1 };
   // a room: early reflections, then a tail whose highs die sooner than its lows, different on each side
@@ -1433,19 +1435,65 @@ const Sound = (() => {
     st: {}
   };
 
+  // Every busker has a tune of their own: two strains of eight bars, made for the chords of the place they stand in.
+  // A bar is `note:length …`, lengths in parts of a beat (u to the beat). A note is counted up the scale from the root of
+  // the bar's chord (0 root, 2 third, 4 fifth, 7 octave), so a tune fits whatever strain, mood or hour the band is in;
+  // chords above `piv` are taken from below, so the line keeps its height. lo: the lowest the scale's first note may be.
+  const TUNES = {
+    // the canals, 80, minor: a slow song that sighs downwards and climbs once
+    accordion: { u: 2, lo: 65, piv: 3, bars: `4:3 3:1 2:2 4:2 | 4:3 3:1 2:2 4:2 | 2:2 1:1 0:1 2:2 4:2 | 2:6 r:2 | 7:3 6:1 5:1 4:1 2:2 | 7:3 6:1 5:1 4:1 2:2 | 4:2 3:1 2:1 1:2 2:2 | -3:5 r:3
+      | 4:1 6:1 7:3 8:1 9:2 | 9:3 8:1 7:2 4:2 | 7:2 6:1 4:1 6:2 4:2 | 4:3 2:1 0:4 | 2:2 4:1 2:1 7:3 4:1 | 4:2 2:1 4:1 7:3 6:1 | 4:1 2:1 1:1 2:1 4:2 2:2 | -3:6 r:2` },
+    // downtown, 104, swung sixteenths: cool, late on the beat, room between the phrases
+    sax: { u: 4, lo: 58, piv: 3, bars: `r:2 4:1 6:1 7:3 6:1 4:2 2:1 3:1 4:2 r:2 | 8:3 7:1 6:2 4:6 r:4 | r:2 2:1 4:1 6:3 8:1 6:2 4:1 5:1 4:2 r:2 | 2:3 1:1 0:2 -1:6 r:4
+      | 4:1 6:1 7:1 9:1 8:3 7:1 6:2 4:2 r:4 | 2:3 4:1 3:2 2:1 1:1 0:4 r:4 | 4:2 2:1 4:1 6:3 4:1 2:2 1:2 2:4 | 7:3 6:1 4:2 2:1 1:1 2:4 r:4
+      | 7:3 9:1 8:2 6:2 4:4 r:4 | r:2 4:1 3:1 4:2 6:2 7:2 6:1 4:1 2:2 r:2 | 9:3 8:1 7:2 6:2 4:4 r:4 | r:2 2:1 3:1 4:2 6:2 8:2 6:1 5:1 4:2 r:2
+      | 4:1 6:1 7:1 8:1 9:4 7:2 6:2 r:4 | 4:2 5:1 4:1 2:2 1:2 0:6 r:2 | 6:3 4:1 2:2 4:2 1:2 2:2 r:4 | 4:1 5:1 6:2 8:4 r:8` },
+    // the old square, 116, in triplets: a swing tune; the second strain goes up to call across the roofs
+    trumpet: { u: 3, lo: 55, piv: 4, bars: `4:2 2:1 4:2 5:1 7:3 4:2 r:1 | 5:2 4:1 2:2 1:1 0:3 r:3 | 2:2 1:1 2:2 3:1 4:3 2:2 r:1 | 7:2 6:1 4:2 3:1 2:3 r:3
+      | 2:2 4:1 6:2 4:1 7:3 6:2 r:1 | 4:2 3:1 2:2 1:1 0:3 r:3 | 2:1 3:1 4:1 7:2 5:1 4:3 2:2 r:1 | 4:2 2:1 4:2 6:1 7:3 r:3
+      | 7:5 8:1 9:3 7:2 r:1 | 8:2 7:1 5:2 7:1 4:4 r:2 | 7:3 5:2 4:1 2:3 4:2 r:1 | 8:2 7:1 4:2 3:1 2:4 r:2
+      | 4:2 5:1 6:2 7:1 8:3 6:2 r:1 | 7:2 6:1 4:2 2:1 4:4 r:2 | 9:2 8:1 7:2 5:1 4:2 2:1 0:2 r:1 | 0:2 2:1 4:5 r:4` },
+    // the promenade, 92, major: a lilting calypso
+    pan: { u: 4, lo: 64, piv: 3, bars: `4:3 2:3 4:2 5:2 4:2 r:4 | 4:3 2:3 4:2 5:2 4:2 r:4 | 2:3 4:3 2:2 1:2 0:2 r:4 | 2:2 4:2 6:2 4:6 r:4
+      | 7:3 5:3 4:2 2:2 4:2 r:4 | 4:3 5:3 7:2 4:2 2:2 r:4 | 4:3 2:3 1:2 0:2 2:2 r:4 | 4:2 6:2 7:6 r:6
+      | 0:2 2:2 4:2 7:4 5:2 4:4 | 4:2 2:2 4:2 7:4 4:2 2:4 | 0:2 2:2 4:2 6:4 4:2 2:4 | 1:2 2:2 4:6 r:6
+      | 7:2 8:2 7:2 5:4 4:2 2:4 | 7:2 8:2 7:2 5:4 4:2 2:4 | 4:2 5:2 4:2 2:4 1:2 0:4 | 4:2 2:2 3:2 4:6 r:4` },
+    // by the pond, 108, five beats to the bar (3 + 2): a country air
+    flute: { u: 2, lo: 72, piv: 1, bars: `0:3 1:1 2:2 4:4 | 4:3 5:1 4:2 2:4 | 2:3 1:1 0:2 -1:1 0:1 2:2 | 6:2 5:1 4:5 r:2 | 4:3 5:1 4:2 2:4 | 7:3 6:1 4:2 2:4 | 4:2 2:2 4:2 6:4 | 2:2 1:2 0:4 r:2
+      | 4:4 2:2 4:1 5:1 4:2 | 8:3 7:1 6:2 8:2 r:2 | 7:4 4:2 5:1 4:1 2:2 | 9:3 8:1 7:2 4:2 r:2 | 7:4 6:2 4:1 5:1 4:2 | 8:3 7:1 6:2 4:4 | 4:1 5:1 6:2 7:2 6:1 4:1 2:2 | 0:7 r:3` },
+    // the market, 112: quick turns round each note, an open string on the first beat
+    oud: { u: 4, lo: 55, piv: 3, low: 1, bars: `0:2 2:1 1:1 2:2 4:2 5:1 4:1 2:2 4:4 | 2:2 4:1 3:1 2:2 0:2 1:1 2:1 1:2 0:4 | 7:2 5:1 4:1 5:2 4:2 2:1 4:1 2:2 0:4 | 4:2 5:1 4:1 2:2 4:2 6:2 4:2 r:4
+      | 4:1 5:1 7:2 8:1 7:1 5:2 4:2 5:1 4:1 2:4 | 4:1 5:1 4:2 2:1 1:1 0:2 2:2 4:2 r:4 | 4:2 2:1 1:1 2:2 0:2 -1:1 1:1 0:2 -3:4 | 2:2 4:2 7:2 6:1 4:1 2:4 r:4
+      | 7:3 8:1 7:2 5:2 7:4 r:4 | 4:3 5:1 4:2 2:2 4:4 r:4 | 9:3 8:1 7:2 5:2 4:2 5:1 4:1 2:2 r:2 | 6:3 5:1 4:2 2:2 4:4 r:4
+      | 0:1 2:1 4:2 5:1 4:1 2:2 4:2 7:2 r:4 | 7:2 5:1 4:1 2:2 4:2 0:4 r:4 | 4:1 5:1 4:1 2:1 1:2 2:2 0:2 1:1 2:1 4:4 | 4:2 2:2 1:2 2:2 0:4 r:4` },
+    // the isle, 92, in triplets: an estampie, each half with an open and a closed ending
+    lute: { u: 3, lo: 60, piv: 3, low: 1, bars: `4:2 5:1 4:2 2:1 3:2 4:1 2:3 | 0:2 1:1 2:2 3:1 4:3 r:3 | 7:2 6:1 4:2 5:1 4:2 3:1 2:3 | 4:2 3:1 2:2 1:1 2:3 r:3
+      | 4:2 5:1 4:2 2:1 3:2 4:1 2:3 | 0:2 2:1 1:2 -1:1 0:3 r:3 | 7:2 8:1 7:2 6:1 4:2 5:1 4:3 | 2:2 1:1 0:2 -1:1 0:4 r:2
+      | 7:3 4:2 5:1 6:2 5:1 4:3 | 2:2 3:1 4:2 2:1 1:3 r:3 | 7:2 8:1 9:2 8:1 7:2 6:1 4:3 | 7:2 6:1 4:2 2:1 4:3 r:3
+      | 4:1 3:1 2:1 3:1 2:1 1:1 2:1 1:1 0:1 2:3 | 4:2 5:1 6:2 4:1 7:3 r:3 | 6:2 5:1 4:2 3:1 2:2 3:1 4:3 | 2:2 1:1 0:2 -1:1 0:4 r:2` },
+  };
+  for (const k in TUNES) { const T = TUNES[k]; T.bars = T.bars.split('|').map(b => { let at = 0; return b.trim().split(/\s+/).map(q => { const [n, l] = q.split(':'), e = [at, n === 'r' ? null : +n, +l]; at += +l; return e; }).filter(e => e[1] !== null); }); }
+  const isLute = () => dom.key === 'isle';
+  // the second time round, and when you sit and listen, the long notes get a grace note
   function busk(c, w, inst) {
-    const st = SPOTS.st, key = 'b_' + inst;
-    if (!st[key] || c.newPhrase || (c.ds === 0 && c.dbar % 4 === 0 && !st[key + 'b'])) { st[key] = motif(U.rng(c.dbar * 31 + inst.length), 16, 6 + R.listen * 4, 3, 0.3 - R.listen * 0.15); st[key + 'b'] = true; }
-    if (c.ds === 3) st[key + 'b'] = false;
-    const pos = (c.idx % 16);
-    for (const [ss, d, l] of st[key]) if (ss === pos) {
-      const m = nearest(deg(d, inst === 'flute' || inst === 'pan' ? 1 : 0), chord(4, 0).concat(chord(4, 1))), dur = Math.min(4, l) * c.dsd;
-      if (inst === 'trumpet') I.trumpet(c.t, fold(m + 12, 79), dur, w * 0.9, musicOut, false);
-      else if (inst === 'sax') I.sax(c.t, m, dur, w * 1.1);
-      else if (inst === 'oud') I.pluck(c.t, m, w);
-      else if (inst === 'accordion') I.accordion(c.t, [m, m + 4], dur, w * 0.9);
-      else if (inst === 'pan') I.steelpan(c.t, m, w);
-      else if (inst === 'flute') I.flute(c.t, m, dur, w);
+    if (c.ds !== 0) return;
+    const T = TUNES[inst === 'oud' && isLute() ? 'lute' : inst], beat = Math.floor(c.idx / 4) % dom.beats, bar = c.dbar % T.bars.length, B = c.dsd * 4;
+    const d0 = H.deg > T.piv ? H.deg - 7 : H.deg; let oct = 0; while (H.root + 12 * oct < T.lo) oct++; while (H.root + 12 * (oct - 1) >= T.lo) oct--;
+    if (Math.max(...T.bars[bar].map(q => deg(d0 + q[1], oct))) > 90) oct--;      // (nothing shrill)
+    const fancy = R.listen > 0.5 || Math.floor(c.dbar / T.bars.length) % 2 === 1;
+    if (T.low && beat === 0) I.pluck(c.t, H.root + (deg(H.deg) - H.root) % 12 - (T.lo > 58 ? 12 : 0), w * 0.5);
+    for (const [s, n, l] of T.bars[bar]) {
+      if (Math.floor(s / T.u) !== beat) continue;
+      const f = s % T.u, m = deg(d0 + n, oct), sw = T.u === 4 && f % 2 ? (dom.swing || 0) * c.dsd : 0, long = l >= T.u * 1.5;
+      let t = c.t + f / T.u * B + sw, dur = l / T.u * B * (long ? 0.94 : 0.88); const v = w * (f === 0 ? 1 : 0.86);
+      const play = (t, m, dur, v) => {
+        if (inst === 'trumpet') I.trumpet(t, m, dur, v * 0.9, musicOut, false); else if (inst === 'sax') I.sax(t, m, dur, v * 1.1); else if (inst === 'oud') I.pluck(t, m, v);
+        else if (inst === 'accordion') I.accordion(t, [m], dur, v); else if (inst === 'pan') I.steelpan(t, m, v); else I.flute(t, m, dur, v);
+      };
+      if (fancy && long && f === 0 && inst !== 'trumpet' && inst !== 'pan') { const g = Math.min(0.09, B / 6); play(t, deg(d0 + n + 1, oct), g, v * 0.6); t += g; dur -= g; }
+      play(t, m, dur, v);
+      // a second voice for the accordion and the steel pan: a note of the chord, a third to a sixth under the long ones
+      if (l >= T.u && (inst === 'accordion' || (inst === 'pan' && l >= 6))) { const k = [2, 3, 4, 5].find(k => [0, 2, 4].includes((((n - k) % 7) + 7) % 7)); if (k) { if (inst === 'pan') I.steelpan(t, deg(d0 + n - k, oct), v * 0.4); else I.accordion(t, [deg(d0 + n - k, oct)], dur, v * 0.5); } }
     }
   }
 
@@ -1679,6 +1727,7 @@ const Sound = (() => {
     if (_E.moves) { _E.who = '>' + dom.key; _E.moves.tick(T, t, td); }
     // each audible recipe plays its own steps (its own meter: polymeter in the overlaps)
     const total = Object.values(REC).reduce((a, rc) => a + rc.w, 0) || 1, room = MIX.room(R.spots) * (_E.moves && R.grinding ? MIX.GRIND : 1);      // (the band steps back for a busker)
+    { let q = 0; for (const k in R.spots) if (k.startsWith('busk_')) q = Math.max(q, R.spots[k]); _E.duck = 1 - 0.85 * Math.min(1, q * 1.3); }      // (and its own tune gives way to theirs)
     for (const k in REC) {
       const rc = REC[k]; if (rc.w < 0.02) continue;
       const stepT = TPB * rc.f / rc.sub; if (T % stepT !== 0) continue;

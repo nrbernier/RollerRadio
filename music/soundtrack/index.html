@@ -93,7 +93,7 @@ const PLACES = [
     { img: 'crag', name: 'The crag', say: 'Wind on the rock, an alphorn’s slow call, a cowbell. Grinds here play a flute.', spot: 'crag' },
     { img: 'pond', name: 'The pond', say: 'Frogs in the reeds. They sing up at night.', spot: 'frogs', zone: 'pond' },
     { img: 'rink', name: 'The frozen pond', say: 'In winter: the city’s tune on a music box, for the skaters.', spot: 'rink', zone: 'pond', set: { season: 'Winter' } },
-    { img: 'busk_flute', name: 'Flute player', say: 'By the pond.', spot: 'busk_flute', zone: 'pond' }] },
+    { img: 'busk_flute', name: 'Flute player', say: 'By the pond: a country air, five beats to the bar.', spot: 'busk_flute', zone: 'pond' }] },
   { k: 'business', name: 'Downtown', at: [40, 90], say: 'Jazz-funk, a little swung.', a: 'A bass riff, electric piano, a horn hook that keeps coming back, a vibraphone solo.', b: 'The bridge: a trumpet, then vibraphone and strings.', n: 'After hours: a piano trio with a muted trumpet.', m: 'Grinds on an electric piano, tricks on a vibraphone, the horns hit your landings.', spots: [
     { img: 'deck', name: 'Sky deck', say: 'Thin air: a high pad, slow glass notes falling, the band far below. Grinds here ring on bells.', spot: 'skydeck' },
     { img: 'roof', name: 'Rooftop garden', say: 'A trumpet solo.', spot: 'rooftop' },
@@ -105,21 +105,21 @@ const PLACES = [
     { img: 'museum', name: 'The museum', say: 'Modern: twelve notes in a row, plucked, struck and rung one at a time, with white wall between them.', spot: 'museum' },
     { img: 'baths', name: 'The baths', say: 'A vibraphone in a tiled hall, every phrase answered by the walls. Drops.', spot: 'baths' },
     { img: 'site', name: 'Building site', say: 'Hammers in three against the bar, rivets, a beeper. Grinds here clang on metal.', spot: 'site' },
-    { img: 'busk_sax', name: 'Saxophone player', say: 'At the foot of the tower.', spot: 'busk_sax' }] },
+    { img: 'busk_sax', name: 'Saxophone player', say: 'At the foot of the tower: a cool tune with room between the phrases.', spot: 'busk_sax' }] },
   { k: 'oldtown', name: 'Old town', at: [300, -310], say: 'Swing for guitars, up in the walled town.', a: 'A clarinet tune, then the accordion and the glockenspiel take it.', b: 'A fiddle has the bridge. The accordion joins it.', n: 'A music box in some window, a harp, the accordion barely breathing.', m: 'Grinds on a solo guitar in triplets, tricks on a glockenspiel, landings with guitar and accordion.', spots: [
     { img: 'bell', name: 'Bell tower', say: 'Bells, and the scale turns major.', spot: 'belltower', zone: 'square' },
     { img: 'under', name: 'Under the old town', say: 'The metro station: slow deep house, chords in a long echo, a gliding lead. Not a guitar in earshot.', spot: 'underground' },
     { img: 'st_old', name: 'Flea market', say: 'Every other morning: accordion on the off-beats, a clarinet going round.', spot: 'stalls', zone: 'square' },
     { img: 'fair', name: 'Winter fair', say: 'Sleigh bells, and the city’s tune as a carol.', spot: 'fair', zone: 'square', set: { season: 'Winter' } },
-    { img: 'busk_trumpet', name: 'Trumpet player', say: 'On the square.', spot: 'busk_trumpet', zone: 'square' }] },
+    { img: 'busk_trumpet', name: 'Trumpet player', say: 'On the square: a swing tune that goes up to call across the roofs.', spot: 'busk_trumpet', zone: 'square' }] },
   { k: 'market', name: 'Market', at: [470, -10], say: 'Highlife: two guitars that lock together.', a: 'A bell pattern, congas, organ on the off-beat, horns in thirds.', b: 'The oud takes the tune, the crowd answers.', n: 'By lantern light: an oud, a drum, a drone.', m: 'Grinds on a third guitar, tricks on a brighter one, landings with organ and bell.', spots: [
     { img: 'st_mkt', name: 'Farmers’ market', say: 'Every morning, a stall band on top.', spot: 'stalls' },
     { img: 'cellar', name: 'Record shop', say: 'Down the ramp: crackle, a slow beat, everything muffled.', spot: 'cellar', zone: 'cellar' },
-    { img: 'busk_oud', name: 'Oud player', say: 'Among the spices.', spot: 'busk_oud' }] },
+    { img: 'busk_oud', name: 'Oud player', say: 'Among the spices: quick turns over an open string.', spot: 'busk_oud' }] },
   { k: 'canals', name: 'Canals', at: [-330, 345], say: 'Dub, with a bass line that sings.', a: 'A melodica theme, then the trumpet joins. Now and then all falls away into echo.', b: 'A long trumpet line, strings under it.', n: 'Deeper: bass, echo, rare piano.', m: 'Grinds on a vibraphone, tricks on a guitar full of echo, landings on the off-beat chord.', spots: [
     { img: 'arch', name: 'Under the stone bridge', say: 'The echo goes on and on.', spot: 'arch' },
     { img: 'st_can', name: 'Flower market', say: 'By the water, on the days between flea markets.', spot: 'stalls' },
-    { img: 'busk_accordion', name: 'Accordion player', say: 'On the quay.', spot: 'busk_accordion' }] },
+    { img: 'busk_accordion', name: 'Accordion player', say: 'On the quay: a slow song in two voices.', spot: 'busk_accordion' }] },
   { k: 'docks', name: 'Docks', at: [560, 330], say: 'Electro with a long arc.', a: 'A groove, an arpeggio in threes, a breakdown, then the drop.', b: 'The lights come up: a wide lead over pulsing chords.', n: 'After the last shift: half the speed, deep bass, a clarinet far off, buoys.', m: 'Grinds on an acid bass line, tricks on struck metal, landings with a chord and a clap.', spots: [
     { img: 'tower', name: 'Water tower', say: 'A hum, and drips on metal.', spot: 'watertower' }] },
   { k: 'lake', name: 'Lakeshore', at: [-60, 560], say: 'Bossa and calypso on the beach.', a: 'A steel pan tune, then flute and vibraphone while the waves come in.', b: 'The flute first, then steel pan and vibraphone over strings.', n: 'Under the moon: piano, vibraphone, almost no drums.', m: 'Grinds on a nylon guitar, tricks on a kalimba, a soft chord to land on.', spots: [
@@ -129,11 +129,11 @@ const PLACES = [
     { img: 'band', name: 'Bandstand', say: 'A small brass band.', spot: 'bandstand' },
     { img: 'march', name: 'Marching band', say: 'Up and down the promenade with the city’s tune.', spot: 'march' },
     { img: 'st_lake', name: 'Night market', say: 'Hot food under lanterns, every evening.', spot: 'stalls', set: { hour: '1' } },
-    { img: 'busk_pan', name: 'Steel pan player', say: 'On the promenade.', spot: 'busk_pan' }] },
+    { img: 'busk_pan', name: 'Steel pan player', say: 'On the promenade: a lilting calypso.', spot: 'busk_pan' }] },
   { k: 'lido', name: 'The lido', at: [-560, 566], say: 'A surf ballad, for lying by the pool.', a: 'A soft guitar sings over its own slow chords, the vibraphone answers.', b: 'Two guitars take turns, unhurried, with strings behind them.', n: 'After closing: a slow dance.', m: 'Grinds on a saxophone, tricks on a fast twangy guitar, landings with horns and organ.', spots: [] },
   { k: 'isle', name: 'The isle', at: [40, 640], say: 'Across the lake by steamer: a medieval dance over a drone.', a: 'An estampie: recorder and psaltery over a hurdy-gurdy, then a shawm and a rebec a fifth apart with drum and jingles.', b: 'A pilgrims’ song: psaltery, then rebec with the recorder, over a lower drone.', n: 'Vespers in the chapel: one line of chant, then two choirs a fifth apart. A bell, the water.', m: 'Grinds on a psaltery, tricks add a recorder, a lute’s open fifths to land on.', spots: [
     { img: 'castle', name: 'The castle’s court', say: 'A slow pavan for two recorders, viol and lute.', spot: 'castle' },
-    { img: 'busk_lute', name: 'Lute player', say: 'By the landing.', spot: 'busk_oud' }] },
+    { img: 'busk_lute', name: 'Lute player', say: 'By the landing: a medieval dance, each half with an open and a closed ending.', spot: 'busk_oud' }] },
 ];
 const SKY = [
   { img: 'summer', name: 'Summer', say: 'How the places were written.', set: { season: '' } }, { img: 'autumn', name: 'Autumn', say: 'A clarinet that sighs downwards, a low string line.', set: { season: 'Autumn' } },
