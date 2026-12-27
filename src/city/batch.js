@@ -213,7 +213,7 @@ class CellBatch extends StaticBatch {
       if (Paint.on) Leaves.pave(name, b.pos, b.nor);
       b.pos = b.nor = b.col = b.uv = null;
       const mesh = new THREE.Mesh(g, materials[name] || materials.plain);
-      if (name === 'water' || name === 'glow' || name === 'lamp' || name === 'pool') mesh.renderOrder = 3;
+      if (name === 'water' || name === 'glow' || name === 'lamp' || name === 'pane' || name === 'pool') mesh.renderOrder = 3;
       const cell = cellOf(ck); cell.add(mesh); if (fine) (cell.userData.fine || (cell.userData.fine = [])).push(mesh);
     }
     for (const key in this.cellLines) {
@@ -416,6 +416,14 @@ function cityMaterials() {
   if (Paint.on) for (const k of ['hedge', 'tile', 'concrete', 'wild', 'bark', 'wire']) M[k] = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: G.grad });
   if (Paint.on) M.office = new THREE.MeshToonMaterial({ vertexColors: true, map: houseTex, gradientMap: G.grad, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
   M.lamp = new THREE.MeshBasicMaterial({ vertexColors: true, color: 0xffffff });       // street lamps: colour scaled by the night amount
+  // a pane of glass: by day dark, with the sky in it and a hint of the room; after dark the room's own light (the vertex colour)
+  M.pane = M.lamp;
+  if (Paint.on) { M.pane = new THREE.MeshBasicMaterial({ vertexColors: true }); M.pane.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, Paint.X); sh.uniforms.uPaneN = Paint.X.uNight;
+    sh.vertexShader = 'varying vec3 vPw, vPn;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vPw = (modelMatrix*vec4(transformed,1.)).xyz; vPn = mat3(modelMatrix)*normal;');
+    sh.fragmentShader = '#define KIND 0\nvarying vec3 vPw, vPn; uniform float uPaneN;\n' + sh.fragmentShader.replace('#include <color_fragment>', `
+      { vec3 n = normalize(vPn), v = normalize(vPw-cameraPosition); float f = pow(1.-abs(dot(v,n)),3.), u = dot(vPw.xz,vec2(-n.z,n.x)), gl = step(abs(fract((u*.75+vPw.y*.5)*.17)-.5),.085)+.6*step(abs(fract((u*.75+vPw.y*.5)*.17+.17)-.5),.03);
+        vec3 r = reflect(v,n), sky = mix(vec3(.55,.68,.76), vec3(.30,.50,.70), smoothstep(-.05,.7,r.y)), day = mix(vec3(.085,.125,.165)+vColor*vec3(.13,.11,.09), sky, clamp(.17+.60*f+.12*gl,0.,.85));
+        diffuseColor.rgb = mix(day, vColor*vec3(1.22,1.06,.86), smoothstep(.12,.6,uPaneN)); }`); }; }
   const noise = canvasTex(256, 256, (x, w, h) => {
     const r = U.rng(5); x.fillStyle = '#ffffff'; x.fillRect(0, 0, w, h);
     for (let i = 0; i < 1400; i++) { x.fillStyle = `rgba(40,60,30,${r() * 0.08})`; x.beginPath(); x.ellipse(r() * w, r() * h, 2 + r() * 9, 1 + r() * 5, r() * 3, 0, 7); x.fill(); }
