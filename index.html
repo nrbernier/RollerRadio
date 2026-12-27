@@ -4794,7 +4794,7 @@ class Player {
     }
     this.updateRigSpin(dt);
     // particles: grind sparks, speed streaks
-    if (this.mode === 'grind') {
+    if (this.mode === 'grind' && this.rail.voice === 'float') { /* water, not sparks: the game sprays it */ } else if (this.mode === 'grind') {
       for (let k = 0; k < 2; k++) this.fx.emit(_v1.set(p.x, p.y + 0.05, p.z), _v2.set((Math.random() - 0.5) * 3 - v.x * 0.1, 2 + Math.random() * 3, (Math.random() - 0.5) * 3 - v.z * 0.1), Math.random() < 0.5 ? '#ffd23f' : '#ff7a2f', 0.35, 14);
     } else if (this.mode === 'ground' && sp > 15 && Math.random() < 0.6) {
       this.fx.emit(_v1.set(p.x + (Math.random() - 0.5) * 0.6, p.y + 0.1, p.z + (Math.random() - 0.5) * 0.6), _v2.set(-v.x * 0.15, 0.6, -v.z * 0.15), '#ffffff', 0.3, 0);

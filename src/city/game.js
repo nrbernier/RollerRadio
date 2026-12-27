@@ -62,7 +62,7 @@ const hooks = {
     Sound.sfx.land(Math.min(1.4, impact / 18), { combo: Game.combo || 0, clean: !(spinLeft > 0.5) }); if (impact > 10) Game.fx.burst(V3().copy(Game.player.pos).add(V3(0, 0.1, 0)), 6, ['#ffffff', '#e9e4f5'], 2.5, 0.4, 4); if (impact > 24) Game.cam.shake = 0.4; },
   grindStart(r) {
     Sound.sfx.land(0.4); Game.combo = (Game.combo || 0) + 1;
-    const p0 = r && r.pts[0], pp = Game.player.pos;
+    const p0 = r && r.pts[0], pp = Game.player.pos; Game.railVoice = r && r.voice; if (Game.railVoice === 'float') Sound.sfx.splash(0.5);
     Sound.sfx.grindStart({ voice: r ? (r.voice || (r.kind === 'cable' ? 'cable' : r.kind === 'pipe' ? 'pipe' : r.hidden ? 'ledge' : 'rail')) : 'rail', seed: p0 ? Math.floor(p0.x * 7.3 + p0.z * 13.1) : 1, h: pp.y - terrainAt(pp.x, pp.z) });
   },
   grinding() {}, grindEnd(q) { Sound.sfx.grindEnd(q || 'good'); }, railHop() { Sound.sfx.jump(true); },
@@ -428,6 +428,8 @@ function updateWorld(dt, bi) {
     if (sp > 1 && Math.random() < 0.6) Game.fx.emit(_wv2.set(pos.x, wet.y + 0.05, pos.z), _wv.set((Math.random() - 0.5) * 3, 2 + Math.random() * 2, (Math.random() - 0.5) * 3), '#d8f0ff', 0.5, 12);
     if (!Game.inWater) Sound.sfx.splash(Math.min(1, 0.3 + sp / 14));
   }
+  // along a float line: a spray on both sides
+  if (p.mode === 'grind' && Game.railVoice === 'float' && Math.random() < 0.75) { const s = Math.random() < 0.5 ? 1 : -1, a = Math.atan2(p.vel.x, p.vel.z); Game.fx.emit(_wv2.set(pos.x, pos.y - 0.05, pos.z), _wv.set(Math.cos(a) * s * (1 + Math.random() * 1.8) + p.vel.x * 0.4, 1.6 + Math.random() * 2, -Math.sin(a) * s * (1 + Math.random() * 1.8) + p.vel.z * 0.4), '#d8f0ff', 0.55, 12); }
   Game.inWater = !!wet;
   // light shafts in the park sway a little
 }
