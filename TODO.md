@@ -2,6 +2,7 @@
 
 ## Painted look (Dec 2026)
 In `src/city/paint.js`, on by default; the pause menu's Graphics button (or `city.html?look=classic`) goes back to the plain look.
+- [x] Downtown's landmarks each have an architecture of their own (`landmarks.js`). Music for the castle's court, the diner, the library, the museum and the baths (events.js)
 - [x] Nine downtown landmarks had never found a lot on the compact map (library, hotel, cinema, theatre, bank, diner, post, arcade, Roller Radio): each has one now
   (`LOT_LAND`, fronts.js). Richer opera (`operaFronts`). The old town's station: a stairway from the south platform too, neon, panels, a synth player (`underTown`, fill.js).
   New music spots: `underground`, `arcade`, `cinema` (events.js)

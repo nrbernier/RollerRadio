@@ -174,6 +174,57 @@ void main(){ float z = texture2D(tD,gl_FragCoord.xy/uRes).r; if ((uNear*uFarP)/(
     if (q % 2 === 0) I.shaker(c.t, w * 0.14);      // (the projector)
     if (bar > 7 && bar < 12 && (q % 8 === 0 || q % 8 === 3 || q % 8 === 6)) I.woodblock(c.t, q % 8 ? 79 : 74, w * 0.3);      // (the chase)
   }
+  // THE CASTLE'S COURT: a pavan, danced slowly in pairs. Two recorders, a viol and a lute, four parts that move together: gentler than
+  // the village's dance outside the walls, and a hundred years younger
+  const PV = {
+    top: line(`A4:8 A4:4 Bb4:4 | C5:6 Bb4:2 A4:4 G4:4 | F4:4 G4:4 A4:6 G4:2 | A4:12 r:4 | A4:8 C5:4 D5:4 | E5:6 D5:2 C5:4 Bb4:4 | A4:4 D5:6 C#5:2 B4:2 C#5:2 | D5:12 r:4
+      | F5:8 E5:4 D5:4 | C5:6 D5:2 E5:4 C5:4 | D5:4 C5:4 Bb4:4 A4:4 | G4:4 A4:8 r:4 | D5:6 E5:2 F5:4 D5:4 | C5:4 Bb4:4 A4:4 G4:4 | A4:4 D5:6 C#5:2 B4:2 C#5:2 | D5:14 r:2`),
+    alt: line(`F4:8 F4:4 G4:4 | A4:6 G4:2 F4:4 E4:4 | D4:4 E4:4 F4:4 D4:4 | E4:12 r:4 | F4:8 A4:4 Bb4:4 | C5:6 Bb4:2 A4:4 G4:4 | F4:4 A4:4 A4:4 G4:4 | F#4:12 r:4 | A4:8 G4:4 F4:4 | E4:6 F4:2 G4:4 E4:4 | F4:4 A4:4 G4:4 F4:4 | E4:4 F4:8 r:4 | F4:6 G4:2 A4:4 Bb4:4 | A4:4 G4:4 F4:4 E4:4 | F4:4 A4:4 A4:4 G4:4 | F#4:14 r:2`),
+    bass: line(`D3:8 F3:4 G3:4 | F3:8 F3:4 C3:4 | D3:4 C3:4 F3:4 Bb2:4 | A2:12 r:4 | D3:8 F3:4 Bb2:4 | C3:8 F3:4 G3:4 | D3:4 F3:4 A2:8 | D3:12 r:4 | D3:8 C3:4 D3:4 | A2:6 D3:2 C3:8 | Bb2:4 F3:4 G3:4 D3:4 | C3:4 F2:8 r:4 | Bb2:6 C3:2 D3:4 G3:4 | F3:4 G3:4 D3:4 C3:4 | D3:4 F3:4 A2:8 | D3:14 r:2`),
+  };
+  function castle(c, w) {
+    const E = Sound._E, I = E.I, q = c.idx % 16, n = Math.floor(c.idx / 16), bar = n % 16, sx = c.dsd, again = n % 32 > 15; if (!I.recorder) return; const go = (L, fn) => { for (const [p, m, l] of L[bar]) if (p === q) fn(m, l * sx, l); };
+    go(PV.top, (m, d, l) => { if (again && l >= 6) { I.recorder(c.t, m + 14, sx, w * 0.5); I.recorder(c.t + sx, m + 12, d - sx, w * 0.8); } else I.recorder(c.t, m + 12, d, w * 0.8); }); go(PV.alt, (m, d) => I.recorder(c.t, m + 12, d, w * 0.42)); go(PV.bass, (m, d) => { I.cello(c.t, m, d, w * 0.6); I.pluck(c.t, m, w * 0.6); });
+    if (q % 4 === 2) { const a = PV.alt[bar].filter(x => x[0] <= q).pop(), t = PV.top[bar].filter(x => x[0] <= q).pop(); if (a && t && q < 13) { I.pluck(c.t, a[1], w * 0.45, undefined, 0.8); I.pluck(c.t + sx, t[1] - (again ? 0 : 12), w * 0.38, undefined, 0.8); } }
+    if (q === 0 || q === 8 || q === 12) I.frame(c.t, w * (q ? 0.28 : 0.5));
+  }
+  // THE DINER: what's on the jukebox. A slow one: triplets on the piano, four voices going ooh, a tenor saxophone. F, D minor, B flat, C
+  const DN = {
+    ch: harmony(`F2/A3,C4,F4 | D2/A3,D4,F4 | Bb2/Bb3,D4,F4 | C2/Bb3,C4,E4 | F2/A3,C4,F4 | D2/A3,D4,F4 | Bb2/Bb3,D4,F4 | C2/Bb3,C4,E4 | Bb2/Bb3,D4,F4 | Bb2/Bb3,C#4,F4 | F2/A3,C4,F4 | D2/A3,C4,F#4 | G2/B3,D4,F4 | G2/Bb3,D4,F4 | F2/A3,C4,F4 Bb2/Bb3,D4,F4 | F2/A3,C4,F4 C2/Bb3,C4,E4`),
+    tune: line(`r:4 C4:4 F4:4 A4:4 | A4:10 G4:2 F4:4 | r:4 D4:4 F4:4 Bb4:4 | A4:4 G4:8 r:4 | r:4 C5:4 C5:4 A4:4 | A4:6 F4:2 D4:8 | r:4 F4:4 G4:4 Bb4:4 | G4:12 r:4 | D5:8 Bb4:4 F4:4 | C#5:8 Bb4:4 F4:4 | C5:6 A4:2 F4:8 | F#4:4 A4:4 C5:8 | B4:6 G4:2 F4:4 D4:4 | Bb4:6 G4:2 F4:4 E4:4 | F4:16 | r:16`),
+  };
+  function diner(c, w) {
+    const E = Sound._E, I = E.I; if (c.ds !== 0) return; const n = Math.floor(c.idx / 4), b = n % 4, m = Math.floor(n / 4), bar = m % 16, sx = c.dsd, H = DN.ch[bar], h = H[H.length > 1 && b > 1 ? 1 : 0], T = c.t, tr = sx * 4 / 3; if (!I.rag) return;
+    for (let k = 0; k < 3; k++) for (const x of h.slice(1)) I.rag(T + k * tr, x, tr * 0.8, w * (k ? 0.22 : 0.32));
+    I.upright(T, h[0] + 12 + [0, 0, 7, 9][b] - (h[0] > 44 ? 12 : 0), sx * 3.4, w * (b % 2 ? 0.6 : 0.85)); if (b % 2) I.brush(T, w * 0.7); I.ride(T, w * 0.28); I.ride(T + tr * 2, w * 0.16);
+    for (const [p, x, l] of DN.tune[bar]) if (Math.floor(p / 4) === b) I.sax(T + (p % 4) * sx * (p % 4 === 2 ? 4 / 3 : 1), x, l * sx * 0.95, w * 0.95);
+    if (b === 0) I.choir(T, h.slice(1).map(x => x + 12), sx * (H.length > 1 ? 7.5 : 15), w * 0.5); if (bar === 14 && b === 2) for (const [k, x] of [[0, 77], [1, 81], [2, 84]]) I.vox(T + k * tr, x - 12, w * 0.3, 'o', undefined, 0.3); if (Math.random() < 0.8) I.crackle(T + Math.random() * sx * 3, w * 0.8);
+  }
+  // THE MUSEUM: modern art. Twelve notes in an order, none of them at home; plucked, struck and rung one at a time, with
+  // plenty of white wall between them. (The same row forwards, backwards, upside down)
+  const ROW = [0, 11, 3, 4, 8, 7, 9, 5, 6, 1, 2, 10];
+  function museum(c, w) {
+    const E = Sound._E, I = E.I, q = c.idx % 16, n = Math.floor(c.idx / 16), r = U.rng(n * 131 + 17), sx = c.dsd, form = Math.floor(n / 4) % 4; if (!I.marimba) return; let i = (n % 4) * 3; const V = ['marimba', 'pluck', 'glock', 'fiddle', 'vibes', 'woodblock', 'cello', 'bell'];
+    for (let k = 0; k < 3; k++) { const s = Math.floor(r() * 5) + k * 5, x = ROW[form & 1 ? 11 - (i + k) : i + k], m = 62 + (form & 2 ? 12 - x : x) + [-12, 0, 12][Math.floor(r() * 3)], v = V[Math.floor(r() * 8)], g = w * (0.45 + r() * 0.55); if (s !== q) continue;
+      if (v === 'fiddle') I.fiddle(c.t, Math.max(62, m), sx * (2 + r() * 10), g * 0.7); else if (v === 'cello') I.cello(c.t, Math.min(60, m - 12), sx * (3 + r() * 8), g * 0.8); else if (v === 'woodblock') { I.woodblock(c.t, m + 12, g * 0.6); if (r() < 0.5) I.woodblock(c.t + sx * 0.5, m + 13, g * 0.4); } else if (v === 'vibes') I.vibes(c.t, m, g, undefined, 3); else if (v === 'glock') I.glock(c.t, m, g * 0.6); else if (v === 'bell') I.bell(c.t, m - 12, g * 0.6, undefined, 3.4); else I[v](c.t, m, g); }
+    if (n % 4 === 3 && q === 8) I.strings(c.t, [50, 61, 68], sx * 12, w * 0.4);
+  }
+  // THE BATHS: a vibraphone in a tiled hall, every phrase answered by the walls; drops, warm air
+  const BT = { ch: [[50, 57, 61, 66], [48, 55, 59, 64], [55, 62, 66, 69], [57, 62, 64, 71]], tune: line(`F#5:6 E5:10 | r:4 A5:4 C#6:8 | E5:6 G5:10 | r:4 B5:4 D6:8 | F#5:4 A5:12 | r:4 D6:6 B5:6 | E5:6 D5:10 | r:8 A4:8`) };
+  function baths(c, w) {
+    const E = Sound._E, I = E.I, q = c.idx % 16, n = Math.floor(c.idx / 16), bar = n % 8, sx = c.dsd, C = BT.ch[bar >> 1]; if (!I.vibes) return;
+    if (q === 0 && bar % 2 === 0) { I.pad(c.t, C, sx * 31, w * 0.8, undefined, 0.8); I.sub(c.t, C[0] - 12, sx * 14, w * 0.4); if (n % 16 > 7) I.choir(c.t, C.slice(1).map(x => x + 12), sx * 30, w * 0.35); }
+    for (const [p, m, l] of BT.tune[bar]) if (p === q) for (let k = 0; k < 4; k++) I.vibes(c.t + k * sx * 3, m + (k === 3 ? 12 : 0), w * Math.pow(0.5, k), undefined, 2.4);      // (three echoes, a dotted quaver apart)
+    if (q % 4 === 2 && (q + n * 3) % 5 < 2) I.vibes(c.t, C[1 + (q + n) % 3] + 12, w * 0.22, undefined, 1.6); if (I.drops && Math.random() < 0.16) I.drops(c.t + Math.random() * sx, w * (0.6 + Math.random()), undefined, C[Math.floor(Math.random() * 4)] + 36); if (q === 0 && bar === 0) I.waves(c.t, sx * 30, w * 0.4);
+  }
+  // THE LIBRARY: hush. A celesta that thinks between its phrases, a clock, a page
+  const LB = line(`A5:4 F5:4 D6:8 | r:16 | C6:4 A5:4 E5:8 | r:16 | Bb5:3 A5:3 G5:2 D5:8 | r:16 | E5:4 G5:4 C#6:8 | D6:16`), LC = [[62, 69], [58, 65], [60, 67], [57, 64], [55, 62], [58, 65], [57, 64], [50, 62]];
+  function library(c, w) {
+    const E = Sound._E, I = E.I, q = c.idx % 16, n = Math.floor(c.idx / 16), bar = n % 8, sx = c.dsd; if (!I.musicbox) return;
+    for (const [p, m, l] of LB[bar]) if (p === q) { I.glock(c.t, m, w * 0.55); I.musicbox(c.t, m, w * 0.7); } if (q === 8 && bar % 2) for (const m of LC[bar]) I.musicbox(c.t, m + 12, w * 0.35);
+    if (q % 8 === 0) I.woodblock(c.t, q ? 88 : 92, w * 0.22);
+    if (q === 4 && n % 3 === 1) { I.brush(c.t, w * 0.8, undefined, true); I.rim(c.t + 0.22, w * 0.10); }      // (a page turned)
+  }
   function opera(c, w) {
     const E = Sound._E, I = E.I; if (c.ds !== 0) return; const n = Math.floor(c.idx / 4), b = n % 4, part = Math.floor(n / 64) % 3, bar = Math.floor(n / 4) % 16, sx = c.dsd, T = c.t; if (!I.soprano) return;
     const each = (L, fn) => { for (const x of L) if (x[0] >= b * 4 && x[0] < b * 4 + 4) fn(T + (x[0] - b * 4) * sx, x[1], x[2] * sx, x); };
@@ -192,5 +243,5 @@ void main(){ float z = texture2D(tD,gl_FragCoord.xy/uRes).r; if ((uNear*uFarP)/(
       if (bar === 15 && b === 3 && full) for (let k = 0; k < 4; k++) I.harp(T + k * sx, [62, 65, 69, 74][k], w * 0.4);
     }
   }
-  return { S, update, step, draw, march, rink, salon, fair, opera, underground, arcade, cinema, shell };
+  return { S, update, step, draw, march, rink, salon, fair, opera, underground, arcade, cinema, museum, baths, diner, library, castle, shell };
 })();

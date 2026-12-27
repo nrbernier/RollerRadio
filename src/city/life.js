@@ -364,7 +364,7 @@ const Life = (() => {
     const busks = (W.spots || []).filter(sp => sp.key.startsWith('busk_'));
     for (const s of standers) s.nearBusk = busks.some(b => Math.hypot(b.x - s.x, b.z - s.z) < 18 && Math.hypot(b.x - s.x, b.z - s.z) > 1.5);
     // the people who stopped in front of the opera
-    for (const sp of W.spots) for (const { x, z, a } of sp.crowd || []) { if (blocked(x, z, terrainAt(x, z))) continue; const s = person(pickStyle(x, z), r, { x, z, y: terrainAt(x, z), yaw0: a, nearBusk: true }); s.yaw = a; standers.push(s); }
+    for (const sp of W.spots) for (const { x, z, a, y } of sp.crowd || []) { if (blocked(x, z, y ?? terrainAt(x, z))) continue; const s = person(pickStyle(x, z), r, { x, z, y: y ?? terrainAt(x, z), yaw0: a, nearBusk: true }); s.yaw = a; standers.push(s); }
     // a few extra listeners round each busker
     for (const b of busks) for (let i = 0; i < 5; i++) { const a = r() * 6.28, d = 4 + r() * 4, x = b.x + Math.cos(a) * d, z = b.z + Math.sin(a) * d; if (blocked(x, z, terrainAt(x, z))) continue; const s = person(pickStyle(x, z), r, { x, z, y: terrainAt(x, z), yaw0: Math.atan2(b.x - x, b.z - z), nearBusk: true }); s.yaw = s.yaw0; standers.push(s); }
     // ---- little scenes ----

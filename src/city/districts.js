@@ -640,7 +640,7 @@ function bizBuilding(H, x0, z0, x1, z1, tall, r, o = {}) {
   for (let k = 0; k < 3; k++) sr();
   const style = o.land ? LAND_STYLE[o.land] : pick(sr, ['band', 'band', 'arcade', 'arcade', 'pilotis', 'lobby', 'lobby', 'steps', 'corner', 'setback']);
   const ph = (o.land === 'diner' ? 5 : 6) + r() * 5, pc = pick(r, ['#d9d3c4', '#c8bfae', '#b5a993', '#e6dfd0', '#a8a49a']);
-  const pod = bizPodium(H, x0, z0, x1, z1, o.land === 'opera' ? 13.4 : ph, o.land === 'opera' ? '#ecdfc4' : pc, style, sr, faces, o.land);
+  const pod = bizPodium(H, x0, z0, x1, z1, o.land === 'opera' ? 13.4 : LAND_BODY[o.land] ? LAND_BODY[o.land][1] : ph, o.land === 'opera' ? '#ecdfc4' : LAND_BODY[o.land] ? LAND_BODY[o.land][0] : pc, LAND_BODY[o.land] ? 'own' : style, sr, faces, o.land);
   if (o.land) bizLandmark(H, o.land, pod, faces, sr); else bizShop(H, pod, faces, sr);
   // the Twist must stay the tallest thing in the city: every body stops well under its sky deck, masts and spires too
   const capTop = TOWER.y + TOWER.deckH - 10; tall = Math.max(8, Math.min(tall, capTop - pod.top));

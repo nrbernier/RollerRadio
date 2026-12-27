@@ -124,8 +124,9 @@ function bizPodium(H, x0, z0, x1, z1, h, col, style, sr, faces, land) {
     const n = Math.max(2, Math.floor(fr.L / 9));
     for (let k = 0; k < n; k++) { const [px, pz] = frPt(fr, U.lerp(-fr.L / 2 + 4, fr.L / 2 - 4, n === 1 ? 0.5 : k / (n - 1)), -dep / 2); if (k % 2 === 0) H.planter(px, pz, 2.6, 2.6, { h: 0.55, tree: pick(sr, ['#5aa35a', '#6fb25e', '#d9779a', '#e8b84a']) }); else H.bench(px, pz, fr.nx === 0, { color: '#5a4a3a' }); }
   } else {
+    if (style === 'own') body(x0, z0, x1, z1, base, top, 'plain'); else {
     // 'band' and 'lobby': the plain podium with its dark glass band of shop windows
-    body(x0, z0, x1, z1, base, top); band(x0, z0, x1, z1);
+    body(x0, z0, x1, z1, base, top); band(x0, z0, x1, z1); }
     if (style === 'lobby' && faces.length) {
       // a tall glass lobby pushed out onto the pavement, a canopy over its door
       const fr = faceFrame(['s', 'e', 'w', 'n'].find(q => faces.includes(q)), x0, z0, x1, z1), lw = Math.min(11, fr.L - 6) / 2, [gl, gh] = frGround(fr), lh = Math.min(h - 0.6, 6.5);
@@ -137,7 +138,7 @@ function bizPodium(H, x0, z0, x1, z1, h, col, style, sr, faces, land) {
       const db = frBox(fr, -1.3, 1.3, 3.58, 3.66); B.box(db[0], gh + 0.05, db[1], db[2], gh + 2.6, db[3], '#1f2a36', 'door', { outlineT: 0, edges: false });
     }
   }
-  if (land !== 'opera') cap(x0, z0, x1, z1, top);
+  if (land !== 'opera' && style !== 'own') cap(x0, z0, x1, z1, top);
   F.box(box[0], farY, box[1], box[2], top, box[3], col, null, { fac: 'building', ground: farY < hi ? hi : farY });
   return { base, top, lo, hi, box, plinth };
 }
@@ -206,7 +207,7 @@ function operaHouse(H, x0, z0, x1, z1, y) {
     K.cyl(x, y + 4.9, z, 0.5, 0.5, gold, { seg: 10, outline: 0.03 }); B.add(new THREE.ConeGeometry(0.24, 1.7, 8), M(x, y + 6.2, z), gold, 'plain', { outlineT: 0.03, edges: false }); K.sphere(x, y + 5.6, z, 0.34, gold, { outline: 0.03, seg: 10 }); }
   // the auditorium
   const R = Math.min(w / 2 - 3, 13), cz = az0 - R + 0.6, dh = 5.2;
-  K.cyl(cx, y - 0.2, cz, R, dh + 0.2, stone, { seg: 32, outline: 0.12 }); K.cyl(cx, y + dh, cz, R + 0.45, 0.6, pale, { seg: 32, outline: 0.06 }); H.W.boxes.push({ x0: cx - R * 0.72, y0: y - 1, z0: cz - R * 0.72, x1: cx + R * 0.72, y1: y + dh + R * 0.55, z1: cz + R * 0.72, tag: 'dome' });
+  K.cyl(cx, y - 0.2, cz, R, dh + 0.2, stone, { seg: 32, outline: 0.12 }); K.cyl(cx, y + dh, cz, R + 1.25, 0.6, pale, { seg: 32, outline: 0.06 }); H.W.boxes.push({ x0: cx - R * 0.72, y0: y - 1, z0: cz - R * 0.72, x1: cx + R * 0.72, y1: y + dh + R * 0.55, z1: cz + R * 0.72, tag: 'dome' });
   for (let k = 0; k < 20; k++) { const a = (k + 0.5) / 20 * Math.PI * 2, m = new THREE.Matrix4().makeRotationY(a).setPosition(cx + Math.sin(a) * R, y + 2.5, cz + Math.cos(a) * R); B.add(new THREE.BoxGeometry(1.5, 2.9, 0.16), m, '#ffcf7a', 'lamp', { outlineT: 0.05, edges: false }); const p = (k + 1) / 20 * Math.PI * 2; B.add(new THREE.CylinderGeometry(0.28, 0.28, dh, 8), M(cx + Math.sin(p) * (R + 0.12), y + dh / 2, cz + Math.cos(p) * (R + 0.12)), pale, 'plain', { outlineT: 0.03, edges: false }); }
   const sy = 0.62, dome = (r, a, b, h) => new THREE.SphereGeometry(r, a, b, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, h, 1), top = y + dh + 0.6;
   B.add(dome(R - 0.2, 32, 10, sy), M(cx, top, cz), copper, 'plain', { outlineT: 0.12, edges: false }); F.add(dome(R, 12, 4, sy), M(cx, y + dh, cz), copper); F.add(new THREE.CylinderGeometry(R, R, dh, 12), M(cx, y + dh / 2, cz), stone);
@@ -214,7 +215,7 @@ function operaHouse(H, x0, z0, x1, z1, y) {
   const lt = top + (R - 0.2) * sy; K.cyl(cx, lt - 0.5, cz, 1.9, 0.9, pale, { seg: 16, outline: 0.05 }); for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; K.cyl(cx + Math.sin(a) * 1.45, lt + 0.4, cz + Math.cos(a) * 1.45, 0.16, 2.1, pale, { seg: 6, outline: 0.03 }); } K.cyl(cx, lt + 0.4, cz, 0.8, 2.1, '#ffe2a0', { kind: 'lamp', seg: 10, outline: 0 });
   K.cyl(cx, lt + 2.5, cz, 1.85, 0.3, pale, { seg: 16, outline: 0.04 }); B.add(dome(1.6, 16, 6, 1), M(cx, lt + 2.8, cz), copper, 'plain', { outlineT: 0.05, edges: false }); K.cyl(cx, lt + 4.3, cz, 0.12, 1.3, gold, { seg: 6, outline: 0.02 }); K.sphere(cx, lt + 5.9, cz, 0.42, gold, { outline: 0.04, seg: 10 });
   // the stage house: high walls with no windows, a shallow copper roof end to end
-  K.rail(Array.from({ length: 33 }, (_, k) => { const a = k / 32 * Math.PI * 2; return [cx + Math.sin(a) * (R + 0.42), y + dh + 0.68, cz + Math.cos(a) * (R + 0.42)]; }), { hidden: true, loop: true, round: 0 });      // (the ledge at the dome's foot: all the way round)
+  K.rail(Array.from({ length: 27 }, (_, k) => { const a = U.lerp(-2.08, 2.08, k / 26); return [cx + Math.sin(a) * (R + 1.0), y + dh + 0.68, cz + Math.cos(a) * (R + 1.0)]; }), { hidden: true, round: 0 });      // (the ledge at the dome's foot, from one side of the stage house round to the other)
   const sz1 = Math.max(z0 + 9, Math.min(cz - R * 0.62, z0 + 14)), sh = 14.5; block(x0 + 5, z0 + 1.5, x1 - 5, sz1, y - 0.2, y + sh);
   for (let k = 0; k <= 6; k++) { const x = U.lerp(x0 + 5.4, x1 - 5.4, k / 6); for (const z of [z0 + 1.5, sz1]) B.box(x - 0.35, y, z - 0.18, x + 0.35, y + sh - 0.5, z + 0.18, pale, 'plain', { outlineT: 0.03, edges: false }); }
   { const L = x1 - x0 - 9.4, D = sz1 - z0 - 0.9; B.add(prismGeo(L, 3.4, D, true), M(cx, y + sh + 0.05, (z0 + 1.5 + sz1) / 2), copper, 'plain', { outlineT: 0.08, edges: false }); F.add(prismGeo(L, 3.4, D, true), M(cx, y + sh, (z0 + 1.5 + sz1) / 2), copper); }
@@ -236,6 +237,7 @@ function bizLandmark(H, kind, pod, faces, sr) {
   const { K, W, B } = H, put = H.put, [x0, z0, x1, z1] = pod.box;
   // (the front looks down the hill if it can: south first, then the other street sides)
   const f = ['s', 'e', 'w', 'n'].find(q => faces.includes(q)) || 's', fr = faceFrame(f, x0, z0, x1, z1), [gl, gh] = frGround(fr), ax = fr.nx === 0, hw = Math.min(fr.L / 2 - 1.5, 9);
+  if (LANDMARKS[kind]) return LANDMARKS[kind](H, pod, fr);      // (landmarks.js)
   const fb = (u0, u1, o0, o1, y0, y1, c, kind2 = 'plain', o = {}) => { const b = frBox(fr, u0, u1, o0, o1); if (o.solid) K.box(b[0], y0, b[1], b[2], y1, b[3], c, kind2, { outlineT: o.ol ?? 0.05, nocam: true }); else B.box(b[0], y0, b[1], b[2], y1, b[3], c, kind2, { outlineT: o.ol ?? 0.03, edges: false }); };
   const col = (u, o, r, y1, c) => { const [px, pz] = frPt(fr, u, o), g = terrainAt(px, pz); K.cyl(px, g - 1, pz, r, y1 - g + 1, c, { outline: 0.05, seg: 12 }); W.boxes.push({ x0: px - r * 0.8, y0: g - 1, z0: pz - r * 0.8, x1: px + r * 0.8, y1, z1: pz + r * 0.8, tag: 'pillar' }); };
   const steps = (o1, n = 2) => { for (let k = 0; k < n; k++) fb(-hw - 1 + k * 0.8, hw + 1 - k * 0.8, 0, o1 - k * 1.1, gl - 1, gh + 0.3 * (k + 1), '#d8cfbf', 'paving', { solid: true }); };
