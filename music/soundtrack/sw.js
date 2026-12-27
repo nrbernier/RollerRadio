@@ -4,11 +4,11 @@
 // until the page is closed, or until you ask for it with the button at the foot of the page: it never cuts a tune short.
 const CACHE = 'downtone-soundtrack', FILES = {
 "index.html": {
-"sha": "0a46fc595272cbe1eea5f56644ef5d9e6b8b3a01f08b1a277eafb7b12323479f",
+"sha": "38712e54064f329820da2318caa6a9a126b0cb6c9b7e9bb4223f74b14b7ea1a6",
 "type": "text/html; charset=utf-8"
 },
 "engine.js": {
-"sha": "4773110c22c6f85fd24b780690077cf3c509132e3cb0131d29e6383f1a1e0d1e",
+"sha": "08f90d62f26f1122495c535c60ff3eecebe864e4adc0ec095e1477dd665866ae",
 "type": "text/javascript"
 },
 "soundtrack.webmanifest": {

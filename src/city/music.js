@@ -5,7 +5,7 @@
 //  half-time when the jump is big); harmony and meter change on bar lines.
 // ============================================================
 const Sound = (() => {
-  let ctx = null, master, musicOut, gate, tape, mlp, sfxOut, revIn, dlyIn, dly, dlyFb, dlyLP, noiseBuf, crush, crushMix, cleanMix, conv;
+  let ctx = null, master, musicOut, gate, tape, mlp, sfxOut, revIn, dlyIn, dly, dlyFb, dlyLP, noiseBuf, conv;
   const midiF = m => 440 * Math.pow(2, (m - 69) / 12);
   const TPB = 12;                                  // clock ticks per beat (fits both 16ths and triplets)
   const clk = { bpm: 72, target: 72, tick: 0, next: 0, start: 0, paused: false, resumeAt: null, timer: null, playing: false, beatT: [] };
@@ -41,10 +41,7 @@ const Sound = (() => {
     gate = ctx.createGain(); gate.gain.value = 1;
     tape = ctx.createDelay(3); tape.delayTime.value = 0;
     mlp = ctx.createBiquadFilter(); mlp.type = 'lowpass'; mlp.frequency.value = 18000; mlp.Q.value = 0.7;
-    // lo-fi crunch path for the record cellar
-    crush = ctx.createWaveShaper(); const cc = new Float32Array(512); for (let i = 0; i < 512; i++) { const x = i / 256 - 1; cc[i] = Math.round(x * 10) / 10 * 0.9 + Math.tanh(x * 2) * 0.1; } crush.curve = cc;
-    crushMix = ctx.createGain(); crushMix.gain.value = 0; cleanMix = ctx.createGain(); cleanMix.gain.value = 1;
-    musicOut.connect(gate); gate.connect(tape); tape.connect(cleanMix); tape.connect(crush); crush.connect(crushMix); cleanMix.connect(mlp); crushMix.connect(mlp); const up = ctx.createGain(); up.gain.value = 1.35; mlp.connect(up); up.connect(master);      // (the mix leaves room; this fills it)
+    musicOut.connect(gate); gate.connect(tape); tape.connect(mlp); const up = ctx.createGain(); up.gain.value = 1.35; mlp.connect(up); up.connect(master);      // (the mix leaves room; this fills it)
     sfxOut = ctx.createGain(); sfxOut.gain.value = S.sfxVol; sfxOut.connect(master);
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -797,7 +794,6 @@ const Sound = (() => {
     dlyFb.gain.setTargetAtTime(0.32 + (sp.arch || 0) * 0.12, now, 0.5);
     const spbDom = 60 / clk.bpm * dom.f;
     dly.delayTime.setTargetAtTime(Math.min(2.5, spbDom * ((sp.arch || 0) > 0.3 ? 1.5 : 0.75)), now, 0.4);
-    crushMix.gain.setTargetAtTime((sp.cellar || 0) * 0.2, now, 0.3); cleanMix.gain.setTargetAtTime(1 - (sp.cellar || 0) * 0.15, now, 0.3);
     const lpf = R.water > 0 ? 380 : 18000 * Math.pow(0.1, (sp.cellar || 0) * 0.4 + (sp.skydeck || 0) * 0.1) * (1 - R.under * 0.4);
     mlp.frequency.setTargetAtTime(lpf, now, R.water > 0 ? 0.05 : 0.3);
   }
