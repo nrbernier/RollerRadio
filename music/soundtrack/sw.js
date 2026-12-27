@@ -332,19 +332,19 @@ const CACHE = 'downtone-soundtrack', FILES = {
 "type": "font/woff2"
 },
 "../../icons/soundtrack-32.png": {
-"sha": "3e14fb93e05d3915e30685038024f90fe658001f80155ed7e2e764c8c8d292ed",
+"sha": "1fcfb6c68471a50f7d6969b418c7d4a27ea665c1f1cbdab4c5091e9c766d784e",
 "type": "image/png"
 },
 "../../icons/soundtrack-192.png": {
-"sha": "2283b5fc1d23e7fadb5ac33a79d677505f03ec379f3f1ba73e2b4b91be5c9b46",
+"sha": "0b0deae5aab4d27d2b5eadd807c87be77f2640dcf1dd1323d11960a43e07c37a",
 "type": "image/png"
 },
 "../../icons/soundtrack-512.png": {
-"sha": "33ec9e96a249f317db391a8c79b978d3c1481460fb837495f35310963c4f1a33",
+"sha": "1ff476974ddc2a502e1b6c4d31ec58801f3d496e708659ee53c419a3efb8c476",
 "type": "image/png"
 },
 "../../icons/soundtrack-apple-touch-icon.png": {
-"sha": "a33cb82427853968d799cafe5f44e16b9afb1d503b26b7f2292f23abe036b8f2",
+"sha": "da747269dc933d009c83430d58e4da2d4a96e3914d8ae31d6a45fc4e538cfcce",
 "type": "image/png"
 }
 };
