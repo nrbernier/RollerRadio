@@ -1,6 +1,6 @@
 {
- "version": "07f63955627f",
- "date": "2026-12-27T15:31Z",
+ "version": "febed83881b9",
+ "date": "2026-12-27T20:10Z",
  "files": [
   {
    "path": "lib/three-0.149.0.min.js",
@@ -44,7 +44,7 @@
   },
   {
    "path": "city.html",
-   "sha": "c50063c4ff32518d073a53aa85e3650593ed9f4c1c821d7a8ac7a8dde61b8483",
+   "sha": "4903df5d240d37a1c8469672b0a666151355d6e29e3a907ecb6f32ca065e0709",
    "type": "text/html; charset=utf-8"
   }
  ]

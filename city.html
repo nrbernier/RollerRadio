@@ -152,7 +152,7 @@ body.photo #btnPause, body.photo #touch, body.photo #buttons, body.photo #stickb
   </div>
 </div>
 
-<script>window.DOWNTONE = {"version": "07f63955627f", "date": "2026-12-27T15:31Z"};</script>
+<script>window.DOWNTONE = {"version": "febed83881b9", "date": "2026-12-27T20:10Z"};</script>
 <script src="lib/three-0.149.0.min.js"></script>
 <script>
 "use strict";
@@ -5179,6 +5179,9 @@ const BANK = (() => {
     vibes: { sr: S1, lo: 50, hi: 96, every: 5, dur: m => 2.6 - (m - 50) * 0.02, make(sr, m, dur) { const f = fq(m), x = modes(sr, dur, [[f, 1, 4.2, 0.002], [f * 3.99, 0.2, 1.1], [f * 10.1, 0.07, 0.25], [f * 1.0015, 0.25, 3.6]]); const k = hiss(sr, dur, 0.14, 0.001, 0.03); biq(k, sr, 'bp', 1400, 1); mix(x, k); for (let i = 0; i < x.length; i++) x[i] *= 1 - 0.24 * (0.5 - 0.5 * Math.cos(TAU * 4.6 * i / sr)); return x; } },
     glock: { sr: S1, lo: 60, hi: 100, every: 6, dur: () => 1.7, make(sr, m, dur) { const f = fq(m); return modes(sr, dur, [[f, 1, 2.2], [f * 2.756, 0.42, 0.9], [f * 5.404, 0.2, 0.35], [f * 8.93, 0.09, 0.12]]); } },
     kalimba: { sr: S1, lo: 52, hi: 98, every: 5, dur: m => 1.6 - (m - 52) * 0.012, make(sr, m, dur) { const f = fq(m), x = modes(sr, dur, [[f, 1, 1.7, 0.001], [f * 2.01, 0.1, 0.8], [f * 5.42, 0.16, 0.16], [f * 6.3, 0.09, 0.1]]); const k = hiss(sr, dur, 0.35, 0.001, 0.035); biq(k, sr, 'bp', 900, 1); mix(x, k); const w = modes(sr, dur, [[210, 0.2, 0.1], [340, 0.1, 0.08]]); return mix(x, w); } },
+    // the gamelan: a bronze bar over its bamboo tube, struck with a wooden mallet; and the great gong, which swells after the blow and beats slowly
+    bronze: { sr: S1, lo: 52, hi: 88, every: 6, dur: () => 1.9, make(sr, m, dur) { const f = fq(m), x = modes(sr, dur, [[f, 1, 2.6, 0.001], [f * 2.71, 0.5, 1.0], [f * 5.15, 0.3, 0.45], [f * 8.43, 0.17, 0.2], [f * 12.2, 0.08, 0.09]]); const k = hiss(sr, dur, 0.3, 0.0005, 0.012); biq(k, sr, 'bp', 3200, 0.9); mix(x, k); return x; } },
+    gongag: { sr: S2, lo: 40, hi: 46, every: 6, dur: () => 5.5, make(sr, m, dur) { const f = fq(m); return modes(sr, dur, [[f, 1, 7, 0.05], [f + 1.6, 0.8, 7, 0.05], [f * 1.49, 0.3, 3, 0.02], [f * 2.01, 0.6, 4, 0.02], [f * 2.01 + 2.1, 0.4, 4, 0.02], [f * 2.76, 0.28, 1.8], [f * 3.9, 0.2, 1.1], [f * 5.3, 0.13, 0.6], [f * 7.4, 0.07, 0.3]]); } },
     bell: { sr: S2, lo: 48, hi: 97, every: 6, dur: () => 3.4, make(sr, m, dur) { const f = fq(m); return modes(sr, dur, [[f * 0.5, 0.3, 5, 0.01], [f, 0.85, 4.2], [f * 1.002, 0.35, 3.6], [f * 1.19, 0.16, 2.0], [f * 1.5, 0.16, 1.6], [f * 2, 0.5, 2.2], [f * 2.52, 0.14, 1.0], [f * 3.01, 0.22, 0.9], [f * 4.17, 0.13, 0.5], [f * 5.43, 0.1, 0.3]]); } },
     musicbox: { sr: S1, lo: 60, hi: 103, every: 6, dur: () => 1.5, make(sr, m, dur) { const f = fq(m), x = modes(sr, dur, [[f, 1, 1.9], [f * 2.0, 0.12, 0.9], [f * 6.27, 0.17, 0.22], [f * 1.004, 0.4, 1.5]]); const k = hiss(sr, dur, 0.3, 0.0005, 0.012); biq(k, sr, 'hp', 3000, 0.7); return mix(x, k); } },
     // (a pan's octave and twelfth bloom a moment after the strike)
@@ -5263,7 +5266,7 @@ const BANK = (() => {
   const have = {}, jobs = [], kicks = {};
   const toBuf = (x, sr) => { const b = new AudioBuffer({ length: x.length, numberOfChannels: 1, sampleRate: sr }); b.copyToChannel(x, 0); return b; };
   // what's heard first is made first (you start at the observatory)
-  const ORDER = ['marimba', 'kalimba', 'glock', 'bell', 'choir', 'piano', 'strings', 'harp', 'nylon', 'upright', 'hat', 'snare', 'brush', 'sweep', 'rim', 'shaker', 'archtop', 'ebass', 'ep', 'conga', 'oud', 'steelpan', 'vibes', 'musicbox'];
+  const ORDER = ['marimba', 'kalimba', 'glock', 'bell', 'choir', 'piano', 'strings', 'harp', 'nylon', 'upright', 'hat', 'snare', 'brush', 'sweep', 'rim', 'shaker', 'archtop', 'ebass', 'ep', 'conga', 'oud', 'steelpan', 'vibes', 'musicbox', 'bronze', 'gongag'];
   function plan() {
     const keys = [...ORDER, ...Object.keys(LOOPS), ...Object.keys(PITCHED), ...Object.keys(DRUMS)].filter((k, i, a) => a.indexOf(k) === i);
     for (const k of keys) { const P = PITCHED[k] || LOOPS[k]; have[k] = { notes: [], ready: false }; if (P) { const L = []; for (let m = P.lo; m <= P.hi + P.every / 2; m += P.every) L.push(m); L.forEach((m, i) => jobs.push([k, m, i === L.length - 1])); } else for (let i = 0; i < DRUMS[k].n; i++) jobs.push([k, i, i === DRUMS[k].n - 1]); }
@@ -5372,7 +5375,7 @@ const STAGE = (() => {
   // place: -1 left … 1 right · hp: low cut · lv: level (measured against the oscillators they replace)
   const AT = {
     kick: [0], softKick: [0], snare: [0.06], brush: [-0.22], rim: [0.24], hat: [0.3], ride: [-0.4], clap: [0.05], shaker: [-0.48], tamb: [0.42], conga: [0.4], doum: [-0.12], tek: [0.3], woodblock: [0.5], frame: [-0.1], cowbell: [0.35], agogo: [0.5], tom: [-0.25], crash: [0.3],
-    upright: [0.04], ebass: [-0.03], sub: [0], acid: [0], ep: [-0.2, 90], piano: [-0.12, 60], vibes: [0.34, 120], marimba: [-0.38], kalimba: [0.42], glock: [0.46], musicbox: [0.3], harp: [-0.3, 90], pluck: [-0.28, 70], twang: [-0.14, 110], chop: [-0.36, 130], steelpan: [0.18, 120],
+    upright: [0.04], ebass: [-0.03], sub: [0], acid: [0], ep: [-0.2, 90], piano: [-0.12, 60], vibes: [0.34, 120], marimba: [-0.38], kalimba: [0.42], glock: [0.46], musicbox: [0.3], harp: [-0.3, 90], pluck: [-0.28, 70], twang: [-0.14, 110], chop: [-0.36, 130], steelpan: [0.18, 120], bronze: [0.08, 120], gongag: [0],
     recorder: [0.24, 220], shawm: [0.2, 260], rebec: [-0.2, 190], psalt: [-0.34, 110], hurdy: [0.06, 90], trompette: [0.14, 500], chant: [0, 110], rebow: [0, 150], chip: [0.08, 100], rag: [-0.1, 60], dub: [0, 180], glow: [0.05, 160], soprano: [0.2, 200], tenor: [-0.22, 100], cello: [0.3, 60],
     flute: [0.26, 200], clar: [0.12, 120], sax: [-0.2, 140], fiddle: [-0.16, 190], trumpet: [0.2, 160], melodica: [0.14, 180], brass: [0.26, 140], accordion: [-0.24, 150], organ: [0.38, 150], skank: [0.36, 200], vox: [-0.1, 120], pad: [0, 160], choir: [0, 160], strings: [0, 150], drone: [0], seq: [0.1, 120], whistle: [0.2, 400],
   };
@@ -5525,6 +5528,9 @@ const STAGE = (() => {
     marimba: (t, m, v = 1, d) => { if (!E.voice(0.4)) return 1; const g = note('marimba', m, t, LV.marimba * v, d, { lp: soft(v, 1600, 9000) }); if (g) E.sends(g, 0.28, 0.1); return g; },
     kalimba: (t, m, v = 1, d) => { if (!E.voice(0.9)) return 1; const g = note('kalimba', m, t, LV.kalimba * v, d, { lp: soft(v, 2400, 11000) }); if (g) E.sends(g, 0.42, 0.2); return g; },
     glock: (t, m, v = 1, d) => { if (!E.voice(0.9)) return 1; const g = note('glock', m + 12, t, LV.glock * v, d, { lp: soft(v, 3500, 16000) }); if (g) E.sends(g, 0.4, 0.1); return g; },
+    // (bronze comes in pairs, one of each a little sharp: seven beats a second at any height, which is the shimmer)
+    bronze: (t, m, v = 1, d, dur = 1) => { if (!E.voice(dur)) return 1; let g = null; for (const s of [0, 1]) { g = note('bronze', m + (s ? 12 * Math.log2(1 + 7 / E.midiF(m)) : 0), t + s * 0.004, 0.16 * v * (s ? 0.85 : 1), d, { dur, rel: 0.05, lp: soft(v, 4500, 16000) }); if (g) E.sends(g, 0.3, 0.05); } return g; },
+    gongag: (t, m, v = 1, d) => { if (!E.voice(5)) return 1; const g = note('gongag', m, t, 0.3 * v, d, { dur: 5, rel: 0.4 }); if (g) E.sends(g, 0.4); return g; },
     bell: (t, m, v = 1, d, dur = 2.4) => { if (!E.voice(dur)) return 1; const g = note('bell', m, t, LV.bell * v, d, { dur: dur * 0.9, rel: 0.4 }); if (g) E.sends(g, 0.6, 0.1); return g; },
     musicbox: (t, m, v = 1, d) => { if (!E.voice(1.2)) return 1; const g = note('musicbox', m, t, LV.musicbox * v, d); if (g) E.sends(g, 0.65, 0.15); return g; },
     steelpan: (t, m, v = 1, d) => { if (!E.voice(1)) return 1; const g = note('steelpan', m, t, LV.steelpan * v, d, { lp: soft(v, 2200, 12000) }); if (g) E.sends(g, 0.42, 0.2); return g; },
@@ -5588,7 +5594,7 @@ const STAGE = (() => {
   // how loosely they play: melody instruments more than drums, the docks' machines not at all
   const TIGHT = new Set(['kick', 'softKick', 'sub', 'ebass', 'upright', 'clap', 'pad', 'choir', 'strings', 'drone', 'acid', 'seq', 'crackle', 'waves', 'foghorn']);
   function install(engine) {
-    E = engine; I = E.I; ctx = E.ctx; if (!ctx || E.stage) return; if (!BANK.on || !ctx.createPeriodicWave) { for (const [k, o] of [['piano', 'ep'], ['harp', 'kalimba'], ['strings', 'pad'], ['fiddle', 'clar'], ['sax', 'clar'], ['recorder', 'flute'], ['shawm', 'clar'], ['rebec', 'clar'], ['psalt', 'kalimba'], ['hurdy', 'accordion'], ['trompette', 'clar'], ['chant', 'choir'], ['rebow', 'pad'], ['chip', 'clar'],  ['glow', 'clar'], ['soprano', 'flute'], ['tenor', 'clar'], ['cello', 'clar'], ['tamb', 'shaker'], ['crash', 'ride']]) I[k] = I[o]; I.dub = (t, n, v) => I.pad(t, n, 0.3, v); I.rag = (t, m, d, v) => I.ep(t, [m], d, v); I.tom = I.conga; I.drops = () => {}; return; } E.stage = true;
+    E = engine; I = E.I; ctx = E.ctx; if (!ctx || E.stage) return; if (!BANK.on || !ctx.createPeriodicWave) { for (const [k, o] of [['piano', 'ep'], ['harp', 'kalimba'], ['strings', 'pad'], ['fiddle', 'clar'], ['sax', 'clar'], ['recorder', 'flute'], ['shawm', 'clar'], ['rebec', 'clar'], ['psalt', 'kalimba'], ['hurdy', 'accordion'], ['trompette', 'clar'], ['chant', 'choir'], ['rebow', 'pad'], ['chip', 'clar'],  ['glow', 'clar'], ['soprano', 'flute'], ['tenor', 'clar'], ['bronze', 'glock'], ['gongag', 'bell'], ['cello', 'clar'], ['tamb', 'shaker'], ['crash', 'ride']]) I[k] = I[o]; I.dub = (t, n, v) => I.pad(t, n, 0.3, v); I.rag = (t, m, d, v) => I.ep(t, [m], d, v); I.tom = I.conga; I.drops = () => {}; return; } E.stage = true;
     bed = ctx.createGain(); bed.connect(E.musicOut); E.route = route; OLD = Object.assign({}, I);
     for (const k of new Set([...Object.keys(I), ...Object.keys(N)])) {
       if (k === 'init' || (!I[k] && !N[k])) continue; const neu = N[k], old = OLD[k], loose = TIGHT.has(k) ? 0.0025 : 0.008;
@@ -5605,7 +5611,7 @@ const STAGE = (() => {
   // the instruments that carry a place's own tune: near a busker they hold back
   const TUNEFUL = new Set(['flute', 'clar', 'sax', 'fiddle', 'trumpet', 'melodica', 'recorder', 'shawm', 'rebec', 'steelpan', 'brass', 'twang']);
   // which argument (after the time) is the destination
-  const DEST = { kick: 1, snare: 1, brush: 1, rim: 1, hat: 2, ride: 1, clap: 1, shaker: 1, tamb: 1, crash: 1, tom: 2, conga: 2, doum: 1, tek: 1, frame: 1, cowbell: 1, woodblock: 2, agogo: 2, metal: 2, crackle: 1, upright: 3, ebass: 3, ep: 3, piano: 3, harp: 2, vibes: 2, marimba: 2, kalimba: 2, glock: 2, bell: 2, musicbox: 2, steelpan: 2, pluck: 2, twang: 3, chop: 4, flute: 3, clar: 3, sax: 3, recorder: 3, shawm: 3, rebec: 3, psalt: 2, hurdy: 3, trompette: 3, chant: 3, rebow: 3, chip: 3, rag: 3, dub: 2, glow: 3, soprano: 3, tenor: 3, cello: 3, trumpet: 3, melodica: 3, brass: 3, accordion: 3, strings: 3, fiddle: 3, organ: 3, skank: 2, choir: 3, pad: 3, drops: 1 };
+  const DEST = { kick: 1, snare: 1, brush: 1, rim: 1, hat: 2, ride: 1, clap: 1, shaker: 1, tamb: 1, crash: 1, tom: 2, conga: 2, doum: 1, tek: 1, frame: 1, cowbell: 1, woodblock: 2, agogo: 2, metal: 2, crackle: 1, upright: 3, ebass: 3, ep: 3, piano: 3, harp: 2, vibes: 2, marimba: 2, kalimba: 2, glock: 2, bell: 2, musicbox: 2, steelpan: 2, pluck: 2, twang: 3, chop: 4, flute: 3, clar: 3, sax: 3, recorder: 3, shawm: 3, rebec: 3, psalt: 2, hurdy: 3, trompette: 3, chant: 3, rebow: 3, chip: 3, rag: 3, dub: 2, glow: 3, soprano: 3, tenor: 3, bronze: 2, gongag: 2, cello: 3, trumpet: 3, melodica: 3, brass: 3, accordion: 3, strings: 3, fiddle: 3, organ: 3, skank: 2, choir: 3, pad: 3, drops: 1 };
   // a room: early reflections, then a tail whose highs die sooner than its lows, different on each side
   function room(c, T = 2.9) {
     const sr = c.sampleRate, L = Math.floor(sr * 3.1), ir = c.createBuffer(2, L, sr);
@@ -6091,12 +6097,12 @@ const PIECES = (() => {
   });
 
   // ---------- THE WATER TOWER (docks): a gamelan. A slow tune, and two players sharing the fast notes between them ----------
-  piece('watertower', { style: 'gamelan, five notes from E', key: 52, mode: 'phrygian', r: 1, ch: Array(16).fill('E2/E4,G4,B4').join(' | ') }, (P) => {
-    const pel = (k) => { const q = [0, 1, 3, 7, 8]; return 52 + 12 * Math.floor(k / 5) + q[((k % 5) + 5) % 5]; };      // (E F G B C: five notes of the seven)
+  piece('watertower', { style: 'gamelan, Balinese five-note scale', key: 52, mode: 'pelog', r: 1, ch: Array(16).fill('E2/E4,G4,B4').join(' | ') }, (P) => {
+    const pel = (k) => { const q = [0, 1.36, 2.91, 6.7, 8.04], o = Math.floor(k / 5); return 52 + 12.08 * o + q[((k % 5) + 5) % 5]; };      // (pelog selisir: small, small, wide, small, wide steps, between the piano's keys; octaves a hair too large, as they are)
     const core = `0 2 3 2|4 3 2 1|0 1 2 3|2 1 0 2|3 4 5 4|3 2 1 2|3 2 1 0|1 2 1 0|5 4 3 4|5 6 7 5|4 3 2 3|4 2 1 2|3 5 4 3|2 3 1 2|0 2 3 1|2 1 0 0`.split('|').map(b => b.split(' ').map(Number)), slow = [], A = [], Z = [], fig = [[1, 0, 2, 1], [2, 1, 0, 2], [0, 1, 2, 0], [1, 2, 0, 1]];
     core.forEach((b, i) => b.forEach((k, j) => { const p = i * 16 + j * 4, stop = i % 8 === 7 && j === 3; slow.push([p, pel(k + 5), 4, j ? 0.85 : 1]); const f = fig[(i + (j >> 1)) % 4]; if (!stop) f.forEach((q, s) => (q === 0 || (q === 1 && s % 2 === 0) ? A : Z).push([p + s, pel(k + q + 5) + 12, 1, (i % 8 > 3 ? 1 : 0.75) * (s ? 0.85 : 1)])); }));
     add('gvibes', 'lead', slow); add('gvibes', 'lead', oct(slow, 12), { when: q => q % 2 }); add('gmetal', 'second', A, { pan: -0.6 }); add('gmetal', 'second', Z, { pan: 0.6 });
-    add('gong', 'bass', [0, 128].map(p => [p, 40, 16, 1])); add('gong', 'bass', [64, 96, 192, 224].map(p => [p, 47, 10, 0.6])); add('woodblock', 'drum', oct(beat('x...o...o...o...'), 14)); add('conga', 'drum', oct(beat('x..o..x...o.x.o.|x..o..x.o.ooxxoo'), 140));
+    add('gongs', 'bass', [0, 128].map(p => [p, 39.92, 16, 1])); add('gongs', 'bass', [64, 96, 192, 224].map(p => [p, 46.62, 10, 0.6])); add('woodblock', 'drum', oct(beat('x...o...o...o...'), 14)); add('conga', 'drum', oct(beat('x..o..x...o.x.o.|x..o..x.o.ooxxoo'), 140));
   });
 
   // ---------- UNDER THE STONE BRIDGE (canals): a tango. G minor ----------
@@ -6158,7 +6164,7 @@ const PIECES = (() => {
     guiro: (I, t, m, d, v) => { const n = v > 0.8 ? 5 : 2; for (let k = 0; k < n; k++) I.shaker(t + k * 0.028, v * (0.5 + k / n * 0.5)); }, conga: (I, t, m, d, v) => I.conga(t, m, v), tom: (I, t, m, d, v) => I.tom(t, m, v), woodblock: (I, t, m, d, v) => I.woodblock(t, m, v), stomp: (I, t, m, d, v) => { I.frame(t, v); I.kick(t, v * 0.5, undefined, 95, 42, 0.2); },
     gated: (I, t, m, d, v) => { I.snare(t, v); I.clap(t + 0.004, v * 0.7); I.snare(t + 0.09, v * 0.35); }, hammer: (I, t, m, d, v) => I.metal(t, v > 0.8 ? 62 : 69, v, undefined, 0.16), drops: (I, t, m, d, v) => I.drops(t, v, undefined, 88 + [0, 4, 7, 11][Math.floor(Math.random() * 4)]), waves: (I, t, m, d, v) => I.waves(t, d, v), fog: (I, t, m, d, v) => { I.brass(t, [m + 12], d, v); I.brass(t, [m], d, v); },
     marimba: (I, t, m, d, v) => I.marimba(t, m, v), kalimba: (I, t, m, d, v) => I.kalimba(t, m, v), glock: (I, t, m, d, v) => I.glock(t, m, v), musicbox: (I, t, m, d, v) => I.musicbox(t, m, v), harp: (I, t, m, d, v) => I.harp(t, m, v), vibes: (I, t, m, d, v) => I.vibes(t, m, v, undefined, Math.min(2.6, Math.max(0.6, d * 1.4))), bell: (I, t, m, d, v) => I.bell(t, m, v),
-    gvibes: (I, t, m, d, v) => { I.vibes(t, m, v, undefined, 1.3); I.vibes(t, m + 0.09, v * 0.7, undefined, 1.2); }, gmetal: (I, t, m, d, v) => { I.vibes(t, m, v, undefined, 0.32); I.glock(t, m, v * 0.35); }, gong: (I, t, m, d, v) => { I.bell(t, m, v, undefined, 3.4); I.tom(t, 60, v * 0.4); }, cbell: (I, t, m, d, v) => I.bell(t, m, v, undefined, 1.5),
+    gvibes: (I, t, m, d, v) => I.bronze(t, m, v, undefined, d * 1.05), gmetal: (I, t, m, d, v) => I.bronze(t, m, v, undefined, d * 1.1), gongs: (I, t, m, d, v) => { I.gongag(t, m, v); I.tom(t, 60, v * 0.3); }, gong: (I, t, m, d, v) => { I.bell(t, m, v, undefined, 3.4); I.tom(t, 60, v * 0.4); }, cbell: (I, t, m, d, v) => I.bell(t, m, v, undefined, 1.5),
     nylon: (I, t, m, d, v) => { for (const n of [].concat(m)) I.pluck(t, n, v, undefined, 0.8); }, strum: (I, t, m, d, v) => m.forEach((n, k) => I.pluck(t + k * 0.014, n, v * (0.75 + k * 0.08), undefined, 0.8)), twang: (I, t, m, d, v) => I.twang(t, m, d, v), pipes: (I, t, m, d, v) => { I.organ(t, [m], d * 0.9, v); I.flute(t, m, d * 0.86, v * 0.7); }, rag: (I, t, m, d, v) => { for (const n of [].concat(m)) I.rag(t, n, d, v); },
     chant: (I, t, m, d, v) => I.chant(t, [m], d * 0.9, v), horn1: (I, t, m, d, v) => I.trumpet(t, m, d * 0.94, v, undefined, false), horns: (I, t, m, d, v) => I.brass(t, m, d * 0.95, v), tuba: (I, t, m, d, v) => { I.brass(t, [m], d * 0.8, v); I.upright(t, m, d * 0.8, v * 0.3); }, harmonica: (I, t, m, d, v) => { const g = d > 0.5 ? 0.07 : 0; if (g) I.melodica(t, m - 1, g, v * 0.6); I.melodica(t + g, m, d - g, v); },
     klez: (I, t, m, d, v) => { const g = d > 0.3 ? 0.05 : 0; if (g) I.clar(t, m + 1, g, v * 0.7); I.clar(t + g, m, (d - g) * 0.88, v); }, sub: (I, t, m, d, v) => I.sub(t, m, d, v), saw: (I, t, m, d, v) => { I.seq(t, m + 12, d, v, undefined, 900); I.ebass(t, m, d, v * 0.7); }, seq: (I, t, m, d, v) => I.seq(t, m, d, v, undefined, 2200), dub: (I, t, m, d, v) => I.dub(t, m, v), pad: (I, t, m, d, v) => I.pad(t, m, d, v, undefined, 1.4), glow: (I, t, m, d, v) => I.glow(t, m, d * 0.94, v),
@@ -6166,7 +6172,7 @@ const PIECES = (() => {
   const HELD = new Set(['rebow', 'strings', 'organ', 'ep', 'accordion']), LEG = new Set(['soprano', 'tenor']);
 
   // how much louder or softer each part is, in dB (tools/pieces.py measures and writes this)
-  const LEVEL = {/*LEVEL*/"opera": [1.3, 3.9, 1.2, -4.2, -7.4, -6.7, -4.1, -3.5, 1.7, -3.7, -11.5, -12.0], "bandstand": [-6.1, -12.3, -14.0, -6.2, -6.3, 1.2, 1.6, 3.6, -15.0], "carousel": [0.6, -2.9, -4.3, -2.7, -4.4, -0.8, 5.1, 7.3], "ferrisride": [3.9, -1.1, -0.3, -2.9, -2.1], "klezmer": [-1.6, -2.6, -0.5, -10.1, -1.1, -2.9, 5.2, -14.4], "flamenco": [8.2, 4.5, -1.7, -10.2, 4.0, 5.7, -5.9], "musette": [6.3, 1.5, -7.9, -2.9, -10.8, 8.7], "cumbia": [-1.5, -7.9, 3.0, -1.6, -13.4, 7.6, -7.6, -13.5, 4.8], "ship": [3.9, 5.7, 0.2, 0.2, 1.6, -4.2, -1.7, -2.4, -10.4, -9.4, 3.0, 7.3, -0.3], "stacks": [-11.1, 9.4, -8.0, -18.0, -17.4, -17.9, -7.9, -0.5, -1.5], "watertower": [1.2, 1.3, -3.9, -5.0, -1.5, 0.2, 0.3, -11.8], "arch": [1.9, 1.4, 3.1, -4.1, -3.2, -10.3, 3.4], "belltower": [2.9, -4.2, -0.2, -3.7], "lighthouse": [-0.8, 0.0, -12.7, -0.8, -9.8, 7.5, 2.9, 21.3, -5.3], "skydeck": [-11.7, -5.2, -0.7, -0.7, -16.2, -16.3, -6.4, 2.4, -16.5], "site": [1.8, -3.4, 7.3, -10.0, -8.0, -0.5, 13.0], "glasshouse": [7.0, -0.8, 0.7, 3.9, -8.6, 18.7], "cellar": [4.4, -6.5, -2.3, -9.4, -13.0, -3.5, 4.4, 24]};
+  const LEVEL = {/*LEVEL*/"opera": [1.3, 3.9, 1.2, -4.2, -7.4, -6.7, -4.1, -3.5, 1.7, -3.7, -11.5, -12.0], "bandstand": [-6.1, -12.3, -14.0, -6.2, -6.3, 1.2, 1.6, 3.6, -15.0], "carousel": [0.6, -2.9, -4.3, -2.7, -4.4, -0.8, 5.1, 7.3], "ferrisride": [3.9, -1.1, -0.3, -2.9, -2.1], "klezmer": [-1.6, -2.6, -0.5, -10.1, -1.1, -2.9, 5.2, -14.4], "flamenco": [8.2, 4.5, -1.7, -10.2, 4.0, 5.7, -5.9], "musette": [6.3, 1.5, -7.9, -2.9, -10.8, 8.7], "cumbia": [-1.5, -7.9, 3.0, -1.6, -13.4, 7.6, -7.6, -13.5, 4.8], "ship": [3.9, 5.7, 0.2, 0.2, 1.6, -4.2, -1.7, -2.4, -10.4, -9.4, 3.0, 7.3, -0.3], "stacks": [-11.1, 9.4, -8.0, -18.0, -17.4, -17.9, -7.9, -0.5, -1.5], "watertower": [4.9, 4.7, -1.0, -2.2, -3.2, -1.1, 0.2, -12.2], "arch": [1.9, 1.4, 3.1, -4.1, -3.2, -10.3, 3.4], "belltower": [2.9, -4.2, -0.2, -3.7], "lighthouse": [-0.8, 0.0, -12.7, -0.8, -9.8, 7.5, 2.9, 21.3, -5.3], "skydeck": [-11.7, -5.2, -0.7, -0.7, -16.2, -16.3, -6.4, 2.4, -16.5], "site": [1.8, -3.4, 7.3, -10.0, -8.0, -0.5, 13.0], "glasshouse": [7.0, -0.8, 0.7, 3.9, -8.6, 18.7], "cellar": [4.4, -6.5, -2.3, -9.4, -13.0, -3.5, 4.4, 24]};
   for (const id in B) B[id].parts.forEach((p, i) => { if (typeof MIX !== 'undefined') MIX.T['@' + id + '.' + i] = { _: LEVEL[id]?.[i] ?? 0 }; if (LEG.has(p.i)) p.ev.forEach((e, k) => { const q = p.ev[k - 1]; e[4] = q && Math.abs(q[0] + q[2] - e[0]) < 0.01 ? q[1] : null; e[5] = 'aoea'[(k * 7 + (k >> 2)) % 4]; }); });
 
   const ID = { stalls: { oldtown: 'klezmer', market: 'flamenco', canals: 'musette', lake: 'cumbia' } };
@@ -6374,7 +6380,7 @@ const Sound = (() => {
   });
 
   // ---------- scales and harmony ----------
-  const MODES = { major: [0, 2, 4, 5, 7, 9, 11], dorian: [0, 2, 3, 5, 7, 9, 10], aeolian: [0, 2, 3, 5, 7, 8, 10], mixolydian: [0, 2, 4, 5, 7, 9, 10], phrygian: [0, 1, 3, 5, 7, 8, 10], lydian: [0, 2, 4, 6, 7, 9, 11], hijaz: [0, 1, 4, 5, 7, 8, 10], harmonic: [0, 2, 3, 5, 7, 8, 11], penta: [0, 2, 4, 7, 9] };
+  const MODES = { pelog: [0, 1.36, 2.91, 5.4, 6.7, 8.04, 9.9], major: [0, 2, 4, 5, 7, 9, 11], dorian: [0, 2, 3, 5, 7, 9, 10], aeolian: [0, 2, 3, 5, 7, 8, 10], mixolydian: [0, 2, 4, 5, 7, 9, 10], phrygian: [0, 1, 3, 5, 7, 8, 10], lydian: [0, 2, 4, 6, 7, 9, 11], hijaz: [0, 1, 4, 5, 7, 8, 10], harmonic: [0, 2, 3, 5, 7, 8, 11], penta: [0, 2, 4, 7, 9] };
   // brightest to darkest: at night a district's mood slides one step down this ladder
   const DARK = ['lydian', 'major', 'mixolydian', 'dorian', 'aeolian', 'phrygian'];
   const H = { root: 62, mode: MODES.dorian, modeName: 'dorian', deg: 0, next: null, bell: 0 };   // root as a midi note (D4)
