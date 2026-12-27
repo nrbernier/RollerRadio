@@ -177,12 +177,12 @@ const MOVES = (() => {
     // THE ISLE — an old dance in triplets. A lute that skips; harp runs for tricks; frame drum and harp when you land.
     isle: {
       sub: 3, oct: 0, toct: 1, harm: 4,
-      lead: (t, m, v) => I.pluck(t, m, v * 0.95, out(), 0.9),
-      trick: (t, m, v) => I.harp(t, m, v),
-      stab: (t, v) => { for (const [i, m] of ch(3, 0).entries()) I.harp(t + i * 0.03, m, v * 0.7); },
-      bass: (t, m, d, v) => I.upright(t, m, d, v * 0.8),
-      perc: (c, v) => { if (c.s % 6 === 0) I.frame(c.t, v); else if (c.s % 3 === 0) I.tamb(c.t, v * 0.6); },
-      land: (t, v) => { I.frame(t, v); I.harp(t, E.deg(0, 0), v * 0.7); I.harp(t + 0.03, E.deg(4, 0), v * 0.6); },
+      lead: (t, m, v) => I.psalt(t, m, v * 0.95),
+      trick: (t, m, v, d = 0.2) => { I.recorder(t, m, 0.2, v * 0.8); I.psalt(t, m, v * 0.7); },
+      stab: (t, v) => { for (const [i, m] of [E.deg(0, 0), E.deg(4, 0), E.deg(7, 0)].entries()) I.pluck(t + i * 0.025, m, v * 0.8); },
+      bass: (t, m, d, v) => I.pluck(t, m + 12, v * 0.8),
+      perc: (c, v) => { if (c.s % 6 === 0) I.frame(c.t, v); else if (c.s % 3 === 0) I.tamb(c.t, v * 0.6); else if (c.s % 3 === 2) I.frame(c.t, v * 0.4); },
+      land: (t, v) => { I.frame(t, v); I.pluck(t, E.deg(0, 0), v * 0.7); I.pluck(t + 0.03, E.deg(4, 0), v * 0.6); },
       push: (t, v) => I.frame(t, v * 0.5),
       licks: [
         [[0, 0, 2, 0], [2, 1, 1, 1], [3, 2, 2, 0], [5, 3, 1, 1], [6, 4, 3, 0], [9, 7, 2, 0], [11, 6, 1, 1], [12, 5, 2, 0], [14, 4, 1, 1], [15, 3, 2, 0], [17, 2, 1, 1], [18, 1, 3, 0], [21, 0, 3, 0]],

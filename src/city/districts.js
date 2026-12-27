@@ -257,12 +257,12 @@ function districtKit(K, S, F) {
   H.sound = (x, y, z, r, kind, data = {}) => { W.sounds.push({ x, y, z, r, kind, cd: 0, ...data }); };
   H.spot = (key, x, z, r, extra = {}) => { const y = terrainAt(x, z); W.spots.push(Object.assign({ key, x, y, z, r, w: 0 }, extra)); };
   // a busker: a person, an instrument case, a little tune that grows as you come close
-  H.busker = (inst, x, z, yaw = 0) => {
+  H.busker = (inst, x, z, yaw = 0, spot = true) => {
     const y = Busker.stage({ K, B }, inst, x, z, yaw), y0 = terrainAt(x, z), fx = Math.sin(yaw), fz = Math.cos(yaw);
     W.npcs.push({ kind: 'stand', pts: [[x, z, yaw, y]], style: 'market', play: inst });      // (their own collider, below, is no wall to them)
     // (one collider for the player and the instrument)
     if (B.solidBox) B.solidBox(x + fx * 0.35, y + 0.75, z + fz * 0.35, 1.0, 1.5, 1.0, yaw, true);
-    W.spots.push({ key: 'busk_' + inst, x, y: y0, z, r: 22, w: 0, busker: true });
+    if (spot) W.spots.push({ key: 'busk_' + inst, x, y: y0, z, r: 22, w: 0, busker: true });
     H.block(x, z, 3);
   };
   // a lettered sign board (two-sided): H.sign('CINEMA', x, y, z, yaw, width, height, background, ink)
@@ -642,7 +642,8 @@ function bizBuilding(H, x0, z0, x1, z1, tall, r, o = {}) {
   const sr = U.rng(((x0 * 73 + z0 * 131) | 0) ^ 0x9e37), faces = o.faces || [];
   for (let k = 0; k < 3; k++) sr();
   const style = o.land ? LAND_STYLE[o.land] : pick(sr, ['band', 'band', 'arcade', 'arcade', 'pilotis', 'lobby', 'lobby', 'steps', 'corner', 'setback']);
-  const pod = bizPodium(H, x0, z0, x1, z1, (o.land === 'diner' ? 5 : 6) + r() * 5, pick(r, ['#d9d3c4', '#c8bfae', '#b5a993', '#e6dfd0', '#a8a49a']), style, sr, faces, o.land);
+  const ph = (o.land === 'diner' ? 5 : 6) + r() * 5, pc = pick(r, ['#d9d3c4', '#c8bfae', '#b5a993', '#e6dfd0', '#a8a49a']);
+  const pod = bizPodium(H, x0, z0, x1, z1, ph, o.land === 'opera' ? '#ecdfc4' : pc, style, sr, faces, o.land);
   if (o.land) bizLandmark(H, o.land, pod, faces, sr); else bizShop(H, pod, faces, sr);
   // the Twist must stay the tallest thing in the city: every body stops well under its sky deck, masts and spires too
   const capTop = TOWER.y + TOWER.deckH - 10; tall = Math.max(8, Math.min(tall, capTop - pod.top));
@@ -665,7 +666,9 @@ function bizBuilding(H, x0, z0, x1, z1, tall, r, o = {}) {
     for (let x = bx0 + 1.5; x < bx1 - 1; x += 3) for (const z of [bz0, bz1]) put(H.SH.BOX, x, (yy0 + yy1) / 2, z, 0.3, yy1 - yy0, 0.7, c, 'plain', 0.02);
     for (let z = bz0 + 1.5; z < bz1 - 1; z += 3) for (const x of [bx0, bx1]) put(H.SH.BOX, x, (yy0 + yy1) / 2, z, 0.7, yy1 - yy0, 0.3, c, 'plain', 0.02);
   };
-  if (big && t < 0.22 && iw > 14 && id > 14) {
+  if (o.land === 'opera') { for (let k = 0; k < 7; k++) r();      // (as many throws as the tower that stood here took: the skyline round it stays)
+    operaHouse(H, x0, z0, x1, z1, y);
+  } else if (big && t < 0.22 && iw > 14 && id > 14) {
     // a round tower (glass bands), a thin crown ring and a drum on top
     const rad = Math.min(iw, id) / 2 - 1;
     const rk = r() < 0.6 ? 'tower' : 'grid'; K.cyl(cx, y - 0.2, cz, rad, tall, col, { kind: rk, seg: 24, outline: 0.16 });

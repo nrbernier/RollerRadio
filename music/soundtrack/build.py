@@ -17,7 +17,7 @@ const EV = (() => { const S = { fire: 0, aurora: 0 };
   function step(c) { const E = Sound._E, I = E.I, spb = c.dsd * 4;
     if (S.fire && c.ds === 0) { const b = Math.floor(c.di / 4) % 8; if (b % 4 === 0 || (b === 6 && Math.random() < 0.5)) shell(c.t, 4, spb); }
     if (S.aurora && c.ds === 0 && c.di % 32 === 0) I.choir(c.t, E.chord(3, 1), c.dsd * 30, 0.32); if (S.aurora && c.ds === 2 && Math.random() < 0.25) I.glock(c.t, E.chord(4, 1)[c.di % 4], 0.14); }
-''' + fn(ev, '  function march(c, w) {', '  return { S, update') + '''  return { S, step, march, rink, salon, fair };
+''' + fn(ev, '  function march(c, w) {', '  return { S, update') + '''  return { S, step, march, rink, salon, fair, opera };
 })();
 '''
 u = '''// built by build.py from src/city: do not edit
