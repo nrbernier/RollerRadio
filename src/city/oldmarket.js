@@ -173,8 +173,8 @@ function oldStair(a) {
   const W0 = OLDWALL, [cx0, cz0] = W0.c, x = cx0 + Math.cos(a) * W0.rx, z = cz0 + Math.sin(a) * W0.rz;
   let tx = -Math.sin(a) * W0.rx, tz = Math.cos(a) * W0.rz; const tl = Math.hypot(tx, tz); tx /= tl; tz /= tl;
   let nx = Math.cos(a) / W0.rx, nz = Math.sin(a) / W0.rz; const nl = Math.hypot(nx, nz); nx /= nl; nz /= nl;      // outward
-  const off = 1.6 + 1.5, L = 17, top = [x - nx * off, z - nz * off], bot = [top[0] + tx * L, top[1] + tz * L];
-  return { top, bot, tx, tz, nx, nz, L, w: 3, wallTop: terrainAt(x, z) + 7.5 + 0.25 };
+  const off = 1.95 + 1.5, L = 17, top = [x - nx * off, z - nz * off], bot = [top[0] + tx * L, top[1] + tz * L];
+  return { top, bot, tx, tz, nx, nz, L, w: 3, wallTop: Ramparts.Y(a) };
 }
 // houses built against the inside of the town wall, fronts to the town (the band between the blocks and the
 // curve of the wall was an empty paved ring). Square to the compass like every house here, so their backs step
@@ -318,99 +318,8 @@ function buildWalledTown(H, r) {
       }
     }); }
   for (const c of W.oldLanesIn) for (let k = 4; k < c.length; k += 9) { const [x, z] = c[k]; if (H.clearOf(x + 2.2, z - 0.3, x + 2.8, z + 0.3, 0)) H.lamp(x + 2.5, z, { style: 'globe', h: 3.4, color: '#2a2a32' }); }
-  // ---- the wall: a stone ring with a walk on top and battlements, round towers, gate towers over the main lanes ----
-  const N = 128, P = [], stone = '#c2b8a6', cap = '#d4cab6';
-  for (let k = 0; k < N; k++) { const a = k / N * Math.PI * 2; P.push({ a, x: cx0 + Math.cos(a) * OW.rx, z: cz0 + Math.sin(a) * OW.rz }); }
-  const near = (a, list, da) => list.some(b => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) < da);
-  const towers = [Math.PI / 4, Math.PI * 3 / 4, -Math.PI / 4, -Math.PI * 3 / 4, Math.PI / 8 * 3, -Math.PI / 8 * 3, Math.PI / 8 * 5, -Math.PI / 8 * 5];
-  const top = (x, z) => terrainAt(x, z) + 7.5;
-  const ob = (ax, az, bx, bz, thick, y0, y1, col, kind, ol = 0.06) => { const L = Math.hypot(bx - ax, bz - az), m = new THREE.Matrix4().makeRotationY(Math.atan2(bx - ax, bz - az)).setPosition((ax + bx) / 2, (y0 + y1) / 2, (az + bz) / 2); B.add(new THREE.BoxGeometry(thick, y1 - y0, L + 0.25), m, col, kind, { outlineT: ol, edges: false }); };
-  // the wall itself is one skin round the ring (as a box per piece, the hidden ends came through at every joint as thin black lines)
-  const skin = { stone: [], cap: [] }, nor = (p) => { const nx = Math.cos(p.a) / OW.rx, nz = Math.sin(p.a) / OW.rz, l = Math.hypot(nx, nz); return [nx / l, nz / l]; };
-  const face = (T, a, b, c, d, out) => { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2], q = (uy * vz - uz * vy) * out[0] + (uz * vx - ux * vz) * out[1] + (ux * vy - uy * vx) * out[2]; if (q > 0) T.push(...a, ...b, ...c, ...a, ...c, ...d); else T.push(...a, ...c, ...b, ...a, ...d, ...c); };
-  const ringPiece = (A, Bp, ya, yb) => { const na = nor(A), nb = nor(Bp), at = (p, n, o, y) => [p.x + n[0] * o, y, p.z + n[1] * o], ga = terrainAt(A.x, A.z) - 2.2, gb = terrainAt(Bp.x, Bp.z) - 2.2;
-    for (const s of [-1, 1]) { const out = [na[0] * s, 0, na[1] * s]; face(skin.stone, at(A, na, s * 1.6, ga), at(Bp, nb, s * 1.6, gb), at(Bp, nb, s * 1.6, yb), at(A, na, s * 1.6, ya), out); face(skin.cap, at(A, na, s * 1.8, ya - 0.05), at(Bp, nb, s * 1.8, yb - 0.05), at(Bp, nb, s * 1.8, yb + 0.25), at(A, na, s * 1.8, ya + 0.25), out); face(skin.cap, at(A, na, s * 1.6, ya - 0.05), at(Bp, nb, s * 1.6, yb - 0.05), at(Bp, nb, s * 1.8, yb - 0.05), at(A, na, s * 1.8, ya - 0.05), [0, -1, 0]); }
-    face(skin.cap, at(A, na, -1.8, ya + 0.25), at(Bp, nb, -1.8, yb + 0.25), at(Bp, nb, 1.8, yb + 0.25), at(A, na, 1.8, ya + 0.25), [0, 1, 0]); };
-  let walk = [];
-  const flushWalk = () => { if (walk.length > 3) K.rail(walk, { color: '#5a4636', postColor: '#4a3a2c', postMax: 1.5, round: 2 }); walk = []; };
-  for (let k = 0; k < N; k++) {
-    const A = P[k], Bp = P[(k + 1) % N], am = (A.a + Bp.a + (k === N - 1 ? Math.PI * 2 : 0)) / 2;
-    if (near(am, OW.gates, 0.075)) { flushWalk(); continue; }       // the gateway
-    const ya = top(A.x, A.z), yb = top(Bp.x, Bp.z), yt = (ya + yb) / 2, y0 = Math.min(terrainAt(A.x, A.z), terrainAt(Bp.x, Bp.z)) - 1.5;
-    ringPiece(A, Bp, ya, yb); S.add(A.x, ya + 0.25, A.z, Bp.x, yb + 0.25, Bp.z, 1.5);
-    F.add(new THREE.BoxGeometry(2.8, yt - y0 - 0.3, Math.hypot(Bp.x - A.x, Bp.z - A.z) + 0.25), new THREE.Matrix4().makeRotationY(Math.atan2(Bp.x - A.x, Bp.z - A.z)).setPosition((A.x + Bp.x) / 2, (y0 + yt) / 2 - 0.1, (A.z + Bp.z) / 2), stone, { mat: 'stone' });
-    // the sides are solid (in short pieces, so the boxes hug the curve)
-    for (let t = 0; t < 1; t += 0.5) { const x = U.lerp(A.x, Bp.x, t + 0.25), z = U.lerp(A.z, Bp.z, t + 0.25); W.boxes.push({ x0: x - 1.6, y0, z0: z - 1.6, x1: x + 1.6, y1: Math.min(ya, yb) + 0.1, z1: z + 1.6, tag: 'wall' }); }
-    // battlements on the outer edge, the walk's rail on the inner one
-    const nx = Math.cos(am) / OW.rx, nz = Math.sin(am) / OW.rz, nl = Math.hypot(nx, nz), ux = nx / nl, uz = nz / nl;
-    for (const t of [0.25, 0.75]) { const x = U.lerp(A.x, Bp.x, t) + ux * 1.45, z = U.lerp(A.z, Bp.z, t) + uz * 1.45; H.put(H.SH.BOX, x, U.lerp(ya, yb, t) + 0.95, z, 0.7, 1.4, 1.4, stone, 'stone', 0.04, Math.atan2(Bp.x - A.x, Bp.z - A.z)); }
-    if (near(am, towers, 0.07) || near(am, OLD_STAIRS, 0.045)) { flushWalk(); continue; }      // (gaps in the walk's rail: at towers, and where a stair comes up)
-    walk.push([A.x - ux * 1.3, ya + 1.25, A.z - uz * 1.3]);
-  }
-  flushWalk();
-  for (const [T, col] of [[skin.stone, stone], [skin.cap, cap]]) { const per = 9 * 2 * 48; for (let o = 0; o < T.length; o += per) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(T.slice(o, o + per), 3)); g.computeVertexNormals(); g.userData.wedge = true; B.add(g, new THREE.Matrix4(), col, 'stone', { outlineT: 0, edges: false, solid: false }); } }
-  // round towers
-  for (const a of towers) {
-    const x = cx0 + Math.cos(a) * OW.rx, z = cz0 + Math.sin(a) * OW.rz, g = terrainAt(x, z), h = 12;
-    K.cyl(x, g - 1.5, z, 4.6, h + 1.5, stone, { outline: 0.1, seg: 14, kind: 'stone' });
-    K.cyl(x, g + h, z, 5.0, 0.6, cap, { outline: 0.05, seg: 14 });
-    B.add(new THREE.ConeGeometry(5.4, 5, 12), new THREE.Matrix4().makeTranslation(x, g + h + 3.1, z), '#8a4a3a', 'roof', { outlineT: 0.08 });
-    F.add(new THREE.CylinderGeometry(4.6, 4.6, h, 10), new THREE.Matrix4().makeTranslation(x, g + h / 2, z), stone, { mat: 'stone' }); F.add(new THREE.ConeGeometry(5.2, 5, 10), new THREE.Matrix4().makeTranslation(x, g + h + 3, z), '#8a4a3a');
-    W.boxes.push({ x0: x - 3.8, y0: g - 1.5, z0: z - 3.8, x1: x + 3.8, y1: g + h, z1: z + 3.8, tag: 'tower' });
-    H.reserve([x - 6, z - 6, x + 6, z + 6]);
-  }
-  // gatehouses: two square stone towers either side of the lane, joined over a round arch; crenellated tops
-  // (collision matches what you see: the towers, the span over the arch)
-  for (const a of OW.gates) {
-    const x = cx0 + Math.cos(a) * OW.rx, z = cz0 + Math.sin(a) * OW.rz, g = terrainAt(x, z);
-    let ux = -Math.sin(a) * OW.rx, uz = Math.cos(a) * OW.rz; const tl = Math.hypot(ux, uz); ux /= tl; uz /= tl;       // along the wall
-    const nx = uz, nz = -ux, rot = Math.atan2(-uz, ux);            // across; the rotation that lays a box's x along the wall
-    const gapHalf = 0.075 * tl, pw = 2.7, dep = 4.2, th = 13.5, s0 = pw, s1 = gapHalf + 1.4, sm = (s0 + s1) / 2, sl = s1 - s0;
-    const obox = (cs, cn, la, ln, y0, y1, col, kind, ol = 0.08) => {    // a box centred cs along / cn across, sizes la x ln
-      B.add(new THREE.BoxGeometry(la, y1 - y0, ln), new THREE.Matrix4().makeRotationY(rot).setPosition(x + ux * cs + nx * cn, (y0 + y1) / 2, z + uz * cs + nz * cn), col, kind, { outlineT: ol, edges: false });
-      const xs = [], zs = []; for (const [p, q] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { xs.push(x + ux * (cs + p * la / 2) + nx * (cn + q * ln / 2)); zs.push(z + uz * (cs + p * la / 2) + nz * (cn + q * ln / 2)); }
-      return [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)];
-    };
-    for (const sd of [-1, 1]) {
-      const bb = obox(sd * sm, 0, sl, dep * 2, g - 1.5, g + th, stone, 'stone');
-      W.boxes.push({ x0: bb[0], y0: g - 1.5, z0: bb[1], x1: bb[2], y1: g + th, z1: bb[3], tag: 'gate' });
-      obox(sd * sm, 0, sl + 0.5, dep * 2 + 0.5, g + th, g + th + 0.4, cap, 'paving', 0.04);
-      // merlons round the top
-      for (let k = 0; k < 4; k++) for (const q of [-1, 1]) { obox(sd * sm + (k - 1.5) * sl / 4, q * (dep - 0.3), sl / 8, 0.6, g + th + 0.4, g + th + 1.6, stone, 'stone', 0.03); }
-      // arrow slits
-      for (const q of [-1, 1]) for (const hh of [4, 9]) obox(sd * sm, q * (dep + 0.02), 0.35, 0.06, g + hh, g + hh + 1.6, '#2a2622', 'plain', 0);
-    }
-    // the span over the passage: a round arch (built in slices), a room above it, crenellations on both faces
-    const crown = g + 4.4 + pw, top = g + th - 1.5;
-    for (let k = 0; k < 10; k++) { const s0k = -pw + k * pw / 5, smk = s0k + pw / 10, ah = g + 4.4 + Math.sqrt(Math.max(0, pw * pw - smk * smk)); obox(smk, 0, pw / 5 + 0.02, dep * 2, ah, top, stone, 'stone', k === 0 || k === 9 ? 0.06 : 0); }
-    obox(0, 0, pw * 2 + 0.6, dep * 2 + 0.5, top, top + 0.4, cap, 'stone', 0.04);
-    for (let k = 0; k < 3; k++) for (const q of [-1, 1]) obox((k - 1) * pw * 0.7, q * (dep - 0.3), 0.8, 0.6, top + 0.4, top + 1.5, stone, 'stone', 0.03);
-    { const bb = obox(0, 0, pw * 2, dep * 2, crown - 0.4, top, stone, 'stone', 0); W.boxes.push({ x0: bb[0], y0: crown - 0.4, z0: bb[1], x1: bb[2], y1: top + 0.4, z1: bb[3], tag: 'gate' }); }
-    // the arch's voussoirs on both faces (a lighter ring), a raised portcullis showing at the top, the coat of arms
-    for (const q of [-1, 1]) {
-      B.add(new THREE.TorusGeometry(pw + 0.25, 0.32, 6, 18, Math.PI), new THREE.Matrix4().makeRotationY(rot).setPosition(x + nx * q * (dep + 0.05), g + 4.4, z + nz * q * (dep + 0.05)), cap, 'plain', { outlineT: 0.04, edges: false });
-      obox(0, q * (dep + 0.08), 1.4, 0.1, top - 2.6, top - 0.8, '#c4523a', 'plain', 0.03);
-    }
-    for (let k = -2; k <= 2; k++) obox(k * pw / 2.6, 0, 0.14, 0.14, crown - 0.9, crown + 0.6, '#2a2622', 'plain', 0);
-    // far model: the two towers and the span, the passage left open
-    for (const sd of [-1, 1]) F.add(new THREE.BoxGeometry(sl - 0.4, th + 1.2, dep * 2 - 0.4), new THREE.Matrix4().makeRotationY(rot).setPosition(x + ux * sd * sm, g + th / 2 - 0.75, z + uz * sd * sm), stone, { mat: 'stone' });
-    F.add(new THREE.BoxGeometry(pw * 2 - 0.4, top - crown - 0.3, dep * 2 - 0.4), new THREE.Matrix4().makeRotationY(rot).setPosition(x, (crown + top) / 2, z), stone, { mat: 'stone' });
-    H.lamp(x + ux * (pw + 0.6) + nx * (dep + 0.9), z + uz * (pw + 0.6) + nz * (dep + 0.9), { style: 'globe', h: 3.4, color: '#2a2a32' });
-  }
-  // stairs up the inside of the wall: stone steps, a rail on the open side (a grind down)
-  for (const a of OLD_STAIRS) {
-    const S0 = oldStair(a), { top: T0, bot: B0, tx, tz, nx, nz, L, w } = S0, g = terrainAt(B0[0], B0[1]), yT = S0.wallTop, n = Math.ceil((yT - g) / 0.45);
-    for (let k = 0; k < n; k++) {
-      const t0 = k / n, t1 = (k + 1) / n, x0 = U.lerp(B0[0], T0[0], t0), z0 = U.lerp(B0[1], T0[1], t0), x1 = U.lerp(B0[0], T0[0], t1), z1 = U.lerp(B0[1], T0[1], t1), ys = U.lerp(g, yT, t1);
-      const len = Math.hypot(x1 - x0, z1 - z0), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
-      B.add(new THREE.BoxGeometry(len + 0.02, ys - g + 0.5, w), new THREE.Matrix4().makeRotationY(Math.atan2(-tz, tx)).setPosition(mx, (ys + g - 0.5) / 2, mz), stone, 'stone', { outlineT: k === n - 1 ? 0.06 : 0.02, edges: false });
-    }
-    S.add(B0[0], g, B0[1], T0[0], yT, T0[1], w / 2 - 0.1);
-    // the landing joins the wall walk; the rail runs along the town side
-    const rx = -nx * (w / 2 - 0.15), rz = -nz * (w / 2 - 0.15);
-    K.rail([[B0[0] + rx, g + 1, B0[1] + rz], [T0[0] + rx, yT + 1, T0[1] + rz]], { color: '#5a4636', postColor: '#4a3a2c', postMax: 1.0, round: 0 });
-    for (let t = 0.04; t < 1; t += 1.5 / L) { const px = U.lerp(B0[0], T0[0], t) + rx, pz = U.lerp(B0[1], T0[1], t) + rz, py = U.lerp(g, yT, Math.ceil(t * n) / n); H.put(H.SH.BOX, px, (py + U.lerp(g, yT, t) + 1) / 2, pz, 0.12, U.lerp(g, yT, t) + 1 - py, 0.12, '#4a3a2c', 'plain', 0.02); }      // (posts, so the rail isn't a loose pole)
-  }
+  // the wall round it all, its gates and towers
+  Ramparts.build(H);
 }
 
 // a courtyard block: four wings under one eave line, a gateway through one of them

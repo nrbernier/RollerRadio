@@ -152,7 +152,7 @@ body.photo #btnPause, body.photo #touch, body.photo #buttons, body.photo #stickb
   </div>
 </div>
 
-<script>window.DOWNTONE = {"version": "b928df76df59", "date": "2026-12-29T20:26Z"};</script>
+<script>window.DOWNTONE = {"version": "bc8ec29660a5", "date": "2026-12-29T20:37Z"};</script>
 <script src="lib/three-0.149.0.min.js"></script>
 <script>
 "use strict";
@@ -9667,6 +9667,199 @@ const CarPark = (() => {
 })();
 
 // ============================================================
+//  THE TOWN WALL — one walk all the way round the old town, over its four gates and through its eight towers, never
+//  broken: a handrail runs along its inner side as one closed rail, 630 m of it, so the whole circle can be ground.
+//  Some stretches are open behind battlements, some go under a tiled roof on posts (whose ridge is a rail as well).
+//  No two gates alike: twin round towers with slate caps to the east, a clock tower to the south, a timbered house
+//  across the road to the west, square towers with corner turrets to the north.
+//  Along the wall: a (the angle on the ring). Across it: d, outwards.
+// ============================================================
+const Ramparts = (() => {
+  const N = 288, IN = -1.95, OUT = 1.3, CAP = 1.75, PARA = 0.95, HR = -1.72, ROOM = 3.75, GS = 8.2, GD = 4, PW = 3, PI = Math.PI, TAU = PI * 2;      // (the walk's inner edge, the parapet's two faces, its height, the handrail; a tower room's height; a gate: half length, half depth, half its passage)
+  const TOWERS = [[PI / 4, 'slate', 4.4], [PI * 3 / 8, 'open', 4.4], [PI * 5 / 8, 'tile', 4.3], [PI * 3 / 4, 'timber', 4.2], [-PI / 4, 'crown', 4.5], [-PI * 3 / 8, 'square', 4.1], [-PI * 5 / 8, 'open', 4.4], [-PI * 3 / 4, 'watch', 4.4]];
+  const COVER = [[0.275, 0.35], [0.655, 0.725], [0.785, 0.945], [-0.725, -0.655], [-0.35, -0.275]].map(q => q.map(v => v * PI));      // (stretches under a roof)
+  let P = null, Yv = null, dbg = {};
+  const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), idx = (a) => ((a / TAU) % 1 + 1) % 1 * N;
+  const pt = (a) => { const W = OLDWALL, nx = Math.cos(a) / W.rx, nz = Math.sin(a) / W.rz, l = Math.hypot(nx, nz); return { a, x: W.c[0] + Math.cos(a) * W.rx, z: W.c[1] + Math.sin(a) * W.rz, nx: nx / l, nz: nz / l, tl: Math.hypot(Math.sin(a) * W.rx, Math.cos(a) * W.rz) }; };
+  // how high the walk is: a little over seven metres above the ground, level through the towers and over the gates, smooth between
+  function prep() {
+    if (Yv) return; P = Array.from({ length: N }, (_, k) => pt(k / N * TAU));
+    const g = P.map(p => { let m = -1e9; for (const d of [-1.5, 0, 1.5]) m = Math.max(m, terrainAt(p.x + p.nx * d, p.z + p.nz * d)); return m; }), T = g.map(v => v + 7.1), fix = new Array(N).fill(-1), F = [];
+    const flat = (a, m, lift) => { const f = F.length, k0 = idx(a); let v = 0, n = 0; for (let k = 0; k < N; k++) { const d = Math.abs(wrap(P[k].a - a)) * P[k].tl; if (d < m) { fix[k] = f; v = Math.max(v, g[k]); n++; } } F.push(v + lift); void k0; void n; };
+    for (const [a] of TOWERS) flat(a, 5.6, 7.2); for (const a of OLDWALL.gates) flat(a, 9.6, 8.1);
+    let Y = T.map((v, k) => fix[k] < 0 ? v : F[fix[k]]); for (let i = 0; i < 260; i++) Y = Y.map((v, k) => fix[k] >= 0 ? F[fix[k]] : Math.max(g[k] + 5.6, ((Y[(k + 1) % N] + Y[(k + N - 1) % N]) / 2) * 0.985 + T[k] * 0.015)); Yv = Y;
+  }
+  const Y = (a) => { prep(); const i = idx(a), k = Math.floor(i) % N, t = i - Math.floor(i); return Yv[k] + (Yv[(k + 1) % N] - Yv[k]) * t; };
+  const nearA = (a, list, m) => list.some(b => { const p = pt(a); return Math.abs(wrap(a - b)) * p.tl < m; });
+  const covered = (a) => { const w = wrap(a); return COVER.some(([s, e]) => w > s && w < e); };
+  const V = (p, d, y) => [p.x + p.nx * d, y, p.z + p.nz * d];
+
+  function build(H) {
+    prep(); const { K, W, B, F, S } = H, r = U.rng(1066), OW = OLDWALL, STONE = '#c6b79c', DRESS = '#ddd0b6', TILE = '#b8553a', SLATE = '#5a6474', OAK = '#6a4a34', PLASTER = '#e8dcc2', Nn = { outlineT: 0, edges: false }, thin = { outlineT: 0.03, edges: false }, gates = OW.gates, tow = TOWERS.map(t => t[0]);
+    const deco = (f) => { B.noSolid++; f(); B.noSolid--; }, M = (x, y, z, ry = 0) => new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z);
+    const tri = (T, a, b, c, d, out) => { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2]; if ((uy * vz - uz * vy) * out[0] + (uz * vx - ux * vz) * out[1] + (ux * vy - uy * vx) * out[2] > 0) T.push(...a, ...b, ...c, ...a, ...c, ...d); else T.push(...a, ...c, ...b, ...a, ...d, ...c); };
+    const add = (T, colour, kind, per = 18 * 36) => { for (let o = 0; o < T.length; o += per) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(T.slice(o, o + per), 3)); g.computeVertexNormals(); g.userData.wedge = true; B.add(g, null, colour, kind, { outlineT: 0, edges: false, solid: false }); } };
+    const farT = (T, c) => { const per = 18 * 24; for (let o = 0; o < T.length; o += per) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(T.slice(o, o + per), 3)); g.computeVertexNormals(); F.add(g, new THREE.Matrix4(), c, { mat: 'stone' }); } };
+    const sk = { stone: [], dress: [], floor: [], tile: [], oak: [], under: [] };
+    const G = (p) => Math.min(terrainAt(p.x, p.z), terrainAt(p.x + p.nx * 2.4, p.z + p.nz * 2.4), terrainAt(p.x - p.nx * 2.2, p.z - p.nz * 2.2)) - 1;
+
+    // ---------- the wall itself, in one skin: a leaning foot, a string course, the walk, the parapet ----------
+    const strip = (T, A, Q, d0, y0, d1, y1, out) => tri(T, V(A, d0, y0(A)), V(Q, d0, y0(Q)), V(Q, d1, y1(Q)), V(A, d1, y1(A)), out), sidesF = [];
+    for (let k = 0; k < N; k++) {
+      const A = P[k], Q = P[(k + 1) % N], am = A.a + PI / N, m = pt(am), o = [m.nx, 0, m.nz], i = [-m.nx, 0, -m.nz], up = [0, 1, 0], dn = [0, -1, 0], y = (p) => Yv[P.indexOf(p)];
+      const gate = nearA(am, gates, GS), tower = nearA(am, tow, 3.6), ya = Yv[k], yb = Yv[(k + 1) % N], e = (h) => (p) => (p === A ? ya : yb) + h, g = (h) => (p) => (p === A ? A.g ?? (A.g = G(A)) : Q.g ?? (Q.g = G(Q))) + h; void y;
+      const roof = covered(am) && !gate && !tower;
+      S.add(A.x + A.nx * -0.1, ya, A.z + A.nz * -0.1, Q.x + Q.nx * -0.1, yb, Q.z + Q.nz * -0.1, 1.88);
+      if (!gate) {
+        strip(sk.stone, A, Q, 2.35, g(0), 2.35, g(1.9), o); strip(sk.stone, A, Q, 2.35, g(1.9), 1.5, g(4.2), [o[0], 0.4, o[2]]); strip(sk.stone, A, Q, 1.5, g(4.2), 1.5, e(-0.75), o); strip(sk.stone, A, Q, IN + 0.25, g(0), IN + 0.25, e(-0.3), i);
+        strip(sk.dress, A, Q, 1.5, e(-0.75), CAP, e(-0.4), [o[0], -1, o[2]]); strip(sk.dress, A, Q, CAP, e(-0.4), CAP, e(-0.15), o); strip(sk.dress, A, Q, IN, e(-0.3), IN, e(0), i); strip(sk.dress, A, Q, IN + 0.25, e(-0.3), IN, e(-0.3), dn);
+        // (solid in short pieces, so the boxes hug the curve)
+        for (const t of [0.25, 0.75]) { const x = U.lerp(A.x, Q.x, t) + m.nx * -0.15, z = U.lerp(A.z, Q.z, t) + m.nz * -0.15; W.boxes.push({ x0: x - 1.5, y0: A.g - 0.5, z0: z - 1.5, x1: x + 1.5, y1: Math.min(ya, yb) - 0.5, z1: z + 1.5, tag: 'wall' }); }
+        sidesF.push([A, Q, ya, yb]);
+      }
+      strip(sk.floor, A, Q, IN, e(0), OUT + 0.02, e(0), up);
+      if (gate || tower) continue;
+      const hi = roof ? 3.05 : PARA; strip(sk.stone, A, Q, OUT, e(0), OUT, e(hi), i); strip(sk.stone, A, Q, CAP - 0.02, e(-0.15), CAP - 0.02, e(hi), o); if (!roof) strip(sk.dress, A, Q, OUT, e(hi), CAP - 0.02, e(hi), up);
+      // battlements, two to a piece, each with a coping; every other one has a loophole
+      const L = Math.hypot(Q.x - A.x, Q.z - A.z), yaw = Math.atan2(Q.x - A.x, Q.z - A.z), pitch = Math.atan2(yb - ya, L);
+      if (!roof) { const x = m.x + m.nx * 1.52, z = m.z + m.nz * 1.52, yy = (ya + yb) / 2 + PARA; B.add(new THREE.BoxGeometry(0.44, 1.0, 1.28), M(x, yy + 0.48, z, yaw), STONE, 'stone', thin); deco(() => { B.add(new THREE.BoxGeometry(0.6, 0.12, 1.42), M(x, yy + 1.02, z, yaw), DRESS, 'plain', { outlineT: 0.02, edges: false }); if (k % 2) B.add(new THREE.BoxGeometry(0.48, 0.62, 0.1), M(x, yy + 0.42, z, yaw), '#2c2620', 'plain', Nn); }); }
+      else {
+        // under a roof: the wall goes up to the eaves, with a window every other piece; oak posts, a plate along them, braces
+        const x = m.x + m.nx * 1.5, z = m.z + m.nz * 1.5, yy = (ya + yb) / 2; deco(() => { if (k % 2) for (const s of [OUT - 0.02, CAP]) B.add(new THREE.BoxGeometry(0.04, 0.95, 0.62), M(m.x + m.nx * s, yy + 1.65, m.z + m.nz * s, yaw), s > 1.5 ? '#2c2620' : '#bcd6e0', 'plain', Nn); void x; void z; });
+        const eI = 3.1, eO = 3.0, rg = 4.35; strip(sk.tile, A, Q, IN - 0.5, e(eI - 0.12), -0.1, e(rg), [i[0], 1, i[2]]); strip(sk.tile, A, Q, CAP + 0.45, e(eO - 0.12), -0.1, e(rg), [o[0], 1, o[2]]); strip(sk.oak, A, Q, IN - 0.5, e(eI - 0.2), -0.1, e(rg - 0.12), [-i[0], -1, -i[2]]); strip(sk.oak, A, Q, CAP + 0.45, e(eO - 0.2), -0.1, e(rg - 0.12), [-o[0], -1, -o[2]]);
+        strip(sk.oak, A, Q, IN + 0.02, e(eI - 0.3), IN + 0.02, e(eI), i); strip(sk.oak, A, Q, IN + 0.22, e(eI - 0.3), IN + 0.22, e(eI), o); strip(sk.oak, A, Q, IN + 0.02, e(eI - 0.3), IN + 0.22, e(eI - 0.3), dn); strip(sk.tile, A, Q, IN - 0.5, e(eI - 0.2), IN - 0.5, e(eI - 0.12), i); strip(sk.tile, A, Q, CAP + 0.45, e(eO - 0.2), CAP + 0.45, e(eO - 0.12), o);
+        S.add(A.x - A.nx * 0.1, ya + rg - 0.1, A.z - A.nz * 0.1, Q.x - Q.nx * 0.1, yb + rg - 0.1, Q.z - Q.nz * 0.1, 0.55); for (const s of [-1, 1]) S.add(A.x + A.nx * (s * 1.3 - 0.1), ya + rg - 0.65, A.z + A.nz * (s * 1.3 - 0.1), Q.x + Q.nx * (s * 1.3 - 0.1), yb + rg - 0.65, Q.z + Q.nz * (s * 1.3 - 0.1), 0.7);
+        if (k % 2) deco(() => { B.add(new THREE.BoxGeometry(0.18, 3.0, 0.18), M(A.x + A.nx * (IN + 0.12), ya + 1.45, A.z + A.nz * (IN + 0.12), yaw), OAK, 'wood', { outlineT: 0.02, edges: false }); for (const s of [-1, 1]) { const q = pt(A.a + s * 0.8 / A.tl), a0 = V(A, IN + 0.12, ya + 2.1), b0 = V(q, IN + 0.12, Y(q.a) + 2.85); B.add(tubeGeo([V3(...a0), V3(...b0)], 0.06, 4), null, OAK, 'plain', Nn); } B.add(tubeGeo([V3(...V(A, IN + 0.12, ya + 2.9)), V3(...V(A, OUT, ya + 2.9))], 0.08, 4), null, OAK, 'plain', Nn); });
+        if (k % 8 === 3) deco(() => { const q = V(A, -0.4, ya + 2.45); B.add(new THREE.CylinderGeometry(0.02, 0.02, 0.4, 4), M(q[0], q[1] + 0.3, q[2]), '#2a2622', 'plain', Nn); B.add(new THREE.BoxGeometry(0.24, 0.32, 0.24), M(...q), '#ffd98a', 'lamp', { outlineT: 0.02, edges: false }); W.lamps.push([q[0], q[1] - 0.1, q[2]]); });
+      }
+      void pitch;
+      // corbels under the parapet; a buttress here and there
+      deco(() => { for (const t of [0.17, 0.5, 0.83]) { const x = U.lerp(A.x, Q.x, t) + m.nx * 1.62, z = U.lerp(A.z, Q.z, t) + m.nz * 1.62; B.add(new THREE.BoxGeometry(0.3, 0.42, 0.26), M(x, U.lerp(ya, yb, t) - 0.62, z, yaw), DRESS, 'plain', Nn); } if (k % 12 === 5) B.add(new THREE.BoxGeometry(0.06, 1.3, 0.14), M(m.x + m.nx * 1.52, (ya + yb) / 2 - 2.6, m.z + m.nz * 1.52, yaw), '#2c2620', 'plain', Nn); });
+      if (k % 14 === 9 && H.clearOf(m.x + m.nx * 2.6 - 1.2, m.z + m.nz * 2.6 - 1.2, m.x + m.nx * 2.6 + 1.2, m.z + m.nz * 2.6 + 1.2, 0)) { const h = (ya + yb) / 2 - 1.9; B.add(new THREE.BoxGeometry(1.5, h - A.g, 1.3), M(m.x + m.nx * 2.15, (h + A.g) / 2, m.z + m.nz * 2.15, yaw), STONE, 'stone', { outlineT: 0.04, edges: false }); deco(() => B.add(new THREE.BoxGeometry(1.6, 0.16, 1.45), M(m.x + m.nx * 2.2, h + 0.05, m.z + m.nz * 2.2, yaw), DRESS, 'plain', thin)); }
+    }
+    add(sk.stone, STONE, 'stone'); add(sk.dress, DRESS, 'stone'); add(sk.floor, '#cbbd9f', 'cobble'); add(sk.tile, TILE, 'roof'); add(sk.oak, OAK, 'plain');
+    { const T = [], T2 = []; for (let j = 0; j < sidesF.length; j++) { const [A, Q, ya, yb] = sidesF[j]; for (const [d, s] of [[1.4, 1], [-1.6, -1]]) tri(T, V(A, d, A.g), V(Q, d, Q.g), V(Q, d, yb + (s > 0 ? 0.85 : -0.1)), V(A, d, ya + (s > 0 ? 0.85 : -0.1)), [A.nx * s, 0, A.nz * s]); if (covered(A.a + PI / N)) for (const [d, s] of [[1.9, 1], [-2.1, -1]]) tri(T2, V(A, d, ya + 2.95), V(Q, d, yb + 2.95), V(Q, -0.1, yb + 4.25), V(A, -0.1, ya + 4.25), [A.nx * s, 1, A.nz * s]); } farT(T, STONE); for (let o = 0; o < T2.length; o += 18 * 24) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(T2.slice(o, o + 18 * 24), 3)); g.computeVertexNormals(); F.add(g, new THREE.Matrix4(), TILE); } }
+
+    // ---------- the handrail: one closed rail all the way round. Where a stair comes up it lifts over the way in ----------
+    const doors = OLD_STAIRS.map(a => a - 1.45 / pt(a).tl);
+    { const R = []; for (let k = 0; k < N; k++) for (const h of [0, 0.5]) { const p = pt((k + h) / N * TAU), dd = Math.min(...doors.map(a => Math.abs(wrap(p.a - a)) * p.tl)), lift = 1.5 * U.smooth(U.clamp((4.6 - dd) / 2.6, 0, 1)); if (h && dd > 6) continue; R.push(V(p, HR, Y(p.a) + 1.08 + lift)); } K.rail(R, { color: '#5a4636', loop: true, posts: false, round: 0, radius: 0.075 });
+      deco(() => { for (let k = 0; k < N; k++) { const p = P[k]; if (doors.some(a => Math.abs(wrap(p.a - a)) * p.tl < 4.8)) continue; const y = Yv[k]; B.add(new THREE.BoxGeometry(0.1, 1.05, 0.1), M(p.x + p.nx * HR, y + 0.53, p.z + p.nz * HR, Math.atan2(p.nx, p.nz)), '#4a3a2c', 'plain', { outlineT: 0.012, edges: false }); } const mid = []; for (let k = 0; k < N; k++) { const A = P[k], Q = P[(k + 1) % N]; if (doors.some(a => Math.abs(wrap(A.a - a)) * A.tl < 4.8 || Math.abs(wrap(Q.a - a)) * Q.tl < 4.8)) continue; const e = (h) => (p) => Yv[p === A ? k : (k + 1) % N] + h; tri(mid, V(A, HR - 0.03, Yv[k] + 0.5), V(Q, HR - 0.03, Yv[(k + 1) % N] + 0.5), V(Q, HR - 0.03, Yv[(k + 1) % N] + 0.6), V(A, HR - 0.03, Yv[k] + 0.6), [-A.nx, 0, -A.nz]); tri(mid, V(A, HR + 0.03, Yv[k] + 0.5), V(Q, HR + 0.03, Yv[(k + 1) % N] + 0.5), V(Q, HR + 0.03, Yv[(k + 1) % N] + 0.6), V(A, HR + 0.03, Yv[k] + 0.6), [A.nx, 0, A.nz]); void e; } add(mid, '#4a3a2c', 'plain');
+        for (const a of doors) for (const s of [-1, 1]) { const p = pt(a + s * 1.9 / pt(a).tl), y = Y(p.a); B.add(new THREE.BoxGeometry(0.13, 2.5, 0.13), M(p.x + p.nx * HR, y + 1.25, p.z + p.nz * HR), '#4a3a2c', 'plain', thin); } }); }
+    // the ridges of the roofed stretches
+    for (const [s, e] of COVER) { const pts = [], n = Math.round((e - s) / TAU * N); for (let i = 0; i <= n; i++) { const p = pt(U.lerp(s, e, i / n)); pts.push(V(p, -0.1, Y(p.a) + 4.42)); } K.rail(pts, { hidden: true, round: 0 }); deco(() => { B.add(tubeGeo(pts.map(q => V3(q[0], q[1] - 0.06, q[2])), 0.12, 5), null, '#8f4030', 'plain', Nn); }); for (const [a, sg] of [[s, 1], [e, -1]]) { const p = pt(a + sg * PI / N), y = Y(p.a), T = []; T.push(...V(p, IN - 0.4, y + 2.95), ...V(p, CAP + 0.3, y + 2.9), ...V(p, -0.1, y + 4.25)); T.push(...V(p, CAP + 0.3, y + 2.9), ...V(p, IN - 0.4, y + 2.95), ...V(p, -0.1, y + 4.25)); add(T, OAK, 'plain'); } }
+
+    // ---------- pieces for towers and gates ----------
+    // a wall with openings in it: `len` along, y0..y1, holes [c, half width, height of the springing, sill]; standing across `ry`
+    const panel = (x, z, ry, len, y0, y1, th, holes, colour = STONE, kind = 'stone') => { const s = new THREE.Shape(); s.moveTo(-len / 2, 0); s.lineTo(len / 2, 0); s.lineTo(len / 2, y1 - y0); s.lineTo(-len / 2, y1 - y0); s.closePath(); for (const [c, w, sp, sill = 0.001] of holes) { const h = new THREE.Path(); h.moveTo(c - w, sill); h.lineTo(c + w, sill); h.lineTo(c + w, sp); h.absarc(c, sp, w, 0, PI, false); h.lineTo(c - w, sill); s.holes.push(h); } const g = new THREE.ExtrudeGeometry(s, { depth: th, bevelEnabled: false, curveSegments: 12 }); g.translate(0, 0, -th / 2); g.userData.wedge = true; B.add(g, M(x, y0, z, ry), colour, kind, { outlineT: 0, edges: false, solid: false }); };
+    // an arch: a ring of dressed stones round an opening
+    const archRing = (x, y, z, ry, w, sp, wide, th, colour = DRESS) => { const s = new THREE.Shape(); s.moveTo(-w - wide, 0); s.lineTo(-w - wide, sp); s.absarc(0, sp, w + wide, PI, 0, true); s.lineTo(w + wide, 0); s.lineTo(w, 0); s.lineTo(w, sp); s.absarc(0, sp, w, 0, PI, false); s.lineTo(-w, 0); s.closePath(); const g = new THREE.ExtrudeGeometry(s, { depth: th, bevelEnabled: false, curveSegments: 14 }); g.translate(0, 0, -th / 2); g.userData.wedge = true; B.add(g, M(x, y, z, ry), colour, 'plain', { outlineT: 0.03, edges: false, solid: false }); };
+    const doorway = (p, y, s, half, th) => { const x = p.x + p.nx * -0.3, z = p.z + p.nz * -0.3, tx = -Math.sin(p.a) * OW.rx / p.tl, tz = Math.cos(p.a) * OW.rz / p.tl, ry = Math.atan2(tx, tz), X = x + tx * s, Z = z + tz * s; panel(X, Z, ry, half * 2, y, y + ROOM, th, [[0, 1.95, 1.72]]); archRing(X, y, Z, ry, 1.95, 1.72, 0.28, th + 0.12); };
+    const merlons = (list, y, colour = STONE) => { for (const [x, z, ry, w = 1.0] of list) { B.add(new THREE.BoxGeometry(0.45, 1.05, w), M(x, y + 0.5, z, ry), colour, 'stone', thin); deco(() => B.add(new THREE.BoxGeometry(0.6, 0.12, w + 0.12), M(x, y + 1.08, z, ry), DRESS, 'plain', { outlineT: 0.02, edges: false })); } };
+    const cone = (x, y, z, R, h, colour, seg = 20) => { const T = [], n = 5, q = (t) => R * (1 - t) + (t < 0.24 ? 0.45 * (1 - t / 0.24) : 0) * R * 0.18; for (let j = 0; j < n; j++) { const t0 = j ? [0, 0.12, 0.3, 0.6, 1][j - 1 + 0] : 0, a0 = [0, 0.12, 0.28, 0.6, 0.99, 0.99][j], a1 = [0.12, 0.28, 0.6, 0.99, 0.99, 0.99][j]; void t0; if (a1 <= a0) continue; for (let i = 0; i < seg; i++) { const u = i / seg * TAU, v = (i + 1) / seg * TAU, c = (w, t) => [x + Math.cos(w) * q(t), y + h * t, z + Math.sin(w) * q(t)]; tri(T, c(u, a0), c(v, a0), c(v, a1), c(u, a1), [Math.cos(u), 0.5, Math.sin(u)]); } } add(T, colour, 'roof', 1e9); deco(() => { B.add(new THREE.CylinderGeometry(q(0), q(0), 0.14, seg), M(x, y - 0.02, z), OAK, 'plain', Nn); B.add(new THREE.CylinderGeometry(0.05, 0.05, 1.1, 5), M(x, y + h + 0.35, z), '#c9a24a', 'plain', Nn); B.add(new THREE.SphereGeometry(0.17, 8, 6), M(x, y + h + 0.3, z), '#c9a24a', 'plain', Nn); }); W.boxes.push({ x0: x - R * 0.6, y0: y - 0.3, z0: z - R * 0.6, x1: x + R * 0.6, y1: y + h * 0.3, z1: z + R * 0.6, tag: 'tower' }, { x0: x - R * 0.3, y0: y, z0: z - R * 0.3, x1: x + R * 0.3, y1: y + h * 0.6, z1: z + R * 0.3, tag: 'tower' }); F.add(new THREE.ConeGeometry(R * 0.98, h * 0.98, 10), M(x, y + h / 2, z), colour); };
+    const roundBox = (x, z, R, y0, y1, tag = 'tower') => { for (const [a, b] of [[0.71, 0.71], [0.93, 0.36], [0.36, 0.93]]) W.boxes.push({ x0: x - R * a, y0, z0: z - R * b, x1: x + R * a, y1, z1: z + R * b, tag }); };
+    // a ring of wall, with gaps [angle, half width] left out
+    const ringWall = (x, z, R, th, y0, y1, gaps, colour = STONE, kind = 'stone') => { const T = [], n = 40, ok = (a) => !gaps.some(([b, w]) => Math.abs(wrap(a - b)) < w); for (let i = 0; i < n; i++) { const u = i / n * TAU, v = (i + 1) / n * TAU, m = (u + v) / 2; if (!ok(m)) continue; const c = (w, q, y) => [x + Math.cos(w) * q, y, z + Math.sin(w) * q], o = [Math.cos(m), 0, Math.sin(m)]; tri(T, c(u, R, y0), c(v, R, y0), c(v, R, y1), c(u, R, y1), o); tri(T, c(u, R - th, y0), c(v, R - th, y0), c(v, R - th, y1), c(u, R - th, y1), [-o[0], 0, -o[2]]); tri(T, c(u, R - th, y1), c(v, R - th, y1), c(v, R, y1), c(u, R, y1), [0, 1, 0]); if (!ok(m - TAU / n)) tri(T, c(u, R - th, y0), c(u, R, y0), c(u, R, y1), c(u, R - th, y1), [Math.sin(m), 0, -Math.cos(m)]); if (!ok(m + TAU / n)) tri(T, c(v, R - th, y0), c(v, R, y0), c(v, R, y1), c(v, R - th, y1), [-Math.sin(m), 0, Math.cos(m)]); } add(T, colour, kind, 1e9); };
+
+    // ---------- the eight towers: the walk goes in at one door and out at the other ----------
+    for (const [a, kind, R] of TOWERS) {
+      const p = pt(a), y = Y(a), x = p.x + p.nx * 0.3, z = p.z + p.nz * 0.3, g = terrainAt(p.x, p.z) - 2.2, ta = Math.atan2(Math.cos(a) * OW.rz, -Math.sin(a) * OW.rx), na = Math.atan2(p.nz, p.nx), sq = kind === 'square' || kind === 'timber', ry = Math.atan2(p.nx, p.nz);
+      H.reserve([x - 6, z - 6, x + 6, z + 6]);
+      if (!sq) { K.cyl(x, g, z, R, y - g - 0.05, STONE, { seg: 28, kind: 'stone', outline: 0.05 }); deco(() => { B.add(new THREE.CylinderGeometry(R + 0.02, R + 0.7, 2.4, 28), M(x, g + 3.0, z), STONE, 'stone', Nn); B.add(new THREE.CylinderGeometry(R + 0.12, R + 0.12, 0.28, 28), M(x, y - 0.3, z), DRESS, 'plain', Nn); }); roundBox(x, z, R, g, y - 0.06); }
+      else { B.add(new THREE.BoxGeometry(R * 2, y - g - 0.05, R * 2), M(x, (y + g) / 2 - 0.03, z, ry), STONE, 'stone', { outlineT: 0.05, edges: false }); deco(() => B.add(new THREE.BoxGeometry(R * 2 + 0.24, 0.28, R * 2 + 0.24), M(x, y - 0.3, z, ry), DRESS, 'plain', Nn)); }
+      F.add(sq ? new THREE.BoxGeometry(R * 2 - 0.2, y - g - 0.2, R * 2 - 0.2) : new THREE.CylinderGeometry(R - 0.1, R - 0.1, y - g - 0.2, 10), M(x, (y + g) / 2 - 0.15, z, ry), STONE, { mat: 'stone' });
+      if (kind === 'open') {      // a bastion open to the sky: a wide floor to turn on, battlements outside, a brazier
+        ringWall(x, z, R, 0.45, y, y + PARA, [[ta, 0.62], [ta + PI, 0.62], [na + PI, 1.15]]); const L = []; for (let i = -3; i <= 3; i++) { const w = na + i * 0.31; L.push([x + Math.cos(w) * (R - 0.22), z + Math.sin(w) * (R - 0.22), Math.atan2(Math.cos(w), Math.sin(w)) + PI / 2, 0.85]); } merlons(L, y + PARA);
+        deco(() => { const q = [x + p.nx * 2.0, z + p.nz * 2.0]; B.add(new THREE.CylinderGeometry(0.36, 0.2, 0.4, 8), M(q[0], y + 1.05, q[1]), '#3a3a44', 'plain', thin); for (let i = 0; i < 3; i++) { const w = i * 2.1; B.add(tubeGeo([V3(q[0] + Math.cos(w) * 0.35, y, q[1] + Math.sin(w) * 0.35), V3(q[0] + Math.cos(w) * 0.2, y + 0.9, q[1] + Math.sin(w) * 0.2)], 0.03, 4), null, '#3a3a44', 'plain', Nn); } B.add(new THREE.ConeGeometry(0.24, 0.5, 6), M(q[0], y + 1.45, q[1]), '#ffb24a', 'lamp', Nn); W.lamps.push([q[0], y + 1.5, q[1]]); });
+        H.standers([[x + p.nx * 2.9 + p.nz * 1.6, z + p.nz * 2.9 - p.nx * 1.6, Math.atan2(p.nx, p.nz) + 0.2, y]], 'oldtown'); continue; }
+      // the room round the walk
+      const y2 = y + ROOM; if (!sq) { const dr = [[ta, 0.56], [ta + PI, 0.56]]; ringWall(x, z, R, 0.5, y, y + 0.95, dr.concat([[na + PI, 0.3]])); ringWall(x, z, R, 0.5, y + 0.95, y + 2.6, dr.concat([[na, 0.17], [na + 0.75, 0.13], [na - 0.75, 0.13], [na + PI, 0.3]])); ringWall(x, z, R, 0.5, y + 2.6, y2, dr); for (const s of [-1, 1]) doorway(p, y, s * (R - 0.75), 2.45, 0.6); }
+      else { for (const s of [-1, 1]) doorway(p, y, s * (R - 0.3), R, 0.6); for (const s of [-1, 1]) panel(x + p.nx * s * (R - 0.3), z + p.nz * s * (R - 0.3), ry, R * 2, y, y2, 0.6, s > 0 ? [[-1.7, 0.4, 1.7, 0.9], [0, 0.4, 1.7, 0.9], [1.7, 0.4, 1.7, 0.9]] : [[-1.5, 1.0, 1.7], [1.5, 1.0, 1.7]]); }
+      deco(() => { const q = [x - p.nx * 0.3, z - p.nz * 0.3]; B.add(new THREE.BoxGeometry(0.26, 0.34, 0.26), M(q[0], y2 - 0.55, q[1]), '#ffd98a', 'lamp', { outlineT: 0.02, edges: false }); W.lamps.push([q[0], y2 - 0.7, q[1]]); });
+      const body = (yb, yt, q, colour = STONE, k2 = 'stone') => { if (sq) { B.add(new THREE.BoxGeometry(q * 2, yt - yb, q * 2), M(x, (yb + yt) / 2, z, ry), colour, k2, { outlineT: 0.05, edges: false }); } else { K.cyl(x, yb, z, q, yt - yb, colour, { seg: 28, kind: k2, outline: 0.05 }); roundBox(x, z, q, yb, yt); } F.add(sq ? new THREE.BoxGeometry(q * 2 - 0.2, yt - yb, q * 2 - 0.2) : new THREE.CylinderGeometry(q - 0.1, q - 0.1, yt - yb, 10), M(x, (yb + yt) / 2 - 0.05, z, ry), colour, { mat: 'stone' }); };
+      const corbel = (yy, q, out) => deco(() => { const n = sq ? 0 : 22; for (let i = 0; i < n; i++) { const w = i / n * TAU; B.add(new THREE.BoxGeometry(out + 0.1, 0.5, 0.26), M(x + Math.cos(w) * (q + out / 2), yy - 0.25, z + Math.sin(w) * (q + out / 2), -w), DRESS, 'plain', Nn); } if (sq) for (const [e, f] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (let i = -3; i <= 3; i++) { const lx = e * (q + out / 2) + f * i * q / 3.4, lz = f * (q + out / 2) + e * i * q / 3.4; B.add(new THREE.BoxGeometry(e ? out + 0.1 : 0.26, 0.5, f ? out + 0.1 : 0.26), M(x + lx * Math.cos(ry) + lz * Math.sin(ry), yy - 0.25, z - lx * Math.sin(ry) + lz * Math.cos(ry), ry), DRESS, 'plain', Nn); } });
+      const slits = (yy, q) => deco(() => { for (let i = 0; i < 5; i++) { const w = na + (i - 2) * 1.25; if (!sq) B.add(new THREE.BoxGeometry(0.1, 1.1, 0.16), M(x + Math.cos(w) * q, yy, z + Math.sin(w) * q, -w), '#2c2620', 'plain', Nn); } });
+      const ringOf = (n, q) => Array.from({ length: n }, (_, i) => { const w = (i + 0.5) / n * TAU; return [x + Math.cos(w) * q, z + Math.sin(w) * q, Math.atan2(Math.cos(w), Math.sin(w)) + PI / 2, 0.95]; });
+      if (kind === 'slate') {      // a timber gallery hung round the head, a tall slate cap
+        body(y2, y2 + 1.6, R); corbel(y2 + 1.6, R, 0.7); body(y2 + 1.6, y2 + 3.5, R + 0.75, '#7a5638', 'planks'); deco(() => { for (let i = 0; i < 14; i++) { const w = i / 14 * TAU; B.add(new THREE.BoxGeometry(0.06, 0.62, 0.5), M(x + Math.cos(w) * (R + 0.75), y2 + 2.75, z + Math.sin(w) * (R + 0.75), -w), '#2c2620', 'plain', Nn); } }); cone(x, y2 + 3.5, z, R + 1.1, 7.2, SLATE); }
+      else if (kind === 'tile') { body(y2, y2 + 2.8, R); slits(y2 + 1.4, R); corbel(y2 + 2.8, R, 0.35); cone(x, y2 + 2.8, z, R + 0.75, 5.2, TILE); }
+      else if (kind === 'crown') { body(y2, y2 + 2.2, R); slits(y2 + 1.0, R); corbel(y2 + 2.2, R, 0.55); body(y2 + 2.2, y2 + 2.55, R + 0.6, DRESS, 'plain'); ringWall(x, z, R + 0.6, 0.45, y2 + 2.55, y2 + 3.3, []); merlons(ringOf(14, R + 0.38), y2 + 3.3); K.rail(Array.from({ length: 33 }, (_, i) => [x + Math.cos(i / 32 * TAU) * (R - 1.4), y2 + 3.0, z + Math.sin(i / 32 * TAU) * (R - 1.4)]), { hidden: true, round: 0 }); }
+      else if (kind === 'watch') {      // the tall one: a second, slimmer drum, eight-sided, open at the top under a slate cap: the watchman's room
+        body(y2, y2 + 1.8, R); corbel(y2 + 1.8, R, 0.45); body(y2 + 1.8, y2 + 2.1, R + 0.5, DRESS, 'plain'); merlons(ringOf(14, R + 0.25), y2 + 2.1); const q = 2.9; K.cyl(x, y2 + 2.1, z, q, 5.4, '#d3c6ac', { seg: 8, kind: 'stone', outline: 0.05 }); roundBox(x, z, q, y2 + 2.1, y2 + 7.5); F.add(new THREE.CylinderGeometry(q - 0.1, q - 0.1, 8, 8), M(x, y2 + 6, z), '#d3c6ac', { mat: 'stone' }); slits(y2 + 4.4, q - 0.12); deco(() => { B.add(new THREE.CylinderGeometry(q + 0.45, q + 0.3, 0.35, 8), M(x, y2 + 7.6, z), DRESS, 'plain', thin); for (let i = 0; i < 8; i++) { const w = i / 8 * TAU; B.add(new THREE.BoxGeometry(0.3, 2.2, 0.3), M(x + Math.cos(w) * q, y2 + 8.8, z + Math.sin(w) * q, -w), OAK, 'wood', { outlineT: 0.02, edges: false }); } B.add(new THREE.CylinderGeometry(0.7, 0.9, 0.9, 8), M(x, y2 + 8.2, z), '#ffd98a', 'lamp', thin); W.lamps.push([x, y2 + 8.6, z]); }); cone(x, y2 + 9.9, z, q + 0.7, 5.6, SLATE, 16); }
+      else if (kind === 'square') { body(y2, y2 + 2.4, R); corbel(y2 + 2.4, R, 0.45); body(y2 + 2.4, y2 + 2.75, R + 0.5, DRESS, 'plain'); const L = [], q = R + 0.25; for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { const t = (i - 2) * q / 2.25; for (const [lx, lz, e] of [[s * q, t, 0], [t, s * q, PI / 2]]) L.push([x + lx * Math.cos(ry) + lz * Math.sin(ry), z - lx * Math.sin(ry) + lz * Math.cos(ry), ry + e, 1.0]); } merlons(L, y2 + 2.75); }
+      else {      // a timbered upper floor, jettied out, under a hipped tile roof
+        body(y2, y2 + 0.9, R); corbel(y2 + 1.0, R, 0.4); body(y2 + 0.9, y2 + 3.7, R + 0.45, PLASTER, 'plain'); const q = R + 0.45; deco(() => { for (let f = 0; f < 4; f++) { const e = ry + f * PI / 2, X = (u, o) => [x + Math.cos(e) * u + Math.sin(e) * o, z - Math.sin(e) * u + Math.cos(e) * o], bar = (u, v, w, h) => { const [bx, bz] = X(u, q + 0.02); B.add(new THREE.BoxGeometry(w, h, 0.1), M(bx, y2 + 0.9 + v, bz, e), OAK, 'plain', Nn); }; for (const v of [0.1, 1.05, 2.7]) bar(0, v, q * 2 + 0.1, 0.2); for (let i = -3; i <= 3; i++) bar(i * q / 3, 1.4, 0.2, 2.7); for (const i of [-1.5, 0.5, 1.5]) { const [bx, bz] = X(i * q / 3, q + 0.01); B.add(new THREE.BoxGeometry(0.8, 1.0, 0.08), M(bx, y2 + 2.7, bz, e), '#4a5a66', 'pane', Nn); } } });
+        const T = [], e = q + 0.6, yy = y2 + 3.7, top = 5.0, C = [[-e, -e], [e, -e], [e, e], [-e, e]].map(([u, v]) => [x + u * Math.cos(ry) + v * Math.sin(ry), yy, z - u * Math.sin(ry) + v * Math.cos(ry)]); for (let i = 0; i < 4; i++) { const c = C[i], d = C[(i + 1) % 4], m = [(c[0] + d[0]) / 2 - x, 0.6, (c[2] + d[2]) / 2 - z], t = (k) => [x + (k[0] - x) * 0.02, yy + top, z + (k[2] - z) * 0.02]; tri(T, c, d, t(d), t(c), m); } add(T, TILE, 'roof', 1e9); F.add(new THREE.ConeGeometry(e * 1.36, top - 0.1, 4), M(x, yy + top / 2, z, ry + PI / 4), TILE); W.boxes.push({ x0: x - e * 0.6, y0: yy, z0: z - e * 0.6, x1: x + e * 0.6, y1: yy + top * 0.35, z1: z + e * 0.6, tag: 'tower' }); deco(() => { B.add(new THREE.CylinderGeometry(0.05, 0.05, 1.3, 5), M(x, yy + top + 0.4, z), '#c9a24a', 'plain', Nn); B.add(new THREE.SphereGeometry(0.18, 8, 6), M(x, yy + top + 0.3, z), '#c9a24a', 'plain', Nn); }); }
+    }
+
+    // ---------- the four gates (each stands square to the compass): a vaulted way through below, the walk through a room above ----------
+    gates.forEach((a, gi) => {
+      const p = pt(a), y = Y(a), g = terrainAt(p.x, p.z), x = p.x, z = p.z, nx = Math.round(p.nx), nz = Math.round(p.nz), tx = -nz, tz = nx, y2 = y + ROOM, base = Math.min(g, terrainAt(x + nx * 5, z + nz * 5), terrainAt(x - nx * 5, z - nz * 5)) - 1.2, AT = (s, n) => [x + tx * s + nx * n, z + tz * s + nz * n], ryN = Math.atan2(nx, nz), ryT = Math.atan2(tx, tz);
+      const box = (s0, s1, n0, n1, h0, h1, c = STONE, k = 'stone', o = { outlineT: 0 }) => { const [xa, za] = AT(s0, n0), [xb, zb] = AT(s1, n1); K.box(Math.min(xa, xb), h0, Math.min(za, zb), Math.max(xa, xb), h1, Math.max(za, zb), c, k, o); }, far = (s0, s1, n0, n1, h0, h1, c = STONE) => { const [xa, za] = AT(s0, n0), [xb, zb] = AT(s1, n1); F.box(Math.min(xa, xb) + 0.1, h0, Math.min(za, zb) + 0.1, Math.max(xa, xb) - 0.1, h1, Math.max(za, zb) - 0.1, c); };
+      const flat = (s, n, w, h, d, yy, c, k = 'plain', o = Nn) => { const [X, Z] = AT(s, n); B.add(new THREE.BoxGeometry(w, h, d), M(X, yy, Z, ryN), c, k, o); };
+      const [ra, rb] = AT(-GS - 1, -GD - 2), [rc, rd] = AT(GS + 1, GD + 2); H.reserve([Math.min(ra, rc), Math.min(rb, rd), Math.max(ra, rc), Math.max(rb, rd)]);
+      // paving through it, from the lane inside to the street outside
+      { const T = []; for (let n = -8; n < 9; n += 0.5) for (let s = -PW; s < PW - 0.01; s += 1) { const c = (u, v) => { const [X, Z] = AT(u, v); return [X, terrainAt(X, Z) + 0.13, Z]; }; tri(T, c(s, n), c(s + 1, n), c(s + 1, n + 0.5), c(s, n + 0.5), [0, 1, 0]); } add(T, '#cbbd9f', 'cobble', 1e9); }
+      for (const s of [-1, 1]) { box(s > 0 ? PW : -GS, s > 0 ? GS : -PW, -GD, GD, base, y - 0.03); far(s > 0 ? PW : -GS, s > 0 ? GS : -PW, -GD, GD, base, y - 0.1); }
+      { const sp = g + 4.4 - base, sh = new THREE.Shape(), top = y - 0.03 - base; sh.moveTo(-PW, top); sh.lineTo(-PW, sp); sh.absarc(0, sp, PW, PI, 0, true); sh.lineTo(PW, top); sh.closePath(); const gg = new THREE.ExtrudeGeometry(sh, { depth: GD * 2, bevelEnabled: false, curveSegments: 20 }); gg.translate(0, 0, -GD); gg.userData.wedge = true; B.add(gg, M(x, base, z, ryN), STONE, 'stone', { outlineT: 0, edges: false, solid: false }); const [xa, za] = AT(-PW, -GD), [xb, zb] = AT(PW, GD); W.boxes.push({ x0: Math.min(xa, xb), y0: g + 6.4, z0: Math.min(za, zb), x1: Math.max(xa, xb), y1: y - 0.03, z1: Math.max(za, zb), tag: 'gate' }); for (const s of [-1, 1]) { const [xc, zc] = AT(s * PW, -GD), [xd, zd] = AT(s * 1.9, GD); W.boxes.push({ x0: Math.min(xc, xd), y0: g + 5.4, z0: Math.min(zc, zd), x1: Math.max(xc, xd), y1: y - 0.03, z1: Math.max(zc, zd), tag: 'gate' }); } far(-PW, PW, -GD, GD, g + 7.5, y - 0.1); }
+      for (const q of [-1, 1]) { const [X, Z] = AT(0, q * (GD + 0.02)); archRing(X, base, Z, ryN, PW, g + 4.4 - base, 0.62, 0.26); deco(() => { flat(0, q * (GD + 0.1), 0.75, 1.15, 0.36, g + 4.4 + PW + 0.42, '#efe4cc', 'plain', thin); for (const s of [-1, 1]) { const u = s * (PW + 1.35); flat(u, q * (GD + 0.28), 0.34, 0.5, 0.34, g + 3.6, '#ffd98a', 'lamp', { outlineT: 0.03, edges: false }); flat(u, q * (GD + 0.28), 0.5, 0.1, 0.5, g + 3.92, '#2a2622'); flat(u, q * (GD + 0.12), 0.1, 0.1, 0.34, g + 3.98, '#2a2622'); if (q > 0 || s > 0) W.lamps.push([...AT(u, q * (GD + 0.5))].reduce((m, v, i) => (m[i * 2] = v, m), [0, g + 3.6, 0])); } flat(0, q * (GD + 0.06), GS * 2 + 0.3, 0.32, 0.22, y - 0.28, DRESS); }); }
+      // the portcullis, drawn up; two leaves of the great door, folded back against the sides
+      deco(() => { const lo = g + 5.15; for (let i = -5; i <= 5; i++) { const s = i * 0.52, hi = g + 4.4 + Math.sqrt(Math.max(0, PW * PW - s * s)); if (hi > lo) { flat(s, 2.6, 0.13, hi - lo, 0.13, (hi + lo) / 2, '#4a4038'); const [X, Z] = AT(s, 2.6); B.add(new THREE.ConeGeometry(0.1, 0.32, 4), new THREE.Matrix4().makeRotationX(PI).setPosition(X, lo - 0.14, Z), '#4a4038', 'plain', Nn); } } for (const h of [5.35, 5.95, 6.55]) { const w = Math.sqrt(Math.max(0, PW * PW - (h - 4.4) ** 2)); flat(0, 2.6, w * 2, 0.12, 0.17, g + h, '#4a4038'); }
+        for (const s of [-1, 1]) { flat(s * (PW - 0.09), -1.0, 0.16, 4.1, 2.7, g + 2.12, OAK, 'planks', { outlineT: 0.02, edges: false }); for (const h of [0.9, 2.2, 3.5]) flat(s * (PW - 0.19), -1.0, 0.05, 0.16, 2.5, g + h, '#2a2622'); } });
+      // the room over the way through: doors at both ends, arcades to the street and to the town
+      for (const s of [-1, 1]) doorway(p, y, s * (GS - 0.35), 3.4, 0.7);
+      { const [X, Z] = AT(0, GD - 0.35), [X2, Z2] = AT(0, -GD + 0.35), holes = [-5.6, -2.5, 0, 2.5, 5.6]; panel(X, Z, ryN, GS * 2, y, y2, 0.7, holes.map(c => [c, Math.abs(c) > 4 ? 0.45 : 0.85, 1.9, 0.95])); panel(X2, Z2, ryN, GS * 2, y, y2, 0.7, holes.map(c => [c, Math.abs(c) > 4 ? 0.45 : 0.85, 1.9, 0.95])); for (const [s, n] of [[1, GD - 0.35], [-1, -GD + 0.35]]) { void s; const [xa, za] = AT(-GS, n - 0.35), [xb, zb] = AT(GS, n + 0.35); W.boxes.push({ x0: Math.min(xa, xb), y0: y, z0: Math.min(za, zb), x1: Math.max(xa, xb), y1: y2, z1: Math.max(za, zb), tag: 'gate' }); } }
+      for (const s of [-1, 1]) for (const [n0, n1] of [[-GD, -2.9], [2.2, GD]]) { const e = s * (GS - 0.35); box(e - 0.35, e + 0.35, n0, n1, y, y2); }
+      deco(() => { for (const s of [-3.6, 3.6]) { flat(s, -0.3, 0.26, 0.34, 0.26, y2 - 0.55, '#ffd98a', 'lamp', { outlineT: 0.02, edges: false }); const [X, Z] = AT(s, -0.3); W.lamps.push([X, y2 - 0.7, Z]); } });
+      box(-GS, GS, -GD, GD, y2, y2 + 0.4, STONE); deco(() => { for (const q of [-1, 1]) flat(0, q * (GD + 0.08), GS * 2 + 0.3, 0.26, 0.24, y2 + 0.3, DRESS); }); far(-GS, GS, -GD, GD, y2, y2 + 0.35);
+      const top = y2 + 0.4, row = (s0, s1, n, h) => { const L = [], k = Math.max(2, Math.round(Math.abs(s1 - s0) / 1.7)); for (let i = 0; i < k; i++) { const [X, Z] = AT(U.lerp(s0, s1, (i + 0.5) / k), n); L.push([X, Z, ryN + PI / 2, 0.95]); } merlons(L, h); }, side = (s, n0, n1, h) => { const L = [], k = Math.max(2, Math.round(Math.abs(n1 - n0) / 1.7)); for (let i = 0; i < k; i++) { const [X, Z] = AT(s, U.lerp(n0, n1, (i + 0.5) / k)); L.push([X, Z, ryT + PI / 2, 0.95]); } merlons(L, h); };
+      if (gi === 0) {      // EAST: two round towers stand out on either side of the road, slate caps like candle snuffers, an open terrace between
+        for (const s of [-1, 1]) { const [X, Z] = AT(s * 6.5, 4.75), R = 3.1; K.cyl(X, base, Z, R, top + 2.9 - base, STONE, { seg: 26, kind: 'stone', outline: 0.05 }); roundBox(X, Z, R, base, top + 2.9, 'gate'); F.add(new THREE.CylinderGeometry(R - 0.1, R - 0.1, top + 2.8 - base, 10), M(X, (top + 2.8 + base) / 2, Z), STONE, { mat: 'stone' }); deco(() => { B.add(new THREE.CylinderGeometry(R + 0.02, R + 0.55, 2.2, 26), M(X, g + 0.6, Z), STONE, 'stone', Nn); for (const h of [y - 0.3, top + 2.75]) B.add(new THREE.CylinderGeometry(R + 0.16, R + 0.16, 0.3, 26), M(X, h, Z), DRESS, 'plain', Nn); for (const [h, w] of [[g + 4, 0], [y + 1.6, 0.5], [y + 1.6, -0.5], [top + 1.3, 0]]) { const e = Math.atan2(nz, nx) + w; B.add(new THREE.BoxGeometry(0.1, 1.3, 0.18), M(X + Math.cos(e) * R, h, Z + Math.sin(e) * R, -e), '#2c2620', 'plain', Nn); } }); cone(X, top + 2.9, Z, R + 0.6, s > 0 ? 8.4 : 7.2, SLATE); }
+        row(-3.2, 3.2, GD - 0.25, top); row(-GS, GS, -GD + 0.25, top); for (const s of [-1, 1]) side(s * (GS - 0.25), -GD, 0.2, top); const [xa, za] = AT(-GS + 1.2, -1.6), [xb, zb] = AT(GS - 1.2, -1.6); K.rail([[xa, top + 0.9, za], [xb, top + 0.9, zb]], { color: '#4a3a2c', round: 0, postMax: 1.2 }); }
+      else if (gi === 1) {      // SOUTH: the clock tower, over a steep tiled roof on either wing
+        const w = 3.5, h = 7.6; box(-w, w, -w, w, top, top + h); far(-w, w, -w, w, top, top + h); deco(() => { for (const s of [-1, 1]) for (const n of [-1, 1]) for (let i = 0; i < 8; i++) flat(s * (w - 0.18), n * (w - 0.18), i % 2 ? 0.5 : 0.8, 0.55, i % 2 ? 0.8 : 0.5, top + 0.4 + i * 0.95, DRESS); for (let f = 0; f < 4; f++) { const e = ryN + f * PI / 2, X = x + Math.sin(e) * (w + 0.06), Z = z + Math.cos(e) * (w + 0.06), cy = top + h - 2.3, D = (q, th, c, o) => B.add(new THREE.CylinderGeometry(q, q, th, 28).rotateX(PI / 2), M(X + Math.sin(e) * o, cy, Z + Math.cos(e) * o, e), c, 'plain', Nn); D(1.75, 0.16, DRESS, 0); D(1.52, 0.1, '#24406a', 0.06); D(1.05, 0.1, '#f4ead2', 0.08); for (let i = 0; i < 12; i++) { const t = i / 12 * TAU, q = 1.28; B.add(new THREE.BoxGeometry(i % 3 ? 0.07 : 0.12, 0.26, 0.05), new THREE.Matrix4().makeRotationY(e).multiply(new THREE.Matrix4().makeRotationZ(-t)).setPosition(X + Math.sin(e) * 0.14 + Math.cos(e) * Math.sin(t) * q, cy + Math.cos(t) * q, Z + Math.cos(e) * 0.14 - Math.sin(e) * Math.sin(t) * q), '#e2b64a', 'plain', Nn); } for (const [t, l, ww] of [[1.05, 0.62, 0.13], [-1.0, 0.95, 0.09]]) B.add(new THREE.BoxGeometry(ww, l, 0.05), new THREE.Matrix4().makeRotationY(e).multiply(new THREE.Matrix4().makeRotationZ(-t)).setPosition(X + Math.sin(e) * 0.17 + Math.cos(e) * Math.sin(t) * l * 0.42, cy + Math.cos(t) * l * 0.42, Z + Math.cos(e) * 0.17 - Math.sin(e) * Math.sin(t) * l * 0.42), '#2a2430', 'plain', Nn); const [u, v] = [X, Z]; panel(u, v, e, 1.8, top + 0.9, top + 3.3, 0.1, [], '#ded1b8', 'plain'); for (const s of [-0.45, 0.45]) B.add(new THREE.BoxGeometry(0.6, 1.6, 0.08), M(X + Math.cos(e) * s + Math.sin(e) * 0.05, top + 2.1, Z - Math.sin(e) * s + Math.cos(e) * 0.05, e), '#4a5a66', 'pane', Nn); } for (const q of [-1, 1]) { flat(0, q * w, w * 2 + 0.5, 0.35, 0.5, top + h - 0.15, DRESS); flat(q * w, 0, 0.5, 0.35, w * 2 + 0.5, top + h - 0.15, DRESS); } });
+        const T = [], e = w + 0.65, yy = top + h, C = [[-e, -e], [e, -e], [e, e], [-e, e]].map(([s, n]) => { const [X, Z] = AT(s, n); return [X, yy, Z]; }), lift = 5.2, k2 = 0.3; for (let i = 0; i < 4; i++) { const c = C[i], d = C[(i + 1) % 4], t = (q) => [x + (q[0] - x) * k2, yy + lift, z + (q[2] - z) * k2]; tri(T, c, d, t(d), t(c), [(c[0] + d[0]) / 2 - x, 0.5, (c[2] + d[2]) / 2 - z]); } add(T, TILE, 'roof', 1e9); F.add(new THREE.ConeGeometry(e * 1.4, lift + 2, 4), M(x, yy + lift / 2 + 0.8, z, PI / 4), TILE); W.boxes.push({ x0: x - e * 0.6, y0: yy, z0: z - e * 0.6, x1: x + e * 0.6, y1: yy + 2.4, z1: z + e * 0.6, tag: 'gate' });
+        deco(() => { const q = e * k2; for (const s of [-1, 1]) for (const n of [-1, 1]) flat(s * (q - 0.12), n * (q - 0.12), 0.2, 1.9, 0.2, yy + lift + 0.9, OAK, 'wood', { outlineT: 0.02, edges: false }); flat(0, 0, q * 2 + 0.2, 0.16, q * 2 + 0.2, yy + lift + 0.05, OAK); B.add(new THREE.CylinderGeometry(0.22, 0.52, 0.72, 12), M(x, yy + lift + 1.15, z), '#b98a3a', 'plain', thin); }); cone(x, yy + lift + 1.85, z, e * k2 + 0.4, 2.6, SLATE, 12);
+        for (const s of [-1, 1]) { const [xa, za] = AT(s * w, -GD), [xb, zb] = AT(s * GS, GD), q = [Math.min(xa, xb), Math.min(za, zb), Math.max(xa, xb), Math.max(za, zb)]; H.roof(q[0], q[1], q[2], q[3], top, 3.4, TILE, nx !== 0, STONE); } }
+      else if (gi === 2) {      // WEST: a timbered house right across the road, stepped gables of stone at its ends, a long tiled roof
+        const h = 3.1, j = 0.45; box(-GS + 0.6, GS - 0.6, -GD - j, GD + j, top, top + h, PLASTER, 'plain', { outlineT: 0.04 }); far(-GS + 0.6, GS - 0.6, -GD - j, GD + j, top, top + h, PLASTER);
+        deco(() => { for (const q of [-1, 1]) { const o = q * (GD + j + 0.03); for (const v of [0.12, 1.05, h - 0.12]) flat(0, o, GS * 2 - 1.2, 0.22, 0.12, top + v, OAK); for (let i = 0; i <= 10; i++) flat(U.lerp(-GS + 0.75, GS - 0.75, i / 10), o, 0.2, h, 0.12, top + h / 2, OAK); for (let i = 0; i < 10; i++) { const s = U.lerp(-GS + 0.75, GS - 0.75, (i + 0.5) / 10); if (i % 3 === 1) { const [X, Z] = AT(s, o); for (const e of [-1, 1]) B.add(new THREE.BoxGeometry(0.15, 2.05, 0.1), new THREE.Matrix4().makeRotationY(ryN).multiply(new THREE.Matrix4().makeRotationZ(e * 0.62)).setPosition(X, top + 2.05, Z), OAK, 'plain', Nn); } else { flat(s, o - q * 0.01, 0.95, 1.2, 0.1, top + 1.9, '#4a5a66', 'pane'); flat(s, o + q * 0.02, 0.07, 1.2, 0.1, top + 1.9, '#f3ead6'); flat(s, o + q * 0.02, 0.95, 0.07, 0.1, top + 1.95, '#f3ead6'); flat(s, o + q * 0.2, 1.0, 0.22, 0.3, top + 1.15, OAK); for (let f = 0; f < 4; f++) flat(s - 0.36 + f * 0.24, o + q * 0.22, 0.2, 0.22, 0.26, top + 1.34, ['#d8402e', '#e8708a', '#5f9a4c', '#f3efe6'][(f + i) % 4]); } } for (let i = 0; i < 14; i++) flat(U.lerp(-GS + 1, GS - 1, i / 13), q * (GD + 0.25), 0.2, 0.24, 0.6, top - 0.1, OAK); } });
+        const [xa, za] = AT(-GS + 0.6, -GD - j), [xb, zb] = AT(GS - 0.6, GD + j), rs = 5.2; H.roof(Math.min(xa, xb), Math.min(za, zb), Math.max(xa, xb), Math.max(za, zb), top + h, rs, TILE, nx !== 0, PLASTER); { const [X1, Z1] = AT(-GS + 1.4, 0), [X2, Z2] = AT(GS - 1.4, 0); K.rail([[X1, top + h + rs + 0.08, Z1], [X2, top + h + rs + 0.08, Z2]], { hidden: true, round: 0 }); }
+        for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const q = (GD + j + 0.15) * (1 - i / 6), hh = i / 6 * rs; box(s > 0 ? GS - 0.75 : -GS + 0.05, s > 0 ? GS - 0.05 : -GS + 0.75, -q, q, i ? top + h + hh - 0.9 + 0.4 : top, top + h + hh + 1.25, STONE, 'stone', { outlineT: 0.03 }); deco(() => flat(s * (GS - 0.4), 0, 0.9, 0.14, q * 2 + 0.2, top + h + hh + 1.3, DRESS)); }
+        deco(() => { for (const q of [-1, 1]) for (const s of [-3.4, 0, 3.4]) { const [X, Z] = AT(s, q * 3.0); B.add(new THREE.BoxGeometry(1.3, 1.5, 1.8), M(X, top + h + 1.9, Z, ryN), PLASTER, 'plain', thin); const [X2, Z2] = AT(s, q * 3.92); B.add(new THREE.BoxGeometry(0.75, 0.85, 0.06), M(X2, top + h + 2.05, Z2, ryN), '#4a5a66', 'pane', Nn); const [X3, Z3] = AT(s, q * 2.9); B.add(prismGeo(1.8, 0.9, 2.4, true), M(X3, top + h + 2.65, Z3, ryN), TILE, 'roof', thin); } }); }
+      else {      // NORTH: the fortress: two square towers on stone brackets, a small round turret on each outer corner, a fighting deck between
+        for (const s of [-1, 1]) { const s0 = s > 0 ? 3.4 : -GS - 0.3, s1 = s > 0 ? GS + 0.3 : -3.4, h = 4.6; box(s0, s1, -GD - 0.3, GD + 0.3, top, top + h, STONE); far(s0, s1, -GD - 0.3, GD + 0.3, top, top + h); box(s0 - 0.4, s1 + 0.4, -GD - 0.7, GD + 0.7, top + h, top + h + 0.4, DRESS, 'plain', { outlineT: 0.03 }); deco(() => { for (const q of [-1, 1]) for (let i = 0; i < 5; i++) { flat(U.lerp(s0 + 0.3, s1 - 0.3, i / 4), q * (GD + 0.5), 0.3, 0.55, 0.45, top + h - 0.28, DRESS); } for (let i = 0; i < 7; i++) flat(s > 0 ? s1 + 0.2 : s0 - 0.2, U.lerp(-GD, GD, i / 6), 0.45, 0.55, 0.3, top + h - 0.28, DRESS); for (const q of [-1, 1]) { flat((s0 + s1) / 2, q * (GD + 0.31), 0.7, 1.7, 0.06, top + 2.2, '#2c2620'); flat((s0 + s1) / 2, q * (GD + 0.33), 1.1, 0.2, 0.14, top + 1.2, DRESS); } });
+          row(s0, s1, GD + 0.45, top + h + 0.4); row(s0, s1, -GD - 0.45, top + h + 0.4); side(s0 - 0.15, -GD, GD, top + h + 0.4); side(s1 + 0.15, -GD, GD, top + h + 0.4);
+          const [X, Z] = AT(s * (GS + 0.35), GD + 0.35), R = 1.15; K.cyl(X, y + 0.6, Z, R, top + h + 2.6 - y - 0.6, STONE, { seg: 16, kind: 'stone', outline: 0.04 }); deco(() => { B.add(new THREE.ConeGeometry(R, 1.9, 16).rotateX(PI), M(X, y - 0.35, Z), DRESS, 'plain', Nn); for (const hh of [y2 - 0.4, top + h + 1.4]) { const e = Math.atan2(nz + tz * s, nx + tx * s); B.add(new THREE.BoxGeometry(0.1, 0.9, 0.14), M(X + Math.cos(e) * R, hh, Z + Math.sin(e) * R, -e), '#2c2620', 'plain', Nn); } }); cone(X, top + h + 2.6, Z, R + 0.32, 3.4, SLATE, 14); }
+        row(-3.4, 3.4, GD - 0.25, top); row(-3.4, 3.4, -GD + 0.25, top); }
+    });
+
+    // ---------- the stairs up the inside: stone steps, a handrail on the open side, a landing onto the walk ----------
+    for (const a of OLD_STAIRS) {
+      const S0 = oldStair(a), { top: T0, bot: B0, tx, tz, nx, nz, L, w } = S0, g = terrainAt(B0[0], B0[1]), yT = S0.wallTop, n = Math.ceil((yT - g) / 0.4), ry = Math.atan2(-tz, tx);
+      for (let k = 0; k < n; k++) { const t0 = k / n, t1 = (k + 1) / n, mx = U.lerp(B0[0], T0[0], (t0 + t1) / 2), mz = U.lerp(B0[1], T0[1], (t0 + t1) / 2), ys = U.lerp(g, yT, t1); B.add(new THREE.BoxGeometry(L / n + 0.02, ys - g + 0.8, w), M(mx, (ys + g - 0.8) / 2, mz, ry), STONE, 'stone', { outlineT: 0.015, edges: false }); }
+      S.add(B0[0], g, B0[1], T0[0], yT, T0[1], w / 2 - 0.1);
+      const lx = T0[0] - tx * 1.45, lz = T0[1] - tz * 1.45; B.add(new THREE.BoxGeometry(2.9, yT - g + 0.8, w), M(lx, (yT + g - 0.8) / 2, lz, ry), STONE, 'stone', { outlineT: 0.03, edges: false }); S.add(T0[0], yT, T0[1], T0[0] - tx * 2.9, yT, T0[1] - tz * 2.9, w / 2 + 0.3);
+      const e = w / 2 - 0.12, R = (q, y) => [q[0] - nx * e, y, q[1] - nz * e]; K.rail([R(B0, g + 1), R(T0, yT + 1.05), R([T0[0] - tx * 2.8, T0[1] - tz * 2.8], yT + 1.05)], { color: '#5a4636', posts: false, round: 0.5 }); K.rail([R([T0[0] - tx * 2.8, T0[1] - tz * 2.8], yT + 1.05), [T0[0] - tx * 2.8 + nx * (w / 2 - 0.3), yT + 1.05, T0[1] - tz * 2.8 + nz * (w / 2 - 0.3)]], { color: '#5a4636', posts: false, round: 0, guard: true });
+      deco(() => { for (let t = 0.03; t < 1; t += 1.5 / L) { const q = R([U.lerp(B0[0], T0[0], t), U.lerp(B0[1], T0[1], t)], 0), y0 = U.lerp(g, yT, Math.ceil(t * n) / n), y1 = U.lerp(g, yT, t) + 1; B.add(new THREE.BoxGeometry(0.1, y1 - y0, 0.1), M(q[0], (y0 + y1) / 2, q[2]), '#4a3a2c', 'plain', Nn); } for (const s of [0, 1.4, 2.8]) { const q = R([T0[0] - tx * s, T0[1] - tz * s], 0); B.add(new THREE.BoxGeometry(0.1, 1.05, 0.1), M(q[0], yT + 0.52, q[2]), '#4a3a2c', 'plain', Nn); } });
+    }
+
+    // ---------- ivy down the outer face, a few people on the walk ----------
+    { const G1 = Glasshouse, L = G1.sheet(), O = pt(0), ox = OW.c[0], oz = OW.c[1]; void O; for (let q = 0; q < 17; q++) { const a0 = r() * TAU; if (nearA(a0, gates, 14) || nearA(a0, tow, 8)) continue; const w = 2.5 + r() * 4, dp = 3 + r() * 3; for (let i = 0; i < 120; i++) { const u = (r() + r() - 1) * w, p = pt(a0 + u / pt(a0).tl), h = Y(p.a) - 0.2 - r() * dp * (1 - Math.abs(u) / w * 0.7); const q2 = V(p, 1.56, h); L.leaf(q2[0] - ox, h, q2[2] - oz, Math.atan2(p.nx, p.nz) + (r() - 0.5) * 1.2, 0.55, G1.oval(0.27, 0.7), -0.5, 0.9, pick(r, ['#6f9c50', '#5d8a46', '#86ad58', '#7a9a4a']), { n: 2 }); } } G1.leaves(H, L, ox, 0, oz); }
+    for (const a of [0.5, 0.95, 1.35, 2.2, 2.8, -0.55, -1.0, -1.75, -2.3, -2.85]) { const p = pt(a), y = Y(a), q = V(p, 0.75, y); if (!nearA(a, gates, 9) && !nearA(a, doors, 4)) H.standers([[q[0], q[2], Math.atan2(p.nx, p.nz) + (r() - 0.5) * 0.9, y]].concat(r() < 0.4 ? [[q[0] + p.nz * 1.1, q[2] - p.nx * 1.1, Math.atan2(p.nx, p.nz) - 0.4, y]] : []), 'oldtown'); }
+    dbg = { len: P.reduce((s, p, k) => s + Math.hypot(P[(k + 1) % N].x - p.x, P[(k + 1) % N].z - p.z), 0), steep: Math.max(...Yv.map((v, k) => Math.abs(Yv[(k + 1) % N] - v) / Math.hypot(P[(k + 1) % N].x - P[k].x, P[(k + 1) % N].z - P[k].z))) };
+  }
+
+  // the parapet keeps you on the walk (over it only by jumping): smooth along the curve, where boxes would have been a saw's edge
+  function init(W) {
+    prep(); const prev = W.edgeWall, O = OLDWALL; W.edgeWall = (pl, ox, oz) => {
+      if (prev) prev(pl, ox, oz); const p = pl.pos, u = p.x - O.c[0], v = p.z - O.c[1], e = Math.hypot(u / O.rx, v / O.rz); if (e < 0.96 || e > 1.05) return;
+      const a = Math.atan2(v / O.rz, u / O.rx), q = pt(a), d = (p.x - q.x) * q.nx + (p.z - q.z) * q.nz, d0 = (ox - q.x) * q.nx + (oz - q.z) * q.nz, y = Y(a), room = covered(a) || nearA(a, O.gates, GS) || TOWERS.some(t => t[1] !== 'open' && nearA(a, [t[0]], 4)), open = TOWERS.some(t => t[1] === 'open' && nearA(a, [t[0]], 3)); if (open) return;
+      if (p.y > y - 0.5 && p.y < y + (room ? 2.9 : PARA - 0.1) && d > OUT - 0.42 && d0 < OUT + 0.2) { const k = OUT - 0.42 - d; p.x += q.nx * k; p.z += q.nz * k; const vn = pl.vel.x * q.nx + pl.vel.z * q.nz; if (vn > 0) { pl.vel.x -= vn * q.nx; pl.vel.z -= vn * q.nz; } } };
+  }
+  return { build, init, Y, pt, dbg: () => dbg };
+})();
+
+// ============================================================
 //  DISTRICTS — shared helpers, then one builder per district
 // ============================================================
 function districtKit(K, S, F) {
@@ -12436,8 +12629,8 @@ function oldStair(a) {
   const W0 = OLDWALL, [cx0, cz0] = W0.c, x = cx0 + Math.cos(a) * W0.rx, z = cz0 + Math.sin(a) * W0.rz;
   let tx = -Math.sin(a) * W0.rx, tz = Math.cos(a) * W0.rz; const tl = Math.hypot(tx, tz); tx /= tl; tz /= tl;
   let nx = Math.cos(a) / W0.rx, nz = Math.sin(a) / W0.rz; const nl = Math.hypot(nx, nz); nx /= nl; nz /= nl;      // outward
-  const off = 1.6 + 1.5, L = 17, top = [x - nx * off, z - nz * off], bot = [top[0] + tx * L, top[1] + tz * L];
-  return { top, bot, tx, tz, nx, nz, L, w: 3, wallTop: terrainAt(x, z) + 7.5 + 0.25 };
+  const off = 1.95 + 1.5, L = 17, top = [x - nx * off, z - nz * off], bot = [top[0] + tx * L, top[1] + tz * L];
+  return { top, bot, tx, tz, nx, nz, L, w: 3, wallTop: Ramparts.Y(a) };
 }
 // houses built against the inside of the town wall, fronts to the town (the band between the blocks and the
 // curve of the wall was an empty paved ring). Square to the compass like every house here, so their backs step
@@ -12581,99 +12774,8 @@ function buildWalledTown(H, r) {
       }
     }); }
   for (const c of W.oldLanesIn) for (let k = 4; k < c.length; k += 9) { const [x, z] = c[k]; if (H.clearOf(x + 2.2, z - 0.3, x + 2.8, z + 0.3, 0)) H.lamp(x + 2.5, z, { style: 'globe', h: 3.4, color: '#2a2a32' }); }
-  // ---- the wall: a stone ring with a walk on top and battlements, round towers, gate towers over the main lanes ----
-  const N = 128, P = [], stone = '#c2b8a6', cap = '#d4cab6';
-  for (let k = 0; k < N; k++) { const a = k / N * Math.PI * 2; P.push({ a, x: cx0 + Math.cos(a) * OW.rx, z: cz0 + Math.sin(a) * OW.rz }); }
-  const near = (a, list, da) => list.some(b => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) < da);
-  const towers = [Math.PI / 4, Math.PI * 3 / 4, -Math.PI / 4, -Math.PI * 3 / 4, Math.PI / 8 * 3, -Math.PI / 8 * 3, Math.PI / 8 * 5, -Math.PI / 8 * 5];
-  const top = (x, z) => terrainAt(x, z) + 7.5;
-  const ob = (ax, az, bx, bz, thick, y0, y1, col, kind, ol = 0.06) => { const L = Math.hypot(bx - ax, bz - az), m = new THREE.Matrix4().makeRotationY(Math.atan2(bx - ax, bz - az)).setPosition((ax + bx) / 2, (y0 + y1) / 2, (az + bz) / 2); B.add(new THREE.BoxGeometry(thick, y1 - y0, L + 0.25), m, col, kind, { outlineT: ol, edges: false }); };
-  // the wall itself is one skin round the ring (as a box per piece, the hidden ends came through at every joint as thin black lines)
-  const skin = { stone: [], cap: [] }, nor = (p) => { const nx = Math.cos(p.a) / OW.rx, nz = Math.sin(p.a) / OW.rz, l = Math.hypot(nx, nz); return [nx / l, nz / l]; };
-  const face = (T, a, b, c, d, out) => { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2], q = (uy * vz - uz * vy) * out[0] + (uz * vx - ux * vz) * out[1] + (ux * vy - uy * vx) * out[2]; if (q > 0) T.push(...a, ...b, ...c, ...a, ...c, ...d); else T.push(...a, ...c, ...b, ...a, ...d, ...c); };
-  const ringPiece = (A, Bp, ya, yb) => { const na = nor(A), nb = nor(Bp), at = (p, n, o, y) => [p.x + n[0] * o, y, p.z + n[1] * o], ga = terrainAt(A.x, A.z) - 2.2, gb = terrainAt(Bp.x, Bp.z) - 2.2;
-    for (const s of [-1, 1]) { const out = [na[0] * s, 0, na[1] * s]; face(skin.stone, at(A, na, s * 1.6, ga), at(Bp, nb, s * 1.6, gb), at(Bp, nb, s * 1.6, yb), at(A, na, s * 1.6, ya), out); face(skin.cap, at(A, na, s * 1.8, ya - 0.05), at(Bp, nb, s * 1.8, yb - 0.05), at(Bp, nb, s * 1.8, yb + 0.25), at(A, na, s * 1.8, ya + 0.25), out); face(skin.cap, at(A, na, s * 1.6, ya - 0.05), at(Bp, nb, s * 1.6, yb - 0.05), at(Bp, nb, s * 1.8, yb - 0.05), at(A, na, s * 1.8, ya - 0.05), [0, -1, 0]); }
-    face(skin.cap, at(A, na, -1.8, ya + 0.25), at(Bp, nb, -1.8, yb + 0.25), at(Bp, nb, 1.8, yb + 0.25), at(A, na, 1.8, ya + 0.25), [0, 1, 0]); };
-  let walk = [];
-  const flushWalk = () => { if (walk.length > 3) K.rail(walk, { color: '#5a4636', postColor: '#4a3a2c', postMax: 1.5, round: 2 }); walk = []; };
-  for (let k = 0; k < N; k++) {
-    const A = P[k], Bp = P[(k + 1) % N], am = (A.a + Bp.a + (k === N - 1 ? Math.PI * 2 : 0)) / 2;
-    if (near(am, OW.gates, 0.075)) { flushWalk(); continue; }       // the gateway
-    const ya = top(A.x, A.z), yb = top(Bp.x, Bp.z), yt = (ya + yb) / 2, y0 = Math.min(terrainAt(A.x, A.z), terrainAt(Bp.x, Bp.z)) - 1.5;
-    ringPiece(A, Bp, ya, yb); S.add(A.x, ya + 0.25, A.z, Bp.x, yb + 0.25, Bp.z, 1.5);
-    F.add(new THREE.BoxGeometry(2.8, yt - y0 - 0.3, Math.hypot(Bp.x - A.x, Bp.z - A.z) + 0.25), new THREE.Matrix4().makeRotationY(Math.atan2(Bp.x - A.x, Bp.z - A.z)).setPosition((A.x + Bp.x) / 2, (y0 + yt) / 2 - 0.1, (A.z + Bp.z) / 2), stone, { mat: 'stone' });
-    // the sides are solid (in short pieces, so the boxes hug the curve)
-    for (let t = 0; t < 1; t += 0.5) { const x = U.lerp(A.x, Bp.x, t + 0.25), z = U.lerp(A.z, Bp.z, t + 0.25); W.boxes.push({ x0: x - 1.6, y0, z0: z - 1.6, x1: x + 1.6, y1: Math.min(ya, yb) + 0.1, z1: z + 1.6, tag: 'wall' }); }
-    // battlements on the outer edge, the walk's rail on the inner one
-    const nx = Math.cos(am) / OW.rx, nz = Math.sin(am) / OW.rz, nl = Math.hypot(nx, nz), ux = nx / nl, uz = nz / nl;
-    for (const t of [0.25, 0.75]) { const x = U.lerp(A.x, Bp.x, t) + ux * 1.45, z = U.lerp(A.z, Bp.z, t) + uz * 1.45; H.put(H.SH.BOX, x, U.lerp(ya, yb, t) + 0.95, z, 0.7, 1.4, 1.4, stone, 'stone', 0.04, Math.atan2(Bp.x - A.x, Bp.z - A.z)); }
-    if (near(am, towers, 0.07) || near(am, OLD_STAIRS, 0.045)) { flushWalk(); continue; }      // (gaps in the walk's rail: at towers, and where a stair comes up)
-    walk.push([A.x - ux * 1.3, ya + 1.25, A.z - uz * 1.3]);
-  }
-  flushWalk();
-  for (const [T, col] of [[skin.stone, stone], [skin.cap, cap]]) { const per = 9 * 2 * 48; for (let o = 0; o < T.length; o += per) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(T.slice(o, o + per), 3)); g.computeVertexNormals(); g.userData.wedge = true; B.add(g, new THREE.Matrix4(), col, 'stone', { outlineT: 0, edges: false, solid: false }); } }
-  // round towers
-  for (const a of towers) {
-    const x = cx0 + Math.cos(a) * OW.rx, z = cz0 + Math.sin(a) * OW.rz, g = terrainAt(x, z), h = 12;
-    K.cyl(x, g - 1.5, z, 4.6, h + 1.5, stone, { outline: 0.1, seg: 14, kind: 'stone' });
-    K.cyl(x, g + h, z, 5.0, 0.6, cap, { outline: 0.05, seg: 14 });
-    B.add(new THREE.ConeGeometry(5.4, 5, 12), new THREE.Matrix4().makeTranslation(x, g + h + 3.1, z), '#8a4a3a', 'roof', { outlineT: 0.08 });
-    F.add(new THREE.CylinderGeometry(4.6, 4.6, h, 10), new THREE.Matrix4().makeTranslation(x, g + h / 2, z), stone, { mat: 'stone' }); F.add(new THREE.ConeGeometry(5.2, 5, 10), new THREE.Matrix4().makeTranslation(x, g + h + 3, z), '#8a4a3a');
-    W.boxes.push({ x0: x - 3.8, y0: g - 1.5, z0: z - 3.8, x1: x + 3.8, y1: g + h, z1: z + 3.8, tag: 'tower' });
-    H.reserve([x - 6, z - 6, x + 6, z + 6]);
-  }
-  // gatehouses: two square stone towers either side of the lane, joined over a round arch; crenellated tops
-  // (collision matches what you see: the towers, the span over the arch)
-  for (const a of OW.gates) {
-    const x = cx0 + Math.cos(a) * OW.rx, z = cz0 + Math.sin(a) * OW.rz, g = terrainAt(x, z);
-    let ux = -Math.sin(a) * OW.rx, uz = Math.cos(a) * OW.rz; const tl = Math.hypot(ux, uz); ux /= tl; uz /= tl;       // along the wall
-    const nx = uz, nz = -ux, rot = Math.atan2(-uz, ux);            // across; the rotation that lays a box's x along the wall
-    const gapHalf = 0.075 * tl, pw = 2.7, dep = 4.2, th = 13.5, s0 = pw, s1 = gapHalf + 1.4, sm = (s0 + s1) / 2, sl = s1 - s0;
-    const obox = (cs, cn, la, ln, y0, y1, col, kind, ol = 0.08) => {    // a box centred cs along / cn across, sizes la x ln
-      B.add(new THREE.BoxGeometry(la, y1 - y0, ln), new THREE.Matrix4().makeRotationY(rot).setPosition(x + ux * cs + nx * cn, (y0 + y1) / 2, z + uz * cs + nz * cn), col, kind, { outlineT: ol, edges: false });
-      const xs = [], zs = []; for (const [p, q] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { xs.push(x + ux * (cs + p * la / 2) + nx * (cn + q * ln / 2)); zs.push(z + uz * (cs + p * la / 2) + nz * (cn + q * ln / 2)); }
-      return [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)];
-    };
-    for (const sd of [-1, 1]) {
-      const bb = obox(sd * sm, 0, sl, dep * 2, g - 1.5, g + th, stone, 'stone');
-      W.boxes.push({ x0: bb[0], y0: g - 1.5, z0: bb[1], x1: bb[2], y1: g + th, z1: bb[3], tag: 'gate' });
-      obox(sd * sm, 0, sl + 0.5, dep * 2 + 0.5, g + th, g + th + 0.4, cap, 'paving', 0.04);
-      // merlons round the top
-      for (let k = 0; k < 4; k++) for (const q of [-1, 1]) { obox(sd * sm + (k - 1.5) * sl / 4, q * (dep - 0.3), sl / 8, 0.6, g + th + 0.4, g + th + 1.6, stone, 'stone', 0.03); }
-      // arrow slits
-      for (const q of [-1, 1]) for (const hh of [4, 9]) obox(sd * sm, q * (dep + 0.02), 0.35, 0.06, g + hh, g + hh + 1.6, '#2a2622', 'plain', 0);
-    }
-    // the span over the passage: a round arch (built in slices), a room above it, crenellations on both faces
-    const crown = g + 4.4 + pw, top = g + th - 1.5;
-    for (let k = 0; k < 10; k++) { const s0k = -pw + k * pw / 5, smk = s0k + pw / 10, ah = g + 4.4 + Math.sqrt(Math.max(0, pw * pw - smk * smk)); obox(smk, 0, pw / 5 + 0.02, dep * 2, ah, top, stone, 'stone', k === 0 || k === 9 ? 0.06 : 0); }
-    obox(0, 0, pw * 2 + 0.6, dep * 2 + 0.5, top, top + 0.4, cap, 'stone', 0.04);
-    for (let k = 0; k < 3; k++) for (const q of [-1, 1]) obox((k - 1) * pw * 0.7, q * (dep - 0.3), 0.8, 0.6, top + 0.4, top + 1.5, stone, 'stone', 0.03);
-    { const bb = obox(0, 0, pw * 2, dep * 2, crown - 0.4, top, stone, 'stone', 0); W.boxes.push({ x0: bb[0], y0: crown - 0.4, z0: bb[1], x1: bb[2], y1: top + 0.4, z1: bb[3], tag: 'gate' }); }
-    // the arch's voussoirs on both faces (a lighter ring), a raised portcullis showing at the top, the coat of arms
-    for (const q of [-1, 1]) {
-      B.add(new THREE.TorusGeometry(pw + 0.25, 0.32, 6, 18, Math.PI), new THREE.Matrix4().makeRotationY(rot).setPosition(x + nx * q * (dep + 0.05), g + 4.4, z + nz * q * (dep + 0.05)), cap, 'plain', { outlineT: 0.04, edges: false });
-      obox(0, q * (dep + 0.08), 1.4, 0.1, top - 2.6, top - 0.8, '#c4523a', 'plain', 0.03);
-    }
-    for (let k = -2; k <= 2; k++) obox(k * pw / 2.6, 0, 0.14, 0.14, crown - 0.9, crown + 0.6, '#2a2622', 'plain', 0);
-    // far model: the two towers and the span, the passage left open
-    for (const sd of [-1, 1]) F.add(new THREE.BoxGeometry(sl - 0.4, th + 1.2, dep * 2 - 0.4), new THREE.Matrix4().makeRotationY(rot).setPosition(x + ux * sd * sm, g + th / 2 - 0.75, z + uz * sd * sm), stone, { mat: 'stone' });
-    F.add(new THREE.BoxGeometry(pw * 2 - 0.4, top - crown - 0.3, dep * 2 - 0.4), new THREE.Matrix4().makeRotationY(rot).setPosition(x, (crown + top) / 2, z), stone, { mat: 'stone' });
-    H.lamp(x + ux * (pw + 0.6) + nx * (dep + 0.9), z + uz * (pw + 0.6) + nz * (dep + 0.9), { style: 'globe', h: 3.4, color: '#2a2a32' });
-  }
-  // stairs up the inside of the wall: stone steps, a rail on the open side (a grind down)
-  for (const a of OLD_STAIRS) {
-    const S0 = oldStair(a), { top: T0, bot: B0, tx, tz, nx, nz, L, w } = S0, g = terrainAt(B0[0], B0[1]), yT = S0.wallTop, n = Math.ceil((yT - g) / 0.45);
-    for (let k = 0; k < n; k++) {
-      const t0 = k / n, t1 = (k + 1) / n, x0 = U.lerp(B0[0], T0[0], t0), z0 = U.lerp(B0[1], T0[1], t0), x1 = U.lerp(B0[0], T0[0], t1), z1 = U.lerp(B0[1], T0[1], t1), ys = U.lerp(g, yT, t1);
-      const len = Math.hypot(x1 - x0, z1 - z0), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
-      B.add(new THREE.BoxGeometry(len + 0.02, ys - g + 0.5, w), new THREE.Matrix4().makeRotationY(Math.atan2(-tz, tx)).setPosition(mx, (ys + g - 0.5) / 2, mz), stone, 'stone', { outlineT: k === n - 1 ? 0.06 : 0.02, edges: false });
-    }
-    S.add(B0[0], g, B0[1], T0[0], yT, T0[1], w / 2 - 0.1);
-    // the landing joins the wall walk; the rail runs along the town side
-    const rx = -nx * (w / 2 - 0.15), rz = -nz * (w / 2 - 0.15);
-    K.rail([[B0[0] + rx, g + 1, B0[1] + rz], [T0[0] + rx, yT + 1, T0[1] + rz]], { color: '#5a4636', postColor: '#4a3a2c', postMax: 1.0, round: 0 });
-    for (let t = 0.04; t < 1; t += 1.5 / L) { const px = U.lerp(B0[0], T0[0], t) + rx, pz = U.lerp(B0[1], T0[1], t) + rz, py = U.lerp(g, yT, Math.ceil(t * n) / n); H.put(H.SH.BOX, px, (py + U.lerp(g, yT, t) + 1) / 2, pz, 0.12, U.lerp(g, yT, t) + 1 - py, 0.12, '#4a3a2c', 'plain', 0.02); }      // (posts, so the rail isn't a loose pole)
-  }
+  // the wall round it all, its gates and towers
+  Ramparts.build(H);
 }
 
 // a courtyard block: four wings under one eave line, a gateway through one of them
@@ -19103,7 +19205,7 @@ async function boot() {
   Game.cam = new CamRig(G.camera, W);
   Game.cam.snap(Game.player);
   Sky.init(W, 0.6);
-  Fauna.init(W); Rides.init(W); Glasshouse.init(W); CarPark.init(W); Isle.init(W); Glide.init(W); Fair.init(W); Life.init(W); Town.init(W); Night.init(W); Shore.init(W);
+  Fauna.init(W); Rides.init(W); Glasshouse.init(W); CarPark.init(W); Ramparts.init(W); Isle.init(W); Glide.init(W); Fair.init(W); Life.init(W); Town.init(W); Night.init(W); Shore.init(W);
   // crowds are drawn as instances of a few merged shapes: their parts' own colours (boots, belts, beaks, brass…) sit on the
   // vertices, and an instance that was given no tint is white, not black
   G.scene.traverse(o => { if (!o.isInstancedMesh || !o.geometry.attributes.color || !o.material.isMeshToonMaterial) return; o.material.vertexColors = true; const c = o.instanceColor && o.instanceColor.array; if (c) for (let i = 0; i < c.length; i += 3) if (c[i] === 0 && c[i + 1] === 0 && c[i + 2] === 0) c[i] = c[i + 1] = c[i + 2] = 1; });
