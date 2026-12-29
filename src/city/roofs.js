@@ -271,7 +271,7 @@ function shadeSteps(H, fr, top, r, cols) {
     W.boxes.push(sb); steps.push([sb, frPt(fr, u, 0.95)]);
   }
   // each one throws you onto the next (the zig-zag was too far to steer in the air), the last one onto the roof
-  for (let k = 0; k < steps.length; k++) { const nx = steps[k + 1]; steps[k][0].kickTo = nx ? nx[1].slice() : frPt(fr, tri[(steps.length - 1) % 4] * span, -2.5); steps[k][0].kickY = nx ? nx[0].y1 : top; }
+  for (let k = 0; k < steps.length; k++) { const nx = steps[k + 1]; steps[k][0].kickTo = nx ? nx[1].slice() : frPt(fr, tri[(steps.length - 1) % 4] * span, -2.5); steps[k][0].kickY = nx ? nx[0].y1 : top; { const a = frPt(fr, 0, 0), b = frPt(fr, 0, 1); steps[k][0].outX = b[0] - a[0]; steps[k][0].outZ = b[1] - a[1]; } }
   const [cx, cz] = frPt(fr, tri[0] * span, 2.9), cy = terrainAt(cx, cz);
   K.box(cx - 0.6, cy - 0.5, cz - 0.6, cx + 0.6, cy + 1.0, cz + 0.6, '#a07a4a', 'wood', { outlineT: 0.05 });
   H.sound(cx, cy + 1, cz, 1.8, 'crate'); H.reserve([cx - 0.8, cz - 0.8, cx + 0.8, cz + 0.8]);

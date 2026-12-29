@@ -265,6 +265,7 @@ class Player {
     this.hooks.grindEnd?.(jump ? beatQ : null);
   }
   doJump(tStamp) {
+    this.hop = null;
     const q = Sound.judge(tStamp);
     // speaker pads
     const pad = this.onPad();
@@ -441,14 +442,17 @@ class Player {
       }
       const oy = p.y;
       const ox = p.x, oz = p.z;
+      // thrown from one shade to the next (up a wall of them): carried right onto it. Free flight ended under the next shade
+      // more often than on it — its front edge or its underside stopped you — or a nudge of the stick missed it altogether
+      const hop = this.hop; if (hop) { hop.t -= dt; if (hop.t > 0.02) { v.x = (hop.x - p.x) / hop.t; v.z = (hop.z - p.z) / hop.t; } else { v.x *= 0.3; v.z *= 0.3; this.hop = null; } }
       p.x += v.x * dt; p.y += v.y * dt; p.z += v.z * dt;
-      this.pushWalls(); this.ceiling(); if (W.edgeWall) W.edgeWall(this, ox, oz);
-      if (this.tryGrind(dt)) return;
+      if (!hop || (v.y <= 0 && p.y > hop.y - 0.3)) { this.pushWalls(); this.ceiling(); } if (W.edgeWall) W.edgeWall(this, ox, oz);
+      if (!hop && this.tryGrind(dt)) return;
       const hill = W.rise ? W.rise(p.x, p.z, ox, oz, oy) : -1e9;      // (a slope that climbs faster than you do)
       if (v.y <= 0 || hill > p.y) {
         const g = W.groundAt(p.x, p.z, Math.max(oy + 0.05, hill));
         if (g.y > -1e8 && p.y <= g.y) {
-          p.y = g.y; this.ground = g.hit;
+          p.y = g.y; this.ground = g.hit; this.hop = null;
           const impact = Math.max(0, -v.y); v.y = 0;
           if (impact > 14) { const k = U.clamp(1 - (impact - 14) / 40, 0.6, 1); v.x *= k; v.z *= k; }
           if (this.padLand) { v.x *= 0.25; v.z *= 0.25; this.padLand = false; }   // stick the landing after a launch

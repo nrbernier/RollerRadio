@@ -48,9 +48,10 @@ const hooks = {
       const vy = driving || g.kick ? U.clamp(impact * 0.82 + 2, g.kick || 9, 15.5) : impact * 0.55;
       if (vy < 3) { Sound.sfx.land(0.3); return; }
       p.mode = 'air'; p.vel.y = vy; p.pos.y += 0.05; p.airTime = 0; p.ground = null;
-      if (g.kickTo) {      // a shade set out as a step: thrown up and across onto the next one (or the roof)
-        const G = 26, need = g.kickY - p.pos.y, v2 = Math.max(vy, Math.sqrt(2 * G * Math.max(0, need + 0.9))), T = (v2 + Math.sqrt(Math.max(0, v2 * v2 - 2 * G * need))) / G;
-        p.vel.y = v2; p.vel.x = (g.kickTo[0] - p.pos.x) / T; p.vel.z = (g.kickTo[1] - p.pos.z) / T;
+      // a shade set out as a step: thrown up and across onto the next one, or the roof (unless you're heading away from the wall: then it's an ordinary bounce)
+      if (g.kickTo && !(g.outX !== undefined && p.vel.x * g.outX + p.vel.z * g.outZ > 3.5)) {
+        const G = 26, need = g.kickY - p.pos.y, v2 = Math.max(Math.min(vy, 12.5), Math.sqrt(2 * G * Math.max(0, need + 1.1))), T = (v2 + Math.sqrt(Math.max(0, v2 * v2 - 2 * G * need))) / G;
+        p.vel.y = v2; p.vel.x = (g.kickTo[0] - p.pos.x) / T; p.vel.z = (g.kickTo[1] - p.pos.z) / T; p.hop = { x: g.kickTo[0], z: g.kickTo[1], y: g.kickY, t: T }; p.jumpHold = false;
         p.grindCD = Math.max(p.grindCD || 0, T * 0.85);      // (no rail grabs you on the way: a washing line used to pull you off the steps)
       }
       Sound.sfx.touch(g.drum !== undefined ? 'drum' : 'bounce', g.drum ?? Game.bounceN);

@@ -819,13 +819,14 @@ function buildMarket(H) {
       for (let d = -6; d < 50; d += 1) { const z = edge + sd * d, g = terrainAt(x, z), t = topAt(x, z); if (t > g + 6 && t < g + 18) { zf = z; eave = t; break; } }
       if (zf === null) continue;
       const g0 = terrainAt(x, zf - sd * 3), n = Math.max(2, Math.min(4, Math.floor((eave - g0 - 2) / 2.2)));
+      let last = null;
       for (let k = 0; k < n; k++) {
         const z = zf - sd * (2.2 + (n - 1 - k) * 3.4), y = eave - 0.9 - (n - 1 - k) * 2.2, xx = x + (k % 2 ? 1.2 : -1.2);
         if (y < g0 + 2.4 || !H.clearOf(xx - 1.8, z - 1.2, xx + 1.8, z + 1.2, 0)) continue;
         K.cyl(xx - 1.6, terrainAt(xx - 1.6, z), z + sd * 0.9, 0.07, y - terrainAt(xx - 1.6, z), '#3a3550', { outline: 0.02, seg: 5 });
         K.cyl(xx + 1.6, terrainAt(xx + 1.6, z), z + sd * 0.9, 0.07, y - terrainAt(xx + 1.6, z), '#3a3550', { outline: 0.02, seg: 5 });
         { const sc = pick(r, SHADES); if (Paint.on) canvasSheet(B, xx, y + 0.12, z, 3.6, 2.4, 0, 0.16 * sd, sc, 9); else B.add(new THREE.BoxGeometry(3.6, 0.08, 2.4), new THREE.Matrix4().makeRotationX(0.16 * sd).setPosition(xx, y + 0.1, z), sc, 'plain', { outlineT: 0.04, edges: false }); }
-        W.boxes.push({ x0: xx - 1.8, y0: y - 0.25, z0: z - 1.2, x1: xx + 1.8, y1: y + 0.2, z1: z + 1.2, tag: 'bounce', nocam: true, mstep: 1 });
+        const sb = { x0: xx - 1.8, y0: y - 0.25, z0: z - 1.2, x1: xx + 1.8, y1: y + 0.2, z1: z + 1.2, tag: 'bounce', nocam: true, mstep: 1, kick: 11.8, outX: 0, outZ: -sd, kickTo: [x, zf + sd * 2.2], kickY: eave }; W.boxes.push(sb); if (last) { last.kickTo = [xx, z]; last.kickY = y + 0.2; } last = sb;
         H.reserve([xx - 1.8, z - 1.2, xx + 1.8, z + 1.2]);
       }
     } }
