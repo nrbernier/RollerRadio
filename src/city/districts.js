@@ -634,8 +634,7 @@ function cuttingSpan(M, x, za, zb) {
 }
 // one business lot: a podium and a tower of one of several kinds, with something on the roof
 function bizBuilding(H, x0, z0, x1, z1, tall, r, o = {}) {
-  const { K, W, B, F } = H, pal = BIZ_PAL;
-  const put = H.put;
+  let { K, W, B, F } = H, put = H.put; const pal = BIZ_PAL;
   const col = pick(r, pal), trim = pick(r, ['#2a2838', '#e8e2d4', '#c9a24a', '#14101f', '#8a8fa8']);
   // what the building does at street level: its own little generator, so the skyline above stays what it was
   const sr = U.rng(((x0 * 73 + z0 * 131) | 0) ^ 0x9e37), faces = o.faces || [];
@@ -665,6 +664,8 @@ function bizBuilding(H, x0, z0, x1, z1, tall, r, o = {}) {
     for (let x = bx0 + 1.5; x < bx1 - 1; x += 3) for (const z of [bz0, bz1]) put(H.SH.BOX, x, (yy0 + yy1) / 2, z, 0.3, yy1 - yy0, 0.7, c, 'plain', 0.02);
     for (let z = bz0 + 1.5; z < bz1 - 1; z += 3) for (const x of [bx0, bx1]) put(H.SH.BOX, x, (yy0 + yy1) / 2, z, 0.7, yy1 - yy0, 0.3, c, 'plain', 0.02);
   };
+  // (a landmark carries no tower. The one that stood here is still thrown for, into thin air: so the skyline round it stays)
+  const tree = H.tree; if (o.land && o.land !== 'opera') { const air = () => new Proxy({}, { get: () => () => {} }); K = air(); B = air(); F = air(); W = { boxes: [] }; put = H.tree = () => {}; }
   if (o.land === 'opera') { for (let k = 0; k < 7; k++) r();      // (as many throws as the tower that stood here took: the skyline round it stays)
     operaHouse(H, x0, z0, x1, z1, y);
   } else if (big && t < 0.22 && iw > 14 && id > 14) {
@@ -737,6 +738,7 @@ function bizBuilding(H, x0, z0, x1, z1, tall, r, o = {}) {
     if (tall > 60 && r() < 0.5 && orn(y, 19)) { const ax = (bx0 + bx1) / 2, az = (bz0 + bz1) / 2; K.cyl(ax, y, az, 0.25, 8 + r() * 10, '#d9d4ea', { outline: 0.03, seg: 6 }); K.sphere(ax, y + 9, az, 0.5, '#ff5a5a', { kind: 'lamp', outline: 0.04, seg: 8 }); }
     else crownRoof(bx0 + 1, bz0 + 1, bx1 - 1, bz1 - 1, y);
   }
+  if (o.land && o.land !== 'opera') { H.tree = tree; landRoof(H, o.land, pod); if (r() < 0.4) for (let k = 0; k < 6; k++) r(); return; }
   // the podium roof: a terrace with planters (reachable from a neighbour, or the sky rail)
   if (r() < 0.4) for (let k = 0; k < 3; k++) { const px2 = U.lerp(x0 + 1.5, x1 - 1.5, r()), pz2 = r() < 0.5 ? z0 + 1.5 : z1 - 1.5; put(H.SH.BOX, px2, pod.top + 0.35, pz2, 2.2, 0.7, 1, '#8a7a6a', 'plain', 0.03); put(H.SH.ICO, px2, pod.top + 0.9, pz2, 0.9, 0.5, 0.5, '#5aa35a', 'flat', 0.04); }
 }
@@ -858,7 +860,7 @@ function buildPark(H) {
   H.spot('frogs', pond.x, pond.z, pond.r + 30);
   // the glasshouse
   const gh = PLAN.spots.find(s => s.key === 'glasshouse').at;
-  buildGlasshouse(H, gh[0], gh[1]);
+  Glasshouse.build(H, gh[0], gh[1]);
   // the forest: big trees except on trails, the pond, clearings and the station
   const clear = [[gh[0], gh[1], 46], [-660, -510, 70], [pond.x, pond.z, pond.r + 18], [-760, -100, 40], [-560, -1300, 55], [-440, -1000, 30]];
   const pst = (PLAN.stations.find(s => s.key === 'park') || { at: [1e9, 1e9] }).at;     // (no Park station on the compact map)
@@ -877,66 +879,6 @@ function buildPark(H) {
   // (shafts of light through the canopy: see Fauna — they follow the sun)
   H.walkers(trails.map(t => t.slice()), 26, 'park');
   H.busker('flute', -760, -96, 0.6);
-}
-function buildGlasshouse(H, x, z) {
-  // a Victorian palm house: brick plinth, glass between white iron, a barrel roof with a lantern,
-  // and a porch with an arched door at each end — the path runs straight through
-  const { K, W, B, F } = H;
-  const y = terrainAt(x, z) + 0.05, w = 22, d = 34, wh = 6, dw = 4.4, dh = 4.2;
-  H.patch([x - w / 2 - 5, z - d / 2 - 10, x + w / 2 + 5, z + d / 2 + 10], '#d8cdb5', 'tiles');
-  // its two paths: north to the cable car's top station, south to the crag's path (both bend off the straight line)
-  { const st = [CABLE.B[0] - XF.dx, CABLE.B[1] - XF.dz + 16], cl = CRAG_LINK[0];
-    H.path([[x, z - d / 2 - 8], [x, z - d / 2 - 22], [U.lerp(x, st[0], 0.6), U.lerp(z - d / 2 - 22, st[1], 0.6)], st], 3.2, '#cdbf9e');
-    H.path([[x, z + d / 2 + 8], [x, z + d / 2 + 18], cl], 3.2, '#cdbf9e'); }
-  const glass = '#bfe8e8', iron = '#f4f1ea', brick = '#a0583e';
-  const wall = (x0, z0, x1, z1) => {
-    B.box(x0, y, z0, x1, y + 0.8, z1, brick, 'brick', { outlineT: 0.04 });
-    F.box(x0 + 0.05, y, z0 + 0.05, x1 - 0.05, y + 0.75, z1 - 0.05, brick);      // (far copy: only the brick plinth — a solid box showed through the glass as a flat grey roof)
-    B.box(x0, y + 0.8, z0, x1, y + wh, z1, glass, 'glass', { outlineT: 0, edges: false });
-    B.box(x0 - 0.06, y + wh - 0.25, z0 - 0.06, x1 + 0.06, y + wh, z1 + 0.06, iron, 'plain', { outlineT: 0.03, edges: false });
-    W.boxes.push({ x0, y0: y - 1, z0, x1, y1: y + wh, z1, nocam: true });
-    // mullions every two metres
-    const L = Math.max(x1 - x0, z1 - z0), alongX = x1 - x0 > z1 - z0;
-    for (let t = 0; t <= L + 0.01; t += 2) { const mx = alongX ? x0 + t : (x0 + x1) / 2, mz = alongX ? (z0 + z1) / 2 : z0 + t; B.box(mx - 0.08, y + 0.8, mz - 0.08, mx + 0.08, y + wh, mz + 0.08, iron, 'plain', { outlineT: 0, edges: false }); }
-  };
-  wall(x - w / 2, z - d / 2, x - w / 2 + 0.3, z + d / 2); wall(x + w / 2 - 0.3, z - d / 2, x + w / 2, z + d / 2);
-  for (const zs of [-1, 1]) {
-    const zf = z + zs * d / 2, za = Math.min(zf, zf - zs * 0.3), zb = Math.max(zf, zf - zs * 0.3);
-    wall(x - w / 2, za, x - dw / 2 - 0.6, zb); wall(x + dw / 2 + 0.6, za, x + w / 2, zb);
-    // the end wall above the door, glazed, to the roof line
-    B.box(x - dw / 2 - 0.6, y + dh + 0.6, za, x + dw / 2 + 0.6, y + wh, zb, glass, 'glass', { outlineT: 0, edges: false });
-    // the porch: two posts, an arch of white iron, a little gabled glass roof, steps of tile
-    const pz = zf + zs * 3, pza = Math.min(zf, pz), pzb = Math.max(zf, pz);
-    for (const sx of [-1, 1]) { K.box(x + sx * (dw / 2 + 0.6) - 0.3, y, pza, x + sx * (dw / 2 + 0.6) + 0.3, y + dh + 0.6, pzb, iron, 'plain', { outlineT: 0.05 }); }
-    const arch = []; for (let a = 0; a <= 10; a++) { const t = a / 10 * Math.PI; arch.push(V3(x - Math.cos(t) * (dw / 2 + 0.3), y + dh - 0.6 + Math.sin(t) * 1.2, pz)); }
-    B.add(tubeGeo(arch, 0.16, 6), null, iron, 'plain', { outlineT: 0.03, edges: false });
-    const pr = new THREE.BufferGeometry(); const hw2 = dw / 2 + 1.2, ry = y + dh + 0.6;
-    pr.setAttribute('position', new THREE.Float32BufferAttribute([x - hw2, ry, pza, x, ry + 1.6, pza, x, ry + 1.6, pzb, x - hw2, ry, pza, x, ry + 1.6, pzb, x - hw2, ry, pzb, x, ry + 1.6, pza, x + hw2, ry, pza, x + hw2, ry, pzb, x, ry + 1.6, pza, x + hw2, ry, pzb, x, ry + 1.6, pzb], 3));
-    pr.computeVertexNormals(); B.add(pr, null, '#e8f4f2', 'plain', { outlineT: 0.05, edges: false });
-    B.box(x - hw2, ry - 0.2, pza, x + hw2, ry, pzb, iron, 'plain', { outlineT: 0.04, edges: false });
-    W.boxes.push({ x0: x - hw2, y0: ry - 0.2, z0: pza, x1: x + hw2, y1: ry + 0.4, z1: pzb, tag: 'porch' });
-    H.lamp(x - dw / 2 - 2.4, pz + zs * 1.5, { style: 'globe', h: 3.4, color: '#2a3550', sound: false }); H.lamp(x + dw / 2 + 2.4, pz + zs * 1.5, { style: 'globe', h: 3.4, color: '#2a3550', sound: false });
-  }
-  // the barrel roof: ribs, glass, a ridge lantern
-  for (let i = 0; i <= 8; i++) { const zz = z - d / 2 + i * d / 8; const pts = []; for (let a = 0; a <= 8; a++) { const t = a / 8 * Math.PI; pts.push(V3(x - Math.cos(t) * w / 2, y + wh + Math.sin(t) * 5, zz)); } B.add(tubeGeo(pts, 0.14, 5), null, iron, 'plain', { outlineT: 0, edges: false }); }
-  const roof = new THREE.CylinderGeometry(w / 2, w / 2, d, 16, 1, true, -Math.PI / 2, Math.PI);
-  roof.rotateX(-Math.PI / 2);      // (the half-cylinder's upper half: +π/2 turned it into a glass trough hanging down inside the house)
-  const rm = new THREE.Mesh(roof, new THREE.MeshBasicMaterial({ color: 0xcff5f0, transparent: true, opacity: 0.25, depthWrite: false, side: THREE.DoubleSide }));
-  rm.scale.set(1, 5 / (w / 2), 1); rm.position.set(x, y + wh, z); W.group.add(rm);
-  B.box(x - 1.4, y + wh + 5, z - d / 2 + 2, x + 1.4, y + wh + 6.2, z + d / 2 - 2, '#e8f4f2', 'glass', { outlineT: 0, edges: false });
-  B.box(x - 1.6, y + wh + 6.2, z - d / 2 + 1.8, x + 1.6, y + wh + 6.5, z + d / 2 - 1.8, iron, 'plain', { outlineT: 0.04, edges: false });
-  W.camBoxes.push({ x0: x - w / 2, y0: y + wh, z0: z - d / 2, x1: x + w / 2, y1: y + 12, z1: z + d / 2 });
-  // inside: a path through, beds of palms and flowers either side, a little pool in the middle
-  B.box(x - 1.6, y, z - d / 2, x + 1.6, y + 0.04, z + d / 2, '#d8cdb5', 'tiles', { outlineT: 0, edges: false });
-  for (let i = 0; i < 10; i++) { const px = x + ((i % 2) ? 6 : -6), pz = z - d / 2 + 4 + Math.floor(i / 2) * 6.5; H.tree(px, pz, { y, s: 0.7, h: 3.5, color: ['#4fae6a', '#e07a9a', '#7fcf5a'][i % 3], single: i % 3 === 1, far: false }); }
-  const rr = U.rng(55); for (const sx of [-1, 1]) for (let k = 0; k < 6; k++) H.flowerBed(x + sx * 3.4, z - d / 2 + 4 + k * 5.2, 1.0, rr, y);
-  K.cyl(x, y - 0.2, z + 2, 2.2, 0.6, '#a89a82', { outline: 0.05, seg: 14 });
-  B.add(new THREE.CircleGeometry(1.9, 14).rotateX(-Math.PI / 2), new THREE.Matrix4().makeTranslation(x, y + 0.45, z + 2), '#5fa8b8', 'plain', { outlineT: 0, edges: false });
-  W.boxes.push({ x0: x - 1.8, y0: y - 1, z0: z + 0.2, x1: x + 1.8, y1: y + 0.4, z1: z + 3.8, tag: 'pool' });
-
-  H.bench(x - 2.6, z - 6, false, { y, view: false }); H.bench(x + 2.6, z + 9, false, { y, view: false });
-  H.reserve([x - w / 2 - 5, z - d / 2 - 10, x + w / 2 + 5, z + d / 2 + 10]);
-  H.spot('glasshouse', x, z, 24, { inner: 13 });
 }
 
 // ============================================================
