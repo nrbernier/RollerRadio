@@ -43,6 +43,8 @@ const Glasshouse = (() => {
   }
   const TAU = Math.PI * 2, oval = (w, k = 0.5) => (t) => w * Math.pow(Math.sin(Math.PI * Math.min(1, Math.pow(t, k) * 0.98 + 0.01)), 0.8), sword = (w) => (t) => w * (1 - Math.pow(t, 2.2)) * (0.7 + 0.3 * Math.min(1, t * 5));
 
+  let leafMat = null; const leafMaterial = () => { const m = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: G.grad, side: THREE.DoubleSide }); m.defines = Object.assign(m.defines || {}, { SOFT: 1 }); m.userData.paint = 15; return m; };
+
   // ---------- the plants ----------
   const P = {
     // Jubaea chilensis: a trunk as stout as a pillar, a round head of stiff feathers
@@ -171,8 +173,7 @@ const Glasshouse = (() => {
     // baskets of pitcher plants, hung under the gallery's edge and along the arms
     for (const [u, v, h] of [[0, 14.6, 5.4], [0, 19.0, 5.4], [5.0, -4.2, 3.4], [-5.0, 4.2, 3.4]]) { high.tube([[u, h + (h > 5 ? 2.0 : 0.55), v], [u, h, v]], 0.012, '#6a5a48', 3); high.ball(u, h - 0.05, v, 0.27, 0.2, 0.27, '#6a4a34'); P.nepenthes(high, u, h + 0.05, v, r); }
     for (const e of [-1, 1]) for (const s of [-1, 1]) P.cycas(S, s * 4.2, 0.6, e * (WL + 2.6), r);
-    const leafMat = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: G.grad, side: THREE.DoubleSide }); leafMat.defines = Object.assign(leafMat.defines || {}, { SOFT: 1 }); leafMat.userData.paint = 15;
-    for (const s of [S, high]) { const m = new THREE.Mesh(s.geo(), leafMat); m.position.set(x, y, z); W.group.add(m); } console.log(`glasshouse: ${Math.round((S.p.length + high.p.length) / 9)} leaf triangles`);
+    for (const s of [S, high]) leaves(H, s, x, y, z); console.log(`glasshouse: ${Math.round((S.p.length + high.p.length) / 9)} leaf triangles`);
 
     // ---------- the glass: one thin sheet over it all ----------
     const Q = sheet(), g3 = (a, b, c, d) => { const m = [(a[0] + b[0] + c[0] + d[0]) / 4, (a[1] + b[1] + c[1] + d[1]) / 4, (a[2] + b[2] + c[2] + d[2]) / 4]; Q.out(a, b, c, [m[0] * 0.6, 1, m[2] * 0.6], [1, 1, 1]); Q.out(a, c, d, [m[0] * 0.6, 1, m[2] * 0.6], [1, 1, 1]); }, pol = (rad, h, a, cu = 0) => [cu + Math.sin(a * RAD) * rad, h, Math.cos(a * RAD) * rad];
@@ -208,5 +209,7 @@ void main(){ vec3 n = normalize(vN), v = vP-cameraPosition; float d = length(v);
       if (q > G0 - 0.05 && q < G1 + 0.05) { const w = deg(u, v), h = stairY(w); if (h !== null) put(Math.min(GY, h + 0.09), stair); else put(GY, flat); }
       const h = roofH(u, v); if (h > 0) put(h, roof); return hit && (!a || y > a.y) ? { y, hit } : a; };
   }
-  return { build, init };
+  // (the same sheets of leaves, for another garden: the car park's roof)
+  const leaves = (H, S, x, y, z) => { const m = new THREE.Mesh(S.geo(), leafMat || (leafMat = leafMaterial())); m.position.set(x, y, z); H.W.group.add(m); return m; };
+  return { build, init, sheet, col, oval, sword, leaves, lily: (...a) => P.lily(...a) };
 })();

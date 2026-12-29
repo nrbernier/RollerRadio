@@ -742,43 +742,8 @@ function bizBuilding(H, x0, z0, x1, z1, tall, r, o = {}) {
   // the podium roof: a terrace with planters (reachable from a neighbour, or the sky rail)
   if (r() < 0.4) for (let k = 0; k < 3; k++) { const px2 = U.lerp(x0 + 1.5, x1 - 1.5, r()), pz2 = r() < 0.5 ? z0 + 1.5 : z1 - 1.5; put(H.SH.BOX, px2, pod.top + 0.35, pz2, 2.2, 0.7, 1, '#8a7a6a', 'plain', 0.03); put(H.SH.ICO, px2, pod.top + 0.9, pz2, 0.9, 0.5, 0.5, '#5aa35a', 'flat', 0.04); }
 }
-// a four-level car park: ramps up the east and west strips in turn; the roof is a garden (hidden spot)
-function buildGarage(H, x0, z0, x1, z1) {
-  const { K, W, B, S, F } = H;
-  H.reserve([x0 - 10, z0 - 10, x1 + 10, z1 + 10]);
-  const [lo, hi] = groundSpan(x0, z0, x1, z1), g0 = hi + 0.05, lvl = 4.2, nL = 4, sw = 7.6;
-  const fx0 = x0 + sw, fx1 = x1 - sw, zc = (z0 + z1) / 2;
-  H.patch([x0 - 4, z0 - 4, x1 + 4, z1 + 4], '#b9b3a8', 'walk', 0.055);
-  for (let k = 0; k <= nL; k++) {
-    const y = g0 + k * lvl;
-    if (k > 0) {
-      S.add(fx0, y, zc, fx1, y, zc, (z1 - z0) / 2);
-      B.box(fx0, y - 0.6, z0, fx1, y, z1, '#bdb6a8', 'plain', { outlineT: 0.08 });
-      W.boxes.push({ x0: fx0, y0: y - 0.6, z0, x1: fx1, y1: y - 0.55, z1, nocam: true, tag: 'slab' });
-      // floor-edge parapets on the north and south sides
-      for (const zz of [z0 + 0.3, z1 - 0.3]) K.rail([[fx0, y + 1.0, zz], [fx1, y + 1.0, zz]], { color: '#e9e4f5', postMax: 1.2, round: 0 });
-    }
-    if (k < nL) {
-      // even levels climb the east strip northwards, odd ones the west strip southwards
-      const east = k % 2 === 0, sx = east ? x1 - sw / 2 : x0 + sw / 2;
-      const za = east ? z0 + 1 : z1 - 1, zb = east ? z1 - 1 : z0 + 1, ya = y, yb = y + lvl;
-      S.add(sx, ya, za, sx, yb, zb, sw / 2 - 0.2);
-      const len = Math.abs(zb - za), mid = V3(sx, (ya + yb) / 2 - 0.3, (za + zb) / 2);
-      B.add(new THREE.BoxGeometry(sw - 0.4, 0.5, Math.hypot(len, lvl)), new THREE.Matrix4().makeRotationX((east ? -1 : 1) * Math.atan2(lvl, len)).setPosition(mid), '#a8a194', 'plain', { outlineT: 0.06, edges: false });
-      // its outer rail, sloping with it
-      const ox = east ? x1 - 0.3 : x0 + 0.3;
-      K.rail([[ox, ya + 1.0, za], [ox, yb + 1.0, zb]], { color: '#e9e4f5', postMax: 1.2, round: 0 });
-      for (const [cx, cz] of [[fx0, z0 + 0.6], [fx0, z1 - 0.6], [fx1, z0 + 0.6], [fx1, z1 - 0.6]]) K.box(cx - 0.45, y - 0.3, cz - 0.45, cx + 0.45, y + lvl - 0.6, cz + 0.45, '#9a9386', 'plain', { outlineT: 0.04 });
-    }
-  }
-  F.frame(fx0, z0, fx1, z1, g0, lvl, nL, 0.6, '#bdb6a8');
-  // the garden on top
-  const ry = g0 + nL * lvl;
-  for (let i = 0; i < 6; i++) { const tx = U.lerp(fx0 + 4, fx1 - 4, (i % 3) / 2), tz = U.lerp(z0 + 5, z1 - 5, Math.floor(i / 3)); K.box(tx - 1.6, ry, tz - 1.6, tx + 1.6, ry + 0.8, tz + 1.6, '#8a6a4a', 'wood', { outlineT: 0.04 }); H.tree(tx, tz, { y: ry + 0.8, s: 0.6, h: 2.5, color: ['#6fbf6a', '#d9779a', '#e8b84a'][i % 3], far: false }); }
-  H.bench((fx0 + fx1) / 2, zc, true, { y: ry + 0.02, view: true });
-  H.spot('rooftop', (fx0 + fx1) / 2, zc, 22);
-  W.spots[W.spots.length - 1].y = ry;
-}
+// (the car park itself comes later, once cafés and people can be asked for: carpark.js)
+function buildGarage(H, x0, z0, x1, z1) { H.reserve([x0 - 10, z0 - 10, x1 + 10, z1 + 10]); }
 
 // ============================================================
 //  FOREST PARK — tall trees you skate under, trails, a pond with a boardwalk,

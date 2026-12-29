@@ -352,14 +352,8 @@ function fillBusiness(H) {
   if (free(px - 20, pz - 24, px - 14, pz - 18)) H.statue(px - 17, pz - 21, '#7a9a8a');
   for (let i = 0; i < 5; i++) if (free(px + 50, pz - 47 + i * 9, px + 54, pz - 41 + i * 9)) H.planter(px + 52, pz - 44 + i * 9, 1.4, 5, { flowers: i % 2 === 0, h: 0.5 + i * 0.12 });
   (W.pigeonSpots = W.pigeonSpots || []).push([px + 10, pz - 30, 14], [px + 40, pz + 50, 10]);
-  // the sky rail: from the garage roof's edge, a long steel line down over the street to the plaza
-  const sp = PLAN.spots.find(s => s.key === 'rooftop').at;
-  const g0 = groundSpan(sp[0] - 22, sp[1] - 16, sp[0] + 22, sp[1] + 16)[1] + 0.05 + 4 * 4.2;
-  const sx = 132, top = [sp[0] - 22 + 7.6 + 2, g0 + 0.9, sp[1] + 15.4];
-  const pts = [top, [top[0], g0 + 0.6, sp[1] + 30], [sx, terrainAt(sx, sp[1] + 60) + 10, sp[1] + 60]];
-  for (let z = sp[1] + 100; z < -60; z += 40) { const t = U.clamp((z - (sp[1] + 60)) / (-60 - (sp[1] + 60)), 0, 1); pts.push([sx, terrainAt(sx, z) + U.lerp(10, 1.2, t * t), z]); }
-  pts.push([sx, terrainAt(sx, -50) + 1.0, -50]);
-  H.wave(pts, '#8e95a2', { radius: 0.16, round: 8, stubs: true });      // plain steel, on posts, like the street furniture
+  // the car park and the garden on its roof
+  { const sp = PLAN.spots.find(s => s.key === 'rooftop').at; CarPark.build(H, sp[0] - 22, sp[1] - 16, sp[0] + 22, sp[1] + 16); }
   // more people in the streets
   H.walkers(W.walkLines, 120, 'business');
 }
