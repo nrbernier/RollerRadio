@@ -152,7 +152,7 @@ body.photo #btnPause, body.photo #touch, body.photo #buttons, body.photo #stickb
   </div>
 </div>
 
-<script>window.DOWNTONE = {"version": "7aad6ef35d7d", "date": "2026-12-29T20:16Z"};</script>
+<script>window.DOWNTONE = {"version": "30b9fe60680c", "date": "2026-12-29T20:18Z"};</script>
 <script src="lib/three-0.149.0.min.js"></script>
 <script>
 "use strict";
@@ -8743,7 +8743,7 @@ function layDashes(B, skip) {
       const [ax, az] = P[i], [bx, bz] = P[i + 1], L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L;
       for (let t = 0; t < L; t += 0.5) {
         const ph = (s + t) % (dash + gap); if (ph > dash) continue;
-        { const u = t + dash / 2 - ph, mx = ax + ux * u, mz = az + uz * u; if (skip(mx, mz, P, ux, uz) || keep && shapeDist(PLAN_REAL.byKey[keep].shape, mx, mz) > margin) continue; }      // (by the dash's middle: a whole one or none)
+        { const u = t + dash / 2 - ph, mx = ax + ux * u, mz = az + uz * u; if (skip(mx, mz, P, ux, uz) || [-1.8, 0, 1.8].some(e => inCanal(mx + ux * e, mz + uz * e)) || keep && shapeDist(PLAN_REAL.byKey[keep].shape, mx, mz) > margin) continue; }      // (by the dash's middle: a whole one or none)
         const x0 = ax + ux * t, z0 = az + uz * t, x1 = ax + ux * Math.min(L, t + 0.5), z1 = az + uz * Math.min(L, t + 0.5);
         const y0 = terrainAt(x0, z0) + 0.145, y1 = terrainAt(x1, z1) + 0.145;
         pos.push(x0 - uz * w, y0, z0 + ux * w, x1 + uz * w, y1, z1 - ux * w, x1 - uz * w, y1, z1 + ux * w, x0 - uz * w, y0, z0 + ux * w, x0 + uz * w, y0, z0 - ux * w, x1 + uz * w, y1, z1 - ux * w);
