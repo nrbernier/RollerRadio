@@ -14,11 +14,16 @@ const Rides = (() => {
   const beam = (z) => z > 6 ? 4.4 * Math.sqrt(Math.max(0, 1 - Math.pow((z - 6) / 17.2, 2.2))) : z < -12 ? 4.4 * Math.sqrt(Math.max(0, 1 - Math.pow((-12 - z) / 11.2, 3))) : 4.4;
   const A0 = 255, B0 = 140, CX = -348, CZ = 699.3, PATH = (() => { const P = []; let L = 0, px = CX, pz = CZ; for (let i = 0; i <= 720; i++) { const f = i / 720 * 6.283185, x = CX + A0 * Math.sin(f), z = CZ + B0 * (1 - Math.cos(f)); L += Math.hypot(x - px, z - pz); P.push([x, z, L]); px = x; pz = z; } return P; })(), LEN = PATH[720][2];
   const at = (s) => { s = ((s % LEN) + LEN) % LEN; let a = 0, b = 720; while (b - a > 1) { const m = (a + b) >> 1; if (PATH[m][2] <= s) a = m; else b = m; } const k = (s - PATH[a][2]) / (PATH[b][2] - PATH[a][2] || 1); return [U.lerp(PATH[a][0], PATH[b][0], k), U.lerp(PATH[a][1], PATH[b][1], k)]; };
+  const GZ = -12, GW = 0.95;      // (the way in: its middle and half its width)
+  // the two stairs, foot and head; you go up along the edges of their steps, not through them
+  const STAIRS = [[-19.6, -15.9], [16.6, 12.9]], NS = 14, stairY = (z) => { for (const [a, b] of STAIRS) { const t = (z - a) / (b - a) + 1 / NS; if (t > 0 && t < 1 + 1 / NS) return U.lerp(D, U2, Math.min(1, t)); } return null; };
   function steamer() {
-    const P = [], N = 30, ring = (y, k) => { const o = []; for (let i = 0; i <= N; i++) { const z = -HL + i / N * 2 * HL; o.push([beam(z) * k, y, z]); } for (let i = N; i >= 0; i--) { const z = -HL + i / N * 2 * HL; o.push([-beam(z) * k, y, z]); } return o; };
-    const band = (a, b, c) => { const pos = []; for (let i = 0; i < a.length; i++) { const j = (i + 1) % a.length; pos.push(...a[i], ...b[i], ...b[j], ...a[i], ...b[j], ...a[j]); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos.map((v, i) => v), 3)); g.computeVertexNormals(); P.push([g, null, c]); };
+    // (the ring's points: evenly along the hull, and one at each side of the way in, on the pier's side)
+    const P = [], ZS = Array.from({ length: 31 }, (_, i) => -HL + i / 30 * 2 * HL).filter(z => Math.abs(z - GZ) > GW + 0.2).concat(GZ - GW, GZ + GW).sort((a, b) => a - b), N = ZS.length - 1, ring = (y, k) => ZS.map(z => [beam(z) * k, y, z]).concat(ZS.slice().reverse().map(z => [-beam(z) * k, y, z])), G0 = ZS.indexOf(GZ - GW);
+    const band = (a, b, c, way = 0) => { const pos = []; for (let i = 0; i < a.length; i++) { if (way && (i === G0) !== (way > 1)) continue; const j = (i + 1) % a.length; pos.push(...a[i], ...b[i], ...b[j], ...a[i], ...b[j], ...a[j]); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos.map((v, i) => v), 3)); g.computeVertexNormals(); P.push([g, null, c]); };
     const cap = (y, k, c) => { const q = ring(y, k), pos = []; for (let i = 0; i < N; i++) { const a = q[i], b = q[i + 1], d = q[q.length - 1 - i], e = q[q.length - 2 - i]; pos.push(...a, ...d, ...b, ...b, ...d, ...e); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); P.push([g, null, c]); };
-    band(ring(-1, 0.86), ring(0.35, 0.95), '#b5402f'); band(ring(0.35, 0.95), ring(1.75, 1), '#f6f3ea'); band(ring(1.75, 1.004), ring(1.95, 1.01), '#d9a63a'); band(ring(1.95, 1.006), ring(D + 0.62, 1.03), '#f6f3ea'); band(ring(D + 0.62, 1.0), ring(D, 0.985), '#e4dccb'); band(ring(D + 0.62, 1.03), ring(D + 0.62, 1.0), '#8a5a34');
+    band(ring(-1, 0.86), ring(0.35, 0.95), '#b5402f'); band(ring(0.35, 0.95), ring(1.75, 1), '#f6f3ea'); band(ring(1.75, 1.004), ring(1.95, 1.01), '#d9a63a'); band(ring(1.95, 1.006), ring(D + 0.62, 1.03), '#f6f3ea', 1); band(ring(D + 0.62, 1.0), ring(D, 0.985), '#e4dccb', 1); band(ring(D + 0.62, 1.03), ring(D + 0.62, 1.0), '#8a5a34', 1);
+    band(ring(1.95, 1.006), ring(D, 1.012), '#f6f3ea', 2); band(ring(D, 1.012), ring(D, 0.98), '#8a5a34', 2); for (const s of [-1, 1]) P.push(box(0.2, 0.74, 0.12, 4.46, D + 0.35, GZ + s * (GW + 0.03), '#8a5a34'));
     cap(D, 0.985, '#c39a66');
     // the saloon, its windows, the upper deck with its edge and rail
     P.push(box(6, U2 - D - 0.2, 27, 0, (D + U2) / 2 - 0.1, -1.5, '#f6f3ea'), box(6.1, 0.3, 27.1, 0, D + 0.16, -1.5, '#8a5a34'), box(8.7, 0.2, 29, 0, U2 - 0.1, -1.5, '#f6f3ea'), box(8.5, 0.04, 28.8, 0, U2 + 0.01, -1.5, '#c39a66'));
@@ -27,8 +32,8 @@ const Rides = (() => {
     for (const [z, w] of [[-15.9, 1]]) for (const s of [-1, 1]) P.push(box(2.8, 0.07, 0.07, s * 2.8, U2 + 1.0, z, '#8a5a34'));
     for (const s of [-1, 1]) P.push(box(2.8, 0.07, 0.07, s * 2.8, U2 + 1.0, 12.9, '#8a5a34'));
     // stairs at both ends
-    for (const [z0, z1] of [[-19.6, -15.9], [16.6, 12.9]]) for (let k = 0; k < 9; k++) { const t = (k + 0.5) / 9; P.push(box(2.4, 0.12, Math.abs(z1 - z0) / 9 + 0.06, 0, U.lerp(D, U2, (k + 1) / 9) - 0.06, U.lerp(z0, z1, t), '#a87a4a')); }
-    for (const [z0, z1] of [[-19.6, -15.9], [16.6, 12.9]]) for (const s of [-1, 1]) { const g = new THREE.BoxGeometry(0.1, 0.3, Math.hypot(z1 - z0, U2 - D)); P.push([g, new THREE.Matrix4().makeRotationX(-Math.atan2(U2 - D, z1 - z0) + (z1 < z0 ? Math.PI : 0)).setPosition(s * 1.25, (D + U2) / 2 - 0.05, (z0 + z1) / 2), '#f6f3ea']); }
+    for (const [z0, z1] of STAIRS) for (let k = 0; k < NS; k++) { const t = (k + 0.5) / NS; P.push(box(2.4, 0.1, Math.abs(z1 - z0) / NS + 0.05, 0, U.lerp(D, U2, (k + 1) / NS) - 0.05, U.lerp(z0, z1, t), '#a87a4a')); }
+    for (const [z0, z1] of STAIRS) for (const s of [-1, 1]) { const g = new THREE.BoxGeometry(0.1, 0.3, Math.hypot(z1 - z0, U2 - D)); P.push([g, new THREE.Matrix4().makeRotationX(-Math.atan2(U2 - D, z1 - z0) + (z1 < z0 ? Math.PI : 0)).setPosition(s * 1.25, (D + U2) / 2 - 0.05, (z0 + z1) / 2), '#f6f3ea']); }
     // paddle boxes, a gold sunburst on each
     for (const s of [-1, 1]) { P.push([new THREE.CylinderGeometry(3.0, 3.0, 1.9, 22, 1, false, 0, Math.PI), new THREE.Matrix4().makeRotationZ(Math.PI / 2).setPosition(s * 5.45, 1.35, 0), '#f6f3ea']);
       P.push(box(1.9, 0.18, 6.6, s * 5.45, 1.28, 0, '#8a5a34')); for (let k = 0; k <= 8; k++) { const a = (k / 8) * Math.PI, l = 2.0; P.push([new THREE.BoxGeometry(0.05, k % 2 ? 0.16 : 0.26, l), new THREE.Matrix4().makeRotationX(-a).setPosition(s * 6.42, 1.45 + Math.sin(a) * (0.55 + l / 2), Math.cos(a) * (0.55 + l / 2)), k % 2 ? '#d9a63a' : '#c4523a']); } P.push(cyl(0.5, 0.5, 0.08, s * 6.42, 1.45, 0, '#d9a63a', 14, 0, Math.PI / 2)); }
@@ -54,12 +59,14 @@ const Rides = (() => {
     const mk = () => { const Q = [cyl(0.35, 0.35, 1.5, 0, 0, 0, '#3a3550', 8, 0, Math.PI / 2)]; for (let k = 0; k < 9; k++) { const a = k / 9 * 6.283; Q.push([new THREE.BoxGeometry(1.5, 0.7, 0.1), new THREE.Matrix4().makeRotationX(a).multiply(new THREE.Matrix4().makeTranslation(0, 2.3, 0)), '#b5402f'], [new THREE.BoxGeometry(0.1, 2.3, 0.12), new THREE.Matrix4().makeRotationX(a).multiply(new THREE.Matrix4().makeTranslation(0.6, 1.15, 0)), '#3a3550'], [new THREE.BoxGeometry(0.1, 2.3, 0.12), new THREE.Matrix4().makeRotationX(a).multiply(new THREE.Matrix4().makeTranslation(-0.6, 1.15, 0)), '#3a3550']); } return mergeParts(Q); };
     const wg = mk(), wheels = [-1, 1].map(s => { const w = new THREE.Mesh(wg, body.material); w.position.set(s * 5.45, 1.35, 0); g.add(w); return w; });
     const plank = new THREE.Mesh(mergeParts([box(3.4, 0.1, 1.7, 1.7, 0, 0, '#a87a4a'), box(3.4, 0.05, 0.05, 1.7, 0.9, 0.82, '#e9e4d8'), box(3.4, 0.05, 0.05, 1.7, 0.9, -0.82, '#e9e4d8'), box(0.06, 0.9, 0.06, 0.2, 0.45, 0.82, '#e9e4d8'), box(0.06, 0.9, 0.06, 0.2, 0.45, -0.82, '#e9e4d8'), box(0.06, 0.9, 0.06, 3.2, 0.45, 0.82, '#e9e4d8'), box(0.06, 0.9, 0.06, 3.2, 0.45, -0.82, '#e9e4d8')]), body.material); plank.position.set(4.1, D + 0.05, -12); g.add(plank);
+    // the gate in the side: shut under way, folded back along the hull at the pier
+    const gate = new THREE.Mesh(mergeParts([box(0.08, 0.5, 1.84, 0, 0.31, 0.95, '#f6f3ea'), box(0.14, 0.07, 1.88, 0, 0.6, 0.95, '#8a5a34')]), body.material); gate.position.set(4.52, D, GZ - GW); g.add(gate);
     // its smoke: round puffs that swell and thin out; its wake
     const puffs = new THREE.InstancedMesh(lump(), Object.assign(new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: G.grad }), { defines: { SOFT: 1 } }), NP); puffs.frustumCulled = false; for (let i = 0; i < NP; i++) puffs.setMatrixAt(i, new THREE.Matrix4().makeScale(0, 0, 0)); W.group.add(puffs);
     const wake = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: Paint.X.uT, uV: { value: 0 }, uC: { value: new THREE.Color('#fff') } }, vertexShader: 'varying vec2 vU; varying vec3 vP; void main(){ vU = uv; vP = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
       fragmentShader: 'varying vec2 vU; uniform float uT, uV; uniform vec3 uC; float h1(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x); } float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y); } void main(){ float s = 1.-vU.y, x = abs(vU.x-.5)*2., w = .22+.78*s, e = x/w; float n = vn(vec2(vU.x*26., vU.y*34.+uT*1.6))*.6+vn(vec2(vU.x*61., vU.y*80.+uT*2.6))*.4, arm = smoothstep(.62,.9,e)*(1.-smoothstep(.94,1.,e)), mid = (1.-smoothstep(.1,.45,e))*.8; float a = smoothstep(.42,.58,n+(arm+mid)*.34-.30*s)*(1.-smoothstep(.3,1.,s))*step(e,1.)*uV; gl_FragColor = vec4(uC, a*.8); }' })); wake.frustumCulled = false; W.group.add(wake);
     W.group.add(g);
-    const S = { g, awn, lit, bulbs, wheels, plank, puffs, wake, s: LEN - 60, v: 0, wait: 0, turn: 0, fx: 1, fz: 0, x: CX, y: 0, z: CZ, w: 0, pt: 0, pi: 0, P: Array.from({ length: NP }, () => ({ a: 9 })), hit: { tag: 'steamer', vx: 0, vz: 0 } };
+    const S = { g, gate, lit, bulbs, wheels, plank, puffs, wake, s: LEN - 60, v: 0, wait: 0, turn: 0, fx: 1, fz: 0, x: CX, y: 0, z: CZ, w: 0, pt: 0, pi: 0, P: Array.from({ length: NP }, () => ({ a: 9 })), hit: { tag: 'steamer', vx: 0, vz: 0 } };
     S.sp = { key: 'salon', x: 0, y: 0, z: 0, r: 58, w: 0, tall: true }; W.spots.push(S.sp);
     const light = [W.lamps.length]; for (const [x, z] of [[0, -8], [0, 7]]) { const l = [0, 3.4, 0]; l.lx = x; l.lz = z; W.lamps.push(l); (S.lamps = S.lamps || []).push(l); }
     return S;
@@ -70,7 +77,7 @@ const Rides = (() => {
     let y = -1e9; const put = (v) => { if (v <= yMax && v > y) y = v; };
     if (Math.abs(lz) < HL && Math.abs(lx) < beam(lz) + 0.05) put(D);
     if (S.v === 0 && S.wait > 0.5 && lx > 4 && lx < 7.6 && Math.abs(lz + 12) < 0.9) put(U.lerp(D, 2.72, (lx - 4.1) / 3.4));
-    if (Math.abs(lx) < 1.25) { if (lz > -19.7 && lz < -15.9) put(U.lerp(D, U2, (lz + 19.7) / 3.8)); if (lz < 16.7 && lz > 12.9) put(U.lerp(D, U2, (16.7 - lz) / 3.8)); }
+    if (Math.abs(lx) < 1.25) { const h = stairY(lz); if (h !== null) put(h); }
     if (Math.abs(lx) < 4.35 && lz > -16 && lz < 13) put(U2);
     if (Math.abs(lx) < 1.8 && Math.abs(lz - 9) < 1.5) put(U2 + 2.26);
     if (Math.abs(lx) > 4.3 && Math.abs(lx) < 6.5 && Math.abs(lz) < 2.9) put(1.35 + Math.sqrt(9 - lz * lz));
@@ -81,11 +88,10 @@ const Rides = (() => {
     const [lx, lz] = local(S, p.pos.x, p.pos.z), y = p.pos.y; if (Math.abs(lz) > HL + 1 || Math.abs(lx) > 7 || y < D - 0.5 || y > U2 + 9) return false;
     let X = lx, Z = lz; const r = 0.4, g = p.mode === 'ground', gate = S.v === 0 && Math.abs(lz + 12) < 0.75;
     const out = (x0, x1, z0, z1) => { if (X > x0 - r && X < x1 + r && Z > z0 - r && Z < z1 + r) { const a = X - x0 + r, b = x1 + r - X, c = Z - z0 + r, d = z1 + r - Z, m = Math.min(a, b, c, d); if (m === a) X = x0 - r; else if (m === b) X = x1 + r; else if (m === c) Z = z0 - r; else Z = z1 + r; } };
-    if (y < U2 - 0.5) { if (Math.abs(X) > 1.2 || Z > -15.6 && Z < 12.6) out(-3, 3, -15, 12); if (g && !gate && Math.abs(X) > beam(Z) - 0.38) X = Math.sign(X) * Math.max(0, beam(Z) - 0.38); if (g) Z = U.clamp(Z, -HL + 0.9, HL - 1.2); }
+    if (y < U2 - 0.5) { { const h = stairY(Z); if (h !== null && y < h - 0.45 && Math.abs(X) < 1.3 + r) X = (Math.sign(X) || 1) * (1.3 + r); }      // (beside or under the stairs: they are in the way)
+      if (Math.abs(X) > 1.2 || Z > -15.6 && Z < 12.6) out(-3, 3, -15, 12); if (g && !gate && Math.abs(X) > beam(Z) - 0.38) X = Math.sign(X) * Math.max(0, beam(Z) - 0.38); if (g) Z = U.clamp(Z, -HL + 0.9, HL - 1.2); }
     else { const h = y - U2; if (h < 5) { const q = Math.hypot(X, Z - 1.2); if (q < 1.45) { const k = 1.45 / (q || 1); X = X * k || 1.45; Z = 1.2 + (Z - 1.2) * k; } } if (h < 2) out(-1.6, 1.6, 7.7, 10.3); if (g && h < 0.6) { if (Math.abs(X) > 3.85) X = Math.sign(X) * 3.85; if (Math.abs(X) > 1.0) Z = U.clamp(Z, -15.5, 12.5); } }
     if (X !== lx || Z !== lz) { const [x, z] = world(S, X, Z), nx = x - p.pos.x, nz = z - p.pos.z, l = Math.hypot(nx, nz) || 1, vn = (p.vel.x * nx + p.vel.z * nz) / l; if (vn < 0) { p.vel.x -= nx / l * vn; p.vel.z -= nz / l * vn; } p.pos.x = x; p.pos.z = z; }
-    // (from above, the awning would hide you: it is not drawn while you stand under it)
-    S.awn.visible = !(y > U2 - 0.5 && y < U2 + 1.5 && Math.abs(X) < 4.4 && Z > -15 && Z < -3 && G.camera.position.y > U2 + 2.4);
     return g && y < U2 + 4;
   }
   const _m = new THREE.Matrix4(), _c = new THREE.Color(), _day = new THREE.Color('#4d6580'), _lit = new THREE.Color('#ffd58a');
@@ -98,8 +104,8 @@ const Rides = (() => {
     const [x, z] = at(S.s), [xa, za] = at(S.s - 1), [xb, zb] = at(S.s + 1), l = Math.hypot(xb - xa, zb - za), fx = (xb - xa) / l, fz = (zb - za) / l;
     S.w = dt > 0 ? U.clamp((S.fz * fx - S.fx * fz) / dt, -0.2, 0.2) : 0;      // (how fast it turns: it carries you round with it)
     S.hit.vx = dt > 0 ? U.clamp((x - S.x) / dt, -9, 9) : 0; S.hit.vz = dt > 0 ? U.clamp((z - S.z) / dt, -9, 9) : 0; S.x = x; S.z = z; S.fx = fx; S.fz = fz; S.t = (S.t || 0) + dt;
-    S.g.position.set(x, 0, z); S.g.rotation.set(Math.sin(S.t * 0.5) * 0.004, Math.atan2(fx, fz), Math.sin(S.t * 0.7) * 0.006); S.turn += S.v / 2.5 * dt; for (const w of S.wheels) w.rotation.x = S.turn;
-    S.plank.visible = S.v === 0 && S.wait > 0; const n = Paint.on ? Math.max(Sky.night, WX.S.cloud * 0.25) : Sky.night; S.lit.material.color.copy(_day).lerp(_lit, n).multiplyScalar(0.75 + n * 0.75); S.bulbs.material.color.set('#ffe6b0').multiplyScalar(0.85 + 1.5 * n);
+    S.g.position.set(x, 0, z); S.g.rotation.set(Math.sin(S.t * 0.5) * 0.004, Math.atan2(fx, fz), Math.sin(S.t * 0.7) * 0.006); S.g.updateMatrixWorld(); S.turn += S.v / 2.5 * dt; for (const w of S.wheels) w.rotation.x = S.turn;
+    S.plank.visible = S.v === 0 && S.wait > 0; S.gate.rotation.y = U.damp(S.gate.rotation.y, S.plank.visible ? 3.05 : 0, 4, dt); const n = Paint.on ? Math.max(Sky.night, WX.S.cloud * 0.25) : Sky.night; S.lit.material.color.copy(_day).lerp(_lit, n).multiplyScalar(0.75 + n * 0.75); S.bulbs.material.color.set('#ffe6b0').multiplyScalar(0.85 + 1.5 * n);
     for (const q of S.lamps) { const [a, b] = world(S, q.lx, q.lz); q[0] = a; q[2] = b; q[1] = U2 + 2.2; }
     S.sp.x = x; S.sp.z = z; S.sp.y = D;
     // smoke
@@ -166,11 +172,18 @@ const Rides = (() => {
   function init(world) {
     W = world; W.leap = leap; R.steam = steamer(); R.tie = tether(5, -514); sail(R.steam, 0);
     const r = U.rng(505); R.free = [0, 1, 2, 3, 4, 5].map(i => Object.assign(balloon(PAL[(i + 1) % 5], i % 3, 0.9 + r() * 0.35), { cx: -140 + (r() - 0.5) * 340, cz: -60 + (r() - 0.5) * 500, ra: 170 + r() * 260, w: (r() < 0.5 ? -1 : 1) * (0.004 + r() * 0.003), a: r() * 6.28, y: 112 + r() * 90, lift: 0, ph: r() * 20 }));
+    { const L = W.slabs; if (L && L.ray) { const ray = L.ray; L.ray = (o, d, len) => { const a = ray.call(L, o, d, len), b = overhead(o, d, len); return a === null || a === undefined ? b : b === null ? a : Math.min(a, b); }; } }
     const prev = W.groundExtra; W.groundExtra = (x, z, yMax, rr) => {
       let a = prev(x, z, yMax, rr); const S = R.steam, b = R.tie;
       if (Math.abs(x - S.x) < 26 && Math.abs(z - S.z) < 26) { const [lx, lz] = local(S, x, z), y = deckAt(S, lx, lz, yMax); if (y > -1e8 && (!a || y > a.y)) { const h = S.hit; a = { y, hit: { tag: 'steamer', vx: h.vx + S.w * (z - S.z), vz: h.vz - S.w * (x - S.x) } }; } }
       if (Math.abs(x - b.x) < 5 + 9 && Math.abs(z - b.z) < 5 + 9) { if (Math.abs(x - b.x) < 1.42 && Math.abs(z - b.z) < 1.42 && b.y + 0.2 <= yMax && (!a || b.y + 0.2 > a.y)) a = { y: b.y + 0.2, hit: b.hit }; const d = Math.hypot(x - b.x0, z - b.z0); if (d < 4.35 && b.y0 <= yMax && (!a || b.y0 > a.y)) a = { y: b.y0, hit: b.padHit }; }
       return a; };
+  }
+  // the camera keeps under the awning and under the upper deck when you do (Slabs know only what stands still)
+  function overhead(o, d, len) {
+    const S = R.steam; if (d.y < 1e-4 || Math.abs(o.x - S.x) > 34 || Math.abs(o.z - S.z) > 34) return null; let best = null;
+    for (const [y, hx, z0, z1] of [[U2 + 2.5, 4.2, -14.6, -4.4], [U2 - 0.2, 4.35, -16, 13]]) { const t = (y - o.y) / d.y; if (t < 0 || t > len || best !== null && t > best) continue; const [lx, lz] = local(S, o.x + d.x * t, o.z + d.z * t); if (Math.abs(lx) < hx && lz > z0 && lz < z1) best = t; }
+    return best;
   }
   function update(dt) {
     if (!W) return; const S = R.steam, p = Game.player; sail(S, dt); R.aboard = Game.state === 'play' && keepIn(S, p); rise(R.tie, dt);
@@ -179,6 +192,6 @@ const Rides = (() => {
   }
   // where the passengers sit and stand: [across, along, height, facing, sitting]
   R.seats = [[3.25, -12, U2, -1.57, 1], [3.25, -11.3, U2, -1.57, 1], [-3.25, -9.6, U2, 1.57, 1], [-3.25, -7, U2, 1.57, 1], [3.25, -6.4, U2, -1.57, 1], [3.25, 4.9, U2, -1.57, 1], [3.75, 11, U2, 1.57, 0], [-3.7, 6.6, U2, -1.57, 0], [-1.6, 12.2, U2, 0.2, 0], [0.9, 19.6, D, 0.1, 0], [-0.8, 20.2, D, -0.2, 0], [3.7, -2.2, U2, 1.4, 0]];
-  R.seat = (i) => { const S = R.steam, q = R.seats[i], [x, z] = world(S, q[0], q[1]); return [x, q[2], z, Math.atan2(S.fx, S.fz) + q[3], q[4]]; };
+  R.seat = (i) => { const S = R.steam, q = R.seats[i]; _v.set(q[0], q[2], q[1]); S.g.localToWorld(_v); return [_v.x, _v.y, _v.z, Math.atan2(S.fx, S.fz) + q[3], q[4]]; };      // (with the ship's own sway)
   return Object.assign(R, { init, update, deckAt, local, leap, LEN, PATH });
 })();

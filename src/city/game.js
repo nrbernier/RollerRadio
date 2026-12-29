@@ -449,7 +449,7 @@ function updateListening(dt) {
         // face away from the bench, towards the view (downhill, or the lake)
         const ax = best.alongX ? 0 : 1, az = best.alongX ? 1 : 0;
         const down = terrainAt(best.x + ax * 6, best.z + az * 6) < terrainAt(best.x - ax * 6, best.z - az * 6) ? 1 : -1;
-        p.yaw = Math.atan2(ax * down, az * down); const h = best.half ? -best.half : 0; p.pos.set(best.x + (best.alongX ? h : 0), best.y, best.z + (best.alongX ? 0 : h));
+        p.yaw = best.yaw ?? Math.atan2(ax * down, az * down); const h = best.half ? -best.half : 0; p.pos.set(best.x + (best.alongX ? h : 0), best.y, best.z + (best.alongX ? 0 : h));
       }
     }
   } else Game.still = 0;
@@ -521,7 +521,7 @@ function loop(now) {
   }
   if (Game.state !== 'paused' && Game.state !== 'photo') {
     for (const d of W.dyn) d.update(dt, bi);
-    Life.update(dt, bi, Game.state === 'play' ? p.pos : G.camera.position); Fauna.update(dt, bi, Game.state === 'play' ? p.pos : G.camera.position); Rides.update(dt); Isle.update(dt); Glide.update(dt); Skater.update(dt); Fair.update(dt); Night.update(dt, bi); Town.update(dt, bi);
+    Rides.update(dt); Life.update(dt, bi, Game.state === 'play' ? p.pos : G.camera.position);      /* (the boat first: whoever sits on it goes where it is now, not where it was) */ Fauna.update(dt, bi, Game.state === 'play' ? p.pos : G.camera.position); Isle.update(dt); Glide.update(dt); Skater.update(dt); Fair.update(dt); Night.update(dt, bi); Town.update(dt, bi);
     if (Game.state === 'play') { updateWorld(dt, bi); updateGrindHint(dt, bi); }
     Game.fx.update(dt);
     WX.update(dt, Game.state === 'play' ? p.pos : null); EV.update(dt); Sky.update(dt, G.camera.position); if (Game.state === 'play') Ambience.update(dt, p.pos);

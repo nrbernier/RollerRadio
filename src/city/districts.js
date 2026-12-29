@@ -225,12 +225,14 @@ function districtKit(K, S, F) {
   };
   H.bench = (x, z, alongX = true, o = {}) => {
     const y = o.y ?? terrainAt(x, z) + 0.02, wood = new THREE.Color(o.color || '#b8743a');
+    // which way it faces: downhill if there is a slope to look down; whoever sits on it (people, you, a cat) looks the same way
+    const ax = alongX ? 0 : 1, az = alongX ? 1 : 0, fall = terrainAt(x - ax * 8, z - az * 8) - terrainAt(x + ax * 8, z + az * 8), yaw = o.yaw ?? Math.atan2(ax, az) + ((Math.abs(fall) > 0.25 ? fall > 0 : (alongX ? x * 3 + z : x + z * 3) % 2 < 1) ? 0 : Math.PI);
     // the model sheet's slatted bench, stretched to the game's 4 m; collision and the hidden grind rail as before
-    H.kitPut(FURN['Bench'], Object.assign({}, KIT.STREET_PAL, { wood: '#' + wood.getHexString(), wood2: '#' + wood.clone().multiplyScalar(1.15).getHexString() }), x, y, z, alongX ? ((x * 3 + z) % 2 < 1 ? 0 : Math.PI) : ((x + z * 3) % 2 < 1 ? Math.PI / 2 : -Math.PI / 2), [2.3, 1, 1], { solid: false });
+    H.kitPut(FURN['Bench'], Object.assign({}, KIT.STREET_PAL, { wood: '#' + wood.getHexString(), wood2: '#' + wood.clone().multiplyScalar(1.15).getHexString() }), x, y, z, yaw, [2.3, 1, 1], { solid: false });
     { const hw = 2, hd = 0.4, [x0, x1, z0, z1] = alongX ? [x - hw, x + hw, z - hd, z + hd] : [x - hd, x + hd, z - hw, z + hw];
       W.boxes.push({ x0, y0: y + 0.38, z0, x1, y1: y + 0.5, z1 }); W.boxes.push({ x0, y0: y, z0, x1, y1: y + 0.38, z1, tag: 'benchleg' });
       if (o.rail ?? true) { if (alongX) K.rail([[x0 + 0.1, y + 0.52, z], [x1 - 0.1, y + 0.52, z]], { hidden: true }); else K.rail([[x, y + 0.52, z0 + 0.1], [x, y + 0.52, z1 - 0.1]], { hidden: true }); } }
-    W.benches.push({ x, y, z, alongX, view: o.view });
+    W.benches.push({ x, y, z, alongX, yaw, view: o.view });
   };
   // a paved patch that follows the ground (sampled on the terrain grid so it sits flush)
   H.patch = (r, color, kind = 'walk', lift = 0.06) => {

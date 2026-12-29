@@ -15,7 +15,7 @@ function fillKit(H) {
       if (FLOWERS.includes(col) && sx < 0.5) return flower(x, y, z, sx, sy, col);
       const c = parseInt(col.slice(1), 16), R = c >> 16, G = c >> 8 & 255, Bl = c & 255; if (G > R * 1.03 && G > Bl * 1.2) kind = 'vine';
     }
-    _q.setFromEuler(_e.set(rx, ry, rz)); _m.compose(_v.set(x, y, z), _q, _s.set(sx, sy, sz)); B.addShape(sh, _m, col, kind, ol);
+    _q.setFromEuler(_e.set(rx, ry, rz, 'YXZ')); _m.compose(_v.set(x, y, z), _q, _s.set(sx, sy, sz)); B.addShape(sh, _m, col, kind, ol);
   };
   const BALL = prepShape(new THREE.SphereGeometry(1, 6, 4)), CYL6 = prepShape(new THREE.CylinderGeometry(1, 1, 1, 6)), TUFT = prepShape(TUFTG); TUFT.solid = null; H.SH = { BOX, CYL, ICO, CONE, WHEEL, FERN, BALL, CYL6, TUFT };
   const FLOWERS = ['#e4572e', '#f2c14e', '#d9779a', '#f2efe6', '#8a5a9e', '#ff9a4a'];
@@ -102,7 +102,8 @@ function fillKit(H) {
         put(BOX, xm, ym + h / 2 - 0.15, zm, w, h + 0.3, len + 0.06, col, kind, 0.05, yaw, pitch);
         if (o.top) put(BOX, xm, ym + h + 0.02, zm, w + 0.1, 0.08, len + 0.06, o.top, 'plain', 0.02, yaw, pitch);
         if (o.shrub) put(ICO, xm, ym + h + 0.1, zm, w * 0.8, 0.45, len * 0.55, o.shrub, o.kind === 'vine' ? 'vine' : 'flat', 0.05, yaw);
-        W.boxes.push({ x0: Math.min(x0, x1) - w / 2, y0: ym - 1, z0: Math.min(z0, z1) - w / 2, x1: Math.max(x0, x1) + w / 2, y1: Math.max(y0, y1) + h - (Math.abs(y1 - y0) > 0.3 ? 0.3 : 0), z1: Math.max(z0, z1) + w / 2, tag: 'ledge' });
+        // (what you bump into follows the slope too, in short pieces)
+        const m = Math.max(1, Math.ceil(Math.abs(y1 - y0) / 0.25)); for (let j = 0; j < m; j++) { const a = j / m, b = (j + 1) / m, X0 = U.lerp(x0, x1, a), X1 = U.lerp(x0, x1, b), Z0 = U.lerp(z0, z1, a), Z1 = U.lerp(z0, z1, b), Y0 = U.lerp(y0, y1, a), Y1 = U.lerp(y0, y1, b); W.boxes.push({ x0: Math.min(X0, X1) - w / 2, y0: Math.min(Y0, Y1) - 1, z0: Math.min(Z0, Z1) - w / 2, x1: Math.max(X0, X1) + w / 2, y1: Math.min(Y0, Y1) + h, z1: Math.max(Z0, Z1) + w / 2, tag: 'ledge' }); }
         if (k === 0 && i === 0) railPts.push([x0, y0 + h + 0.03, z0]);
         railPts.push([x1, y1 + h + 0.03, z1]);
       }

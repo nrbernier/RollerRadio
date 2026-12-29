@@ -2,7 +2,7 @@
 //  LIFE — people, cars, boats, birds
 // ============================================================
 const Life = (() => {
-  const aboard = [];
+  const aboard = [], SEAT = 0.74;      // (from someone's feet, standing, to the underside of their thighs, sitting)
   let W, cars = [], buses = [], boats = [], flocks = [], pigeons = [], ducks = [], gulls = [];
   let birdIM, duckIM, swanIM, dogIM;
   const walkers = [], standers = [], all = [], dogs = [], actors = [];
@@ -345,7 +345,7 @@ const Life = (() => {
           const pose = pt[4] || e.pose, y = pt[3] ?? terrainAt(pt[0], pt[1]);
           if (pose !== 'sit' && !e.play && blocked(pt[0], pt[1], y)) continue;      // (people built into a wall or a house: left out)
           const s = person(e.style, r, { x: pt[0], z: pt[1], yaw0: pt[2] || 0, pose, sit: pose === 'sit' || pose === 'ground' });
-          s.y = pose === 'sit' ? y - 0.8 * s.sc : pose === 'ground' ? y - 0.82 * s.sc + 0.12 : y;
+          s.y = pose === 'sit' ? y - SEAT * s.sc : pose === 'ground' ? y - 0.82 * s.sc + 0.12 : y;
           if (e.play) { const w = Busker.WHO[e.play]; Object.assign(s, { play: e.play, torso: w.torso === 'tee' ? 'jacket' : w.torso, top: w.top, pants: w.pants, leg: w.leg, hat: null, skin: w.skin, hair: w.hair, hairV: w.hairV, acc: [], accC: [], style: w.style, sc: w.torso === 'dress' ? 0.95 : 1, wide: 1, ph: 1.4, umb: false, dt: Object.assign({ spec: false, beard: false, shorts: false, hair: w.hairV, tee: w.torso === 'tee' }, w.look) }); }
           if (e.kids) s.sc = 0.62 + r() * 0.1;
           if (pose === 'ground') s.when = () => Sky.night < 0.55;      // (picnics and sunbathers go home at night)
@@ -356,9 +356,9 @@ const Life = (() => {
     for (const b of benchSit) {
       const end = r() < 0.5 ? -1.1 : 1.1, side = r() < 0.5 ? -1 : 1;
       const x = b.alongX ? b.x + end : b.x, z = b.alongX ? b.z : b.z + end;
-      const yaw = b.alongX ? (side > 0 ? 0 : Math.PI) : (side > 0 ? Math.PI / 2 : -Math.PI / 2);
+      const yaw = b.yaw ?? (b.alongX ? (side > 0 ? 0 : Math.PI) : (side > 0 ? Math.PI / 2 : -Math.PI / 2));      // (no back to it: either side)
       const st = person(pickStyle(x, z), r, { x: x - Math.sin(yaw) * 0.1, z: z - Math.cos(yaw) * 0.1, yaw0: yaw, pose: 'sit', sit: true, onBench: true });
-      st.y = b.y + 0.5 - 0.8 * st.sc; standers.push(st); b.half = end;
+      st.y = b.y + 0.5 - SEAT * st.sc; standers.push(st); b.half = end;
     }
     for (const s of standers) { s.yaw = s.yaw0; if (!s.talk && !s.sit && r() < 0.18 && !s.play) s.phone = true; if (s.sit && r() < 0.2) s.phone = true; }
     const busks = (W.spots || []).filter(sp => sp.key.startsWith('busk_'));
@@ -635,7 +635,7 @@ const Life = (() => {
       a.stepV = Math.cos(ph); emit(a, run > 0 ? Math.sin(ph) * (run > 0.6 ? 0.75 : 0.4) : 0, run > 0 ? Math.abs(Math.cos(ph)) * 0.08 * run : 0, run > 0 ? 'walk' : 'stand');
     }
     // the steamer's passengers: they go where it goes
-    for (const s of aboard) { const q = Rides.seat(s.seat); if (Math.abs(q[0] - fx) > R || Math.abs(q[2] - fz) > R || slot >= cap) continue; s.x = q[0]; s.y = q[1]; s.z = q[2]; s.t += dt; s.yaw = q[3] + Math.sin(s.t * 0.23 + s.ph) * 0.3; emit(s, 0, 0, q[4] ? 'sit' : 'stand'); }
+    for (const s of aboard) { const q = Rides.seat(s.seat); if (Math.abs(q[0] - fx) > R || Math.abs(q[2] - fz) > R || slot >= cap) continue; s.x = q[0]; s.y = q[4] ? q[1] + 0.52 - SEAT * s.sc : q[1]; s.z = q[2]; s.t += dt; s.yaw = q[3] + (q[4] ? 0 : Math.sin(s.t * 0.23 + s.ph) * 0.3); emit(s, 0, 0, q[4] ? 'sit' : 'stand'); }
     for (const s of standers) {
       if (Math.abs(s.x - fx) > R || Math.abs(s.z - fz) > R || slot >= cap) continue;
       if (s.when && !s.when()) continue;
