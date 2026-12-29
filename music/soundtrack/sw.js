@@ -16,7 +16,7 @@ const CACHE = 'downtone-soundtrack', FILES = {
 "type": "application/manifest+json"
 },
 "img/arcade.jpg": {
-"sha": "47da56f54e1fb7d07b1d55ead3275c51772e22cb4ce74a44f7c93f4cde2caa51",
+"sha": "199318275c5c7c28606100c28f056192800c82153275eb890a7dea22fa45df9e",
 "type": "image/jpeg"
 },
 "img/arch.jpg": {
@@ -36,7 +36,7 @@ const CACHE = 'downtone-soundtrack', FILES = {
 "type": "image/jpeg"
 },
 "img/baths.jpg": {
-"sha": "9607026a59ef3f3bd0e50c783adba82fab52825a60d5e26e6ba628605002ff1b",
+"sha": "439b90a3881dcb98f3ff8436b34dfd9219eb7aec428cb1214a166182969970f2",
 "type": "image/jpeg"
 },
 "img/bell.jpg": {
@@ -84,7 +84,7 @@ const CACHE = 'downtone-soundtrack', FILES = {
 "type": "image/jpeg"
 },
 "img/cinema.jpg": {
-"sha": "423cbe50beb5b6a48cb3887e18e24db9d381d97a64e35f606e6fe38ade3858a6",
+"sha": "63f2950d26f0fc7e4b92dcdbbd6dcf0919a7bee30aae3e3e8529c46a9e78faec",
 "type": "image/jpeg"
 },
 "img/crag.jpg": {
@@ -100,7 +100,7 @@ const CACHE = 'downtone-soundtrack', FILES = {
 "type": "image/jpeg"
 },
 "img/diner.jpg": {
-"sha": "8b04c1998ccc507eccf5eecbf2de6e0dcabc73cbea5838551104c12e43b15757",
+"sha": "2aed1d4de94bbf480e1c9cf415ad92b1c6f0f38a3f96edbca051983d9867880c",
 "type": "image/jpeg"
 },
 "img/dish.jpg": {
@@ -132,7 +132,7 @@ const CACHE = 'downtone-soundtrack', FILES = {
 "type": "image/jpeg"
 },
 "img/glass.jpg": {
-"sha": "c3ee83f3a9709daecbe70abd88599f147fbb3bc8c74338572753ee0adf28228a",
+"sha": "5e62aa96e249774eaa4df28d67be2609cc1023a35a0e45e4458977118f679ddd",
 "type": "image/jpeg"
 },
 "img/glide.jpg": {
@@ -148,7 +148,7 @@ const CACHE = 'downtone-soundtrack', FILES = {
 "type": "image/jpeg"
 },
 "img/library.jpg": {
-"sha": "49cac55fde93d28f03cea2177e585ed5cfe7a5a214ae67c1b01416e115ad9bda",
+"sha": "97a0320db85389a5fde8faaa848193d4941a3134779f5511550fc6862a0fc81d",
 "type": "image/jpeg"
 },
 "img/light.jpg": {
@@ -168,7 +168,7 @@ const CACHE = 'downtone-soundtrack', FILES = {
 "type": "image/jpeg"
 },
 "img/museum.jpg": {
-"sha": "9332cf872d49f8615f8ed2cb8d45d3aabb6297a661223970c31c38029ef5f595",
+"sha": "23d6acd2a7ed05b1eef9e3117f9f5b1d3f1f36d7333e654ba7e300cff58daf39",
 "type": "image/jpeg"
 },
 "img/n_business.jpg": {
@@ -268,7 +268,7 @@ const CACHE = 'downtone-soundtrack', FILES = {
 "type": "image/jpeg"
 },
 "img/roof.jpg": {
-"sha": "470afae5354cce14c59f921232ce1b7895efdc78e2d8b1c0849078bc2fa1cdfb",
+"sha": "e8ed127f947bc2e1135d59dbc0da14a6512d83045a4043beb7d85df957957a22",
 "type": "image/jpeg"
 },
 "img/ship.jpg": {

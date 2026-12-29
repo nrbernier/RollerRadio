@@ -203,6 +203,7 @@ void main(){ vec3 n = normalize(vN), v = vP-cameraPosition; float d = length(v);
   const roof = { slope(x, z, o) { const u = x - site.x, v = z - site.z, e = 0.15; o[0] = U.clamp((roofH(u + e, v) - roofH(u - e, v)) / (2 * e), -2, 2); o[1] = U.clamp((roofH(u, v + e) - roofH(u, v - e)) / (2 * e), -2, 2); return o; } };
   function init(W) {
     const s = W.spots.find(s => s.key === 'glasshouse'); if (!s) return; site = { x: s.x, y: s.y, z: s.z };
+    { const up = W.updateCells; W.updateCells = function (x, z, ...o) { for (const m of sheets) m.visible = Math.hypot(m.position.x - x, m.position.z - z) < m.userData.reach; return up.call(W, x, z, ...o); }; }
     const prev = W.groundExtra; W.groundExtra = (x, z, yMax, rr) => {
       const a = prev(x, z, yMax, rr), u = x - site.x, v = z - site.z; if (Math.abs(u) > 15.5 || Math.abs(v) > 22.5) return a;
       let y = -1e9, hit = null; const q = Math.hypot(u, v), put = (h, t) => { if (site.y + h <= yMax && site.y + h > y) { y = site.y + h; hit = t; } };
@@ -210,6 +211,7 @@ void main(){ vec3 n = normalize(vN), v = vP-cameraPosition; float d = length(v);
       const h = roofH(u, v); if (h > 0) put(h, roof); return hit && (!a || y > a.y) ? { y, hit } : a; };
   }
   // (the same sheets of leaves, for another garden: the car park's roof)
-  const leaves = (H, S, x, y, z) => { const m = new THREE.Mesh(S.geo(), leafMat || (leafMat = leafMaterial())); m.position.set(x, y, z); H.W.group.add(m); return m; };
+  const leaves = (H, S, x, y, z) => { const m = new THREE.Mesh(S.geo(), leafMat || (leafMat = leafMaterial())); m.position.set(x, y, z); H.W.group.add(m); m.geometry.computeBoundingSphere(); m.userData.reach = m.geometry.boundingSphere.radius + 190; sheets.push(m); return m; };
+  const sheets = [];      // (not drawn from far off: nobody sees a leaf from there)
   return { build, init, sheet, col, oval, sword, leaves, lily: (...a) => P.lily(...a) };
 })();
