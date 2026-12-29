@@ -161,7 +161,7 @@ function districtKit(K, S, F) {
     if (o.solid === false) B.noSolid++;      // (its own colliders are set by the caller: a bench, whose seat is a grind)
     for (const p of parts) {
       const g = Models.geo(p); let sh = _kp.get(g); if (!sh) _kp.set(g, sh = prepShape(g));
-      const light = p.tag === 'light', col = light ? (o.glow || pal[p.col] || p.col) : p.col[0] === '#' ? p.col : (pal[p.col] || '#ff00ff');
+      const lamp = p.tag === 'light', light = lamp && !o.off, col = lamp && o.off ? '#' + new THREE.Color(pal[p.col] || p.col).multiplyScalar(0.62).lerp(new THREE.Color('#8f969c'), 0.3).getHexString() : light ? (o.glow || pal[p.col] || p.col) : p.col[0] === '#' ? p.col : (pal[p.col] || '#ff00ff');
       _km.multiplyMatrices(_kb, Models.mat(p));
       B.addShape(sh, _km, col, light ? 'lamp' : 'plain', light || Math.min(...p.size) < 0.05 ? 0 : (o.outline ?? 0.025));
     }

@@ -52,10 +52,10 @@ const Fauna = (() => {
     // ---- fireflies: points that glow at night over the clearings, the pond and the lawn ----
     const nF = 360, fp = new Float32Array(nF * 3), fc = new Float32Array(nF * 3), base = [];
     const fz = [[P.x, P.z, P.r + 30], [-640, -120, 40], [-560, -700, 46], [-600, -420, 60], [-300, 480, 140], [-200, -720, 50], [-560, 180, 70]];
-    for (let i = 0; i < nF; i++) { const [cx, cz, cr] = fz[i % fz.length], a = r() * 6.28, dd = Math.sqrt(r()) * cr, x = cx + Math.cos(a) * dd, z = cz + Math.sin(a) * dd; base.push([x, terrainAt(x, z) + 0.6 + r() * 2.2, z, r() * 9, 0.3 + r() * 0.7]); }
+    for (let i = 0; i < nF; i++) { const [cx, cz, cr] = fz[i % fz.length]; let x = 0, z = 0; for (let k = 0; k < 12; k++) { const a = r() * 6.28, dd = Math.sqrt(r()) * cr; x = cx + Math.cos(a) * dd; z = cz + Math.sin(a) * dd; if (z < shoreZ(x) - 14 && terrainAt(x, z) > 1.2 && !inCanal(x, z)) break; }      /* (over grass, never out on the lake) */ base.push([x, terrainAt(x, z) + 0.6 + r() * 2.2, z, r() * 9, 0.3 + r() * 0.7]); }
     const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.BufferAttribute(fp, 3)); fg.setAttribute('color', new THREE.BufferAttribute(fc, 3));
     const dot = canvasTex(32, 32, (x, w, h) => { const gr = x.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, w, h); }).tex;
-    flies = new THREE.Points(fg, new THREE.PointsMaterial({ map: dot, size: 0.9, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    flies = new THREE.Points(fg, new THREE.PointsMaterial({ map: dot, size: 0.34, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
     flies.frustumCulled = false; flies.userData.base = base; W.group.add(flies);
     // ---- shafts of sunlight, only where the forest is dense: they lean with the sun ----
     {
@@ -250,13 +250,13 @@ const Fauna = (() => {
     }
     // fireflies
     if (flies) {
-      flies.visible = night > 0.25;
+      const warm = night * (1 - Math.min(1, WX.S.rain * 2 + WX.S.snow * 2 + WX.S.fog * 0.9 + WX.S.white * 2)); flies.visible = night > 0.25 && warm > 0.05;
       if (flies.visible) {
         const pos = flies.geometry.attributes.position.array, col = flies.geometry.attributes.color.array, base = flies.userData.base;
         for (let i = 0; i < base.length; i++) {
           const b = base[i], ph = t * 0.4 + b[3];
           pos[i * 3] = b[0] + Math.sin(ph * 1.3) * 1.5; pos[i * 3 + 1] = b[1] + Math.sin(ph * 0.9) * 0.6; pos[i * 3 + 2] = b[2] + Math.cos(ph * 1.1) * 1.5;
-          const blink = Math.max(0, Math.sin(t * (1.5 + b[4]) + b[3] * 3)) ** 3 * night * b[4];
+          const blink = Math.max(0, Math.sin(t * (1.5 + b[4]) + b[3] * 3)) ** 3 * warm * b[4] * 1.6;
           col[i * 3] = 0.85 * blink; col[i * 3 + 1] = 1.0 * blink; col[i * 3 + 2] = 0.35 * blink;
         }
         flies.geometry.attributes.position.needsUpdate = true; flies.geometry.attributes.color.needsUpdate = true;

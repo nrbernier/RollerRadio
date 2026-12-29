@@ -46,7 +46,7 @@ function streetDetails(H, T) {
           if (fine && parked.some(p => Math.hypot(p[0] - x, p[1] - z) < 5.6)) fine = false;
           if (fine) {
             const V = pick(r, cars); let parts = built.get(V.name); if (!parts) built.set(V.name, parts = V.build().filter(p => !(p.s === 'cyl' && p.size[0] < 0.2)).map(p => p.s === 'cyl' && p.seg > 8 ? Object.assign({}, p, { seg: 8 }) : p)); const yaw = yawTo(ux, uz) + (side > 0 ? PI : 0) + (r() - 0.5) * 0.05, y = terrainAt(x, z) + 0.1, sl = [0, 0]; terrainAt(x, z, sl);
-            H.kitPut(parts, Object.assign({}, SP, { paint: pick(r, V.name === 'Taxi' ? V.paints : V.paints.concat(['#c9ccd2', '#e8e2d4', '#2f5f7a', '#b5402f'])) }), x, y, z, yaw, 1, { solid: false }); void sl;
+            H.kitPut(parts, Object.assign({}, SP, { paint: pick(r, V.name === 'Taxi' ? V.paints : V.paints.concat(['#c9ccd2', '#e8e2d4', '#2f5f7a', '#b5402f'])) }), x, y, z, yaw, 1, { solid: false, off: true }); void sl;      /* (parked: its lights are out) */
             solid(x, z, yaw, 0, 0, V.box[0] - 0.1, V.box[2] - 0.2, y - 1, y + 0.95, { tag: 'car' }); solid(x, z, yaw, 0, V.name === 'Delivery van' ? -0.7 : -0.3, V.box[0] - 0.3, V.name === 'Delivery van' ? 3.3 : 2.0, y + 0.9, y + V.box[1] - 0.02, { tag: 'car' });
             // its bay, painted
             const Q = [], g = (e, o) => { const X = ax + ux * (t + e) + nx * o, Z = az + uz * (t + e) + nz * o; return [X, terrainAt(X, Z) + 0.119, Z]; }, o1 = off(L) - 0.25, o0 = o1 - 2.05; for (const e of [-2.75, 2.75]) quad(Q, g(e - 0.06, o0), g(e + 0.06, o0), g(e + 0.06, o1), g(e - 0.06, o1)); for (const e of [-2.75, 1.95]) quad(Q, g(e, o0 - 0.06), g(e + 0.8, o0 - 0.06), g(e + 0.8, o0 + 0.06), g(e, o0 + 0.06)); tri(Q, '#efe9da', 'paint'); parked.push([x, z]); nCar++; run++;

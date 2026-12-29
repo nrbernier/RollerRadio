@@ -309,9 +309,9 @@ function buildLakeshore(H) {
   B.add(new THREE.ConeGeometry(3, 3, 12), new THREE.Matrix4().makeTranslation(lx, py + 22.5, lz), '#2a2a32', 'plain', { outlineT: 0.06 });
   for (let k = 0; k < 6; k++) F.add(new THREE.CylinderGeometry(3.3 - k * 0.2, 3.5 - k * 0.2, 3, 14), new THREE.Matrix4().makeTranslation(lx, py + k * 3 + 1.5, lz), k % 2 ? '#c4523a' : '#f2efe6');      // (inside the near one, banded like it: a plain one stood round it and hid the red)
   // the beam: brightest at the lamp, gone long before its end, soft at its sides (it was a plain cone with a hard rim)
-  const bm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { uO: { value: 0 } },
+  const bm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { uO: { value: 0 }, uMist: Paint.X.uMist },
     vertexShader: 'varying float vT; varying vec3 vN, vV; void main(){ vT = uv.y; vN = normalMatrix*normal; vec4 p = modelViewMatrix*vec4(position,1.); vV = p.xyz; gl_Position = projectionMatrix*p; }',
-    fragmentShader: 'varying float vT; varying vec3 vN, vV; uniform float uO; void main(){ float e = abs(dot(normalize(vN),normalize(vV))), k = pow(max(vT,0.),2.2)*smoothstep(0.,.12,vT)*smoothstep(.0,.9,clamp(e,0.,1.))*smoothstep(1.,14.,length(vV)); gl_FragColor = vec4(vec3(1.,.93,.72), k*uO); }' });
+    fragmentShader: 'varying float vT; varying vec3 vN, vV; uniform float uO, uMist; void main(){ float e = abs(dot(normalize(vN),normalize(vV))), k = pow(max(vT,0.),2.2)*smoothstep(0.,.12,vT)*smoothstep(.0,.9,clamp(e,0.,1.))*smoothstep(1.,14.,length(vV)); gl_FragColor = vec4(vec3(1.,.93,.72), k*uO*exp(-uMist*.35*length(vV))); }' });
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 15, 210, 28, 6, true), bm); bm.opacity = 0; beam.onBeforeRender = () => { bm.uniforms.uO.value = bm.opacity * 1.9; };
   beam.rotation.z = Math.PI / 2; beam.position.x = 105; const piv = new THREE.Group(); piv.position.set(lx, py + 19.5, lz); piv.add(beam); W.group.add(piv);
   W.lighthouse = { piv, beam, half: 105 };

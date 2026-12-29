@@ -169,7 +169,7 @@ function streetFurniture(H) {
         next += 3;
         if (!free(x, z, 0.9, { walk: 0.4 }) || onStreet(x, z, 1.5)) continue;
         const yaw = yawTo(ux, uz) + (r() < 0.5 ? 0 : PI) + (r() - 0.5) * 0.5;
-        const y = put(SCP, { paint: pick(r, SC.paints) }, x, z, yaw);
+        const y = put(SCP, { paint: pick(r, SC.paints) }, x, z, yaw, { off: true });
         solid(x, z, yaw, 0, 0, 0.5, 1.6, y - 1, y + 1.05, { tag: 'crate' });
         nS++; note('scooter', x, z, yaw); next += 25 + r() * 45;
       }

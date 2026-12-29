@@ -378,9 +378,15 @@ function initRenderer() {
   window.addEventListener('resize', onResize);
   onResize();
 }
+// Opened from an iPhone's home screen in portrait, the page is told it is shorter than the screen by the height of the clock's
+// bar, and the page's own colour showed as a strip along the bottom. There, the canvas is as tall as the screen.
+function viewH() {
+  const h = window.innerHeight, w = window.innerWidth, alone = navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches);
+  if (!alone || !U.isTouch || w > h) return h; const s = Math.max(screen.width, screen.height); return Math.abs(Math.min(screen.width, screen.height) - w) < 2 && s > h && s - h < 130 ? s : h;
+}
 function onResize() {
   if (!G.renderer) return;
-  const w = window.innerWidth, h = window.innerHeight;
+  const w = window.innerWidth, h = viewH(); { const c = G.renderer.domElement; if (c.id === 'gl') { c.style.height = h > window.innerHeight ? h + 'px' : ''; c.style.bottom = h > window.innerHeight ? 'auto' : ''; } }
   G.renderer.setSize(w, h, false);
   G.camera.aspect = w / h;
   G.camera.fov = w < h ? 80 : 66;

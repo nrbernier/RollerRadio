@@ -168,8 +168,8 @@ void main(){ float k = vQ.w, z = k < .5 ? 330. : k < 1.5 ? 210. : 90.; vec2 p = 
     G.hemi.color.copy(k.hemiC).multiply(ambC); G.hemi.groundColor.copy(k.hemiG); G.hemi.intensity = k.hemiI * S.lm;
     G.sun.color.copy(k.sunC).multiply(ambC); G.sun.intensity = k.sunI * S.lm; G.sun.position.copy(sun).multiplyScalar(200); const sunH = sh;
     S.night = U.clamp((0.05 - sh) / 0.25, 0, 1);
-    starMat.opacity = U.clamp((-0.05 - sh) / 0.2, 0, 1) * 0.9 * (1 - WX.S.cloud);
-    if (mtnMat.userData.sh) { mtnMat.userData.sh.uniforms.uHaze.value.copy(G.scene.fog.color); mtnMat.userData.sh.uniforms.uK.value = Math.min(1, 0.45 + S.night * 0.3 + WX.S.cloud * 0.22 + WX.S.fog * 0.6); }
+    starMat.opacity = U.clamp((-0.05 - sh) / 0.2, 0, 1) * 0.9 * (1 - WX.S.cloud) * (1 - WX.S.fog); if (Paint.on) { Paint.X.uStars.value = U.clamp((-0.05 - sh) / 0.2, 0, 1); stars.visible = false; }      // (the painted sky has its own, behind its clouds)
+    if (mtnMat.userData.sh) { const f = WX.S.fog; mtnMat.userData.sh.uniforms.uHaze.value.copy(G.scene.fog.color); if (Paint.on) mtnMat.userData.sh.uniforms.uHaze.value.lerp(Paint.X.uFogC.value, Math.min(1, f * 1.6)); mtnMat.userData.sh.uniforms.uK.value = Math.min(1, 0.45 + S.night * 0.3 + WX.S.cloud * 0.22) + f * f; }      // (in thick fog they are gone)
     if (camPos) { S.dome.position.copy(camPos); stars.position.copy(camPos); }
     // windows and lamps
     const M = W.mats;
