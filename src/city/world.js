@@ -384,7 +384,7 @@ async function buildCity(step = async () => {}) {
 // more than ~14° is a ramp, a roof, a strut: left alone). Turned or sloped parts are cut into pieces of 0.35–1 m, each
 // its own box (a big one only round its rim); a piece a box already stops is left out.
 function autoSolids(W, B, S) {
-  const L = B.solids; B.solids = null; if (!L) return;
+  const L = B.solids, LM = B.solidM; B.solids = B.solidM = null; if (!L) return;
   const t0 = performance.now();
   const rq = [], rgrid = makeGrid(16);
   const fgrid = makeGrid(16), fq = [];      // (floors: only the boxes that were there before — the tops of the parts given colliders here don't count, and the grid stays small)
@@ -456,8 +456,8 @@ function autoSolids(W, B, S) {
     const b = { x0: cx - hx, y0: b0, z0: cz - hz, x1: cx + hx, y1, z1: cz + hz, tag: 'auto', nocam: true };
     W.boxes.push(b); n++;
   };
-  for (let i = 0; i < L.length; i += 2) {
-    const info = L[i], e = L[i + 1], mn = info.min, mx = info.max;
+  for (let i = 0; i < L.length; i++) {
+    const info = L[i], e = LM.at(i), mn = info.min, mx = info.max;
     for (let k = 0; k < 3; k++) lc[k] = (mn[k] + mx[k]) / 2;
     const cx = e ? e[0] * lc[0] + e[4] * lc[1] + e[8] * lc[2] + e[12] : lc[0], cy = e ? e[1] * lc[0] + e[5] * lc[1] + e[9] * lc[2] + e[13] : lc[1], cz = e ? e[2] * lc[0] + e[6] * lc[1] + e[10] * lc[2] + e[14] : lc[2];
     let kv = -1, best = 0.97;
@@ -532,7 +532,7 @@ function autoSolids(W, B, S) {
   };
   const m1 = mergeAlong(auto, 'x0', 'x1', ['y0', 'y1', 'z0', 'z1']), m2 = mergeAlong(m1, 'z0', 'z1', ['y0', 'y1', 'x0', 'x1']);
   W.boxes.length = 0; for (const b of rest) W.boxes.push(b); for (const b of m2) W.boxes.push(b);
-  console.log('solids: ' + (L.length / 2) + ' parts, ' + n + ' colliders, ' + m2.length + ' after merging, ' + Math.round(performance.now() - t0) + ' ms');
+  console.log('solids: ' + L.length + ' parts, ' + n + ' colliders, ' + m2.length + ' after merging, ' + Math.round(performance.now() - t0) + ' ms');
 }
 
 // ---------- canal ----------

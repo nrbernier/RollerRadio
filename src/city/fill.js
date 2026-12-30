@@ -707,10 +707,6 @@ function fillPark(H) {
   (W.pigeonSpots = W.pigeonSpots || []).push([-660, -510, 8]);
 }
 
-function fillMarketPeople(H) {
-  const r = U.rng(1708);
-  for (let i = 0; i < 40; i++) { const x = 480 + r() * 540, z = -310 + r() * 590; if (H.clearOf(x - 1.5, z - 1.5, x + 1.5, z + 1.5, 0.3)) { H.group(x, z, 2 + Math.floor(r() * 3), 'market'); H.reserve([x - 1.5, z - 1.5, x + 1.5, z + 1.5]); } }
-}
 function fillOldTown(H) {
   const { K, W, B } = H, r = U.rng(1707);
   // people chatting on the lanes and squares of the old town

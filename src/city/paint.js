@@ -14,7 +14,7 @@ const Paint = (() => {
   // shared by every material (the same objects, so setting one here sets it everywhere)
   const X = {
     uSunD: V(V3(0, 1, 0)), uSunC: V(new THREE.Color(1, 1, 1)), uShadeC: V(new THREE.Color(0.6, 0.65, 0.86)), uFogC: V(new THREE.Color()), uGlowC: V(new THREE.Color()), uCam: V(V3()),
-    uSunK: V(1), uGlowK: V(1), uNight: V(0), uLampK: V(0), uT: V(0), uClip: V(-999), uCellR: V(360), uGold: V(0),
+    uSunK: V(1), uGlowK: V(1), uNight: V(0), uLampK: V(0), uT: V(0), uCellR: V(360), uGold: V(0),
     uSh: V(null), uSh2: V(null), uShM: V(new THREE.Matrix4()), uSh2M: V(new THREE.Matrix4()), uShPx: V(1 / 2048),
     uLamps: V(Array.from({ length: 8 }, () => new THREE.Vector4(0, -999, 0, 1))), uLampO: V(null),
     uRef: V(null), uRes: V(new THREE.Vector2(1, 1)), uRefY: V(-999), uTop: V(new THREE.Color()), uHor: V(new THREE.Color()),
@@ -374,7 +374,7 @@ void main() {
   const FOG_V = `#ifdef USE_FOG\n vFW = (mvPosition.xyz - viewMatrix[3].xyz) * mat3(viewMatrix);\n#endif`;
   const FOG_PF = `
 #ifdef USE_FOG
-varying vec3 vFW; uniform vec3 uCam, uFogC, uGlowC; uniform float uClip, uMist, uGlowK; uniform vec3 uGlowD;
+varying vec3 vFW; uniform vec3 uCam, uFogC, uGlowC; uniform float uMist, uGlowK; uniform vec3 uGlowD;
 #endif
 #if defined(TOON) || KIND==20
 ${LIGHT}
@@ -402,7 +402,6 @@ vec3 water(vec3 base, vec3 W){
  gl_FragColor = vec4(water(diffuse, vFW), .13);
 #endif
 #ifdef USE_FOG
- if (vFW.y < uClip) discard;
  { vec3 v = vFW-uCam; float d = length(v); v /= max(d,.01); float f = 1.-exp(-pow(d/1900., 1.2)), y0 = max(uCam.y,0.)/17., dy = (max(vFW.y,-1.)-max(uCam.y,-1.))/17., mi = uMist*exp(-y0)*(abs(dy) < .02 ? 1. : (1.-exp(-dy))/dy); f = max(f*.74, 1.-exp(-mi*max(0.,d-3.))); 
 #ifdef GLOWS
  gl_FragColor.rgb *= exp(-1.5*mi*max(0.,d-3.));
@@ -489,7 +488,7 @@ void main(){ vec3 cur=texture2D(tN,vUv).rgb, m1=vec3(0.), m2=vec3(0.); float z=1
   const own = (sh, kind = 0) => { Object.assign(sh.uniforms, X); sh.fragmentShader = `#define KIND ${kind}\n` + sh.fragmentShader; };
 
   // ---------- once the renderer exists ----------
-  let R, main, ldr, hA, hB, bA, bB, sh1, sh2, sh3, lc3, skyOn = false, skyWas = false, refl, fs, fsq, oc, bright, blur, post, taa, show, dep, lc, lc2, vw = 0, vh = 0, fresh = true, frame = 0, lvl = 0;
+  let R, main, ldr, hA, hB, bA, bB, sh1, sh2, sh3, lc3, skyOn = false, skyWas = false, refl, fs, fsq, oc, bright, blur, post, taa, show, dep, lc, lc2, vw = 0, vh = 0, fresh = true, frame = 0, lvl = 0, probe = {};      // (probe: parts left out on purpose, one at a time, for the speed test to find what each costs)
   const rt = (w, h, o = {}) => new THREE.WebGLRenderTarget(w, h, Object.assign({ minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, type: THREE.HalfFloatType }, o));
   const depthRT = (s) => { const t = rt(s, s, { type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); t.depthTexture = new THREE.DepthTexture(s, s, THREE.UnsignedIntType); t.depthTexture.minFilter = t.depthTexture.magFilter = THREE.NearestFilter; return t; };
   const FV = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }';
@@ -556,13 +555,22 @@ void main(){ vec3 cur=texture2D(tN,vUv).rgb, m1=vec3(0.), m2=vec3(0.); float z=1
   // ---------- a frame ----------
   const pass = (m, t) => { fsq.material = m; R.setRenderTarget(t); R.render(fs, oc); };
   const HAL = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r - 0.5; };
-  const P0 = new THREE.Matrix4(), prevVP = new THREE.Matrix4(), prevNao = V3(), nao = V3(), FLIP = new THREE.Matrix4(), refC = new THREE.PerspectiveCamera(), at = V3(1e9, 0, 0), sunAt = V3(), _v = V3(), _t = V3(); refC.matrixAutoUpdate = false;
+  const P0 = new THREE.Matrix4(), prevVP = new THREE.Matrix4(), prevNao = V3(), nao = V3(), FLIP = new THREE.Matrix4(), refC = new THREE.PerspectiveCamera(), _mt = new THREE.Matrix4(), at = V3(1e9, 0, 0), sunAt = V3(), _v = V3(), _t = V3(); refC.matrixAutoUpdate = false;
   function size() {
     const v = R.getDrawingBufferSize(new THREE.Vector2()); if (v.x === vw && v.y === vh) return; vw = v.x; vh = v.y;
     for (const t of [main, ldr, hA, hB]) if (t) { if (t.depthTexture) t.depthTexture.dispose(); t.dispose(); }
-    main = rt(vw, vh, { samples: 4 }); main.depthTexture = new THREE.DepthTexture(vw, vh, THREE.UnsignedIntType); [ldr, hA, hB] = [0, 0, 0].map(() => rt(vw, vh, { depthBuffer: false })); fresh = true;
+    main = rt(vw, vh, { samples: probe.edges === 0 ? 0 : 4 }); main.depthTexture = new THREE.DepthTexture(vw, vh, THREE.UnsignedIntType); [ldr, hA, hB] = [0, 0, 0].map(() => rt(vw, vh, { depthBuffer: false })); fresh = true;
     bA.setSize(Math.ceil(vw / 4), Math.ceil(vh / 4)); bB.setSize(bA.width, bA.height); const d = U.isTouch ? 3 : 2; refl.setSize(Math.ceil(vw / d), Math.ceil(vh / d));
     post.uniforms.uPx.value.set(1 / vw, 1 / vh); post.uniforms.uW.value = Math.max(1, Math.min(vw, vh) / 720); X.uRes.value.set(vw, vh);
+  }
+  // the mirrored picture stops at the water: its near plane is laid along the surface (Lengyel's oblique frustum). It used to
+  // be a `discard` in every material, and a phone's graphics chip, which sorts out what hides what before it paints, can't
+  // do that for a material that may still throw a pixel away: it painted everything behind everything, all the time
+  const _pl = new THREE.Vector4();
+  function waterline(c, y) {
+    _pl.set(0, 1, 0, -y).applyMatrix4(_mt.copy(c.matrixWorld).transpose()); const e = c.projectionMatrix.elements, sx = Math.sign(_pl.x), sy = Math.sign(_pl.y); if (_pl.w >= -0.01) return;
+    const k = 2 / (_pl.x * (sx + e[8]) / e[0] + _pl.y * (sy + e[9]) / e[5] - _pl.z + _pl.w * (1 + e[10]) / e[14]); if (!(k > 0) || !isFinite(k)) return;
+    e[2] = _pl.x * k; e[6] = _pl.y * k; e[10] = _pl.z * k + 1; e[14] = _pl.w * k; c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
   }
   const project = (c, M) => M.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse);
   // the nearest lamps, faded in and out as the choice changes
@@ -612,26 +620,26 @@ void main(){ vec3 cur=texture2D(tN,vUv).rgb, m1=vec3(0.), m2=vec3(0.); float z=1
       _v.copy(at); _v.y = terrainAt(at.x, at.z); lc.position.copy(_v).addScaledVector(sd, 450); lc.lookAt(_v); lc.updateMatrixWorld(); Trees.cast(lc); scene.overrideMaterial = dep; R.setRenderTarget(sh1); R.clear(); R.render(scene, lc); scene.overrideMaterial = null; project(lc, X.uShM);
       if (skyOn) { lc3.position.set(at.x, _v.y + 220, at.z); lc3.lookAt(at.x, _v.y, at.z); lc3.updateMatrixWorld(); Trees.cast(lc3, true); scene.overrideMaterial = dep; R.setRenderTarget(sh3); R.clear(); R.render(scene, lc3); scene.overrideMaterial = null; project(lc3, X.uSkyM); }      // (what lies under what, for rain and snow)
     }
-    lc2.position.copy(focus).addScaledVector(sd, 70); lc2.lookAt(focus); lc2.updateMatrixWorld(); scene.overrideMaterial = dep; R.setRenderTarget(sh2); R.clear(); R.render(scene, lc2); scene.overrideMaterial = null; project(lc2, X.uSh2M);
+    if (probe.movers !== 0) { lc2.position.copy(focus).addScaledVector(sd, 70); lc2.lookAt(focus); lc2.updateMatrixWorld(); scene.overrideMaterial = dep; R.setRenderTarget(sh2); R.clear(); R.render(scene, lc2); scene.overrideMaterial = null; project(lc2, X.uSh2M); }
     P0.copy(cam.projectionMatrix); const j = frame % 8 + 1; cam.projectionMatrix.elements[8] += HAL(j, 2) * 2 / vw; cam.projectionMatrix.elements[9] += HAL(j, 3) * 2 / vh; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
     // water: the city seen from under it
     const wy = high ? null : waterNear(X.uCam.value), under = wy !== null && X.uCam.value.y < wy; X.uRefY.value = wy === null || under ? -999 : wy;
     if (wy !== null && !under && (lvl < 1 || frame % 2 || fresh)) {
       FLIP.set(1, 0, 0, 0, 0, -1, 0, 2 * wy, 0, 0, 1, 0, 0, 0, 0, 1); refC.projectionMatrix.copy(cam.projectionMatrix); refC.projectionMatrixInverse.copy(cam.projectionMatrixInverse); refC.matrix.multiplyMatrices(FLIP, cam.matrixWorld); refC.updateMatrixWorld(true);
-      for (const w of waters) w.visible = false; X.uClip.value = wy + 0.02; const gl = R.getContext(), ff = gl.frontFace; gl.frontFace = (d) => ff.call(gl, d === gl.CW ? gl.CCW : gl.CW); R.state.reset(); R.setRenderTarget(refl); R.clear(); R.render(scene, refC); delete gl.frontFace; R.state.reset(); X.uClip.value = -999; for (const w of waters) w.visible = true;
+      for (const w of waters) w.visible = false; waterline(refC, wy + 0.02); const gl = R.getContext(), ff = gl.frontFace; gl.frontFace = (d) => ff.call(gl, d === gl.CW ? gl.CCW : gl.CW); R.state.reset(); R.setRenderTarget(refl); R.clear(); R.render(scene, refC); delete gl.frontFace; R.state.reset(); for (const w of waters) w.visible = true;
     }
-    R.setRenderTarget(main); R.clear(); R.render(scene, cam); scene.matrixWorldAutoUpdate = mwa;
-    bright.uniforms.t.value = main.texture; bright.uniforms.p.value.set(2 / vw, 2 / vh); pass(bright, bA); blur.uniforms.t.value = bA.texture; blur.uniforms.d.value.set(1 / bA.width, 0); pass(blur, bB); blur.uniforms.t.value = bB.texture; blur.uniforms.d.value.set(0, 1 / bA.height); pass(blur, bA);
-    const u = post.uniforms; u.tC.value = main.texture; u.tD.value = main.depthTexture; u.tB.value = bA.texture; u.uNear.value = cam.near; u.uFarP.value = cam.far; u.uFr.value = frame % 8; u.uAO.value = lvl > 1 ? 0 : 1; u.uWat.value = waterNear(X.uCam.value) === null ? 0 : 1; u.uMist.value = X.uMist.value * Math.exp(-Math.max(0, X.uCam.value.y) / 17); pass(post, ldr);
+    R.setRenderTarget(main); R.clear(); if (probe.paint === 0) scene.overrideMaterial = dep; if (probe.city !== 0) R.render(scene, cam); scene.overrideMaterial = null; scene.matrixWorldAutoUpdate = mwa;
+    if (probe.ink === 0) ; else { bright.uniforms.t.value = main.texture; bright.uniforms.p.value.set(2 / vw, 2 / vh); pass(bright, bA); blur.uniforms.t.value = bA.texture; blur.uniforms.d.value.set(1 / bA.width, 0); pass(blur, bB); blur.uniforms.t.value = bB.texture; blur.uniforms.d.value.set(0, 1 / bA.height); pass(blur, bA);
+    const u = post.uniforms; u.tC.value = main.texture; u.tD.value = main.depthTexture; u.tB.value = bA.texture; u.uNear.value = cam.near; u.uFarP.value = cam.far; u.uFr.value = frame % 8; u.uAO.value = lvl > 1 ? 0 : 1; u.uWat.value = waterNear(X.uCam.value) === null ? 0 : 1; u.uMist.value = X.uMist.value * Math.exp(-Math.max(0, X.uCam.value.y) / 17); pass(post, ldr); }
     cam.projectionMatrix.copy(P0); cam.projectionMatrixInverse.copy(P0).invert(); T.uInv.value.multiplyMatrices(cam.matrixWorld, cam.projectionMatrixInverse);
-    T.tN.value = ldr.texture; T.tH.value = hA.texture; T.tD.value = main.depthTexture; T.uPrev.value.copy(prevVP); T.uNao.value.copy(nao); T.uNaoD.value.copy(nao).sub(prevNao); T.uKeep.value = fresh || o.first ? 0 : 0.9; pass(taa, hB); [hA, hB] = [hB, hA]; fresh = false;
+    T.tN.value = ldr.texture; T.tH.value = hA.texture; T.tD.value = main.depthTexture; T.uPrev.value.copy(prevVP); T.uNao.value.copy(nao); T.uNaoD.value.copy(nao).sub(prevNao); T.uKeep.value = fresh || o.first ? 0 : 0.9; if (probe.blend !== 0) { pass(taa, hB); [hA, hB] = [hB, hA]; } fresh = false;
     prevVP.multiplyMatrices(P0, cam.matrixWorldInverse); prevNao.copy(nao);
-    show.uniforms.t.value = hA.texture; pass(show, null);
+    show.uniforms.t.value = probe.blend === 0 ? (probe.ink === 0 ? main : ldr).texture : hA.texture; pass(show, null);
     EV.draw(R, cam, main); WX.draw(R, cam, main.depthTexture);
   }
   // a finished still picture (tests, debug views): several frames from one place
   function still(scene, cam) { for (let i = 0; i < 9; i++) render(scene, cam, { still: true, first: i === 0 }); fresh = true; at.x = 1e9; }
   function set(name) { try { localStorage.setItem('downtone_look', name); } catch (e) {} location.reload(); }
-  return { shaded, get on() { return on; }, set skyOn(v) { skyOn = v; }, install, init, own, materials, water, world, dome, sky, render, still, set, X, lampSees, set level(v) { lvl = v; } };
+  return { shaded, get on() { return on; }, set skyOn(v) { skyOn = v; }, install, init, own, materials, water, world, dome, sky, render, still, set, X, lampSees, set level(v) { lvl = v; }, set probe(p) { probe = p || {}; vw = 0; } };
 })();
 if (Paint.on) Paint.install();

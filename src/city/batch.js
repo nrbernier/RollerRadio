@@ -16,6 +16,9 @@ const BUCKET_ALIAS = { flat: 'plain', metal: 'plain', leafy: 'plain', vine: 'pla
 const SOLID_GEO = { BoxGeometry: 0, CylinderGeometry: 1, ConeGeometry: 1, SphereGeometry: 1, IcosahedronGeometry: 1, CapsuleGeometry: 1, TorusGeometry: 1 };
 const UNIT_SOLID = { min: [-0.5, -0.5, -0.5], max: [0.5, 0.5, 0.5], round: false };
 const UNIT_SOLID_FORCE = { min: [-0.5, -0.5, -0.5], max: [0.5, 0.5, 0.5], round: false, force: true };
+const IDENT = new THREE.Matrix4().elements;
+// (their matrices in slabs of 4096, not each an object of its own)
+class Mats { constructor() { this.s = []; this.n = 0; } add(e) { const i = this.n++; if (!(i & 4095)) this.s.push(new Float32Array(65536)); this.s[i >> 12].set(e, (i & 4095) * 16); } at(i) { const o = (i & 4095) * 16; return this.s[i >> 12].subarray(o, o + 16); } }
 const NOSOLID_KIND = new Set(['water', 'pool', 'paint', 'outline', 'glow']);
 function solidInfo(geo, round) {
   const u = geo.userData || (geo.userData = {});
@@ -27,6 +30,26 @@ function solidInfo(geo, round) {
   // (a four-sided cone or prism: its corners lie on its axes, so its footprint is a diamond in its box)
   const diamond = t > 0 && geo.parameters && geo.parameters.radialSegments === 4 && !geo.parameters.thetaStart;
   return (u.solid = { min: [b.min.x, b.min.y, b.min.z], max: [b.max.x, b.max.y, b.max.z], round: diamond ? false : round ?? t > 0, diamond });
+}
+// Where the city's corners are gathered while it is built: typed arrays that grow, in the format the graphics card gets
+// them. (As plain lists of numbers fourteen million corners took 1.4 GB, more than an iPhone lets a page have: it was
+// shut down half way and started over, and the loading bar with it.) A corner's normal and colour take four bytes, not
+// three: the card wants them on whole words.
+class GrowF {
+  constructor(n = 288) { this.a = new Float32Array(n); this.length = 0; }
+  push(x, y, z) {
+    let a = this.a; const n = this.length; if (n + 3 > a.length) { a = new Float32Array(Math.ceil((a.length * 1.45 + 3) / 6) * 6); a.set(this.a); this.a = a; }
+    a[n] = x; if (y === undefined) { this.length = n + 1; return; } a[n + 1] = y; if (z === undefined) { this.length = n + 2; return; } a[n + 2] = z; this.length = n + 3;
+  }
+  done() { const a = this.length === this.a.length ? this.a : this.a.slice(0, this.length); this.a = null; return a; }
+}
+class GrowB {
+  constructor(signed, n = 384) { this.k = signed ? 127 : 255; this.T = signed ? Int8Array : Uint8ClampedArray; this.a = new this.T(n); this.length = 0; }
+  push(x, y, z) {
+    let a = this.a; const n = this.length, k = this.k; if (n + 4 > a.length) { a = new this.T(Math.ceil(a.length * 1.45 / 12 + 1) * 12); a.set(this.a); this.a = a; }
+    a[n] = Math.round(x * k); a[n + 1] = Math.round(y * k); a[n + 2] = Math.round(z * k); this.length = n + 4;
+  }
+  done() { const b = new THREE.InterleavedBuffer(this.length === this.a.length ? this.a : this.a.slice(0, this.length), 4); this.a = null; return new THREE.InterleavedBufferAttribute(b, 3, 0, true); }
 }
 // The painted look draws house fronts in the shader (KIND 8 in paint.js). A wall's texture coordinates say where you are on
 // it: u counts windows from its left end (a whole number of them, so none is cut at a corner), v storeys from the ground.
@@ -40,13 +63,13 @@ if (Paint.on) Object.assign(BUCKET_ALIAS, { oldhouse: 'house', vine: 'hedge' });
 const facadeSeed = (x, z, X = Math.round(x * 4) / 4, Z = Math.round(z * 4) / 4) => Math.floor(Math.abs(Math.sin(X * 12.9 + Z * 78.2) * 43758.5) % 1 * 32);
 class CellBatch extends StaticBatch {
   constructor() { super(); this.ink = !Paint.on;       // (the painted look draws its lines from depth: no shells, no edges)
-    this.fine = 0; this.cellLines = {}; this.solids = []; this.noSolid = 0; this.split = { house: ['roof', 'house'], oldhouse: ['roof', 'oldhouse'], shed: ['roof', 'brick'], tower: ['roof', 'tower'], grid: ['roof', 'grid'], deco: ['roof', 'deco'] }; }
+    this.fine = 0; this.cellLines = {}; this.solids = []; this.solidM = new Mats(); this.noSolid = 0; this.split = { house: ['roof', 'house'], oldhouse: ['roof', 'oldhouse'], shed: ['roof', 'brick'], tower: ['roof', 'tower'], grid: ['roof', 'grid'], deco: ['roof', 'deco'] }; }
   bucket(name, x, z) {
     name = BUCKET_ALIAS[name] || name; if (this.fine) name += '~';      // (fine: small things, drawn only from near by)
     const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL);
     if (name === this._ln && cx === this._lx && cz === this._lz) return this._lb;     // most calls repeat the last one
     const key = name + '|' + cx + ',' + cz;
-    const b = this.buckets[key] || (this.buckets[key] = { name, pos: [], nor: [], col: [], uv: [], cx, cz });
+    const b = this.buckets[key] || (this.buckets[key] = { name, pos: new GrowF(), nor: new GrowB(true), col: new GrowB(false), uv: new GrowF(192), cx, cz });
     this._ln = name; this._lx = cx; this._lz = cz; this._lb = b;
     return b;
   }
@@ -150,7 +173,7 @@ class CellBatch extends StaticBatch {
   }
   solid(info, m, kind, o) {
     if (!info || !this.solids || this.noSolid || NOSOLID_KIND.has(kind) || (o && (o.solid === false || o.collide === false))) return;
-    this.solids.push(info, m ? Float32Array.from(m.elements) : null);
+    this.solids.push(info); this.solidM.add(m ? m.elements : IDENT);
   }
   // a collider for something drawn another way (custom geometry): a box w × h × d centred at (cx, cy, cz), turned by yaw
   // (solid even where a riding surface runs over its top, as a platform's slab does)
@@ -200,18 +223,11 @@ class CellBatch extends StaticBatch {
       const b = this.buckets[key], fine = b.name.endsWith('~'), name = fine ? b.name.slice(0, -1) : b.name;
       if (!b.pos.length) continue;
       const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3));
       const ck = key.split('|')[1];
-      if (name === 'outline') { b.pos = null; cellOf(ck).add(new THREE.Mesh(g, G.outlineMat)); continue; }
-      // normals and colours as bytes, not floats: 26 bytes a vertex instead of 44 (the look is the same)
-      const n = b.nor, cl = b.col, N8 = new Int8Array(n.length), C8 = new Uint8Array(cl.length);
-      for (let i = 0; i < n.length; i++) N8[i] = Math.round(Math.max(-1, Math.min(1, n[i])) * 127);
-      for (let i = 0; i < cl.length; i++) C8[i] = Math.round(Math.max(0, Math.min(1, cl[i])) * 255);
-      g.setAttribute('normal', new THREE.BufferAttribute(N8, 3, true));
-      g.setAttribute('color', new THREE.BufferAttribute(C8, 3, true));
-      g.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2));
-      if (Paint.on) Leaves.pave(name, b.pos, b.nor);
-      b.pos = b.nor = b.col = b.uv = null;
+      if (name === 'outline') { g.setAttribute('position', new THREE.BufferAttribute(b.pos.done(), 3)); this.buckets[key] = null; cellOf(ck).add(new THREE.Mesh(g, G.outlineMat)); continue; }
+      const P = b.pos.done(); if (Paint.on) Leaves.pave(name, P, b.nor.a);
+      g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', b.nor.done()); g.setAttribute('color', b.col.done()); g.setAttribute('uv', new THREE.BufferAttribute(b.uv.done(), 2));
+      this.buckets[key] = null;
       const mesh = new THREE.Mesh(g, materials[name] || materials.plain);
       if (name === 'water' || name === 'glow' || name === 'lamp' || name === 'pane' || name === 'pool') mesh.renderOrder = 3;
       const cell = cellOf(ck); cell.add(mesh); if (fine) (cell.userData.fine || (cell.userData.fine = [])).push(mesh);
@@ -233,7 +249,7 @@ function freeOnUpload(g) {
   if (window.KEEPGEO) return;      // (tools/ground.py looks through them)
   if (!g.boundingSphere) g.computeBoundingSphere();
   if (!g.boundingBox) g.computeBoundingBox();
-  for (const k in g.attributes) g.attributes[k].onUpload(function () { this.array = new this.array.constructor(0); });
+  for (const k in g.attributes) (g.attributes[k].data || g.attributes[k]).onUpload(function () { this.array = new this.array.constructor(0); });
   if (g.index) g.index.onUpload(function () { this.array = new this.array.constructor(0); });
 }
 // far skyline: plain coloured boxes and blobs merged into a few tiles, no outlines, no textures
@@ -244,8 +260,8 @@ class FarBatch {
   constructor() { this.tiles = {}; }
   // (a tree's far copy is the near one, shape for shape, so it goes on the near cells' own grid: updateCells shows one or
   // the other, never both. Drawn over each other they made the forest a quarter dearer)
-  pairTile(x, z) { const c = Math.floor(x / CELL) + ',' + Math.floor(z / CELL), k = c + ',pair'; return this.tiles[k] || (this.tiles[k] = { pos: [], nor: [], col: [], uv: null, cell: c }); }
-  tile(x, z, leaf, fac) { const k = Math.floor(x / FAR_TILE) + ',' + Math.floor(z / FAR_TILE) + (leaf ? ',leaf' : fac ? ',' + fac : ''); return this.tiles[k] || (this.tiles[k] = { pos: [], nor: [], col: [], uv: fac ? [] : null, leaf, fac }); }
+  pairTile(x, z) { const c = Math.floor(x / CELL) + ',' + Math.floor(z / CELL), k = c + ',pair'; return this.tiles[k] || (this.tiles[k] = { pos: new GrowF(), nor: new GrowB(true), col: new GrowB(false), uv: null, cell: c }); }
+  tile(x, z, leaf, fac) { const k = Math.floor(x / FAR_TILE) + ',' + Math.floor(z / FAR_TILE) + (leaf ? ',leaf' : fac ? ',' + fac : ''); return this.tiles[k] || (this.tiles[k] = { pos: new GrowF(), nor: new GrowB(true), col: new GrowB(false), uv: fac ? new GrowF(192) : null, leaf, fac }); }
   // the painted look: a building's far copy has the near one's windows (same count, same house number), so nothing changes
   // when the detail round you begins or ends, and the skyline lights up at night
   facade(geo, matrix, color, { fac, ground, style, y0, y1 }) {
@@ -301,10 +317,8 @@ class FarBatch {
     for (const k in this.tiles) {
       const T = this.tiles[k]; if (!T.pos.length) continue;
       const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(T.pos, 3));
-      g.setAttribute('normal', new THREE.Float32BufferAttribute(T.nor, 3));
-      g.setAttribute('color', new THREE.Float32BufferAttribute(T.col, 3));
-      if (T.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(T.uv, 2));
+      g.setAttribute('position', new THREE.BufferAttribute(T.pos.done(), 3)); g.setAttribute('normal', T.nor.done()); g.setAttribute('color', T.col.done());
+      if (T.uv) g.setAttribute('uv', new THREE.BufferAttribute(T.uv.done(), 2)); this.tiles[k] = null;
       group.add(new THREE.Mesh(g, T.fac ? G.cityMats[T.fac] : mat)); if (T.cell) group.children[group.children.length - 1].userData.cell = T.cell; if (T.fac) group.children[group.children.length - 1].renderOrder = 1;      // (after the near walls that hide them: then they cost nothing)
       freeOnUpload(g);
     }

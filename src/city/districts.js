@@ -327,7 +327,7 @@ async function buildDistricts(K, S, F, step) {
   pocketParks(H, U.rng(3131)); lap('pocket parks');
   meadows(H, U.rng(4141)); lap('meadows');
   await step('setting up the market', 0.44);
-  X('market', buildMarket, fillMarketPeople);
+  X('market', Bazaar.build);
   await step('stacking the old town', 0.48);
   X('oldtown', buildOldTown, fillOldTown);
   await step('unloading the docks', 0.56);

@@ -152,14 +152,23 @@ function getUp() {
 }
 
 // ---------- boot ----------
+// A phone short of memory shuts a page down while it loads and starts it again, without a word. So the start is noted, step
+// by step, and crossed out at the end: a start that finds the last one unfinished knows it, goes easier on the memory
+// (smaller pictures until you play), and the speed test says so.
+const Boot = (() => {
+  const KEY = 'downtone_boot'; let S = null; const put = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+  try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) {} S = S || { n: 0 }; if (S.now && !S.left && Date.now() - S.now < 180000) { S.n++; S.where = S.at; S.when = S.now; S.row = (S.row || 0) + 1; } else S.row = 0;
+  return { retry: S.row > 0, at(w) { S.now = Date.now(); S.at = w; S.left = 0; put(); }, left() { if (S.now) { S.left = 1; put(); } }, done() { S.now = 0; put(); }, get cut() { return S.n ? { n: S.n, where: S.where, when: S.when } : null; } };
+})();
+document.addEventListener('visibilitychange', () => { if (document.hidden && Game.state === 'loading') Boot.left(); }); window.addEventListener('pagehide', () => { if (Game.state === 'loading') Boot.left(); });
 async function boot() {
   try { await Promise.race([Promise.all([document.fonts.load('40px "Fraunces"'), document.fonts.load('20px "M PLUS Rounded 1c"')]), new Promise(r => setTimeout(r, 2000))]); } catch (e) {}
   initRenderer(); G.renderer.debug.checkShaderErrors = /test|debug/.test(location.pathname);      // (asking after every shader makes the card finish each before the next)
-  G.dprMax = Math.min(window.devicePixelRatio || 1, U.isTouch ? 1.5 : 2); G.dpr = G.dprMax; G.renderer.setPixelRatio(G.dpr);
+  G.dprMax = Math.min(window.devicePixelRatio || 1, U.isTouch ? 1.5 : 2); G.dpr = Boot.retry ? Math.min(1, G.dprMax) : G.dprMax; G.renderer.setPixelRatio(G.dpr);
   if (Paint.on) Paint.init(G.renderer);
   Input.init();
   await new Promise(r => setTimeout(r, 30));
-  const step = async (words, k) => { const el = $('loading'); if (!el) return; el.querySelector('span').textContent = words + '…'; el.querySelector('i').style.transform = `scaleX(${k})`; await new Promise(r => { let done = 0; const go = () => done++ || setTimeout(r, 0); requestAnimationFrame(go); setTimeout(go, 40); }); };
+  let far = 0; const step = async (words, k) => { const el = $('loading'); if (!el) return; Boot.at(words); far = Math.max(far, k); el.querySelector('span').textContent = words + '…'; el.querySelector('i').style.transform = `scaleX(${far})`; await new Promise(r => { let done = 0; const go = () => done++ || setTimeout(r, 0); requestAnimationFrame(go); setTimeout(go, 40); }); };
   await step('finding the place', 0.01);
   const W = await buildCity(step);
   G.scene.add(W.group);
@@ -173,7 +182,7 @@ async function boot() {
   Game.cam = new CamRig(G.camera, W);
   Game.cam.snap(Game.player);
   Sky.init(W, 0.6);
-  Fauna.init(W); Rides.init(W); Glasshouse.init(W); CarPark.init(W); Ramparts.init(W); Isle.init(W); Glide.init(W); Fair.init(W); Life.init(W); Town.init(W); Night.init(W); Shore.init(W);
+  Fauna.init(W); Rides.init(W); Glasshouse.init(W); CarPark.init(W); Ramparts.init(W); Bazaar.init(W); Isle.init(W); Glide.init(W); Fair.init(W); Life.init(W); Town.init(W); Night.init(W); Shore.init(W);
   // crowds are drawn as instances of a few merged shapes: their parts' own colours (boots, belts, beaks, brass…) sit on the
   // vertices, and an instance that was given no tint is white, not black
   G.scene.traverse(o => { if (!o.isInstancedMesh || !o.geometry.attributes.color || !o.material.isMeshToonMaterial) return; o.material.vertexColors = true; const c = o.instanceColor && o.instanceColor.array; if (c) for (let i = 0; i < c.length; i += 3) if (c[i] === 0 && c[i + 1] === 0 && c[i + 2] === 0) c[i] = c[i + 1] = c[i + 2] = 1; });
@@ -184,7 +193,7 @@ async function boot() {
   bindUI();
   if (U.isTouch) document.body.classList.add('touch');
   await step('waking everyone up', 0.94); await warmUp(W);
-  $('loading').hidden = true; $('title').hidden = false; Game.state = 'title'; Game.loadMs = performance.now(); Offline.init();
+  $('loading').hidden = true; $('title').hidden = false; Game.state = 'title'; Game.loadMs = performance.now(); Boot.done(); if (Boot.retry) Game.setQ(2); Offline.init();
   Game.last = performance.now();
   requestAnimationFrame(loop);
 }

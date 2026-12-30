@@ -59,7 +59,7 @@ body.leap #leapHint { opacity: .95; }
 #title .small { margin-top: 10px; font-size: 12px; letter-spacing: .1em; opacity: .75; font-family: var(--f-ui); text-shadow: 0 1px 8px rgba(0,0,0,.6); }
 @keyframes breathe { 50% { opacity: .35 } }
 #loading { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: #b0cce0; font-family: var(--f-title); font-weight: 300; font-size: 20px; color: #24323e; letter-spacing: .06em; }
-#loading > div { text-align: center; } #loading b { display: block; width: min(46vw, 220px); height: 3px; margin: 18px auto 0; border-radius: 2px; background: rgba(36,50,62,.16); overflow: hidden; } #loading i { display: block; height: 100%; border-radius: 2px; background: #e4572e; transform: scaleX(0); transform-origin: left; transition: transform .25s; }
+#loading > div { text-align: center; } #loading b { display: block; width: min(46vw, 220px); height: 3px; margin: 18px auto 0; border-radius: 2px; background: rgba(36,50,62,.16); overflow: hidden; } #loading i { display: block; height: 100%; border-radius: 2px; background: #e4572e; transform: scaleX(0); transform-origin: left; }
 
 /* photo */
 body.photo #btnPause, body.photo #touch, body.photo #buttons, body.photo #stickbase { display: none !important; }
@@ -154,7 +154,7 @@ body.photo #btnPause, body.photo #touch, body.photo #buttons, body.photo #stickb
     <label id="yrow">Season <select id="yr"><option value="auto">as it comes</option><option value="spring">spring</option><option value="summer">summer</option><option value="autumn">autumn</option><option value="winter">winter</option></select></label>
     <label>Outfit <select id="fit"></select></label>
     <label>Graphics <button id="btnLook" type="button"></button></label>
-    <label>Speed <span class="two"><button id="btnBench" type="button">Test it (1 minute)</button><button id="btnBenchLast" type="button" hidden>Last result</button></span></label>
+    <label>Speed <span class="two"><button id="btnBench" type="button">Test it (75 seconds)</button><button id="btnBenchLast" type="button" hidden>Last result</button></span></label>
     <div class="row"><button class="main" id="btnResume">Carry on</button><button id="btnPhoto" type="button">Take a photo</button></div>
     <ul class="howto" id="howto"></ul>
     <label id="verRow" hidden><span>Version<br><span id="verDate"></span></span> <button id="btnVersion" type="button">Check for a new version</button></label>

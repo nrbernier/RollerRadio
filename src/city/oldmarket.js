@@ -435,65 +435,13 @@ function oldPad(H, p, r) {
 }
 
 // ============================================================
-//  MARKET — one great market round the hall (a field of stalls under
-//  a clock tower), covered lanes to the north, courtyard inns and the
-//  dyers' yard to the south; flat roofs everywhere, tied together
+//  THE MARKET's parts: stalls, open shops, courtyard inns, the dyers' yard, the record shop. The town they stand in — its
+//  square, hall, souk and quarters — is laid out in bazaar.js. (Real coordinates.)
 // ============================================================
-const MKT = { hall: [690, -80, 810, -10], field: [600, -124, 900, 44], tower: [884, -44], cross: [620, 700, 840, 920], lanes: [-250, -190, -130, 50, 110, 170, 230],
-  inns: [[712, 117, 760, 163, 'THE BLUE INN', '#2f6f9d'], [632, 177, 690, 223, 'CARAVANSERAI', '#c4523a'], [926, 117, 984, 163, 'THE FIG TREE', '#3e8f56']], dyers: [770, 117, 832, 163] };
-function buildMarket(H) {
-  const { K, W, B, F, S } = H, r = U.rng(505), put = H.put;
-  const R = PLAN.byKey.market.rect, roofs = W.roofsMkt = [];
-  { const xm = 225 - XF.dx;      /* (the avenue between it and downtown: what shows on the far side of it is downtown's grey, not sand) */ H.patch([R[0] + 4, R[1] + 4, xm, R[3] - 4], '#c8c1b4', 'walk', 0.03); H.patch([xm, R[1] + 4, R[2] - 4, R[3] - 4], '#c9a983', 'walk', 0.03); }
-  // the hall: columns, a big skateable gable roof
-  const [hx0, hz0, hx1, hz1] = MKT.hall;
-  const [hlo, hhi] = groundSpan(hx0, hz0, hx1, hz1), hy = hhi + 9;
-  for (let x = hx0; x <= hx1; x += 12) for (const z of [hz0, hz1]) { const gy = terrainAt(x, z); K.box(x - 0.6, gy - 1, z - 0.6, x + 0.6, hy, z + 0.6, '#7a5a3a', 'wood', { outlineT: 0.06 }); }
-  for (let z = hz0 + 14; z < hz1; z += 14) for (const x of [hx0, hx1]) { const gy = terrainAt(x, z); K.box(x - 0.6, gy - 1, z - 0.6, x + 0.6, hy, z + 0.6, '#7a5a3a', 'wood', { outlineT: 0.06 }); }
-  B.box(hx0 - 1, hy - 0.6, hz0 - 1, hx1 + 1, hy, hz1 + 1, '#e2cfa8', 'wood', { outlineT: 0.08 });      // (pale boards: from under the hall this slab is the ceiling, and dark it read as a black lid)
-  W.boxes.push({ x0: hx0 - 1, y0: hy - 0.6, z0: hz0 - 1, x1: hx1 + 1, y1: hy, z1: hz1 + 1, tag: 'hallroof', nocam: true });
-  H.roof(hx0 - 1, hz0 - 1, hx1 + 1, hz1 + 1, hy, 9, '#a0523a', false);
-  // under the roof: dark beams across from column to column, pendant lamps (the ceiling itself is the pale slab above)
-  for (let x = hx0; x <= hx1; x += 12) B.box(x - 0.3, hy - 1.15, hz0 - 1, x + 0.3, hy - 0.6, hz1 + 1, '#6a4a2e', 'wood', { outlineT: 0.03, edges: false });
-  for (let x = hx0 + 6; x < hx1; x += 12) for (const z of [hz0 + 20, hz1 - 20]) { const ly = hy - 2.6;
-    B.box(x - 0.03, ly + 0.3, z - 0.03, x + 0.03, hy - 0.6, z + 0.03, '#2a2838', 'plain', { outlineT: 0, edges: false });
-    B.add(new THREE.ConeGeometry(0.7, 0.6, 10), new THREE.Matrix4().makeTranslation(x, ly + 0.3, z), '#2f5f4a', 'plain', { outlineT: 0.03, edges: false });
-    B.box(x - 0.3, ly - 0.05, z - 0.3, x + 0.3, ly + 0.05, z + 0.3, '#fff2c8', 'lamp', { outlineT: 0, edges: false }); W.lamps.push([x, ly - 0.2, z]); }
-  W.camBoxes.push({ x0: hx0, y0: hy, z0: hz0, x1: hx1, y1: hy + 9, z1: hz1 });
-  H.reserve([hx0 - 3, hz0 - 3, hx1 + 3, hz1 + 3]);
-  // a delivery pile against each long side: crates and pallets stacked in a long even staircase up to the eaves
-  // (the way onto the roof). Every step rises less than the skates step up on their own (0.45 m) and is 1.3 m
-  // deep, flush with the next: you skate straight up it without jumping. The top step is a landing beside the
-  // eaves, at the roof's own height; a wooden rail along the outer edge (a grind, and it keeps you on the pile).
-  const crateClimb = (xTop, sd, oldX) => {
-    const zf = sd > 0 ? hz1 + 1.0 : hz0 - 1.0, d = 3.2, za = sd > 0 ? zf : zf - d, zb = sd > 0 ? zf + d : zf, zo = sd > 0 ? zb - 0.12 : za + 0.12;
-    const dep = 1.3, land = 3.2, rc = U.rng(((xTop * 7) | 0) ^ 0x51a7);
-    { const g = terrainAt(oldX, sd > 0 ? hz1 + 1.3 : hz0 - 1.3), n0 = Math.ceil((hy - g) / 1.25); for (let k = 0; k < n0; k++) for (let j = 0; j <= k; j++) if (j % 3 !== 2) r(); }      // (the old pile's draws: the rest of the market keeps its layout)
-    let n = 0, ch = 0, g0 = 0;
-    for (let it = 0; it < 3; it++) { g0 = terrainAt(xTop + land + n * dep, (za + zb) / 2); n = Math.ceil((hy - g0) / 0.4); ch = (hy - g0) / n; }
-    const xs = (k) => k === n - 1 ? [xTop, xTop + land] : [xTop + land + (n - 2 - k) * dep, xTop + land + (n - 1 - k) * dep];      // k = 0: the lowest step (east end)
-    const rail = [];
-    for (let k = 0; k < n; k++) {
-      const [x0, x1] = xs(k), top = g0 + (k + 1) * ch, gl = Math.min(terrainAt(x0, za), terrainAt(x1, za), terrainAt(x0, zb), terrainAt(x1, zb)) - 0.3;
-      W.boxes.push({ x0, y0: gl, z0: za, x1, y1: top, z1: zb, tag: 'crate' });
-      // the look: crates (about 0.8 m) stacked on a pallet, a slatted crate on top whose lid is the step
-      let y = gl;
-      for (let j = 0; y < top - 0.01; j++) {
-        const h = Math.min(top - y, j === 0 ? 0.5 + ((top - y) % 0.8) * 0.5 : 0.8), wood = (j + k) % 3 === 2;
-        const c = wood ? '#8a6a3a' : pick(rc, ['#a27a4a', '#b8894f', '#c4523a', '#3e8f86', '#e8b84a']);
-        B.box(x0 + 0.03, y, za + 0.03, x1 - 0.03, y + h, zb - 0.03, c, 'wood', { outlineT: 0.035, edges: false });
-        y += h;
-      }
-      rail.push([x1 - 0.02, top + 0.9, zo]);
-      if (k === n - 1) rail.push([x0 + 0.6, top + 0.9, zo]);
-    }
-    rail.reverse();
-    K.rail(rail, { voice: 'wood', color: '#7a5a3a', postColor: '#6a4a2e', radius: 0.05 });
-    H.reserve([xTop - 1, Math.min(za, zb) - 1, xTop + land + n * dep + 1, Math.max(za, zb) + 1]);
-    (W.crateClimbs = W.crateClimbs || []).push({ x0: xTop, x1: xTop + land + (n - 1) * dep, z: (za + zb) / 2, sd, g0, top: hy });
-  };
-  crateClimb(hx0 + 22, 1, hx0 + 24);
-  crateClimb(hx1 - 48, -1, hx1 - 44);
+const MKT = { hall: [350, 58, 412, 126], field: [434, 46, 528, 138], tower: [428.9, 40.9], cross: [], lanes: [], inns: [[424, 154, 470, 198, 'CARAVANSERAI', '#c4523a']], dyers: [352, -82, 414, -36] };
+// what the market's traders set up: stalls, and one thing to ride for each trade
+function marketKit(H, r) {
+  const { K, W, B, F, S } = H, put = H.put;
   // stalls: a counter of goods under an awning on four poles (taut canvas: land on one and it throws you up)
   const GOODS = { fruit: ['#e85a3a', '#f2b23a', '#7ac04a', '#c83a6a', '#f2e04a', '#ff8a3a'], spice: ['#c8501e', '#e8a020', '#8a3a1e', '#d8c040', '#a82a1e'], flower: H.FLOWERS, cloth: ['#c4302b', '#2f6f9d', '#f2c14e', '#7a3a9e', '#3e8f56', '#f6f1e7', '#d9408a'] };
   // what's on a counter: fruit heaped in crates with a price card, spice in bowls, flowers in buckets, cloth folded in piles
@@ -524,18 +472,6 @@ function buildMarket(H) {
     H.sound(x, y + 1, z, 2.2, 'crate');
     return y;
   };
-  const vendors = [];
-  for (let x = hx0 + 10; x < hx1 - 6; x += 9) for (const z of [hz0 + 18, hz0 + 34, hz0 + 50]) { const y = stall(x, z, pick(r, SHADES), 'fruit'); vendors.push([x, z + 1.8, Math.PI, y]); }
-  const MX0 = 560, MX1 = 960, lanesZ = MKT.lanes, crossX = MKT.cross;
-  for (const z of lanesZ) H.line([[MX0 - 10, z], [MX1 + 10, z]], 2.6);
-  buildRecordShop(H, r);
-  marketTower(H, MKT.tower[0], MKT.tower[1]);
-  // the great market: rows of stalls all round the hall, each part of the field with its own trade
-  const GM = MKT.field;
-  H.patch(GM, '#bfa57e', 'tiles', 0.046);
-  const rows = [[-120, 'cloth'], [-108, 'cloth'], [-96, 'spice'], [4, 'fruit'], [16, 'fruit'], [28, 'flower'], [40, 'flower']].map(([z, k]) => [z, k, GM[0] + 6, GM[2] - 4]);
-  for (const z of [-70, -58, -46, -34, -22]) rows.push([z, 'spice', GM[0] + 6, hx0 - 8], [z, 'cloth', hx1 + 10, GM[2] - 4]);
-  // ---- things to ride, one kind per trade ----
   // SPICE: heaps of paprika, turmeric, saffron, sumac in shallow trays: soft cones to ride up like kickers
   const heap = (x, z, rad, ht) => {
     if (!H.clearOf(x - rad - 0.6, z - rad - 0.6, x + rad + 0.6, z + rad + 0.6, 0.2)) return false;
@@ -582,178 +518,16 @@ function buildMarket(H) {
     H.reserve([x0 - 0.5, z - 1, x1 + 0.5, z + 1]);
     return true;
   };
-  // spice heaps along the spice row and the spice side rows; barrels down the fruit rows; counters on the cloth side
-  for (let x = GM[0] + 10; x < GM[2] - 8; x += 11 + r() * 8) heap(x, -90 + (r() - 0.5) * 2, 2.2 + r() * 1.2, 1.2 + r() * 0.9);
-  for (const z of [-64, -40]) for (let x = GM[0] + 12; x < hx0 - 10; x += 14 + r() * 6) heap(x, z, 1.8 + r(), 1.0 + r() * 0.7);
-  for (const z of [10, 22, 34]) for (let x = GM[0] + 14; x < GM[2] - 16; x += 26 + r() * 16) { if (barrels(x, z, 4 + Math.floor(r() * 5)) && r() < 0.4) barrelPyramid(x - 4, z); }
-  for (const z of [-58, -34]) for (let x = hx1 + 12; x < GM[2] - 14; x += 20 + r() * 8) counter(x, z, 8 + r() * 5, r() < 0.5 ? 'fish' : 'cheese');
-  // BUNTING: strings of little flags zig-zagging low over the aisles, from pole to pole (each string a grind)
-  for (const za of [-102, -2, 46]) {
-    let prev = null;
-    for (let x = GM[0] + 8, k = 0; x < GM[2] - 6; x += 9 + r() * 3, k++) {
-      const z = za + (k % 2 ? 2.6 : -2.6), gy = terrainAt(x, z);
-      if (!H.clearOf(x - 0.3, z - 0.3, x + 0.3, z + 0.3, 0)) { prev = null; continue; }
-      K.cyl(x, gy, z, 0.09, 3.6, '#4a3a2a', { outline: 0.02, seg: 5 }); H.block(x, z, 0.4);
-      const p = [x, gy + 3.5, z];
-      if (prev) {
-        K.rail([prev, p], { kind: 'cable', color: '#3a3550', sag: 0.12, posts: false });
-        for (let t = 0.1; t < 0.95; t += 0.12) { const fx = U.lerp(prev[0], p[0], t), fz = U.lerp(prev[2], p[2], t), fy = U.lerp(prev[1], p[1], t) - 0.5 * Math.sin(t * Math.PI) * 0.6 - 0.25;
-          B.add(new THREE.ConeGeometry(0.22, 0.42, 3), new THREE.Matrix4().makeRotationZ(Math.PI).setPosition(fx, fy, fz), pick(r, ['#e4572e', '#f2c14e', '#2f8f9d', '#ffffff', '#8a5a9e']), 'plain', { outlineT: 0, edges: false }); }
-      }
-      prev = p;
-    }
-  }
-  // the LOADING YARD behind the hall: a sloped bay up to a dock, roll-up doors, a parked market truck, crates
-  { const cands = [[hx1 + 14, hz0 - 34], [hx0 - 44, hz0 - 34], [hx1 + 14, hz1 + 4], [hx0 - 44, hz1 + 4]];
-    for (let yz = GM[3] - 24; yz > GM[1]; yz -= 6) for (let yx = GM[2] - 32; yx > GM[0] + 10; yx -= 6) cands.push([yx, yz]);
-    for (const [yx, yz] of cands) {
-      if (!H.clearOf(yx, yz, yx + 30, yz + 22, 0.5)) continue;
-      const y = terrainAt(yx + 15, yz + 11), dk = y + 1.3;
-      K.box(yx, y - 0.5, yz, yx + 30, y + 6, yz + 3, '#b8a888', 'brick', { outlineT: 0.1 });                              // the warehouse wall
-      for (const dx of [3, 12, 21]) { B.box(yx + dx, dk, yz + 3, yx + dx + 6, dk + 3.6, yz + 3.08, '#8a9098', 'plain', { outlineT: 0.02, edges: false }); for (let k = 0; k < 9; k++) B.box(yx + dx, dk + k * 0.4, yz + 3.08, yx + dx + 6, dk + k * 0.4 + 0.05, yz + 3.12, '#5a606a', 'plain', { outlineT: 0, edges: false }); B.box(yx + dx - 0.3, dk + 3.6, yz + 3, yx + dx + 6.3, dk + 3.9, yz + 3.4, '#f2c14e', 'plain', { outlineT: 0.02, edges: false }); }
-      K.box(yx, y - 0.5, yz + 3, yx + 30, dk, yz + 9, '#9a9488', 'paving', { outlineT: 0.06 });                            // the dock
-      K.rail([[yx + 0.3, dk + 0.02, yz + 8.85], [yx + 29.7, dk + 0.02, yz + 8.85]], { hidden: true, voice: 'pipe' });      // its edge: a grind
-      for (let x = yx + 2; x < yx + 29; x += 3.5) B.box(x, dk - 0.9, yz + 9, x + 0.5, dk - 0.1, yz + 9.25, '#2a2838', 'plain', { outlineT: 0, edges: false });     // rubber bumpers
-      K.ramp(yx - 10, yz + 3, yx, yz + 9, 'x', y, dk, '#b8b2a6', false, y);                                               // the sloped bay up to it
-      // the truck, backed up to the dock: a cargo box to ride onto and wallride along, a cab in front
-      const tx = yx + 18, tz = yz + 9.3;
-      K.box(tx - 1.3, y + 0.9, tz, tx + 1.3, y + 4.3, tz + 7.5, '#f2efe6', 'plain', { outlineT: 0.08 });
-      K.box(tx - 1.25, y + 0.6, tz + 7.6, tx + 1.25, y + 3.1, tz + 10, '#c4523a', 'plain', { outlineT: 0.08 });
-      B.box(tx - 1.0, y + 2.0, tz + 9.95, tx + 1.0, y + 2.9, tz + 10.05, '#3a4a5a', 'plain', { outlineT: 0, edges: false });
-      for (const [wx, wz] of [[-1.3, 1.5], [1.3, 1.5], [-1.3, 6], [1.3, 6], [-1.3, 8.8], [1.3, 8.8]]) B.add(new THREE.CylinderGeometry(0.5, 0.5, 0.4, 10), new THREE.Matrix4().makeRotationZ(Math.PI / 2).setPosition(tx + wx, y + 0.5, tz + wz), '#2a2838', 'plain', { outlineT: 0.03, edges: false });
-      for (const e of [-1.2, 1.2]) K.rail([[tx + e, y + 4.32, tz + 0.2], [tx + e, y + 4.32, tz + 7.3]], { hidden: true, voice: 'pipe' });
-      for (let i = 0; i < 7; i++) { const cx = yx + 3 + r() * 24, cz = yz + 12 + r() * 8; if (!H.clearOf(cx - 0.7, cz - 0.7, cx + 0.7, cz + 0.7, 0.2)) continue; const n = 1 + Math.floor(r() * 3); for (let k = 0; k < n; k++) K.box(cx - 0.6, y + k * 1.2, cz - 0.6, cx + 0.6, y + (k + 1) * 1.2, cz + 0.6, pick(r, ['#a27a4a', '#b8894f']), 'wood', { outlineT: 0.03 }); H.reserve([cx - 0.7, cz - 0.7, cx + 0.7, cz + 0.7]); }
-      H.reserve([yx - 10, yz, yx + 30, yz + 22]);
-      break;
-    }
-  }
-  // (the rows wave a little, stalls stand at uneven spacing, now and then a few turn across the row, and the
-  //  rows break here and there for a small square: a fountain to grind round, or a pile of crates to climb)
-  const squares = [];
-  rows.forEach(([z, kind, xa, xb], ri) => {
-    const ph = r() * 6;
-    for (let x = xa + r() * 3, k = 0; x < xb; k++) {
-      const zz = z + Math.sin(x * 0.045 + ph) * 1.6;
-      if (crossX.some(c => Math.abs(x - c) < 4.6)) { x += 5; continue; }
-      if (r() < 0.07 && squares.every(q => Math.hypot(q[0] - x, q[1] - zz) > 40)) { squares.push([x + 7, zz - 1.5]); x += 16; continue; }
-      const rot = r() < 0.16, hw = rot ? 1.2 : 2.4, hd = rot ? 2.4 : 1.4;
-      if (!H.clearOf(x - hw, zz - hd, x + hw, zz + hd, 0.4)) { x += 3; continue; }
-      const y = stall(x, zz, pick(r, SHADES), kind, 2.6 + r() * 1.3, rot); vendors.push([x, zz + 1.8, Math.PI, y]);
-      H.reserve([x - hw, zz - hd, x + hw, zz + hd]);
-      if (!rot && r() < 0.55 && H.clearOf(x - 2.4, zz - 4.4, x + 2.4, zz - 1.6, 0.2)) { const y2 = stall(x + (r() - 0.5) * 1.2, zz - 3, pick(r, SHADES), kind, 2.6 + r() * 1.3); vendors.push([x, zz - 4.8, 0, y2]); H.reserve([x - 2.4, zz - 4.4, x + 2.4, zz - 1.6]); }
-      x += (rot ? 3.4 : 4.8) + (r() < 0.25 ? 2 + r() * 4 : r() * 1.2);
-    }
-  });
-  squares.forEach(([x, z], qi) => {
-    const y = terrainAt(x, z);
-    if (qi % 2 === 0) {
-      // a fountain: a round basin, its rim one ring of a grind, a jet in the middle
-      if (!H.clearOf(x - 5, z - 5, x + 5, z + 5, 0)) return;
-      K.cyl(x, y - 0.2, z, 4, 0.75, '#cfc3ad', { seg: 20, outline: 0.06, kind: 'paving' });
-      B.add(new THREE.CircleGeometry(3.6, 20), new THREE.Matrix4().makeRotationX(-Math.PI / 2).setPosition(x, y + 0.5, z), '#5fb0c8', 'plain', { outlineT: 0, edges: false });
-      K.cyl(x, y + 0.5, z, 0.35, 1.6, '#cfc3ad', { seg: 8, outline: 0.04 }); K.sphere(x, y + 2.3, z, 0.45, '#9fd6e6', { outline: 0.02, seg: 8 });
-      const ring = []; for (let k = 0; k <= 20; k++) { const a = k / 20 * Math.PI * 2; ring.push([x + Math.cos(a) * 3.85, y + 0.58, z + Math.sin(a) * 3.85]); }
-      K.rail(ring, { hidden: true, voice: 'pipe' });
-      H.sound(x, y + 1, z, 3, 'fountain'); H.reserve([x - 5, z - 5, x + 5, z + 5]);
-    } else {
-      // a pile of crates in steps: 1, 2, 3 high, then a jump to the nearest awnings
-      if (!H.clearOf(x - 5, z - 4, x + 5, z + 4, 0)) return;
-      for (let a = 0; a < 3; a++) for (let b = 0; b <= a; b++) {
-        const cx = x - 3.6 + a * 2.4, cz = z - 1.2 + (b % 2) * 0.3;
-        K.box(cx - 1.15, y - 0.2 + b * 1.1, cz - 1.6, cx + 1.15, y + (b + 1) * 1.1, cz + 1.6, pick(r, ['#a27a4a', '#b8894f', '#8a6a3a']), 'wood', { outlineT: 0.04 });
-      }
-      K.rail([[x + 1.4, y + 3.32, z - 2.6], [x + 1.4, y + 3.32, z + 0.2]], { hidden: true, voice: 'wood' });
-      H.reserve([x - 5, z - 4, x + 5, z + 4]);
-    }
-  });
-  // strings of lanterns over the aisles (grinds)
-  for (const x of [652, 752, 852]) for (const [za, zb] of [[-127, -86], [-4, 47]]) {
-    if (!H.clearOf(x - 0.4, za - 0.4, x + 0.4, za + 0.4, 0.1) || !H.clearOf(x - 0.4, zb - 0.4, x + 0.4, zb + 0.4, 0.1)) continue;
-    const y0 = terrainAt(x, za), y1 = terrainAt(x, zb);
-    K.cyl(x, y0 - 0.2, za, 0.1, 6.7, '#4a3a2a', { outline: 0.02, seg: 5 }); K.cyl(x, y1 - 0.2, zb, 0.1, 6.7, '#4a3a2a', { outline: 0.02, seg: 5 });
-    K.rail([[x, y0 + 6.3, za], [x, y1 + 6.3, zb]], { kind: 'cable', lanterns: true, posts: false, sag: 0.6 });
-  }
-  // inns and the dyers' yard claim their ground before the rows of shops
-  for (const [x0, z0, x1, z1, name, band] of MKT.inns) if (H.clearPts(x0, z0, x1, z1, 2)) buildInn(H, x0, z0, x1, z1, r, name, band, roofs);
-  if (H.clearPts(...MKT.dyers, 2)) buildDyers(H, ...MKT.dyers, r);
-  // rows of flat-roofed shops along every lane
-  const shopCols = ['#f4ecd8', '#efe0c0', '#e8c890', '#d9a066', '#f6f1e7', '#e0b070', '#d08a5a', '#f0d8a8', '#e8d0b0'];
-  const mrow = (z, side, off, o = {}) => {
-    const built = []; let x = R[0] + 10;
-    while (x < R[2] - 10) {
-      const w = 8 + r() * 7, d = 10 + r() * (o.covered ? 3 : 5);
-      if (crossX.some(c => x < c + 5 && x + w > c - 5)) { x += 2; continue; }
-      const z0 = side > 0 ? z + off : z - off - d, z1 = side > 0 ? z + off + d : z - off;
-      if (H.clearOf(x + 0.05, z0 + 0.05, x + w - 0.05, z1 - 0.05, 0)) {
-        flatHouse(H, x, z0, x + w, z1, o.covered ? 6.6 + r() * 1.8 : 5.5 + r() * 5.5, pick(r, shopCols), r, { list: roofs, front: side > 0 ? 'n' : 's', covered: o.covered });
-        if (xfKept(x - 0.5, z0 - 0.5, x + w + 0.5, z1 + 0.5)) built.push([x, x + w]);      // (not where the house fell outside the market: the shades hung on nothing there)
-      }
-      x += w;
-    }
-    return built;
-  };
-  for (const z of lanesZ) {
-    const covered = z < -150, off = covered ? 4.6 : z === -130 || z === 50 ? 9 : 7;
-    const N = z === 50 ? [] : mrow(z, -1, off, { covered }), Sd = z === -130 ? [] : mrow(z, 1, off, { covered });
-    if (!covered) continue;
-    // the covered lanes: beams from wall to wall carrying canvas (it bounces) and slatted screens (you can walk on those); lanterns under
-    const cov = (L, p) => L.some(([a, b]) => p >= a && p <= b); let run = null;
-    for (let x = R[0] + 12, k = 0; x < R[2] - 16; x += 6, k++) {
-      const ok = cov(N, x + 0.3) && cov(N, x + 5.7) && cov(Sd, x + 0.3) && cov(Sd, x + 5.7) && !crossX.some(c => Math.abs(x + 3 - c) < 8);
-      if (!ok) { run = null; continue; }
-      const y = Math.max(terrainAt(x, z), terrainAt(x + 6, z)) + 5.2, m = k % 5;
-      put(H.SH.BOX, x, y - 0.18, z, 0.3, 0.3, off * 2, '#5a4030', 'wood', 0.03);
-      if (m === 2) K.box(x + 0.2, y - 0.04, z - off + 0.05, x + 5.8, y + 0.12, z + off - 0.05, '#a07a4a', 'wood', { outlineT: 0.04 });
-      else if (m !== 4) {
-        const c = SHADES[(k * 3 + (z < -200 ? 1 : 4)) % SHADES.length];
-        B.box(x + 0.3, y, z - off + 0.05, x + 5.7, y + 0.1, z + off - 0.05, c, 'plain', { outlineT: 0.03, edges: false });
-        B.box(x + 2.4, y + 0.1, z - off + 0.05, x + 3.6, y + 0.12, z + off - 0.05, '#f6f1e7', 'plain', { outlineT: 0, edges: false });
-        W.boxes.push({ x0: x + 0.3, y0: y - 0.35, z0: z - off + 0.05, x1: x + 5.7, y1: y + 0.1, z1: z + off - 0.05, tag: 'bounce' });
-      }
-      if (k % 2 === 0) { K.sphere(x, y - 0.75, z, 0.3, ['#ffd27a', '#ff9a6a', '#ffe9b0'][k % 3], { kind: 'glow', outline: 0.03, seg: 8, sy: 1.25 }); W.lamps.push([x, y - 0.7, z]); if (k % 4 === 0) H.pool(x, z, 5, '#ffc870'); }
-      if (run && Math.abs(run[4] - (y - 0.1)) < 1.5) run[2] = x + 6; else (W.indoor = W.indoor || []).push(run = [x, z - off, x + 6, z + off, y - 0.1]);
-    }
-  }
-  for (const cx of crossX) H.path([[cx, R[1] + 6], [cx, R[3] - 6]], 6, '#c2a27c', 'walk');
-  // roof level
-  roofWays(H, roofs, r, { stair: 0.5, color: '#c9a878', rail: '#2f6f9d' });
-  roofLinks(H, roofs, r, { skip: 0.1, lanterns: 0.5, maxGap: 15 });
-  const alleys = lanesZ.map(z => [[MX0, z], [MX1, z]]).concat([[[604, -88], [896, -88]], [[604, -2], [896, -2]], [[604, -114], [896, -114]], [[604, 10], [896, 10]]]);
-  // ROOF ROUTES: here and there along the field's north and south edges, a staircase of awnings (each a bounce)
-  // climbing to the eaves of the houses that line the market, so a run can go on over their roofs
-  { const topAt = (x, z) => { let t = -1e9; for (let b = W.boxes.length - 1, n = 0; b >= 0 && n < 60000; b--, n++) { const q = W.boxes[b]; if (x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1 && q.y1 > t) t = q.y1; } return t; };
-    for (const sd of [-1, 1]) for (let x = GM[0] + 24 + r() * 20; x < GM[2] - 20; x += 60 + r() * 30) {
-      const edge = sd < 0 ? GM[1] : GM[3]; let zf = null, eave = 0;
-      if (x > MKT.hall[0] - 14 && x < MKT.hall[2] + 14) continue;      // (not into the hall)
-      for (let d = -6; d < 50; d += 1) { const z = edge + sd * d, g = terrainAt(x, z), t = topAt(x, z); if (t > g + 6 && t < g + 18) { zf = z; eave = t; break; } }
-      if (zf === null) continue;
-      const g0 = terrainAt(x, zf - sd * 3), n = Math.max(2, Math.min(4, Math.floor((eave - g0 - 2) / 2.2)));
-      let last = null;
-      for (let k = 0; k < n; k++) {
-        const z = zf - sd * (2.2 + (n - 1 - k) * 3.4), y = eave - 0.9 - (n - 1 - k) * 2.2, xx = x + (k % 2 ? 1.2 : -1.2);
-        if (y < g0 + 2.4 || !H.clearOf(xx - 1.8, z - 1.2, xx + 1.8, z + 1.2, 0)) continue;
-        K.cyl(xx - 1.6, terrainAt(xx - 1.6, z), z + sd * 0.9, 0.07, y - terrainAt(xx - 1.6, z), '#3a3550', { outline: 0.02, seg: 5 });
-        K.cyl(xx + 1.6, terrainAt(xx + 1.6, z), z + sd * 0.9, 0.07, y - terrainAt(xx + 1.6, z), '#3a3550', { outline: 0.02, seg: 5 });
-        { const sc = pick(r, SHADES); if (Paint.on) canvasSheet(B, xx, y + 0.12, z, 3.6, 2.4, 0, 0.16 * sd, sc, 9); else B.add(new THREE.BoxGeometry(3.6, 0.08, 2.4), new THREE.Matrix4().makeRotationX(0.16 * sd).setPosition(xx, y + 0.1, z), sc, 'plain', { outlineT: 0.04, edges: false }); }
-        const sb = { x0: xx - 1.8, y0: y - 0.25, z0: z - 1.2, x1: xx + 1.8, y1: y + 0.2, z1: z + 1.2, tag: 'bounce', nocam: true, mstep: 1, kick: 11.8, outX: 0, outZ: -sd, kickTo: [x, zf + sd * 2.2], kickY: eave }; W.boxes.push(sb); if (last) { last.kickTo = [xx, z]; last.kickY = y + 0.2; } last = sb;
-        H.reserve([xx - 1.8, z - 1.2, xx + 1.8, z + 1.2]);
-      }
-    } }
-  W.marketAlleys = alleys;
-  H.standers(vendors, 'market');
-  H.busker('oud', 650, -39.5, 0.3);
-  H.walkers(alleys, 90, 'market');
-  (W.pigeonSpots = W.pigeonSpots || []).push([620, 120, 12], [930, -200, 10]);
+  return { stall, heap, barrels, barrelPyramid, counter };
 }
-
 // a shop open to a covered lane: bays between wooden posts, shaded inside, with its goods on shelves, on the wall and out
 // in front (it was one black board as wide as the house, with lumps in front of it)
-const POTS = [[[0.02, 0], [0.17, 0.02], [0.3, 0.2], [0.33, 0.36], [0.24, 0.56], [0.13, 0.66], [0.17, 0.74], [0.13, 0.74]], [[0.02, 0], [0.15, 0.02], [0.24, 0.16], [0.27, 0.34], [0.2, 0.46], [0.24, 0.52], [0.19, 0.52]], [[0.02, 0], [0.12, 0.01], [0.32, 0.17], [0.35, 0.21], [0.31, 0.21], [0.05, 0.05]]].map(p => { let g = null; return () => g || (g = prepShape(new THREE.LatheGeometry(p.map(([x, y]) => new THREE.Vector2(x, y)), 10))); });
-const SACK = (() => { let g = null; return () => g || (g = prepShape(new THREE.LatheGeometry([[0.02, 0], [0.35, 0], [0.37, 0.14], [0.35, 0.4], [0.3, 0.52], [0.36, 0.6], [0.3, 0.6]].map(([x, y]) => new THREE.Vector2(x, y)), 10))); })();
-const HEAPS = (() => { let g = null; return () => g || (g = prepShape(new THREE.LatheGeometry([[0.31, 0], [0.24, 0.1], [0.12, 0.22], [0.0, 0.28]].map(([x, y]) => new THREE.Vector2(x, y)), 10))); })();
-function openShop(H, fr, gh, hw, r) {
+const POTS = [[[0.02, 0], [0.17, 0.02], [0.3, 0.2], [0.33, 0.36], [0.24, 0.56], [0.13, 0.66], [0.17, 0.74], [0.13, 0.74]], [[0.02, 0], [0.15, 0.02], [0.24, 0.16], [0.27, 0.34], [0.2, 0.46], [0.24, 0.52], [0.19, 0.52]], [[0.02, 0], [0.12, 0.01], [0.32, 0.17], [0.35, 0.21], [0.31, 0.21], [0.05, 0.05]]].map(p => { let g = null; return () => g || (g = prepShape(new THREE.LatheGeometry(p.map(([x, y]) => new THREE.Vector2(x, y)), 7))); });
+const SACK = (() => { let g = null; return () => g || (g = prepShape(new THREE.LatheGeometry([[0.02, 0], [0.35, 0], [0.37, 0.14], [0.35, 0.4], [0.3, 0.52], [0.36, 0.6], [0.3, 0.6]].map(([x, y]) => new THREE.Vector2(x, y)), 7))); })();
+const HEAPS = (() => { let g = null; return () => g || (g = prepShape(new THREE.LatheGeometry([[0.31, 0], [0.24, 0.1], [0.12, 0.22], [0.0, 0.28]].map(([x, y]) => new THREE.Vector2(x, y)), 7))); })();
+function openShop(H, fr, gh, hw, r, trade = null) {
   const { K, B } = H, put = H.put, N = { outlineT: 0, edges: false }, wood = pick(r, ['#7a5232', '#6a4a34', '#8a6238']), bx = (u0, u1, y0, y1, o0, o1, col, kind = 'plain') => { const b = frBox(fr, u0, u1, o0, o1); B.box(b[0], y0, b[1], b[2], y1, b[3], col, kind, N); };
-  const nb = Math.max(1, Math.round(2 * hw / 3.8)), bw = 2 * hw / nb, what = Math.floor(r() * 4), back = pick(r, ['#8a6a4e', '#7d6650', '#94705a']), yw = frYaw(fr);
+  const nb = Math.max(1, Math.round(2 * hw / 3.8)), bw = 2 * hw / nb, what = trade ?? Math.floor(r() * 4), back = pick(r, ['#8a6a4e', '#7d6650', '#94705a']), yw = frYaw(fr);
   bx(-hw, hw, gh - 0.3, gh + 3.05, 0, 0.07, back); bx(-hw, hw, gh + 2.2, gh + 3.05, 0.06, 0.09, '#5a4335');      // (the wall inside, darker up under the lintel)
   for (let k = 0; k <= nb; k++) bx(-hw + k * bw - 0.13, -hw + k * bw + 0.13, gh - 0.4, gh + 3.05, 0, 0.5, wood, 'wood');
   bx(-hw - 0.25, hw + 0.25, gh + 3.0, gh + 3.3, 0, 0.62, wood, 'wood');
@@ -774,7 +548,7 @@ function openShop(H, fr, gh, hw, r) {
       const PC = ['#b8643f', '#2f6f9d', '#f0e8d6', '#3e8f86', '#c98a4a', '#8a4a34'], n = Math.max(2, Math.floor(w / 0.85)); for (let k = 0; k < n; k++) at(U.lerp(u0 + 0.4, u1 - 0.4, n > 1 ? k / (n - 1) : 0.5), 0.72, gh - 0.02, POTS[r() < 0.6 ? 0 : 1](), 1.05 + r() * 0.35, pick(r, PC));
       for (const [sy, o] of [[1.15, 0.5], [1.85, 0.42]]) { bx(u0, u1, gh + sy - 0.07, gh + sy, 0.05, o, wood, 'wood'); const m = Math.floor(w / 0.5); for (let k = 0; k < m; k++) at(U.lerp(u0 + 0.25, u1 - 0.25, k / (m - 1)), 0.26, gh + sy, POTS[Math.floor(r() * 3)](), 0.55 + r() * 0.12, pick(r, PC)); }
     } else {      // lamps, hung at two heights, and brass trays on the wall
-      const LC = ['#ffd27a', '#ff9a6a', '#7fd3ff', '#ff7ab0', '#a8f0b0'], n = Math.max(2, Math.floor(w / 0.8)); for (let k = 0; k < n; k++) { const u = U.lerp(u0 + 0.4, u1 - 0.4, n > 1 ? k / (n - 1) : 0.5), y = gh + 2.3 - (k % 2) * 0.45, [lx, lz] = frPt(fr, u, 0.42); put(H.SH.CYL, lx, (y + gh + 3) / 2 + 0.1, lz, 0.012, gh + 3 - y - 0.2, 0.012, '#2a2838', 'plain', 0); K.sphere(lx, y, lz, 0.19, pick(r, LC), { kind: 'glow', outline: 0, seg: 9, sy: 1.25 }); K.cyl(lx, y + 0.2, lz, 0.1, 0.09, '#b98a3a', { outline: 0, seg: 8 }); }
+      const LC = ['#ffd27a', '#ff9a6a', '#7fd3ff', '#ff7ab0', '#a8f0b0'], n = Math.max(2, Math.floor(w / 0.8)); for (let k = 0; k < n; k++) { const u = U.lerp(u0 + 0.4, u1 - 0.4, n > 1 ? k / (n - 1) : 0.5), y = gh + 2.3 - (k % 2) * 0.45, [lx, lz] = frPt(fr, u, 0.42); put(H.SH.CYL, lx, (y + gh + 3) / 2 + 0.1, lz, 0.012, gh + 3 - y - 0.2, 0.012, '#2a2838', 'plain', 0); K.sphere(lx, y, lz, 0.19, pick(r, LC), { kind: 'glow', outline: 0, seg: 7, sy: 1.25 }); K.cyl(lx, y + 0.2, lz, 0.1, 0.09, '#b98a3a', { outline: 0, seg: 8 }); }
       for (let k = 0; k < 2; k++) { const [x, z] = frPt(fr, U.lerp(u0 + 0.5, u1 - 0.5, k), 0.1), g = new THREE.CylinderGeometry(0.34, 0.34, 0.05, 16).rotateX(Math.PI / 2), g2 = new THREE.CylinderGeometry(0.2, 0.2, 0.05, 16).rotateX(Math.PI / 2); B.add(g, new THREE.Matrix4().makeRotationY(yw).setPosition(x, gh + 1.55, z), '#d9a84a', 'plain', N); const [x2, z2] = frPt(fr, U.lerp(u0 + 0.5, u1 - 0.5, k), 0.13); B.add(g2, new THREE.Matrix4().makeRotationY(yw).setPosition(x2, gh + 1.55, z2), '#b8862f', 'plain', N); }
       bx(um - w * 0.42, um + w * 0.42, gh, gh + 0.62, 0.1, 0.62, wood, 'wood'); for (let k = 0; k < 4; k++) at(U.lerp(u0 + 0.6, u1 - 0.6, k / 3), 0.36, gh + 0.62, POTS[k % 2](), 0.5, '#d9a84a');
     }
