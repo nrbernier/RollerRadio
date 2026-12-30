@@ -38,7 +38,7 @@ const hooks = {
     Sound.sfx.trick(Game.combo, q, name, where); Game.fx.burst(V3().copy(Game.player.pos).add(V3(0, 1.2, 0)), 6, ['#f6f1e7', '#ffe9b0'], 3, 0.6, 3);
   },
   land(impact, airTime, spinLeft) {
-    const p = Game.player, g = p.ground;
+    const p = Game.player, g = p.ground; Fleet.land(p, g);
     if (g && g.tag === 'bounce' && impact > (g.kick ? 0.8 : 2.5)) {
       // a canvas awning: back up you go, a little higher each time you keep it going
       Game.bounceN = Game.t - (Game.bounceT || 0) < 2.5 ? (Game.bounceN || 0) + 1 : 0; Game.bounceT = Game.t;
@@ -433,7 +433,7 @@ function updateWorld(dt, bi) {
     if (pos.y <= w.y + 0.05 && p.mode === 'ground') wet = w;
   }
   if (deep && Game.swim <= 0 && Game.state === 'play') {
-    Game.swim = 1.6; Sound.sfx.splash(1.3); Sound.sfx.bubbles();
+    Game.swim = 1.6; Fleet.splash(); Sound.sfx.splash(1.3); Sound.sfx.bubbles();
     Game.fx.burst(V3(pos.x, deep.y + 0.1, pos.z), 24, ['#bfe9ff', '#ffffff'], 6, 0.8, 10); $('fade').classList.add('on');
   }
   if (wet) {
@@ -497,11 +497,11 @@ function loop(now) {
       if (Game.swim <= 0) { Game.swimDone = false; $('fade').classList.remove('on'); }
     } else if (Game.down > 0) {
       Game.down -= dt; Input.flush();
-      p.update(dt, Game.cam.yaw, now);
+      p.update(dt, Game.cam.yaw, now); Fleet.push(p, dt);
       if (Game.down <= 0) getUp();
     } else {
       if (Game.waitResume && moving) { Game.waitResume = false; Sound.resume(); }
-      p.update(dt, Game.cam.yaw, now);
+      p.update(dt, Game.cam.yaw, now); Fleet.push(p, dt);
       // trains
       const T = W.trainsys.hits(p.pos);
       if (T && Game.hazardCD <= 0) { Game.hitByTrain = true; const b = T.boxes[0]; knockDown({ vx: b.vx, vz: b.vz }); }

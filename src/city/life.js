@@ -417,16 +417,9 @@ const Life = (() => {
       tracks.forEach((t, k) => Traffic.spread(t, lists[k]));
     }
     Traffic.init(W, cars);
-    // long boats on the canal: slow, low, you can ride on them (and fall off)
-    const C = PLAN.canal;
-    for (let i = 0; i < 4; i++) {
-      const g = boatMesh(['#2f5f6a', '#8a3a2a', '#3a4a6a', '#5a6a3a'][i]);
-      const lane = i % 2 ? 3.1 : -3.1, CP = C.path.pts, pts = CP.map((p, k) => { const q = CP[Math.min(k + 1, CP.length - 1)], o = CP[Math.max(k - 1, 0)], dx = q[0] - o[0], dz = q[1] - o[1], l = Math.hypot(dx, dz) || 1; return [p[0] - dz / l * lane, p[1] + dx / l * lane]; });
-      const pacc = [0]; for (let k = 1; k < pts.length; k++) pacc.push(pacc[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]));
-      const route = { pts, acc: pacc, s0: 5 };      // (they come out of the hill)
-      const len = route.acc[Math.max(1, pts.findIndex(p => p[0] > 100))] - 35;      // (they turn round above the lock)
-      boats.push({ g, route, len, s: (i * 0.37 % 1) * len, dir: i % 2 ? 1 : -1, v: 2.2, wait: 0, x: 0, z: 0, fx: 1, fz: 0, vx: 0, vz: 0, y: C.waterY + 0.75, hit: { tag: 'boat', vx: 0, vz: 0, boat: true } });
-    }
+    // the canal's traffic (boats.js): you can ride on them, and hop from one to the next (and fall in)
+    const C = PLAN.canal; Fleet.init(W, instKit);
+    for (const f of Fleet.crew()) { const p = person('canals', r, { where: f }); p.phone = p.umb = false; if (!p.hat) { p.hat = 'cap'; p.hatC = 0x26303a; } aboard.push(p); }      // (a skipper at each tiller)
     // sailboats on the lake, drifting
     for (let i = 0; i < 9; i++) { const g = sailMesh(r()); { const inn = i < 6; g.position.set(inn ? -500 + r() * 300 : -30 + r() * 90, 0, inn ? 795 + r() * 85 : 730 + r() * 150); }      // (clear of the steamer's round: rides.js)
       Object.assign(g.userData, { a: r() * 6, sp: 0.05 + r() * 0.08, cx: g.position.x, cz: g.position.z, r: 18 + r() * 30 }); boats.push({ sail: g }); }
@@ -471,9 +464,9 @@ const Life = (() => {
     const swimSpots = [];
     const pond = PLAN.pond;
     if (W.pond) for (let i = 0; i < 16; i++) { const a = r() * 6.28, d = r() * pond.r * 0.6; swimSpots.push({ x: pond.x + Math.cos(a) * d, z: pond.z + Math.sin(a) * d, y: W.pond.y, ok: (x, z) => Math.hypot(x - pond.x, z - pond.z) < pond.r * 0.68, col: pick(r, ['#6a5a3a', '#6a5a3a', '#f2efe6', '#3a5a3a']), sc: 1 }); }
-    for (let i = 0; i < 26; i++) { const CP = C.path.pts, k = 8 + Math.floor(r() * (CP.length - 16)), [x, z] = [CP[k][0] + (r() - 0.5) * C.half, CP[k][1] + (r() - 0.5) * C.half]; swimSpots.push({ x, z, y: C.waterY, ok: (x, z) => inCanal(x, z) && pathDist(C.path, x, z, 30).d < C.half - 2, col: pick(r, ['#6a5a3a', '#7a6a4a', '#f2efe6']), sc: 1 }); }
     // (not through the jetties, the boats at their moorings and the lido's posts: they swam right through the planks)
     const bq = [], clear = (x, z) => [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => W.groundAt(x + a, z + b, 1.5, 0.3).y < -0.12) && !W.near(x - 1, z - 1, x + 1, z + 1, bq).some(b => !b.dyn && b.y0 < 1.3 && b.y1 > -0.3 && x > b.x0 - 0.9 && x < b.x1 + 0.9 && z > b.z0 - 0.9 && z < b.z1 + 0.9);
+    for (let i = 0; i < 26; i++) { const CP = C.path.pts, k = 8 + Math.floor(r() * (CP.length - 16)), q0 = CP[k - 1], q1 = CP[k + 1], ql = Math.hypot(q1[0] - q0[0], q1[1] - q0[1]), o = (r() < 0.5 ? -1 : 1) * (5.4 + r() * 1.2), [x, z] = [CP[k][0] - (q1[1] - q0[1]) / ql * o, CP[k][1] + (q1[0] - q0[0]) / ql * o]; if (!clear(x, z) || Fleet.over(x, z)) continue; swimSpots.push({ x, z, y: C.waterY, ok: (x, z) => { const d = pathDist(C.path, x, z, 30).d; return inCanal(x, z) && d > 5.1 && d < C.half - 0.8 && clear(x, z) && !Fleet.over(x, z); }, col: pick(r, ['#6a5a3a', '#7a6a4a', '#f2efe6']), sc: 1 }); }
     for (let i = 0; i < 14; i++) { const x = -620 + r() * 640; let z = shoreZ(x) + 14 + r() * 40; for (let k = 0; k < 12 && !clear(x, z); k++) z += 5; if (!clear(x, z)) continue; swimSpots.push({ x, z, y: 0.05, ok: (x, z) => z > shoreZ(x) + 8 && z < shoreZ(x) + 110 && x > -640 && x < 60 && clear(x, z), col: '#ffffff', sc: 1.9 }); }
     const swans = swimSpots.filter(d => d.sc > 1).length, mkSwim = (g, n) => { const im = new THREE.InstancedMesh(g, toon('#ffffff', { noCache: true }), n); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.frustumCulled = false; W.group.add(im); return im; }, at = [0, 0];
     duckIM = mkSwim(duckG, swimSpots.length - swans); swanIM = mkSwim(swanG, swans);
@@ -518,7 +511,7 @@ const Life = (() => {
       flush() { for (const im of [A, Bm, O]) if (im) { im.count = k; im.instanceMatrix.needsUpdate = true; } },
     };
   }
-  let boatKit, sailKit;
+  let sailKit;
   // traffic: the model sheet's vehicles (KIT.VEHICLES), one instanced kit per kind
   const vehKits = {}, VEH = ['City car', 'City car', 'Saloon', 'Taxi', 'City car', 'Delivery van', 'Saloon', 'Market pickup'];
   function carMesh(i) {
@@ -531,13 +524,6 @@ const Life = (() => {
     const v = KIT.VEHICLES.find(q => q.name === 'Bus');
     if (!busKit) busKit = instKit(Models.parts(v.build()), 8, 0.05);
     const o = busKit.add(v.paints[i % v.paints.length]); o.kit = busKit; o.box = [2.5, 3.0, 10]; return o;
-  }
-  function boatMesh(c) {
-    if (!boatKit) {
-      const parts = canalBoat(1);
-      boatKit = instKit(parts, 6, 0.05);
-    }
-    const o = boatKit.add(c); o.kit = boatKit; return o;
   }
   function sailMesh(r) {
     if (!sailKit) {
@@ -567,13 +553,7 @@ const Life = (() => {
       const y = c.y + 3.14 + al * c.slope + (Math.abs(al + 2.5) < 1.1 && Math.abs(lat) < 0.7 ? 0.24 : 0);
       if (y <= yMax && (!best || y > best.y)) best = { y, hit: c.hit };
     }
-    for (const b of boats) {
-      if (!b.hit) continue;
-      const dx = x - b.x, dz = z - b.z, al = dx * b.fx + dz * b.fz, lat = dx * -b.fz + dz * b.fx;
-      if (Math.abs(al) > 7.4 || Math.abs(lat) > 1.2) continue;
-      const y = b.y + (al < -0.1 && al > -6.7 ? 1.26 : 0);    // the cabin roof is higher
-      if (y <= yMax && (!best || y > best.y)) best = { y, hit: b.hit };
-    }
+    best = Fleet.ground(x, z, yMax, best);
     return best;
   }
   function pathPos(segs, s, out) { let g = segs[0]; for (const q of segs) if (s >= q.s0 && s <= q.s0 + q.l) g = q; const t = U.clamp((s - g.s0) / g.l, 0, 1); out.x = U.lerp(g.a[0], g.b[0], t); out.z = U.lerp(g.a[1], g.b[1], t); out.fx = (g.b[0] - g.a[0]) / g.l; out.fz = (g.b[1] - g.a[1]) / g.l; out.g = g; return out; }
@@ -637,7 +617,7 @@ const Life = (() => {
       a.stepV = Math.cos(ph); emit(a, run > 0 ? Math.sin(ph) * (run > 0.6 ? 0.75 : 0.4) : 0, run > 0 ? Math.abs(Math.cos(ph)) * 0.08 * run : 0, run > 0 ? 'walk' : 'stand');
     }
     // the steamer's passengers: they go where it goes
-    for (const s of aboard) { const q = Rides.seat(s.seat); if (Math.abs(q[0] - fx) > R || Math.abs(q[2] - fz) > R || slot >= cap) continue; s.x = q[0]; s.y = q[4] ? q[1] + 0.52 - SEAT * s.sc : q[1]; s.z = q[2]; s.t += dt; s.yaw = q[3] + (q[4] ? 0 : Math.sin(s.t * 0.23 + s.ph) * 0.3); emit(s, 0, 0, q[4] ? 'sit' : 'stand'); }
+    for (const s of aboard) { const q = s.where ? s.where() : Rides.seat(s.seat); if (Math.abs(q[0] - fx) > R || Math.abs(q[2] - fz) > R || slot >= cap) continue; s.x = q[0]; s.y = q[4] ? q[1] + 0.52 - SEAT * s.sc : q[1]; s.z = q[2]; s.t += dt; s.yaw = q[3] + (q[4] ? 0 : Math.sin(s.t * 0.23 + s.ph) * 0.3); emit(s, 0, 0, q[4] ? 'sit' : 'stand'); }
     for (const s of standers) {
       if (Math.abs(s.x - fx) > R || Math.abs(s.z - fz) > R || slot >= cap) continue;
       if (s.when && !s.when()) continue;
@@ -775,24 +755,9 @@ const Life = (() => {
       cb.im.instanceMatrix.needsUpdate = true;
       if (near && Math.abs(near.vx) < 30) { cb.hit.vx = near.vx; cb.hit.vz = near.vz; }
     }
-    // canal boats: glide, pause at the ends, turn around
-    for (const b of boats) {
-      if (b.sail) { const u = b.sail.userData; u.a += dt * u.sp * 0.2; b.sail.position.set(u.cx + Math.cos(u.a) * u.r, Math.sin(Game.t * 0.8 + u.a) * 0.15, u.cz + Math.sin(u.a) * u.r * 0.5); b.sail.rotation.y = -u.a + Math.PI; b.sail.rotation.z = Math.sin(Game.t * 0.6 + u.a) * 0.05; sailKit.write(b.sail); continue; }
-      if (b.wait > 0) { b.wait -= dt; b.vx = b.vz = 0; }
-      else { b.s += b.v * dt * b.dir; if (b.s > b.len) { b.s = b.len; b.dir = -1; b.wait = 6; } else if (b.s < 0) { b.s = 0; b.dir = 1; b.wait = 6; } }
-      let ux, uz;
-      if (b.route.pts) {         // along the canal
-        const R = b.route, s = b.s + R.s0; let k = b.k || 0; while (k < R.pts.length - 2 && R.acc[k + 1] < s) k++; while (k > 0 && R.acc[k] > s) k--; b.k = k;
-        const a = R.pts[k], c = R.pts[k + 1], L = R.acc[k + 1] - R.acc[k] || 1, t = (s - R.acc[k]) / L; ux = (c[0] - a[0]) / L; uz = (c[1] - a[1]) / L;
-        b.x = a[0] + (c[0] - a[0]) * t; b.z = a[1] + (c[1] - a[1]) * t;
-      } else { ux = (b.route.b[0] - b.route.a[0]) / b.len; uz = (b.route.b[1] - b.route.a[1]) / b.len; b.x = b.route.a[0] + ux * b.s; b.z = b.route.a[1] + uz * b.s; }
-      b.fx = ux * b.dir; b.fz = uz * b.dir;
-      if (!b.wait || b.wait <= 0) { b.vx = b.fx * b.v; b.vz = b.fz * b.v; }
-      b.hit.vx = b.vx; b.hit.vz = b.vz;
-      b.y = PLAN.canal.waterY + 0.75 + Math.sin(Game.t * 1.3 + b.s) * 0.04;
-      b.g.position.set(b.x, b.y - 0.4, b.z); b.g.rotation.y = Math.atan2(b.fx, b.fz); boatKit.write(b.g);
-    }
-    if (boatKit) boatKit.flush(); if (sailKit) sailKit.flush();
+    Fleet.update(dt, G.camera.position);
+    for (const b of boats) { const u = b.sail.userData; u.a += dt * u.sp * 0.2; b.sail.position.set(u.cx + Math.cos(u.a) * u.r, Math.sin(Game.t * 0.8 + u.a) * 0.15, u.cz + Math.sin(u.a) * u.r * 0.5); b.sail.rotation.y = -u.a + Math.PI; b.sail.rotation.z = Math.sin(Game.t * 0.6 + u.a) * 0.05; sailKit.write(b.sail); }
+    if (sailKit) sailKit.flush();
     // flocks
     for (const fl of flocks) for (const b of fl.birds) {
       b.a += b.sp * dt; b.ph += dt * 9;
@@ -822,7 +787,7 @@ const Life = (() => {
       if (!c.g.visible) continue;
       const dx = p.x - c.x, dz = p.z - c.z; if (Math.abs(dx) > 6 || Math.abs(dz) > 6) continue;
       const al = dx * c.fx + dz * c.fz, lat = dx * -c.fz + dz * c.fx;
-      const bx = c.g.box; if (Math.abs(al) < bx[2] / 2 + 0.35 && Math.abs(lat) < bx[0] / 2 + 0.35 && p.y < c.y + bx[1] + al * c.slope - (c.bus ? 0.3 : 0)) return { vx: c.vx, vz: c.vz };      // (on a bus's roof you're riding it, even where it tilts down a hill)
+      const bx = c.g.box; if (Math.abs(al) < bx[2] / 2 + 0.35 && Math.abs(lat) < bx[0] / 2 + 0.35 && p.y < c.y + bx[1] + al * c.slope - (c.bus ? 0.3 : 0) && p.y > c.y + al * c.slope - 1.4) return { vx: c.vx, vz: c.vz };      // (on a bus's roof you're riding it, even where it tilts down a hill; and one that drives over a bridge doesn't hit you in the boat below)
     }
     return null;
   }
@@ -839,5 +804,5 @@ const Life = (() => {
   // somebody more, once the city's people are about (streetlife.js): on a route, or standing somewhere
   let addR = null;
   function add(style, o, walks) { addR = addR || U.rng(777); const p = person(style, addR, o); if (o.apron) { p.acc = ['apron']; p.accC = [0xf2efe6]; } p.yaw = p.yaw0 || 0; if (o.sport) { p.acc = p.acc.filter(a => a === 'scarf' || a === 'headphones'); p.accC = p.accC.slice(0, p.acc.length); p.phone = false; p.umb = false; p.torso = 'jacket'; p.leg = 'trousers'; if (p.hat && p.hat !== 'cap' && p.hat !== 'beanie') p.hat = null; detail(p); p.dt.tee = p.dt.shorts = true; p.dt.spec = p.dt.beard && false; if (o.sport === 'bat') { p.acc = p.acc.concat('bat'); p.accC = p.accC.concat(addR() < 0.5 ? 0xc4322a : 0x2f5f8a); } } (walks ? walkers : standers).push(p); return p; }
-  return Object.assign(L, { ducks, dogs, add, feet: () => feet, init, update, hits, walkers, standers, applaud, cars });
+  return Object.assign(L, { aboard, ducks, dogs, add, feet: () => feet, init, update, hits, walkers, standers, applaud, cars });
 })();

@@ -327,7 +327,9 @@ async function buildCity(step = async () => {}) {
   await buildDistricts(K, S, F, step);
   lap('districts');
   // the edges of the world: soft invisible walls on the hills
-  for (const b of [[-900, -1100, -650, 800], [650, -1100, 900, 800], [-900, -1100, 900, -760]]) W.boxes.push({ x0: b[0], y0: -50, z0: b[1], x1: b[2], y1: 400, z1: b[3], tag: 'edge', nocam: true });
+  // (the canal's tunnel goes a little way on past the edge: its boats turn round in there)
+  { const zc = PLAN_REAL.canal.path.pts[2][1], h = PLAN_REAL.canal.half; for (const [y0, y1, x1, z0, z1] of [[-50, 400, -650, -1100, zc - h], [-50, 400, -650, zc + h, 800], [11, 400, -650, zc - h, zc + h], [-50, 11, -663, zc - h, zc + h]]) W.boxes.push({ x0: -900, y0, z0, x1, y1, z1, tag: 'edge', nocam: true }); }
+  for (const b of [[650, -1100, 900, 800], [-900, -1100, 900, -760]]) W.boxes.push({ x0: b[0], y0: -50, z0: b[1], x1: b[2], y1: 400, z1: b[3], tag: 'edge', nocam: true });
   await step('making it all solid', 0.66);
   autoSolids(W, B, S); await step('painting the walls', 0.78);
   lap('solids');

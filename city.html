@@ -171,7 +171,7 @@ body.photo #btnPause, body.photo #touch, body.photo #buttons, body.photo #stickb
   </div>
 </div>
 
-<script>window.DOWNTONE = {"version": "46ec7b6562fc", "date": "2026-12-30T19:25Z"};</script>
+<script>window.DOWNTONE = {"version": "74ccc0e2ffcc", "date": "2026-12-30T20:00Z"};</script>
 <script src="lib/three-0.149.0.min.js"></script>
 <script>
 "use strict";
@@ -3333,7 +3333,7 @@ function cityHeight(x, z) {
   return h;
 }
 // is (x, z) open water in the canal? (the lake is anything past the shore)
-function inCanal(x, z) { return inSide(x, z) || x > -650 && pathDist(PLAN_REAL.canal.path, x, z, 16).d < PLAN_REAL.canal.half; }
+function inCanal(x, z) { return inSide(x, z) || x > -663.5 && pathDist(PLAN_REAL.canal.path, x, z, 16).d < PLAN_REAL.canal.half; }
 // the side canals: two from the long canal down to the lake, one across between them (their water: [x0, z0, x1, z1]). See grachten.js
 const SIDE = { w: [-336, 300, -324, 606], e: [-112, 326, -100, 574], x: [-336, 424, -100, 436] };
 function inSide(x, z) { return z > 300 && x > -336 && x < -100 && z < 606 && (x < -324 || x > -112 && z > 326 && z < 574 || z > 424 && z < 436); }
@@ -7314,6 +7314,7 @@ const Sound = (() => {
           case 'container': I.metal(t, deg(i % 5, 0), 0.45, musicOut, 0.9); break;
           case 'rigging': I.steelpan(t, deg((i * 2) % 7, 1), 0.4); break;
           case 'chime': [0, 4, 7].forEach((d, k) => I.bell(t + k * 0.32, deg(d, 1), 0.5, musicOut, 1.8)); break;
+          case 'hop': { const m2 = fold(deg(i % 10, 0), 90); I.steelpan(t, m2, 0.55); I.marimba(t, m2 + 12, 0.28); if (i > 2) I.marimba(t + 0.09, deg((i % 10) + 2, 0), 0.22); break; }      // (boat to boat, a step up the scale each time)
           case 'bounce': { const ct2 = chord(3, 1), mm = fold(ct2[i % 3] + 12 * Math.min(2, Math.floor(i / 3)), 93); withKits((k, w) => k.lead(t, mm, 0.7 * w, 0.2)); I.kalimba(t + 0.05, ct2[(i + 1) % 3] + 12, 0.2); break; }
           case 'deer': for (let j = 0; j < 6; j++) I.woodblock(t + j * 0.11, deg(j % 3, 0) + 12, 0.3 - j * 0.03); I.flute(t + 0.1, m + 12, 0.25, 0.25); break;
           case 'heron': I.flute(t, m, 0.6, 0.3); I.flute(t + 0.5, m - 5, 0.9, 0.25); for (let j = 0; j < 4; j++) I.brush(t + j * 0.35, 0.4, musicOut, true); break;
@@ -8948,7 +8949,9 @@ async function buildCity(step = async () => {}) {
   await buildDistricts(K, S, F, step);
   lap('districts');
   // the edges of the world: soft invisible walls on the hills
-  for (const b of [[-900, -1100, -650, 800], [650, -1100, 900, 800], [-900, -1100, 900, -760]]) W.boxes.push({ x0: b[0], y0: -50, z0: b[1], x1: b[2], y1: 400, z1: b[3], tag: 'edge', nocam: true });
+  // (the canal's tunnel goes a little way on past the edge: its boats turn round in there)
+  { const zc = PLAN_REAL.canal.path.pts[2][1], h = PLAN_REAL.canal.half; for (const [y0, y1, x1, z0, z1] of [[-50, 400, -650, -1100, zc - h], [-50, 400, -650, zc + h, 800], [11, 400, -650, zc - h, zc + h], [-50, 11, -663, zc - h, zc + h]]) W.boxes.push({ x0: -900, y0, z0, x1, y1, z1, tag: 'edge', nocam: true }); }
+  for (const b of [[650, -1100, 900, 800], [-900, -1100, 900, -760]]) W.boxes.push({ x0: b[0], y0: -50, z0: b[1], x1: b[2], y1: 400, z1: b[3], tag: 'edge', nocam: true });
   await step('making it all solid', 0.66);
   autoSolids(W, B, S); await step('painting the walls', 0.78);
   lap('solids');
@@ -12994,7 +12997,7 @@ const CREAM = ['#f1e8d4', '#ece0c4', '#efe4cc', '#e9dcc2', '#f3ecdd'], PLASTER =
       // the balustrade, open where the steps arrive
       const zs = PW - 3.4; for (const [a, b] of [[-zs, -HALF - 2.4], [-HALF - 1.0, HALF + 1.0], [HALF + 2.4, zs]]) { K.rail([[x - 0.3, top + 1.0, zc + a], [x - 0.3, top + 1.0, zc + b]], { color: PL, posts: false, radius: 0.13, round: 0, voice: 'stone' }); const n = Math.round((b - a) / 0.62); fine(() => { for (let k = 0; k <= n; k++) { const z = zc + U.lerp(a, b, k / n); put(SH.CYL6, x - 0.3, top + 0.5, z, 0.11, 0.95, 0.11, PL); } }); W.boxes.push({ x0: x - 0.4, y0: top, z0: zc + a, x1: x - 0.2, y1: top + 0.9, z1: zc + b, tag: 'ledge' }); }
       // what you stand on and what stops you
-      for (const [a, b] of [[-PW, -HALF], [HALF, PW]]) W.boxes.push({ x0: x - 8, y0: BED, z0: zc + a, x1: x, y1: top - 0.03, z1: zc + b, tag: 'house' }); for (let k = 0; k < 8; k++) { const a = -HALF + k * HALF / 4, b = a + HALF / 4, m = Math.min(Math.abs(a), Math.abs(b)) < 0.1 ? 0 : Math.max(Math.abs(a), Math.abs(b)), y = sp + (cr - sp) * Math.sqrt(Math.max(0, 1 - (m / HALF) * (m / HALF))); W.boxes.push({ x0: x - 8, y0: Math.max(sp + 0.6, y), z0: zc + a, x1: x, y1: top - 0.03, z1: zc + b, tag: 'house' }); } W.boxes.push({ x0: x - 9, y0: BED, z0: zc - HALF - 1, x1: x - 7, y1: top - 0.1, z1: zc + HALF + 1, tag: 'house' }); S.add(x - 8.2, top + 0.04, zc, x + 0.1, top + 0.04, zc, PW);
+      for (const [a, b] of [[-PW, -HALF], [HALF, PW]]) W.boxes.push({ x0: x - 8, y0: BED, z0: zc + a, x1: x, y1: top - 0.03, z1: zc + b, tag: 'house' }); for (let k = 0; k < 8; k++) { const a = -HALF + k * HALF / 4, b = a + HALF / 4, m = Math.min(Math.abs(a), Math.abs(b)) < 0.1 ? 0 : Math.max(Math.abs(a), Math.abs(b)), y = sp + (cr - sp) * Math.sqrt(Math.max(0, 1 - (m / HALF) * (m / HALF))); W.boxes.push({ x0: x - 8, y0: Math.max(sp + 0.6, y), z0: zc + a, x1: x, y1: top - 0.03, z1: zc + b, tag: 'house' }); } W.boxes.push({ x0: x - 21.5, y0: BED, z0: zc - HALF - 1, x1: x - 20.2, y1: top - 0.1, z1: zc + HALF + 1, tag: 'house' }); S.add(x - 8.2, top + 0.04, zc, x + 0.1, top + 0.04, zc, PW);
       for (const s of [-1, 1]) { const xs = x + 1.45; stair([xs, zc + s * 12.6], Q + 0.12, [xs, zc + s * (PW - 3.2)], top + 0.04, 2.6, { col: PL, kind: 'paving', solid: Q - 0.4, rail: s > 0 ? 'l' : 'r', railCol: IRON }); K.box(x, Q - 0.5, Math.min(zc + s * (PW - 3.2), zc + s * PW), x + 2.8, top + 0.04, Math.max(zc + s * (PW - 3.2), zc + s * PW), RS, 'brick', { outlineT: 0.05 }); B.box(x, top + 0.0, Math.min(zc + s * (PW - 3.2), zc + s * PW), x + 2.85, top + 0.07, Math.max(zc + s * (PW - 3.2), zc + s * PW), PL, 'walk', NS); K.rail([[x + 2.65, top + 1.0, zc + s * (PW - 3.1)], [x + 2.65, top + 1.0, zc + s * (PW - 0.15)], [x + 0.1, top + 1.0, zc + s * (PW - 0.15)]], { color: IRON, round: 0, postMax: 1.4 });
         ways.push([[xs, zc + s * 11.6], [xs, zc + s * (PW - 2)], [x - 3, zc + s * (PW - 4)], top]); H.lamp(x - 1.3, zc + s * 8, { h: 3.4, y: top, color: IRON }); H.bench(x - 2.4, zc + s * 4.2, false, { y: top + 0.04, yaw: Math.PI / 2, view: true, color: '#3f5a4a' }); H.reserve([x - 0.5, Math.min(zc + s * 11, zc + s * (PW + 0.5)), x + 3, Math.max(zc + s * 11, zc + s * (PW + 0.5))]); }
       // ivy down the face
@@ -13041,7 +13044,11 @@ const CREAM = ['#f1e8d4', '#ece0c4', '#efe4cc', '#e9dcc2', '#f3ecdd'], PLASTER =
     const { K, W, B, F, S } = H, { frame, solid, floor, stair, deco, fine, put, SH } = T, C = PLAN.canal, BIKE = H.FURN['Bike rack'].slice(9), y0 = Q + 0.05, busy = [];
     const taken = (x, z, m) => busyB(x, z, m) || onRoad(x, z, m - 2.5) || busy.some(q => Math.hypot(q[0] - x, q[1] - z) < q[2] + m);
     const bike = (x, z, yaw) => H.kitPut(BIKE, Object.assign({}, KIT.STREET_PAL, { red: pick(r, ['#1f1f28', '#2f5f8a', '#c4523a', '#3e6f56', '#e8c84a', '#3a3a42', '#8a8f96']) }), x, y0, z, yaw, 1, { body: true });
-    const boat = (x, z, yaw, v, c) => { const M0 = new THREE.Matrix4().makeRotationY(yaw).setPosition(x, 0.25, z); canalBoat(v).forEach(([g, m, col]) => B.add(g, M0.clone().multiply(m), col || c, 'plain', { outlineT: g.type === 'BoxGeometry' ? 0.02 : 0.03, edges: false })); const c2 = Math.sin(yaw), s2 = Math.cos(yaw); S.add(x - c2 * 6.9, 0.68, z - s2 * 6.4, x + c2 * 6.4, 0.68, z + s2 * 6.4, 1.15); };
+    // (boats.js: what the vessels look like, and what of them one can stand on)
+    const lies = (k, x, z, yaw, c, v) => { const K2 = Fleet.KIND[k], hl = K2.L / 2, hw = k === 'punt' ? 0.7 : 1.7, sx = Math.sin(yaw), cz = Math.cos(yaw); if (busyB(x, z, hl + 0.8)) return false; for (let a = -hl; a <= hl + 0.01; a += hl / 5) for (const l of [-hw, 0, hw]) { const px = x + sx * a + cz * l, pz = z + cz * a - sx * l; const wx = x + sx * a + cz * l * 0.5, wz = z + cz * a - sx * l * 0.5; if (!inCanal(px, pz) || W.boxes.some(b => wx > b.x0 - 0.1 && wx < b.x1 + 0.1 && wz > b.z0 - 0.1 && wz < b.z1 + 0.1 && b.y1 > 0.15 && b.y0 < 2.6) || Fleet.moored.some(m => { const dx = px - m.x, dz = pz - m.z; return Math.abs(dx * m.fx + dz * m.fz) < m.K.L / 2 + 0.5 && Math.abs(dx * -m.fz + dz * m.fx) < (m.k === 'punt' ? 0.75 : 1.85); })) return false; }
+      Fleet.moor(B, k, x, z, yaw, c || pick(r, K2.cols), k === 'cabin' ? canalBoat(v ?? Math.floor(r() * 9)).map(([g, m, c2]) => [g, T4(0, 0.35, 0).multiply(m), c2]) : null); return true; };
+    // a bundle of piles between the two lanes, a plank cap on it: always there to land on
+    const dolphin = (x, z, k) => { for (const [a, b, l] of [[0, 0.32, 0.03], [2.1, 0.32, -0.02], [4.2, 0.32, 0.02]]) K.cyl(x + Math.cos(a) * b, BED - 0.3, z + Math.sin(a) * b, 0.27, 1.1 - BED + 0.3 + l * 3, '#6a5442', { outline: 0.03, seg: 8 }); K.cyl(x, 0.62, z, 0.66, 0.2, k % 2 ? '#c4523a' : '#f2efe6', { outline: 0.02, seg: 10 }); K.cyl(x, 1.14, z, 0.82, 0.16, '#a8835a', { outline: 0.04, seg: 10 }); W.boxes.push({ x0: x - 0.7, y0: 0.9, z0: z - 0.7, x1: x + 0.7, y1: 1.3, z1: z + 0.7, tag: 'boat' }); fine(() => put(SH.CYL, x, 0.12, z, 0.62, 0.34, 0.62, '#4f6a42')); };
     const mooring = (x, z, y) => { K.cyl(x, y - 0.1, z, 0.2, 0.62, '#2a2a32', { outline: 0.03, seg: 8, r2: 0.27 }); W.boxes.push({ x0: x - 0.25, y0: y - 1, z0: z - 0.25, x1: x + 0.25, y1: y + 0.55, z1: z + 0.25, tag: 'bollard' }); H.sound(x, y, z, 1.5, 'bollard'); };
     lock();
     // the edge of every quay grinds, from bridge to bridge
@@ -13081,7 +13088,6 @@ const CREAM = ['#f1e8d4', '#ece0c4', '#efe4cc', '#e9dcc2', '#f3ecdd'], PLASTER =
     for (const [z, s, a] of [[X0 - 1, -1, 0], [X1 + 1, 1, 2]]) { let n = a; for (let x = W1 + 9; x < E0 - 8; x += 5.2, n++) { const k = n % 5; if (taken(x, z, k === 0 ? 3 : 1.6)) continue; if (k === 0) H.tree(x, z + s * 0.9, { y: Q + 0.05, s: 0.8, h: 4.9, r: 2.2, color: pick(r, ['#6a9f52', '#74a95a']), color2: '#86b866' }); else if (k === 1) H.lamp(x, z + s * 0.3, { h: 3.8, color: '#1f2a2a', y: y0 + 0.1 }); else if (k === 3) mooring(x, z + s * 0.3, Q + 0.2); else if (r() < 0.15) { const m = 2 + Math.floor(r() * 2); for (let j = 0; j < m; j++) bike(x + (j - (m - 1) / 2) * 0.72, z + s * 0.7, (r() - 0.5) * 0.3); } } }
 
     // ---- boats at their moorings, houseboats, the flower barges, a barge of hay ----
-    for (const x of [-612, -520, -478, -402, -372, -296, -218, -140, 36, 100, 186]) { const s = sAt(x), q = at(s), [bx, bz] = off(s, HALF - 2.0); if (busyB(bx, bz, 8.5)) continue; boat(bx, bz, Math.atan2(q.ux, q.uz) + (r() < 0.5 ? Math.PI : 0), Math.floor(r() * 9), pick(r, ['#2f5f6a', '#8a3a2a', '#3a4a6a', '#5a6a3a', '#26303a'])); }
     const houseboat = (x, z, side2, len, col) => { const f = frame(x, z, side2 * Math.PI / 2), hl = len / 2, y1 = 0.95, y2 = 3.35, wh = WHITE;      // (+v towards its quay)
       deco(() => { f.box(-hl, hl, -0.7, y1, -1.95, 1.95, col, 'plain', { outlineT: 0.05, edges: false }); f.box(-hl - 0.08, hl + 0.08, y1 - 0.12, y1 + 0.06, -2.03, 2.03, wh); f.box(-hl + 1.5, hl - 1.5, y1, y2 - 0.12, -1.6, 1.6, pick(r, ['#e8dcc0', '#c9d6d2', '#d9b98a', '#b8c9b4']), 'wood', { outlineT: 0.04, edges: false }); f.box(-hl + 1.15, hl - 1.15, y2 - 0.12, y2, -1.95, 1.95, '#8f8a80', 'planks', thin); });
       solid(f, -hl, hl, -0.7, y1, -1.95, 1.95, 'boat'); solid(f, -hl + 1.5, hl - 1.5, y1, y2 - 0.15, -1.6, 1.6, 'boat'); floor(f, -hl + 1.15, hl - 1.15, y2, -1.95, 1.95); F.box(...(() => { const a = f.P(-hl, -1.9), b = f.P(hl, 1.9); return [Math.min(a[0], b[0]), -0.6, Math.min(a[1], b[1]), Math.max(a[0], b[0]), y1 - 0.1, Math.max(a[1], b[1])]; })(), col, 0.1); F.box(...(() => { const a = f.P(-hl + 1.5, -1.5), b = f.P(hl - 1.5, 1.5); return [Math.min(a[0], b[0]), y1, Math.min(a[1], b[1]), Math.max(a[0], b[0]), y2 - 0.1, Math.max(a[1], b[1])]; })(), '#d9d0ba', 0.1);
@@ -13100,6 +13106,12 @@ const CREAM = ['#f1e8d4', '#ece0c4', '#efe4cc', '#e9dcc2', '#f3ecdd'], PLASTER =
         for (const [v, y, d] of [[-1.55, 0.62, 0.9], [-0.75, 0.32, 0.7]]) { deco(() => f.box(-hl + 0.6, hl - 0.6, y1, y1 + y, v - d / 2, v + d / 2, '#8a6a48', 'wood', thin)); solid(f, -hl + 0.6, hl - 0.6, y1, y1 + y, v - d / 2, v + d / 2, 'ledge'); const n = 15; for (let j = 0; j < n; j++) { const u = U.lerp(-hl + 0.95, hl - 0.95, j / (n - 1)), c2 = H.FLOWERS[(Math.floor(j / 3) + k + (y > 0.5 ? 2 : 0)) % H.FLOWERS.length], [fx, fz] = f.P(u, v); fine(() => put(SH.CYL6, fx, y1 + y + 0.14, fz, 0.2, 0.28, 0.2, j % 2 ? '#5f6f72' : '#b8643f')); H.flower(fx, y1 + y + 0.5, fz, 0.3, 0.3, c2); } }
         fine(() => { for (let j = 0; j < 5; j++) { const u = U.lerp(-hl + 1.2, hl - 1.2, j / 4); f.put(SH.CYL6, u, eY - 0.25, 1.6, 0.012, 0.5, 0.012, IRON); f.put(SH.ICO, u, eY - 0.62, 1.6, 0.34, 0.26, 0.34, pick(r, ['#d8468a', '#f0a03a', '#c85a9a', '#5f9a4a', '#e4483a']), 'vine'); } });
         { const [sx, sz] = f.P(-hl + 2 + r() * 3, 0.35), [bx, bz] = f.P(hl - 2.5 - r() * 3, 3.9); H.standers([[sx, sz, f.yaw, y1], [bx, bz, f.yaw + Math.PI, Q + 0.1], [bx + 1.1, bz + 0.3, f.yaw + 2.6, Q + 0.1]], 'canals'); const [lx, lz] = f.P(0, 0.4); W.lamps.push([lx, eY - 0.3, lz]); H.pool(...f.P(0, 3.4), 4, '#ffcf80', Q + 0.05); } } }
+    // along the south quay: what lies there for the night. (Not where the others turn round, above the lock)
+    { const Y = [['cabin'], ['punt', 'punt', 'punt'], ['barge'], ['cabin'], ['raft'], ['punt', 'punt'], ['cabin'], ['hay'], ['cabin'], ['punt', 'punt', 'punt'], ['raft']]; let n = 0; for (let s = sAt(-636) + 9; s < sAt(58); s += 1.5) { const g = Y[n % Y.length], q = at(s), yaw = Math.atan2(q.ux, q.uz) + (n % 3 === 1 ? Math.PI : 0); let ok = false; g.forEach((k, i) => { const o = k === 'punt' ? HALF - 1.15 - i * 1.5 : HALF - 2.1, [x, z] = off(s + (k === 'punt' ? (i % 2) * 1.3 : 0), o); if (i && !ok) return; ok = lies(k, x, z, yaw) || ok; }); if (ok) { n++; s += Fleet.KIND[g[0]].L + 3.5 + (n * 7 % 5) * 1.2; } } }
+    // in the side canals, first on one side, then on the other
+    { const one = (list, f) => { let i = 0; for (const p of list) { const k = ['cabin', 'raft', 'barge', 'punt', 'hay', 'cabin', 'raft'][i % 7], [x, z, yaw] = f(p, i % 2 ? 1 : -1, k, 0); if (lies(k, x, z, yaw)) { i++; if (k === 'punt') { const [x2, z2] = f(p + 1, i % 2 ? -1 : 1, k, 1.5); lies(k, x2, z2, yaw); } } } }, run = (a, b, d) => { const L = []; for (let p = a; p <= b; p += d) L.push(p); return L; }, o2 = (k, e = 0) => (k === 'punt' ? 5.0 : 4.1) - e;
+      one(run(322, 545, 8.5), (p, s, k, e) => [(W0 + W1) / 2 + s * o2(k, e), p, s > 0 ? 0 : Math.PI]); one(run(344, 568, 8.5), (p, s, k, e) => [(E0 + E1) / 2 - s * o2(k, e), p, s > 0 ? Math.PI : 0]); one(run(-316, -118, 9), (p, s, k, e) => [p, (X0 + X1) / 2 + s * o2(k, e), s > 0 ? Math.PI / 2 : -Math.PI / 2]); }
+    { let k = 0; for (let s = sAt(-630); s < sAt(72); s += 26) for (const d of [0, 6, -6]) { const q = at(s + d); if (busyB(q.x, q.z, 4.5)) continue; dolphin(q.x, q.z, k++); break; } }
     square(); court(); yard(); mill(); vines(); fair(); strips();
 
     // ---- the lock, below the main street's bridge: two pairs of gates that point upstream, their tops the way across ----
@@ -18526,6 +18538,114 @@ const Traffic = (() => {
 })();
 
 // ============================================================
+//  BOATS — the canal's traffic, thick enough to cross on. A string of vessels goes round and round: down the canal on
+//  its right-hand side, about above the lock, back up the other side and round again in the dark of the tunnel. All of them go at one
+//  speed, so none ever runs into the next, and the gaps stay what they are: a step inside a tow, a good jump between tows.
+//  Between the two lanes stand bundles of piles with a cap to land on; along the south quay and in the side canals others lie moored.
+// ============================================================
+const Fleet = (() => {
+  const LANE = 3.1, V = 2.3, WY = 0;      // (how far each lane is off the middle, metres a second, the water)
+  let W = null, vessels = [], kits = {}, moored = [], P = [], A = [0], LEN = 0, last = null, count = 0;
+  const box = (L, w, h, d, x, y, z, c, r) => L.push([new THREE.BoxGeometry(w, h, d), T4(x, y, z, ...(r || [])), c]);
+  const cyl = (L, r0, r1, h, x, y, z, c, n = 8, r) => L.push([new THREE.CylinderGeometry(r0, r1, h, n), T4(x, y, z, ...(r || [])), c]);
+  const hull = (L, w, len, d, y, c) => { const g = boatHull(w, len, d); g.rotateY(Math.PI); L.push([g.index ? g.toNonIndexed() : g, T4(0, y, 0), c]); };
+  // ---- the models: [geometry, matrix, colour (null: the vessel's own)], bow at +z, 0 at the water. h(al, lat): how high one stands there (al: along, bow +);
+  // it may answer [height, slope along, true on something that throws you up again]
+  const KIND = {
+    // the old long boat with its cabin (the same as at the moorings)
+    cabin: { L: 15, parts: () => canalBoat(1).map(([g, m, c]) => [g, T4(0, 0.35, 0).multiply(m), c]), at: -7.0, cols: ['#2f5f6a', '#8a3a2a', '#3a4a6a', '#5a6a3a'],
+      solid: [[-6.6, -0.2, 0.93, 2.01]], h: (a, l) => a > -7.4 && a < 7.4 && Math.abs(l) < 1.2 ? (a < -0.1 && a > -6.7 ? 2.01 : 0.75) : null },
+    // a barge: an open run of hatch covers with a slope at both ends, the wheelhouse aft
+    barge: { L: 16, cols: ['#26303a', '#4a2f2a', '#2f4a3f'], at: -7.25, solid: [[-6.9, -4.9, 0.9, 2.61]], parts() { const L = []; hull(L, 3.2, 16, 1.35, 0.62, null); hull(L, 3.32, 16.2, 0.14, 0.72, '#e8dcc0'); hull(L, 3.0, 15.6, 0.05, 0.76, '#8a7a66');
+        for (let k = 0; k < 7; k++) box(L, 2.3, 0.46, 1.16, 0, 0.97, -2.4 + k * 1.2, k % 2 ? '#7a8f94' : '#6d8288'); box(L, 2.42, 0.12, 8.7, 0, 0.8, 1.2, '#4a5458'); for (const [z, s] of [[-3.55, 1], [5.95, -1]]) box(L, 2.3, 0.08, 1.28, 0, 0.96, z, '#5a666a', [s * -0.38, 0, 0]), box(L, 2.26, 0.2, 0.66, 0, 0.87, z + s * 0.3, '#5a666a');
+        box(L, 1.7, 1.75, 1.9, 0, 1.62, -5.9, '#f0e6cf'); box(L, 1.74, 0.62, 1.94, 0, 2.02, -5.9, '#33506a'); for (const x of [-0.86, 0, 0.86]) for (const z of [-6.86, -4.94]) box(L, 0.1, 0.66, 0.08, x, 2.02, z, '#f0e6cf'); box(L, 2.0, 0.12, 2.3, 0, 2.55, -5.9, '#a83a34'); cyl(L, 0.09, 0.11, 0.7, 0.55, 2.9, -6.5, '#2a2838'); cyl(L, 0.05, 0.05, 1.5, 0, 1.4, 7.2, '#d9d4c8', 6); box(L, 0.02, 0.4, 0.62, 0, 1.92, 6.86, '#c4302b');
+        for (const s of [-1, 1]) for (const z of [-3.5, 0.5, 4.5]) L.push([new THREE.TorusGeometry(0.24, 0.09, 5, 10).rotateY(Math.PI / 2), T4(s * 1.62, 0.3, z), '#1f1f26']); return L; },
+      h(a, l) { const w = Math.min(1.5, (8.3 - Math.abs(a)) * 1.2); if (Math.abs(a) > 8 || Math.abs(l) > w) return null; if (a < -4.85 && a > -6.95 && Math.abs(l) < 1) return 2.61; if (Math.abs(l) > 1.2) return 0.76; if (a > -3.0 && a < 5.4) return 1.2; if (a > -4.2 && a <= -3) return [0.76 + (a + 4.2) / 1.2 * 0.44, 0.367]; if (a >= 5.4 && a < 6.6) return [1.2 - (a - 5.4) / 1.2 * 0.44, -0.367]; return 0.76; } },
+    // hay for the stables: it throws you up again
+    hay: { L: 14, cols: ['#5a3a2a', '#2f4a3f'], at: -5.9, solid: [[-3.9, 5.4, 1.2, 1.9]], parts() { const L = []; hull(L, 3.1, 14, 1.3, 0.62, null); hull(L, 3.22, 14.2, 0.14, 0.72, '#e8dcc0'); hull(L, 2.9, 13.6, 0.05, 0.76, '#a8835a'); for (let k = 0; k < 6; k++) for (const s of [-1, 1]) { box(L, 1.18, 0.62, 1.5, s * 0.62, 1.08, -3.2 + k * 1.58, k % 2 ? '#d9b45a' : '#e2c26a'); if (k > 0 && k < 5) box(L, 1.05, 0.55, 1.45, s * 0.56, 1.66, -3.2 + k * 1.58, k % 2 ? '#e8cc78' : '#d4ac50'); } for (let k = 0; k < 14; k++) { const a = k * 2.4; box(L, 0.7, 0.04, 0.05, Math.sin(a) * 1.0, 1.4 + (k % 4) * 0.17, -3.6 + k * 0.65, '#f0d888', [0, a, 0.2]); }
+        cyl(L, 0.05, 0.05, 1.3, 0.7, 1.3, -6.1, '#5a4030', 6, [0.5, 0, 0]); return L; },
+      h(a, l) { const w = Math.min(1.45, (7.3 - Math.abs(a)) * 1.2); if (Math.abs(a) > 7 || Math.abs(l) > w) return null; return a > -4 && a < 5.5 && Math.abs(l) < 1.25 ? [1.9, 0, true] : 0.76; } },
+    // the glass-roofed sightseeing boat: up its raked windscreen and along the roof
+    glass: { L: 19, cols: ['#f4f1e8', '#e9eef0'], solid: [[-8.35, 4.8, 1.38, 2.26]], parts() { const L = []; hull(L, 3.2, 19, 1.2, 0.62, null); hull(L, 3.3, 19.15, 0.16, 0.5, '#b8433a'); hull(L, 3.0, 18.6, 0.05, 0.66, '#b08a5e'); box(L, 2.9, 0.5, 13.6, 0, 0.88, -1.6, '#f4f1e8'); box(L, 2.74, 1.0, 13.3, 0, 1.62, -1.6, '#6f9fb0'); for (let k = 0; k <= 9; k++) for (const s of [-1, 1]) box(L, 0.1, 1.04, 0.1, s * 1.38, 1.62, -8.2 + k * 1.47, '#f4f1e8'); box(L, 2.92, 0.1, 13.7, 0, 2.16, -1.6, '#f4f1e8'); for (let k = 0; k < 9; k++) box(L, 2.1, 0.05, 1.12, 0, 2.225, -7.5 + k * 1.47, '#a9cfd9');
+        box(L, 2.7, 0.08, 2.35, 0, 1.48, 6.1, '#8fc0cf', [0.68, 0, 0]); for (const s of [-1, 1]) box(L, 0.1, 0.12, 2.4, s * 1.36, 1.5, 6.1, '#f4f1e8', [0.68, 0, 0]); cyl(L, 0.04, 0.04, 1.2, 0, 1.2, 8.6, '#d9d4c8', 6); box(L, 0.02, 0.32, 0.5, 0, 1.62, 8.32, '#c4302b'); return L; },
+      h(a, l) { const w = Math.min(1.42, (9.6 - a) * 1.1); if (a < -8.9 || a > 9.2 || Math.abs(l) > w) return null; if (a <= 5.2) return a < -8.4 ? 0.7 : 2.26; if (a < 7.1) return [2.26 - (a - 5.2) / 1.9 * 1.56, -0.82]; return 0.7; } },
+    // timber floated down from the hills: logs under a few crosspieces, a heap of bark, a sweep to steer by
+    raft: { L: 12, cols: ['#8a6a48', '#7a5a40'], at: -4.6, parts() { const L = []; for (let k = 0; k < 7; k++) cyl(L, 0.25, 0.27, 11.4 + (k % 3) * 0.7, -1.5 + k * 0.5, 0.16, (k % 2 - 0.5) * 0.4, k % 3 === 1 ? '#9a7850' : null, 7, [Math.PI / 2, 0, 0]); for (const z of [-4.4, 0, 4.4]) box(L, 3.5, 0.12, 0.34, 0, 0.44, z, '#6a5038'); cyl(L, 0.06, 0.06, 5.4, 0.5, 1.15, -5.6, '#5a4030', 6, [1.25, 0, 0]); box(L, 0.4, 0.05, 1.2, 0.5, 0.18, -8.0, '#6a5038', [-0.3, 0, 0]); box(L, 0.9, 0.62, 0.8, -0.95, 0.76, -2.6, '#a8835a'); box(L, 0.7, 0.5, 0.7, -0.9, 0.7, -3.6, '#8a5a3a'); return L; },
+      h: (a, l) => Math.abs(a) < 6 && Math.abs(l) < 1.75 ? 0.45 : null },
+    // a Weidling: the flat punt of the upper Rhine
+    punt: { L: 9.4, cols: ['#3f5a4a', '#7a3a2a', '#c9a24a', '#2f4a6a', '#8a6a48'], parts() { const L = []; const g = new THREE.BoxGeometry(1.3, 0.42, 9.4, 1, 1, 6), q = g.attributes.position; for (let i = 0; i < q.count; i++) { const t = Math.abs(q.getZ(i)) / 4.7; q.setX(i, q.getX(i) * (1 - 0.5 * t * t) * (q.getY(i) < 0 ? 0.82 : 1)); q.setY(i, q.getY(i) + (q.getY(i) < 0 ? 0.3 : 0.24) * Math.pow(t, 2.4)); } g.computeVertexNormals(); L.push([g, T4(0, 0.2, 0), null]);
+        box(L, 0.98, 0.03, 6.6, 0, 0.43, 0, '#b8946a'); for (const z of [-2.6, 0.2, 2.6]) box(L, 1.16, 0.07, 0.26, 0, 0.47, z, '#d8bc90'); cyl(L, 0.03, 0.03, 6.2, 0.34, 0.55, -0.2, '#d8c49a', 5, [Math.PI / 2, 0.03, 0]); return L; }, h: (a, l) => Math.abs(a) < 4.5 && Math.abs(l) < 0.66 - 0.02 * a * a ? 0.45 : null },
+  };
+  // the order they come in: a tow, a gap, one alone... [kind, metres of open water behind it]
+  const ORDER = [['barge', 5], ['hay', 21], ['cabin', 17], ['glass', 20], ['raft', 3.5], ['raft', 19], ['cabin', 6], ['barge', 22], ['glass', 18], ['cabin', 5], ['cabin', 21], ['barge', 4.5], ['raft', 20]];
+
+  function init(w, instKit) {
+    W = w; vessels = []; kits = {}; P = []; A = [0]; const C = PLAN_REAL.canal, CP = C.path.pts, CA = C.path.acc;
+    const mid = (s) => { let i = 0; while (i < CP.length - 2 && CA[i + 1] < s) i++; const L = CA[i + 1] - CA[i], t = (s - CA[i]) / L, dx = (CP[i + 1][0] - CP[i][0]) / L, dz = (CP[i + 1][1] - CP[i][1]) / L; return [CP[i][0] + dx * L * t, CP[i][1] + dz * L * t, dx, dz]; };
+    const put = (s, o) => { const [x, z, dx, dz] = mid(s); P.push([x - dz * o, z + dx * o]); };      // (o > 0: the south side)
+    const sW = 11, sE = CA[Math.max(1, CP.findIndex(p => p[0] > 80))], N = 10;
+    for (let s = sW; s < sE; s += 5) put(s, LANE); for (let k = 0; k <= N; k++) { const a = k / N * Math.PI; put(sE + Math.sin(a) * 6.5, Math.cos(a) * LANE); }
+    for (let s = sE - 5; s > sW; s -= 5) put(s, -LANE); for (let k = 0; k < N; k++) { const a = k / N * Math.PI; put(sW - Math.sin(a) * 6.5, -Math.cos(a) * LANE); } P.push(P[0].slice());
+    for (let i = 1; i < P.length; i++) A.push(A[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); LEN = A[A.length - 1];
+    // as many as go round, the last gap made to fit
+    const list = []; let s = 0; for (let i = 0; ; i++) { const [k, gap] = ORDER[i % ORDER.length], l = KIND[k].L; if (s + l + gap > LEN - 6) break; list.push([k, s + l / 2]); s += l + gap; } const spare = LEN - s; list.forEach((q, i) => { q[1] += spare * i / list.length; });
+    const n = {}; for (const [k] of list) n[k] = (n[k] || 0) + 1; for (const k in n) kits[k] = instKit(KIND[k].parts(), n[k], 0.045);
+    const seen = {}; for (const [k, at] of list) { const i = seen[k] = (seen[k] || 0) + 1, K = KIND[k], v = { k, K, s: at, i: 0, x: 0, z: 0, fx: 0, fz: 1, y: 0, ph: at * 1.7, near: false }; v.o = kits[k].add(K.cols[i % K.cols.length]);
+      const hit = (o) => Object.assign({ tag: 'boat', boat: true, v, vx: 0, vz: 0 }, o); v.gr = 0; v.hit = hit({}); v.inc = hit({ slope: (x, z, out) => { out[0] = v.fx * v.gr; out[1] = v.fz * v.gr; } }); v.hay = hit({ tag: 'bounce' }); vessels.push(v); }
+    update(0, { x: 1e6, z: 1e6 });
+  }
+  const at = (s, v, key, out) => { s = (s % LEN + LEN) % LEN; let i = v[key] || 0; while (i < A.length - 2 && A[i + 1] < s) i++; while (i > 0 && A[i] > s) i--; v[key] = i; const t = (s - A[i]) / (A[i + 1] - A[i]); out[0] = U.lerp(P[i][0], P[i + 1][0], t); out[1] = U.lerp(P[i][1], P[i + 1][1], t); return out; };
+  const _a = [0, 0], _b = [0, 0];
+  function update(dt, focus) {
+    if (!W) return;
+    for (const v of vessels) { v.s = (v.s + V * dt) % LEN; const h = v.K.L * 0.36, x0 = v.x, z0 = v.z; at(v.s - h, v, 'ia', _a); at(v.s + h, v, 'ib', _b); const dx = _b[0] - _a[0], dz = _b[1] - _a[1], l = Math.hypot(dx, dz) || 1; const th = Math.atan2(dx, dz), dt2 = th - (v.th ?? th); v.dth = dt2 > Math.PI ? dt2 - 6.28319 : dt2 < -Math.PI ? dt2 + 6.28319 : dt2; v.th = th; v.fx = dx / l; v.fz = dz / l; v.x = (_a[0] + _b[0]) / 2; v.z = (_a[1] + _b[1]) / 2;
+      if (dt > 0) { const vx = (v.x - x0) / dt, vz = (v.z - z0) / dt; for (const q of [v.hit, v.inc, v.hay]) { q.vx = vx; q.vz = vz; } }
+      v.y = WY + Math.sin(Game.t * 1.25 + v.ph) * 0.035; v.near = Math.abs(v.x - focus.x) < 300 && Math.abs(v.z - focus.z) < 300;
+      v.o.visible = v.near; if (v.near) { v.o.position.set(v.x, v.y, v.z); v.o.rotation.set(0, Math.atan2(v.fx, v.fz), Math.sin(Game.t * 0.9 + v.ph) * 0.008); } }
+    for (const k in kits) { for (const v of vessels) if (v.k === k) kits[k].write(v.o); kits[k].flush(); }
+  }
+  // the floor they make: the highest one under yMax
+  function ground(x, z, yMax, best) {
+    for (const v of vessels) best = under(v, x, z, yMax, best); for (const v of moored) best = under(v, x, z, yMax, best); return best;
+  }
+  function under(v, x, z, yMax, best) {
+    { const dx = x - v.x, dz = z - v.z; if (dx > 10 || dx < -10 || dz > 10 || dz < -10) return best; const q = v.K.h(dx * v.fx + dz * v.fz, dx * -v.fz + dz * v.fx); if (q === null) return best;
+      const s = typeof q === 'number', y = v.y + (s ? q : q[0]); if (y > yMax || best && y <= best.y) return best; if (!s && q[1]) v.gr = q[1]; best = { y, hit: s ? v.hit : q[2] ? v.hay : q[1] ? v.inc : v.hit }; }
+    return best;
+  }
+  // from one to the next without touching the bank: a rising line of notes
+  function land(p, g) {
+    const on = g && g.boat ? g.v : p.pos.y < 3.7 && inCanal(p.pos.x, p.pos.z) ? g || true : null; if (!on) { last = null; count = 0; return; }
+    if (on !== last) { if (last) { count++; Sound.sfx.touch('hop', count - 1); Game.fx.burst(V3(p.pos.x, p.pos.y + 0.1, p.pos.z), 4 + Math.min(8, count), ['#bfe9ff', '#ffffff', '#ffe9b0'], 2.2, 0.35, 4); } last = on; }
+  }
+  // where the one at the tiller stands: [x, y, z, yaw]
+  const crew = () => vessels.filter(v => v.K.at !== undefined).map(v => { const b = v.K.at, h = v.K.h(b, 0); return () => [v.x + v.fx * b, v.y + h, v.z + v.fz * b, Math.atan2(v.fx, v.fz)]; });
+  // cabins, wheelhouses, stacks of hay and glass are solid from the side
+  let from = null, air = false;
+  function push(p, dt) {
+    const q = p.pos, R = 0.4;
+    // off a moving deck you take its speed along, and leave it again where you land
+    const g = p.mode === 'ground' ? p.ground : null, b = g && g.boat && g.vx !== undefined ? g : null; if (p.mode === 'air' && from) { p.vel.x += from.vx; p.vel.z += from.vz; } else if (b && !from && air) { p.vel.x -= b.vx; p.vel.z -= b.vz; } from = b; air = p.mode === 'air';
+    if (b && b.v.dth) { const v = b.v, c = Math.cos(v.dth), s = Math.sin(v.dth), ox = q.x - v.x, oz = q.z - v.z; q.x = v.x + ox * c + oz * s; q.z = v.z - ox * s + oz * c; p.yaw += v.dth; }      // (round with it as it turns)
+    if (q.y > 5 || !inCanal(q.x, q.z)) return;
+    // coming down just beside one, or a hand's breadth under its edge: a little help
+    if (air && p.vel.y < 0) for (const list of [vessels, moored]) for (const v of list) { const dx = q.x - v.x, dz = q.z - v.z; if (dx > 11 || dx < -11 || dz > 11 || dz < -11) continue; const a = dx * v.fx + dz * v.fz, l = dx * -v.fz + dz * v.fx, hw = v.k === 'punt' ? 0.45 : 1.1, a2 = U.clamp(a, 0.7 - v.K.L / 2, v.K.L / 2 - 0.7), l2 = U.clamp(l, -hw, hw), da = a2 - a, dl = l2 - l, d = Math.hypot(da, dl); if (d > 1.5) continue; const h = v.K.h(a2, l2); if (h === null) continue; const y = v.y + (typeof h === 'number' ? h : h[0]);
+      if (q.y > y + 2.4 || q.y < y - 0.75) continue; if (d > 0.01) { const k = Math.min(1, 4.2 * dt / d); q.x += (v.fx * da - v.fz * dl) * k; q.z += (v.fz * da + v.fx * dl) * k; } if (d < 0.5 && q.y < y + 0.02) { q.y = y + 0.05; p.vel.y = Math.min(p.vel.y, -0.5); } break; }
+    for (const list of [vessels, moored]) for (const v of list) { const S = v.K.solid; if (!S) continue; const dx = q.x - v.x, dz = q.z - v.z; if (dx > 10 || dx < -10 || dz > 10 || dz < -10) continue; const a = dx * v.fx + dz * v.fz, l = dx * -v.fz + dz * v.fx;
+      if (q.y < 3) for (const [a0, a1, hw, top] of S) { if (a <= a0 - R || a >= a1 + R || Math.abs(l) >= hw + R || q.y > v.y + top - 0.4 || q.y < v.y - 0.6) continue; const da = a > (a0 + a1) / 2 ? a1 + R - a : a0 - R - a, dl = (l > 0 ? 1 : -1) * (hw + R) - l, al = Math.abs(da) < Math.abs(dl), nx = al ? v.fx * Math.sign(da) : -v.fz * Math.sign(dl), nz = al ? v.fz * Math.sign(da) : v.fx * Math.sign(dl), d = Math.abs(al ? da : dl);
+        q.x += nx * d; q.z += nz * d; const vn = p.vel.x * nx + p.vel.z * nz; if (vn < 0) { p.vel.x -= nx * vn; p.vel.z -= nz * vn; } } }
+  }
+  // one that lies still: its model goes into the city's own
+  function moor(B, k, x, z, yaw, col, parts) {
+    const K = KIND[k], M = new THREE.Matrix4().makeRotationY(yaw).setPosition(x, WY, z), v = { k, K, x, z, y: WY, fx: Math.sin(yaw), fz: Math.cos(yaw), gr: 0 }; for (const [g, m, c] of parts || K.parts()) B.add(g, M.clone().multiply(m), c || col || K.cols[0], 'plain', { outlineT: g.type === 'BoxGeometry' ? 0.02 : 0.03, edges: false, solid: false });
+    const hit = (o) => Object.assign({ tag: 'boat', boat: true, v }, o); v.hit = hit({}); v.inc = hit({ slope: (x2, z2, out) => { out[0] = v.fx * v.gr; out[1] = v.fz * v.gr; } }); v.hay = hit({ tag: 'bounce' }); moored.push(v); return v;
+  }
+  const over = (x, z) => moored.some(v => { const dx = x - v.x, dz = z - v.z; return Math.abs(dx * v.fx + dz * v.fz) < v.K.L / 2 + 0.6 && Math.abs(dx * -v.fz + dz * v.fx) < 2.1; });      // (is one lying there? the ducks ask)
+  const splash = () => { last = null; count = 0; };
+  return { init, update, ground, land, push, moor, over, splash, crew, KIND, get moored() { return moored; }, get vessels() { return vessels; }, get count() { return count; } };
+})();
+
+// ============================================================
 //  LIFE — people, cars, boats, birds
 // ============================================================
 const Life = (() => {
@@ -18944,16 +19064,9 @@ const Life = (() => {
       tracks.forEach((t, k) => Traffic.spread(t, lists[k]));
     }
     Traffic.init(W, cars);
-    // long boats on the canal: slow, low, you can ride on them (and fall off)
-    const C = PLAN.canal;
-    for (let i = 0; i < 4; i++) {
-      const g = boatMesh(['#2f5f6a', '#8a3a2a', '#3a4a6a', '#5a6a3a'][i]);
-      const lane = i % 2 ? 3.1 : -3.1, CP = C.path.pts, pts = CP.map((p, k) => { const q = CP[Math.min(k + 1, CP.length - 1)], o = CP[Math.max(k - 1, 0)], dx = q[0] - o[0], dz = q[1] - o[1], l = Math.hypot(dx, dz) || 1; return [p[0] - dz / l * lane, p[1] + dx / l * lane]; });
-      const pacc = [0]; for (let k = 1; k < pts.length; k++) pacc.push(pacc[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]));
-      const route = { pts, acc: pacc, s0: 5 };      // (they come out of the hill)
-      const len = route.acc[Math.max(1, pts.findIndex(p => p[0] > 100))] - 35;      // (they turn round above the lock)
-      boats.push({ g, route, len, s: (i * 0.37 % 1) * len, dir: i % 2 ? 1 : -1, v: 2.2, wait: 0, x: 0, z: 0, fx: 1, fz: 0, vx: 0, vz: 0, y: C.waterY + 0.75, hit: { tag: 'boat', vx: 0, vz: 0, boat: true } });
-    }
+    // the canal's traffic (boats.js): you can ride on them, and hop from one to the next (and fall in)
+    const C = PLAN.canal; Fleet.init(W, instKit);
+    for (const f of Fleet.crew()) { const p = person('canals', r, { where: f }); p.phone = p.umb = false; if (!p.hat) { p.hat = 'cap'; p.hatC = 0x26303a; } aboard.push(p); }      // (a skipper at each tiller)
     // sailboats on the lake, drifting
     for (let i = 0; i < 9; i++) { const g = sailMesh(r()); { const inn = i < 6; g.position.set(inn ? -500 + r() * 300 : -30 + r() * 90, 0, inn ? 795 + r() * 85 : 730 + r() * 150); }      // (clear of the steamer's round: rides.js)
       Object.assign(g.userData, { a: r() * 6, sp: 0.05 + r() * 0.08, cx: g.position.x, cz: g.position.z, r: 18 + r() * 30 }); boats.push({ sail: g }); }
@@ -18998,9 +19111,9 @@ const Life = (() => {
     const swimSpots = [];
     const pond = PLAN.pond;
     if (W.pond) for (let i = 0; i < 16; i++) { const a = r() * 6.28, d = r() * pond.r * 0.6; swimSpots.push({ x: pond.x + Math.cos(a) * d, z: pond.z + Math.sin(a) * d, y: W.pond.y, ok: (x, z) => Math.hypot(x - pond.x, z - pond.z) < pond.r * 0.68, col: pick(r, ['#6a5a3a', '#6a5a3a', '#f2efe6', '#3a5a3a']), sc: 1 }); }
-    for (let i = 0; i < 26; i++) { const CP = C.path.pts, k = 8 + Math.floor(r() * (CP.length - 16)), [x, z] = [CP[k][0] + (r() - 0.5) * C.half, CP[k][1] + (r() - 0.5) * C.half]; swimSpots.push({ x, z, y: C.waterY, ok: (x, z) => inCanal(x, z) && pathDist(C.path, x, z, 30).d < C.half - 2, col: pick(r, ['#6a5a3a', '#7a6a4a', '#f2efe6']), sc: 1 }); }
     // (not through the jetties, the boats at their moorings and the lido's posts: they swam right through the planks)
     const bq = [], clear = (x, z) => [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => W.groundAt(x + a, z + b, 1.5, 0.3).y < -0.12) && !W.near(x - 1, z - 1, x + 1, z + 1, bq).some(b => !b.dyn && b.y0 < 1.3 && b.y1 > -0.3 && x > b.x0 - 0.9 && x < b.x1 + 0.9 && z > b.z0 - 0.9 && z < b.z1 + 0.9);
+    for (let i = 0; i < 26; i++) { const CP = C.path.pts, k = 8 + Math.floor(r() * (CP.length - 16)), q0 = CP[k - 1], q1 = CP[k + 1], ql = Math.hypot(q1[0] - q0[0], q1[1] - q0[1]), o = (r() < 0.5 ? -1 : 1) * (5.4 + r() * 1.2), [x, z] = [CP[k][0] - (q1[1] - q0[1]) / ql * o, CP[k][1] + (q1[0] - q0[0]) / ql * o]; if (!clear(x, z) || Fleet.over(x, z)) continue; swimSpots.push({ x, z, y: C.waterY, ok: (x, z) => { const d = pathDist(C.path, x, z, 30).d; return inCanal(x, z) && d > 5.1 && d < C.half - 0.8 && clear(x, z) && !Fleet.over(x, z); }, col: pick(r, ['#6a5a3a', '#7a6a4a', '#f2efe6']), sc: 1 }); }
     for (let i = 0; i < 14; i++) { const x = -620 + r() * 640; let z = shoreZ(x) + 14 + r() * 40; for (let k = 0; k < 12 && !clear(x, z); k++) z += 5; if (!clear(x, z)) continue; swimSpots.push({ x, z, y: 0.05, ok: (x, z) => z > shoreZ(x) + 8 && z < shoreZ(x) + 110 && x > -640 && x < 60 && clear(x, z), col: '#ffffff', sc: 1.9 }); }
     const swans = swimSpots.filter(d => d.sc > 1).length, mkSwim = (g, n) => { const im = new THREE.InstancedMesh(g, toon('#ffffff', { noCache: true }), n); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.frustumCulled = false; W.group.add(im); return im; }, at = [0, 0];
     duckIM = mkSwim(duckG, swimSpots.length - swans); swanIM = mkSwim(swanG, swans);
@@ -19045,7 +19158,7 @@ const Life = (() => {
       flush() { for (const im of [A, Bm, O]) if (im) { im.count = k; im.instanceMatrix.needsUpdate = true; } },
     };
   }
-  let boatKit, sailKit;
+  let sailKit;
   // traffic: the model sheet's vehicles (KIT.VEHICLES), one instanced kit per kind
   const vehKits = {}, VEH = ['City car', 'City car', 'Saloon', 'Taxi', 'City car', 'Delivery van', 'Saloon', 'Market pickup'];
   function carMesh(i) {
@@ -19058,13 +19171,6 @@ const Life = (() => {
     const v = KIT.VEHICLES.find(q => q.name === 'Bus');
     if (!busKit) busKit = instKit(Models.parts(v.build()), 8, 0.05);
     const o = busKit.add(v.paints[i % v.paints.length]); o.kit = busKit; o.box = [2.5, 3.0, 10]; return o;
-  }
-  function boatMesh(c) {
-    if (!boatKit) {
-      const parts = canalBoat(1);
-      boatKit = instKit(parts, 6, 0.05);
-    }
-    const o = boatKit.add(c); o.kit = boatKit; return o;
   }
   function sailMesh(r) {
     if (!sailKit) {
@@ -19094,13 +19200,7 @@ const Life = (() => {
       const y = c.y + 3.14 + al * c.slope + (Math.abs(al + 2.5) < 1.1 && Math.abs(lat) < 0.7 ? 0.24 : 0);
       if (y <= yMax && (!best || y > best.y)) best = { y, hit: c.hit };
     }
-    for (const b of boats) {
-      if (!b.hit) continue;
-      const dx = x - b.x, dz = z - b.z, al = dx * b.fx + dz * b.fz, lat = dx * -b.fz + dz * b.fx;
-      if (Math.abs(al) > 7.4 || Math.abs(lat) > 1.2) continue;
-      const y = b.y + (al < -0.1 && al > -6.7 ? 1.26 : 0);    // the cabin roof is higher
-      if (y <= yMax && (!best || y > best.y)) best = { y, hit: b.hit };
-    }
+    best = Fleet.ground(x, z, yMax, best);
     return best;
   }
   function pathPos(segs, s, out) { let g = segs[0]; for (const q of segs) if (s >= q.s0 && s <= q.s0 + q.l) g = q; const t = U.clamp((s - g.s0) / g.l, 0, 1); out.x = U.lerp(g.a[0], g.b[0], t); out.z = U.lerp(g.a[1], g.b[1], t); out.fx = (g.b[0] - g.a[0]) / g.l; out.fz = (g.b[1] - g.a[1]) / g.l; out.g = g; return out; }
@@ -19164,7 +19264,7 @@ const Life = (() => {
       a.stepV = Math.cos(ph); emit(a, run > 0 ? Math.sin(ph) * (run > 0.6 ? 0.75 : 0.4) : 0, run > 0 ? Math.abs(Math.cos(ph)) * 0.08 * run : 0, run > 0 ? 'walk' : 'stand');
     }
     // the steamer's passengers: they go where it goes
-    for (const s of aboard) { const q = Rides.seat(s.seat); if (Math.abs(q[0] - fx) > R || Math.abs(q[2] - fz) > R || slot >= cap) continue; s.x = q[0]; s.y = q[4] ? q[1] + 0.52 - SEAT * s.sc : q[1]; s.z = q[2]; s.t += dt; s.yaw = q[3] + (q[4] ? 0 : Math.sin(s.t * 0.23 + s.ph) * 0.3); emit(s, 0, 0, q[4] ? 'sit' : 'stand'); }
+    for (const s of aboard) { const q = s.where ? s.where() : Rides.seat(s.seat); if (Math.abs(q[0] - fx) > R || Math.abs(q[2] - fz) > R || slot >= cap) continue; s.x = q[0]; s.y = q[4] ? q[1] + 0.52 - SEAT * s.sc : q[1]; s.z = q[2]; s.t += dt; s.yaw = q[3] + (q[4] ? 0 : Math.sin(s.t * 0.23 + s.ph) * 0.3); emit(s, 0, 0, q[4] ? 'sit' : 'stand'); }
     for (const s of standers) {
       if (Math.abs(s.x - fx) > R || Math.abs(s.z - fz) > R || slot >= cap) continue;
       if (s.when && !s.when()) continue;
@@ -19302,24 +19402,9 @@ const Life = (() => {
       cb.im.instanceMatrix.needsUpdate = true;
       if (near && Math.abs(near.vx) < 30) { cb.hit.vx = near.vx; cb.hit.vz = near.vz; }
     }
-    // canal boats: glide, pause at the ends, turn around
-    for (const b of boats) {
-      if (b.sail) { const u = b.sail.userData; u.a += dt * u.sp * 0.2; b.sail.position.set(u.cx + Math.cos(u.a) * u.r, Math.sin(Game.t * 0.8 + u.a) * 0.15, u.cz + Math.sin(u.a) * u.r * 0.5); b.sail.rotation.y = -u.a + Math.PI; b.sail.rotation.z = Math.sin(Game.t * 0.6 + u.a) * 0.05; sailKit.write(b.sail); continue; }
-      if (b.wait > 0) { b.wait -= dt; b.vx = b.vz = 0; }
-      else { b.s += b.v * dt * b.dir; if (b.s > b.len) { b.s = b.len; b.dir = -1; b.wait = 6; } else if (b.s < 0) { b.s = 0; b.dir = 1; b.wait = 6; } }
-      let ux, uz;
-      if (b.route.pts) {         // along the canal
-        const R = b.route, s = b.s + R.s0; let k = b.k || 0; while (k < R.pts.length - 2 && R.acc[k + 1] < s) k++; while (k > 0 && R.acc[k] > s) k--; b.k = k;
-        const a = R.pts[k], c = R.pts[k + 1], L = R.acc[k + 1] - R.acc[k] || 1, t = (s - R.acc[k]) / L; ux = (c[0] - a[0]) / L; uz = (c[1] - a[1]) / L;
-        b.x = a[0] + (c[0] - a[0]) * t; b.z = a[1] + (c[1] - a[1]) * t;
-      } else { ux = (b.route.b[0] - b.route.a[0]) / b.len; uz = (b.route.b[1] - b.route.a[1]) / b.len; b.x = b.route.a[0] + ux * b.s; b.z = b.route.a[1] + uz * b.s; }
-      b.fx = ux * b.dir; b.fz = uz * b.dir;
-      if (!b.wait || b.wait <= 0) { b.vx = b.fx * b.v; b.vz = b.fz * b.v; }
-      b.hit.vx = b.vx; b.hit.vz = b.vz;
-      b.y = PLAN.canal.waterY + 0.75 + Math.sin(Game.t * 1.3 + b.s) * 0.04;
-      b.g.position.set(b.x, b.y - 0.4, b.z); b.g.rotation.y = Math.atan2(b.fx, b.fz); boatKit.write(b.g);
-    }
-    if (boatKit) boatKit.flush(); if (sailKit) sailKit.flush();
+    Fleet.update(dt, G.camera.position);
+    for (const b of boats) { const u = b.sail.userData; u.a += dt * u.sp * 0.2; b.sail.position.set(u.cx + Math.cos(u.a) * u.r, Math.sin(Game.t * 0.8 + u.a) * 0.15, u.cz + Math.sin(u.a) * u.r * 0.5); b.sail.rotation.y = -u.a + Math.PI; b.sail.rotation.z = Math.sin(Game.t * 0.6 + u.a) * 0.05; sailKit.write(b.sail); }
+    if (sailKit) sailKit.flush();
     // flocks
     for (const fl of flocks) for (const b of fl.birds) {
       b.a += b.sp * dt; b.ph += dt * 9;
@@ -19349,7 +19434,7 @@ const Life = (() => {
       if (!c.g.visible) continue;
       const dx = p.x - c.x, dz = p.z - c.z; if (Math.abs(dx) > 6 || Math.abs(dz) > 6) continue;
       const al = dx * c.fx + dz * c.fz, lat = dx * -c.fz + dz * c.fx;
-      const bx = c.g.box; if (Math.abs(al) < bx[2] / 2 + 0.35 && Math.abs(lat) < bx[0] / 2 + 0.35 && p.y < c.y + bx[1] + al * c.slope - (c.bus ? 0.3 : 0)) return { vx: c.vx, vz: c.vz };      // (on a bus's roof you're riding it, even where it tilts down a hill)
+      const bx = c.g.box; if (Math.abs(al) < bx[2] / 2 + 0.35 && Math.abs(lat) < bx[0] / 2 + 0.35 && p.y < c.y + bx[1] + al * c.slope - (c.bus ? 0.3 : 0) && p.y > c.y + al * c.slope - 1.4) return { vx: c.vx, vz: c.vz };      // (on a bus's roof you're riding it, even where it tilts down a hill; and one that drives over a bridge doesn't hit you in the boat below)
     }
     return null;
   }
@@ -19366,7 +19451,7 @@ const Life = (() => {
   // somebody more, once the city's people are about (streetlife.js): on a route, or standing somewhere
   let addR = null;
   function add(style, o, walks) { addR = addR || U.rng(777); const p = person(style, addR, o); if (o.apron) { p.acc = ['apron']; p.accC = [0xf2efe6]; } p.yaw = p.yaw0 || 0; if (o.sport) { p.acc = p.acc.filter(a => a === 'scarf' || a === 'headphones'); p.accC = p.accC.slice(0, p.acc.length); p.phone = false; p.umb = false; p.torso = 'jacket'; p.leg = 'trousers'; if (p.hat && p.hat !== 'cap' && p.hat !== 'beanie') p.hat = null; detail(p); p.dt.tee = p.dt.shorts = true; p.dt.spec = p.dt.beard && false; if (o.sport === 'bat') { p.acc = p.acc.concat('bat'); p.accC = p.accC.concat(addR() < 0.5 ? 0xc4322a : 0x2f5f8a); } } (walks ? walkers : standers).push(p); return p; }
-  return Object.assign(L, { ducks, dogs, add, feet: () => feet, init, update, hits, walkers, standers, applaud, cars });
+  return Object.assign(L, { aboard, ducks, dogs, add, feet: () => feet, init, update, hits, walkers, standers, applaud, cars });
 })();
 
 // ============================================================
@@ -20736,7 +20821,7 @@ const hooks = {
     Sound.sfx.trick(Game.combo, q, name, where); Game.fx.burst(V3().copy(Game.player.pos).add(V3(0, 1.2, 0)), 6, ['#f6f1e7', '#ffe9b0'], 3, 0.6, 3);
   },
   land(impact, airTime, spinLeft) {
-    const p = Game.player, g = p.ground;
+    const p = Game.player, g = p.ground; Fleet.land(p, g);
     if (g && g.tag === 'bounce' && impact > (g.kick ? 0.8 : 2.5)) {
       // a canvas awning: back up you go, a little higher each time you keep it going
       Game.bounceN = Game.t - (Game.bounceT || 0) < 2.5 ? (Game.bounceN || 0) + 1 : 0; Game.bounceT = Game.t;
@@ -21131,7 +21216,7 @@ function updateWorld(dt, bi) {
     if (pos.y <= w.y + 0.05 && p.mode === 'ground') wet = w;
   }
   if (deep && Game.swim <= 0 && Game.state === 'play') {
-    Game.swim = 1.6; Sound.sfx.splash(1.3); Sound.sfx.bubbles();
+    Game.swim = 1.6; Fleet.splash(); Sound.sfx.splash(1.3); Sound.sfx.bubbles();
     Game.fx.burst(V3(pos.x, deep.y + 0.1, pos.z), 24, ['#bfe9ff', '#ffffff'], 6, 0.8, 10); $('fade').classList.add('on');
   }
   if (wet) {
@@ -21195,11 +21280,11 @@ function loop(now) {
       if (Game.swim <= 0) { Game.swimDone = false; $('fade').classList.remove('on'); }
     } else if (Game.down > 0) {
       Game.down -= dt; Input.flush();
-      p.update(dt, Game.cam.yaw, now);
+      p.update(dt, Game.cam.yaw, now); Fleet.push(p, dt);
       if (Game.down <= 0) getUp();
     } else {
       if (Game.waitResume && moving) { Game.waitResume = false; Sound.resume(); }
-      p.update(dt, Game.cam.yaw, now);
+      p.update(dt, Game.cam.yaw, now); Fleet.push(p, dt);
       // trains
       const T = W.trainsys.hits(p.pos);
       if (T && Game.hazardCD <= 0) { Game.hitByTrain = true; const b = T.boxes[0]; knockDown({ vx: b.vx, vz: b.vz }); }

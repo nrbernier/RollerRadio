@@ -291,7 +291,7 @@ function cityHeight(x, z) {
   return h;
 }
 // is (x, z) open water in the canal? (the lake is anything past the shore)
-function inCanal(x, z) { return inSide(x, z) || x > -650 && pathDist(PLAN_REAL.canal.path, x, z, 16).d < PLAN_REAL.canal.half; }
+function inCanal(x, z) { return inSide(x, z) || x > -663.5 && pathDist(PLAN_REAL.canal.path, x, z, 16).d < PLAN_REAL.canal.half; }
 // the side canals: two from the long canal down to the lake, one across between them (their water: [x0, z0, x1, z1]). See grachten.js
 const SIDE = { w: [-336, 300, -324, 606], e: [-112, 326, -100, 574], x: [-336, 424, -100, 436] };
 function inSide(x, z) { return z > 300 && x > -336 && x < -100 && z < 606 && (x < -324 || x > -112 && z > 326 && z < 574 || z > 424 && z < 436); }
