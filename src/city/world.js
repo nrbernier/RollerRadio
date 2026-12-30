@@ -307,8 +307,10 @@ async function buildCity(step = async () => {}) {
   const lakeMat = new THREE.MeshBasicMaterial({ color: 0x6fb0c8, map: mats.waterTex, transparent: true, opacity: 0.78, depthWrite: false });
   if (Paint.on) Paint.water(lakeMat);
   mats.waterTex.repeat.set(1, 1);
-  const lake = new THREE.Mesh(new THREE.PlaneGeometry(9000, 6000, 1, 1), lakeMat); lake.rotation.x = -Math.PI / 2; lake.position.set(0, 0, 470 + 3000); lake.renderOrder = 3; W.group.add(lake);
-  const lakeUV = lake.geometry.attributes.uv; for (let i = 0; i < lakeUV.count; i++) lakeUV.setXY(i, lakeUV.getX(i) * 900, lakeUV.getY(i) * 600); lakeUV.needsUpdate = true;
+  // (in strips, so that it is open over the dry dock, whose floor lies below the lake)
+  const lakeG = new THREE.BufferGeometry(); { const [a, , b, c0] = Harbour.DOCK.hole, c = c0 + 0.5, X = [-4500, a, b, 4500], Z = [470, c, 6470], P = [], T = [], Nn = []; for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) if (i !== 1 || j) for (const [x, z] of [[X[i], Z[j]], [X[i], Z[j + 1]], [X[i + 1], Z[j + 1]], [X[i], Z[j]], [X[i + 1], Z[j + 1]], [X[i + 1], Z[j]]]) { P.push(x, 0, z); T.push(x / 10, -z / 10); Nn.push(0, 1, 0); }
+    lakeG.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); lakeG.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); lakeG.setAttribute('normal', new THREE.Float32BufferAttribute(Nn, 3)); }
+  const lake = new THREE.Mesh(lakeG, lakeMat); lake.renderOrder = 3; W.group.add(lake);
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(12000, 8000), new THREE.MeshBasicMaterial({ color: 0x23485a })); floor.rotation.x = -Math.PI / 2; floor.position.set(0, -14, 3000); W.group.add(floor);
   W.waters.push({ x0: -6000, z0: 470, x1: 6000, z1: 9000, y: 0, deep: true, lake: true });
   W.lakeMat = lakeMat;

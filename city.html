@@ -171,7 +171,7 @@ body.photo #btnPause, body.photo #touch, body.photo #buttons, body.photo #stickb
   </div>
 </div>
 
-<script>window.DOWNTONE = {"version": "92ac20c28233", "date": "2026-12-30T17:10Z"};</script>
+<script>window.DOWNTONE = {"version": "f47ce1e71ce8", "date": "2026-12-30T17:27Z"};</script>
 <script src="lib/three-0.149.0.min.js"></script>
 <script>
 "use strict";
@@ -3512,7 +3512,8 @@ function outerHills(mat) {
   const step = 48, X0 = TER.x0 - step * 40, nx = Math.ceil((TER.x1 + step * 40 - X0) / step), X1 = X0 + nx * step, Z0 = TER.z0 - step * 44, Z1 = TER.z0 + step * 100;
   const nz = (Z1 - Z0) / step, pos = [], cols = [], uvs = [], idx = [], col = new THREE.Color(), c2 = new THREE.Color();
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
-    const x = X0 + i * step, z = Z0 + j * step;
+    let x = X0 + i * step; const z = Z0 + j * step;
+    if (x > 600 && x < TER.x1 && z > 360 && z < 560) x = TER.x1 - 6;      // (drawn out from under the dry dock, whose floor it came up through)
     const inside = x > TER.x0 + 1 && x < TER.x1 - 1 && z > TER.z0 + 1 && z < TER.z1 - 1;      // (south of the map too: the lake bed carries on there)
     let y = hillY(x, z);
     if (inside) {      // tucked under the real terrain — just under it in the row next to the edge (sunk 30 m there, the cells across the edge dipped into the lake: a strip of water along the shore)
@@ -8892,8 +8893,10 @@ async function buildCity(step = async () => {}) {
   const lakeMat = new THREE.MeshBasicMaterial({ color: 0x6fb0c8, map: mats.waterTex, transparent: true, opacity: 0.78, depthWrite: false });
   if (Paint.on) Paint.water(lakeMat);
   mats.waterTex.repeat.set(1, 1);
-  const lake = new THREE.Mesh(new THREE.PlaneGeometry(9000, 6000, 1, 1), lakeMat); lake.rotation.x = -Math.PI / 2; lake.position.set(0, 0, 470 + 3000); lake.renderOrder = 3; W.group.add(lake);
-  const lakeUV = lake.geometry.attributes.uv; for (let i = 0; i < lakeUV.count; i++) lakeUV.setXY(i, lakeUV.getX(i) * 900, lakeUV.getY(i) * 600); lakeUV.needsUpdate = true;
+  // (in strips, so that it is open over the dry dock, whose floor lies below the lake)
+  const lakeG = new THREE.BufferGeometry(); { const [a, , b, c0] = Harbour.DOCK.hole, c = c0 + 0.5, X = [-4500, a, b, 4500], Z = [470, c, 6470], P = [], T = [], Nn = []; for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) if (i !== 1 || j) for (const [x, z] of [[X[i], Z[j]], [X[i], Z[j + 1]], [X[i + 1], Z[j + 1]], [X[i], Z[j]], [X[i + 1], Z[j + 1]], [X[i + 1], Z[j]]]) { P.push(x, 0, z); T.push(x / 10, -z / 10); Nn.push(0, 1, 0); }
+    lakeG.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); lakeG.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); lakeG.setAttribute('normal', new THREE.Float32BufferAttribute(Nn, 3)); }
+  const lake = new THREE.Mesh(lakeG, lakeMat); lake.renderOrder = 3; W.group.add(lake);
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(12000, 8000), new THREE.MeshBasicMaterial({ color: 0x23485a })); floor.rotation.x = -Math.PI / 2; floor.position.set(0, -14, 3000); W.group.add(floor);
   W.waters.push({ x0: -6000, z0: 470, x1: 6000, z1: 9000, y: 0, deep: true, lake: true });
   W.lakeMat = lakeMat;
@@ -11003,14 +11006,14 @@ async function buildDistricts(K, S, F, step) {
   X('hill', Faubourg.build);
   X('oldtown', buildOldTown, fillOldTown);
   await step('unloading the docks', 0.56);
+  Harbour.reserve(H);
   X('docks', buildDocks, fillDocks);
+  Harbour.build(H);
   buildContainerTrail(H);          // (real coordinates)
   // and on the sidewalks of the city's big streets, by district (they were empty: only downtown's side streets had people)
   for (const [k, rd] of Object.entries(PLAN_REAL.roads)) { const P = rd.path.pts, off = rd.width / 2 + 1.9;
     for (const s of [-1, 1]) { let run = [], key = null; const flush = () => { let L = 0; for (let i = 0; i < run.length - 1; i++) L += Math.hypot(run[i + 1][0] - run[i][0], run[i + 1][1] - run[i][1]); if (L > 40) H.walkers([run], Math.max(2, Math.round(L / (key === 'business' ? 30 : key === 'docks' ? 90 : 60))), key); run = run.slice(-1); };
       for (let i = 0; i < P.length; i++) { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = P[i][0] - (b[1] - a[1]) / l * off * s, z = P[i][1] + (b[0] - a[0]) / l * off * s, d = districtAt(x, z), q = d ? d.key : 'park'; if (key && q !== key) flush(); key = q; run.push([x, z]); } flush(); } void k; }
-  // people about the docks: along the quay, by the sheds, down the lanes between the stacks
-  H.walkers([[[244, 494], [642, 494]], [[250, 470], [640, 470]], [[262, 300], [640, 300]], [[445, 290], [445, 490]], [[600, 290], [600, 490]]], 16, 'docks');
   for (const r of groundRibbon.log || []) H.line(r.pts, r.full / 2 + 1);      // (downtown's own streets too, now that they are down: trees came up in the middle of one)
   // the lawn in the metro loop's corner (where the skatepark used to be): a small park of scattered trees
   { const r = U.rng(6262);
@@ -12266,7 +12269,7 @@ const SKATE = [246, -752, 356, -672];      // the skatepark (real coordinates): 
 const OBS_T = [96, -1180];                 // the observatory's terrace
 function prepDistricts() {
   TER.holes.push(CELLAR);
-  Gracht.prep();
+  Gracht.prep(); Harbour.prep();
   PLAN.skateY = (cityHeight(SKATE[0], SKATE[1]) + cityHeight(SKATE[2], SKATE[3]) + cityHeight(SKATE[0], SKATE[3]) + cityHeight(SKATE[2], SKATE[1])) / 4;
   flattenRect(SKATE, PLAN.skateY, 18, 'set');
   // cut the observatory terrace into the hillside so it sits level
@@ -12374,30 +12377,6 @@ function buildDocks(H) {
   }
   // (the container yard is laid in real coordinates after the docks: see buildContainerTrail)
   const ccols = ['#c4523a', '#2f5f8a', '#e8b84a', '#3e8f86', '#8a5a9e', '#d97a3a', '#9a4a3a', '#4a7a3a'];      // (no white: white boxes read as toy blocks; a rare one is mixed in below)
-  // a rail siding with freight wagons along the west side
-  const rx = 590;
-  // (it starts just inside the docks, and its rails lie along the ground: each was one straight pipe from end to end,
-  // hanging in the air over every dip and running on past the paving)
-  let tz0 = 500; while (tz0 < QZ - 60 && shapeDist(PLAN_REAL.byKey.docks.shape, rx + XF.dx, tz0 + XF.dz) > -5) tz0 += 2;
-  const tz1 = QZ - 30, tp = []; for (let z = tz0; z < tz1; z += 4) tp.push(z); tp.push(tz1);
-  groundRibbon(B, [[rx, tz0 - 1], [rx, tz1 + 1]], 3.2, '#6a6458', 'gravel', 0.08);
-  for (const o of [-0.75, 0.75]) K.rail(tp.map(z => [rx + o, terrainAt(rx + o, z) + 0.24, z]), { color: '#8a8a92', posts: false, radius: 0.06, round: 0 });
-  { const onRoad = (z) => Object.values(PLAN_REAL.roads).some(rd => pathDist(rd.path, rx + XF.dx, z + XF.dz, 40).d < rd.width / 2 + 3.5); B.noSolid++;
-    for (let z = tz0 + 0.5; z < tz1; z += 1.25) if (!onRoad(z)) { const y = terrainAt(rx, z), pitch = Math.atan2(terrainAt(rx, z + 0.6) - terrainAt(rx, z - 0.6), 1.2); B.add(new THREE.BoxGeometry(2.3, 0.16, 0.34), new THREE.Matrix4().makeRotationX(-pitch).setPosition(rx, y + 0.12, z), '#4a3c30', 'plain', { outlineT: 0, edges: false }); }
-    B.noSolid--; }
-  for (const [z, d] of [[tz0 - 0.4, 1], [tz1 + 0.4, -1]]) { const y = terrainAt(rx, z); for (const o of [-0.75, 0.75]) K.box(rx + o - 0.14, y - 0.3, z - 0.14, rx + o + 0.14, y + 1.0, z + 0.14, '#3a3a42', 'plain', { outlineT: 0.03 }); K.box(rx - 1.15, y + 0.75, z - 0.18 + d * 0.1, rx + 1.15, y + 1.15, z + 0.18 + d * 0.1, '#c4302b', 'plain', { outlineT: 0.03 }); }      // (buffer stops)
-  for (let z = 520; z < QZ - 60; z += 17) {
-    if (r() < 0.3 || z < tz0 + 2) continue;
-    { const rz = z + (XF.g ? XF.dz : 0), rxx = rx + (XF.g ? XF.dx : 0);      // (no wagon across a street)
-      if (Object.values(PLAN_REAL.roads).some(rd => [rz, rz + 7.5, rz + 15].some(zz => pathDist(rd.path, rxx, zz, 40).d < rd.width / 2 + 5))) continue; }
-    const y = terrainAt(rx, z), c = pick(r, ['#7a3a2a', '#3a4a5a', '#5a5a3a', '#8a6a3a']);
-    K.box(rx - 1.5, y + 0.9, z, rx + 1.5, y + 4.2, z + 15, c, 'plain', { outlineT: 0.08 });         // a goods wagon: plank sides, a curved grey roof, wheels
-    B.box(rx - 1.6, y + 4.2, z + 0.1, rx + 1.6, y + 4.5, z + 14.9, '#6a6a6a', 'plain', { outlineT: 0.04, edges: false });
-    for (let k = 1; k < 10; k++) for (const sx of [-1.53, 1.5]) B.box(rx + sx, y + 1.0, z + k * 1.5 - 0.05, rx + sx + 0.03, y + 4.1, z + k * 1.5 + 0.05, '#2a2838', 'plain', { outlineT: 0, edges: false });
-    for (const wz of [2, 4, 11, 13]) for (const sx of [-1.2, 1.2]) B.add(new THREE.CylinderGeometry(0.45, 0.45, 0.2, 10), new THREE.Matrix4().makeRotationZ(Math.PI / 2).setPosition(rx + sx, y + 0.5, z + wz), '#2a2838', 'plain', { outlineT: 0.02, edges: false });
-    F.box(rx - 1.5, y + 0.9, z, rx + 1.5, y + 4.2, z + 15, c, 0.2);
-  }
-  H.line([[rx, tz0], [rx, QZ - 30]], 3);
   // a cargo ship at the quay, with a gangway up to its deck
   const sx0 = 640, sx1 = 900, sz0 = QZ + 6, sz1 = QZ + 30, sy = 8.5;
   // (its hull: a stern at the east end, under the bridge, and a bow at the west end that flares out over the water. It was a
@@ -12424,7 +12403,7 @@ function buildDocks(H) {
   // and the container tops on deck
   for (let x = sx0 + 12; x < sx1 - 50; x += 14) if (x >= sx0 + BOW + 6) for (const z of [sz0 + 3.12, sz0 + 5.48]) K.rail([[x - 5.8, sy + 2.62, z], [x + 5.8, sy + 2.62, z]], { hidden: true, voice: 'pipe' });
   // harbour cranes along the quay (tall frames), the gantry over the yard
-  for (const cx of [560, 960]) {
+  for (const cx of [650, 715]) {
     const cy = terrainAt(cx, QZ - 8);
     for (const [ox, oz] of [[-4, -4], [4, -4], [-4, 4], [4, 4]]) K.box(cx + ox - 0.5, cy, QZ - 8 + oz - 0.5, cx + ox + 0.5, cy + 22, QZ - 8 + oz + 0.5, '#e8b84a', 'plain', { outlineT: 0.06 });
     K.box(cx - 5, cy + 22, QZ - 16, cx + 5, cy + 26, QZ + 30, '#e8b84a', 'plain', { outlineT: 0.08 });
@@ -12649,144 +12628,7 @@ function buildLido(H) {
 //  a gantry crane over the east trail with its beam as a high grind.
 // ============================================================
 function buildContainerTrail(H) {
-  const { K, W, B, F } = H, r = U.rng(9191), L = 12.2, Wd = 2.5, Hc = 2.6;
-  const ccols = ['#c4523a', '#2f5f8a', '#e8b84a', '#3e8f86', '#8a5a9e', '#d97a3a', '#9a4a3a', '#4a7a3a'];      // (no white: white boxes read as toy blocks; a rare one is mixed in below)
-  // (the docks' own reservations include warehouses that were trimmed away: the trails check what's really there)
-  const placed = [];
-  const free = (x0, z0, x1, z1, m = 0) => {
-    if (placed.some(p => x1 + m > p[0] && x0 - m < p[2] && z1 + m > p[1] && z0 - m < p[3])) return false;
-    if (x0 < 246 || x1 > 638 || z0 < 268 || z1 > PLAN.docksQuayZ - 6) return false;
-    if (x0 < 282 && W.boxes.some(b => !b.dyn && b.y1 - b.y0 > 3 && x1 + 5 > b.x0 && x0 - 5 < b.x1 && z1 + 5 > b.z0 && z0 - 5 < b.z1)) return false;      // (the yard reaches west to the canal quarter's last houses now: it was an empty paved field)
-    if (Math.hypot(Math.max(x0 - 262, 0, 262 - x1), Math.max(z0 - 322, 0, 322 - z1)) < 12) return false;     // the water tower
-    for (const rd of Object.values(PLAN.roads)) for (const [x, z] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1], [(x0 + x1) / 2, (z0 + z1) / 2]]) if (pathDist(rd.path, x, z, 40).d < rd.width / 2 + 6) return false;
-    return true;
-  };
-  const stack = (x0, z0, x1, z1, h, along) => {     // along: 'x' or 'z' (the long side)
-    const y = Math.min(terrainAt(x0, z0), terrainAt(x1, z1), terrainAt(x0, z1), terrainAt(x1, z0));
-    for (let k = 0; k < h; k++) {
-      const hsh = Math.abs(Math.sin(x0 * 12.9898 + z0 * 78.233 + k * 37.719) * 43758.5453) % 1;      // (a per-box hash: the yard's random sequence stays as it was)
-      const c = hsh < 0.06 ? '#e8e4da' : pick(r, ccols), dk = '#' + new THREE.Color(c).multiplyScalar(0.78).getHexString(), dk2 = '#' + new THREE.Color(c).multiplyScalar(0.55).getHexString();
-      const ya = y + k * Hc, yb = y + (k + 1) * Hc;
-      K.box(x0, ya - (k ? 0 : 0.4), z0, x1, yb, z1, c, 'plain', { outlineT: 0.05, edges: k === h - 1 });
-      // ribs on the long sides (corrugation reads from afar)
-      if (along === 'x') for (let x = x0 + 1; x < x1 - 0.5; x += 1.5) for (const z of [z0 - 0.06, z1 - 0.02]) B.box(x, ya + 0.15, z, x + 0.35, yb - 0.15, z + 0.08, dk, 'plain', { outlineT: 0, edges: false, solid: false });
-      else for (let z = z0 + 1; z < z1 - 0.5; z += 1.5) for (const x of [x0 - 0.06, x1 - 0.02]) B.box(x, ya + 0.15, z, x + 0.08, yb - 0.15, z + 0.35, dk, 'plain', { outlineT: 0, edges: false, solid: false });
-      // the doors on one end: two leaves (a dark seam down the middle), four locking bars, a frame; the other end ribbed
-      const dEnd = hsh * 7 % 1 < 0.5 ? 0 : 1, w2 = along === 'x' ? z1 - z0 : x1 - x0;
-      for (const e of [0, 1]) {
-        const at = (u0, u1, yy0, yy1, t) => along === 'x' ? B.box(e ? x1 - 0.02 : x0 - t, yy0, z0 + u0, e ? x1 + t : x0 + 0.02, yy1, z0 + u1, t > 0.1 ? dk2 : dk, 'plain', { outlineT: 0, edges: false, solid: false }) : B.box(x0 + u0, yy0, e ? z1 - 0.02 : z0 - t, x0 + u1, yy1, e ? z1 + t : z0 + 0.02, t > 0.1 ? dk2 : dk, 'plain', { outlineT: 0, edges: false, solid: false });
-        if (e === dEnd) {
-          at(0.12, w2 - 0.12, ya + 0.12, ya + 0.3, 0.07); at(0.12, w2 - 0.12, yb - 0.3, yb - 0.12, 0.07);      // sill and header
-          at(w2 / 2 - 0.04, w2 / 2 + 0.04, ya + 0.3, yb - 0.3, 0.12);      // the seam
-          for (const u of [0.32, 0.18 + w2 * 0.3, w2 * 0.7 - 0.18, w2 - 0.32]) at(u - 0.035, u + 0.035, ya + 0.25, yb - 0.25, 0.11);      // locking bars
-        } else for (let u = 0.35; u < w2 - 0.2; u += 0.6) at(u, u + 0.22, ya + 0.15, yb - 0.15, 0.07);
-      }
-    }
-    const ty = y + h * Hc;
-    F.box(x0, y - 0.4, z0, x1, ty, z1, '#8a6a5a', 0.2);
-    H.reserve([x0 - 0.5, z0 - 0.5, x1 + 0.5, z1 + 0.5]); placed.push([x0, z0, x1, z1]);
-    if (r() < 0.3) H.sound((x0 + x1) / 2, ty, (z0 + z1) / 2, 5, 'container');
-    return ty;
-  };
-  const trail = (P, prof) => {
-    let idx = 0, lastTop = null;
-    const rails = [];      // the trail's two edge grinds, broken where the height changes
-    for (let i = 0; i < P.length - 1; i++) {
-      const [ax, az] = P[i], [bx, bz] = P[i + 1], alongX = Math.abs(bx - ax) > Math.abs(bz - az), sgn = Math.sign(alongX ? bx - ax : bz - az), len = Math.abs(alongX ? bx - ax : bz - az);
-      let t = i === 0 ? 0 : Wd * 2 + 2.8;      // (0.9 m between a pad and the next stack: just wide enough to fall into and never get out)
-      const stop = i < P.length - 2 ? len - (Wd * 2 + 2.8) : len;      // (leave the corner to its pad)
-      while (t + L <= stop) {
-        const h = prof[idx++ % prof.length], c0 = t, c1 = t + L;
-        let x0, z0, x1, z1;
-        if (alongX) { x0 = ax + sgn * c0; x1 = ax + sgn * c1; if (x0 > x1) [x0, x1] = [x1, x0]; z0 = az - Wd / 2; z1 = az + Wd / 2; }
-        else { z0 = az + sgn * c0; z1 = az + sgn * c1; if (z0 > z1) [z0, z1] = [z1, z0]; x0 = ax - Wd / 2; x1 = ax + Wd / 2; }
-        if (!free(x0, z0, x1, z1)) { t += 2; continue; }
-        const ty = stack(x0, z0, x1, z1, h, alongX ? 'x' : 'z') + 0.02;
-        // the two long top edges: grinds
-        for (const e of [-1, 1]) {
-          const pts = alongX ? [[x0 + 0.25, ty, az + e * (Wd / 2 - 0.12)], [x1 - 0.25, ty, az + e * (Wd / 2 - 0.12)]] : [[ax + e * (Wd / 2 - 0.12), ty, z0 + 0.25], [ax + e * (Wd / 2 - 0.12), ty, z1 - 0.25]];
-          K.rail(pts, { hidden: true, voice: 'pipe' });
-        }
-        lastTop = ty;
-        t = c1 + (r() < 0.2 ? 0.05 : 1.6 + r() * 1.6);      // mostly short gaps, now and then flush
-      }
-      // a pad at the turn: two containers side by side, across the corner
-      if (i < P.length - 2) {
-        const h = prof[idx % prof.length], [cx, cz] = P[i + 1];
-        const ok = alongX ? free(cx - Wd - 0.1, cz - L / 2, cx + Wd + 0.1, cz + L / 2) : free(cx - L / 2, cz - Wd - 0.1, cx + L / 2, cz + Wd + 0.1);
-        if (ok) {
-          if (alongX) { for (const o of [-Wd / 2 - 0.02, Wd / 2 + 0.02]) stack(cx + o - Wd / 2, cz - L / 2, cx + o + Wd / 2, cz + L / 2, h, 'z'); }
-          else { for (const o of [-Wd / 2 - 0.02, Wd / 2 + 0.02]) stack(cx - L / 2, cz + o - Wd / 2, cx + L / 2, cz + o + Wd / 2, h, 'x'); }
-        }
-      }
-    }
-    void rails; void lastTop;
-  };
-  // the ramp up onto a trail's first stack
-  const ramp = (x0, z0, x1, z1, axis, yLow, yHigh, up) => K.ramp(x0, z0, x1, z1, axis, up ? yLow : yHigh, up ? yHigh : yLow, '#b8b2a6', false, yLow);
-  // east trail: down the east side, then west along the quay
-  const E = [[616, 286], [616, 446], [556, 446]];
-  { const y = terrainAt(616, 280); ramp(616 - Wd / 2, 272, 616 + Wd / 2, 286, 'z', y, y + Hc, true); }
-  trail(E, [1, 2, 2, 3, 2, 3, 4, 3, 2, 3, 2, 1]);
-  // west trail: a snake across the yard north of the road
-  const Wt = [[300, 282], [446, 282], [446, 314], [306, 314], [306, 346], [404, 346]];
-  { const y = terrainAt(290, 282); ramp(286, 282 - Wd / 2, 300, 282 + Wd / 2, 'x', y, y + Hc, true); }
-  trail(Wt, [1, 2, 3, 2, 3, 4, 4, 3, 2, 1, 2, 3, 2]);
-  // the gantry crane over the east trail: legs either side, the beam a long grind high above
-  { const gx0 = 600, gx1 = 632, gz = 380, top = terrainAt(616, gz) + 15;
-    for (const x of [gx0, gx1]) for (const dz of [-3, 3]) K.box(x - 0.6, terrainAt(x, gz + dz), gz + dz - 0.6, x + 0.6, top, gz + dz + 0.6, '#e8b84a', 'plain', { outlineT: 0.06 });
-    K.box(gx0 - 1.5, top, gz - 3.6, gx1 + 1.5, top + 1.4, gz + 3.6, '#e8b84a', 'plain', { outlineT: 0.08 });
-    K.rail([[gx0 - 1.2, top + 1.45, gz - 3.3], [gx1 + 1.2, top + 1.45, gz - 3.3]], { hidden: true, voice: 'pipe' });
-    K.rail([[gx0 - 1.2, top + 1.45, gz + 3.3], [gx1 + 1.2, top + 1.45, gz + 3.3]], { hidden: true, voice: 'pipe' });
-    K.box(613, top - 3, gz - 2, 619, top, gz + 2, '#3a3550', 'plain', { outlineT: 0.05 });      // the trolley
-    F.box(gx0 - 1.5, top, gz - 3.6, gx1 + 1.5, top + 1.4, gz + 3.6, '#e8b84a', 0.2); }
-  // sawtooth warehouses: brick sheds whose roofs are rows of slopes and drops (ride across: up, off, up, off)
-  const shed = (x0, z0, x1, z1, tooth) => {
-    if (!free(x0, z0, x1, z1, 2)) return;
-    const y = Math.min(terrainAt(x0, z0), terrainAt(x1, z1), terrainAt(x0, z1), terrainAt(x1, z0)), top = y + 6.5, th = 2.6;
-    K.box(x0, y - 0.4, z0, x1, top, z1, pick(r, ['#9a5a44', '#8a6a52', '#a8644a']), 'brick', { outlineT: 0.1 });
-    for (let x = x0; x < x1 - 0.5; x += tooth) {
-      const xe = Math.min(x1, x + tooth);
-      K.ramp(x, z0, xe - 0.4, z1, 'x', top, top + th, '#c9c4b8', false, top);
-      B.box(xe - 0.4, top, z0 + 0.4, xe, top + th, z1 - 0.4, '#7fa8c0', 'plain', { outlineT: 0.04, edges: false });      // the north-light glazing
-      W.boxes.push({ x0: xe - 0.4, y0: top, z0, x1: xe, y1: top + th, z1, tag: 'shed' });
-      K.rail([[xe - 0.2, top + th + 0.02, z0 + 0.3], [xe - 0.2, top + th + 0.02, z1 - 0.3]], { hidden: true, voice: 'pipe' });     // each crest a grind
-    }
-    // big doors on the long sides, a loading ramp at one end (the way up)
-    for (const z of [z0 - 0.06, z1 - 0.04]) for (let x = x0 + 6; x < x1 - 8; x += 14) B.box(x, y, z, x + 5, y + 4.6, z + 0.1, '#3a4452', 'plain', { outlineT: 0.02, edges: false });
-    { const zz = z0 + 3.4, gy = terrainAt(x0 - 11, zz) + 0.03; woodSteps(H, x0 - 11, zz - 1.2, x0 - 0.05, zz + 1.2, 'x', gy, top, '#8f98a4'); for (const s of [-1, 1]) K.rail([[x0 - 10.9, gy + 1, zz + s * 1.2], [x0 - 0.1, top + 1, zz + s * 1.2]], { color: '#e8c04a', postColor: '#5a6270', round: 0, radius: 0.06, postMax: 1.2 }); }      // (a steel stair: a bare concrete wedge leant here)
-    F.box(x0, y, z0, x1, top, z1, '#9a5a44', 0.2);      // (far view: just the walls; the teeth would read as a solid block)
-    placed.push([x0 - 12, z0, x1, z1]); H.reserve([x0 - 12, z0, x1, z1]);
-  };
-  shed(530, 352, 590, 382, 7.5);
-  shed(306, 366, 366, 394, 7.5);
-  shed(540, 396, 596, 428, 7);
-  // the stacking bays: blocks of containers side by side, stacked unevenly (the yard is a store, not an empty lot).
-  // Kept well clear of the trails, so they don't pull a line sideways; their tops are flat to land on
-  for (let i = 0, n = 0; i < 1500 && n < 30; i++) {
-    const along = r() < 0.5, cols = 4 + Math.floor(r() * 6), rows = 1 + Math.floor(r() * 3), x = U.lerp(250, 632, r()), z = U.lerp(272, PLAN.docksQuayZ - 12, r());
-    const lw = rows * (L + 0.4), cw = cols * (Wd + 0.05), w = along ? lw : cw, d = along ? cw : lw, x0 = x - w / 2, z0 = z - d / 2, x1 = x + w / 2, z1 = z + d / 2;
-    if (!free(x0, z0, x1, z1, 6)) continue;
-    for (let j = 0; j < rows; j++) {
-      let h = 1 + Math.floor(r() * 3); const b = j * (L + 0.4);
-      for (let k = 0; k < cols; k++) {
-        h = U.clamp(h + (r() < 0.5 ? 0 : r() < 0.5 ? 1 : -1), 1, 4);
-        const a = k * (Wd + 0.05);
-        if (along) stack(x0 + b, z0 + a, x0 + b + L, z0 + a + Wd, h, 'x'); else stack(x0 + a, z0 + b, x0 + a + Wd, z0 + b + L, h, 'z');
-      }
-    }
-    placed.push([x0 - 4, z0 - 4, x1 + 4, z1 + 4]); n++;
-  }
-  // loose containers about the yard: singles and pairs, lying either way, now and then one on top of another
-  for (let i = 0, n = 0; i < 300 && n < 22; i++) {
-    const along = r() < 0.5, x = U.lerp(250, 632, r()), z = U.lerp(272, PLAN.docksQuayZ - 12, r());
-    const w = along ? L : Wd, d = along ? Wd : L, x0 = x - w / 2, z0 = z - d / 2, x1 = x + w / 2, z1 = z + d / 2;
-    if (!free(x0, z0, x1, z1, 3)) continue;
-    const h = r() < 0.7 ? 1 : 2;
-    const ty = stack(x0, z0, x1, z1, h, along ? 'x' : 'z');
-    if (r() < 0.25) { const off = (r() - 0.5) * 3; if (along) stack(x0 + off + 1, z0, x1 + off - 1, z1, 0, 'x'); }
-    void ty; n++;
-  }
+  const { K, W } = H, r = U.rng(9191);
   // the yard's east edge, above the slope: a kerb and a guard rail along the paving (a long grind)
   { const P = PLAN_REAL.byKey.docks.shape.poly, n = P.length, on = (p) => p[0] > 606 && p[1] > 262 && p[1] < PLAN.docksQuayZ - 8, c = [440, 390]; let run = [], best = [];
     for (let k = 0; k < n * 2; k++) { const p = P[k % n]; if (on(p)) run.push(p); else { if (run.length > best.length) best = run; run = []; } }
@@ -12794,7 +12636,6 @@ function buildContainerTrail(H) {
     if (E.length > 2) { K.rail(E.map(([x, z]) => [x, Math.max(terrainAt(x, z), 3.4) + 1.0, z]), { color: '#d9a13a', postColor: '#5b6078', postMax: 1.6, round: 3 }); } }
   // bollards and pallets about the yard
   for (let i = 0; i < 26; i++) { const x = U.lerp(300, 630, r()), z = U.lerp(280, 470, r()); if (!H.clearOf(x - 1, z - 1, x + 1, z + 1, 0.5)) continue; const y = terrainAt(x, z); K.box(x - 0.6, y, z - 0.6, x + 0.6, y + 0.15 + 0.15 * Math.floor(r() * 4), z + 0.6, '#a27a4a', 'wood', { outlineT: 0.03 }); }
-  W.spots.push({ key: 'stacks', x: 430, y: terrainAt(430, 400), z: 400, r: 100, inner: 66, w: 0, tall: true });      // (its music: drum and bass among the containers)
 }
 
 // ============================================================
@@ -13316,6 +13157,223 @@ const Gracht = (() => {
     function groynes() { for (const x of [-434, -292, -216, 40, 118]) { const z0 = shoreZ(x) - 4; for (let j = 0; j < 22; j++) for (const e of [-0.55, 0.55]) { const z = z0 + j * 1.35, g = Math.max(-2.5, terrainAt(x, z)), h = Math.max(g + 0.55, 1.35 - j * 0.03) + (r() - 0.5) * 0.14; put(SH.CYL, x + e, (g - 0.4 + h) / 2, z, 0.17, h - g + 0.4, 0.17, j > 9 ? '#5a5142' : '#7a6a54', 'wood', 0.02); if (j > 9) fine(() => put(SH.CYL, x + e, 0.18, z, 0.185, 0.5, 0.185, '#4f6a42')); } const n = Math.max(1, Math.floor(20 * 1.35 / 1.2)); for (let j = 0; j < n; j++) { const z = z0 + j * 1.2; W.boxes.push({ x0: x - 0.75, y0: -2.5, z0: z - 0.15, x1: x + 0.75, y1: Math.max(terrainAt(x, z) + 0.5, 1.3 - j * 0.026), z1: z + 1.2, tag: 'ledge' }); } { const P = []; for (let j = 0; j <= n - 1; j += 2) { const z = z0 + j * 1.2 + 0.6; P.push([x, Math.max(terrainAt(x, z - 0.6) + 0.5, terrainAt(x, z) + 0.5, 1.3 - j * 0.026) + 0.05, z]); } K.rail(P, { hidden: true, voice: 'wood' }); } H.reserve([x - 1.2, z0 - 0.5, x + 1.2, z0 + 30]); } }
   }
   return { ways, shore, prep, cut, mouth, clip, water, mid, beside, quayY, topY, kit, build };
+})();
+
+// ============================================================
+//  HARBOUR — the docks, laid out as docks are: a railway yard with a roundhouse and rakes of wagons, a container terminal whose
+//  stacks stand in walls with lanes between them like a canyon (and a way along the top), a dry dock one can ride like a bowl
+//  round a ship on her keel blocks, a grain terminal whose belt carries you up on the silos and whose long gallery leads down
+//  over the road into the yard. (Before: containers strewn about a lot.) In real coordinates.
+// ============================================================
+const Harbour = (() => {
+  const TAU = Math.PI * 2, G0 = 3.8, YEL = '#e8b43a', STEEL = '#5b6572', DARKS = '#2a2c34', PALE = '#d8cfbd', WHITE = '#f2efe6';
+  const N = { outlineT: 0, edges: false }, NS = { outlineT: 0, edges: false, solid: false }, thin = { outlineT: 0.03, edges: false };
+  const CC = ['#c4523a', '#2f5f8a', '#d9a23a', '#3e8f86', '#7a5a8e', '#d97a3a', '#8a4a3a', '#4a7a4a', '#c4523a', '#2f5f8a', '#3a4658'];
+  const DOCK = { hole: [590, 422, 638, 502], cx: 614, cz: 446, R: 21, D: 9, H: 6.5, z1: 498.3, y: G0 + 0.07 };      // its middle, half its width, how far its sides run in, its depth
+  const dark = (c, k = 0.78) => '#' + new THREE.Color(c).multiplyScalar(k).getHexString(), I4 = new THREE.Matrix4();
+  // the ground each part stands on: nothing else goes there
+  const AREAS = [[380, 342, 450, 392], [500, 326, 546, 374], [620, 274, 640, 366], [240, 260, 312, 336], [312, 274, 484, 336], [548, 266, 642, 372], [586, 416, 645, 502], [242, 464, 362, 486], [300, 360, 372, 398], [493, 380, 575, 416], [489, 426, 565, 462], [268, 336, 304, 466], [398, 464, 540, 488]];
+  function prep() { TER.holes.push(DOCK.hole); }
+  function reserve(H) { for (const a of AREAS) H.reserve(a); }
+
+  function build(H) {
+    const { K, W, B, F, S } = H, r = U.rng(5309), T = Gracht.kit(H, r), { frame, solid, floor, stair, deco, fine, put, SH } = T;
+    const geo = (P) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); g.userData.wedge = true; return g; }, qd = (P, a, b, c, d) => P.push(...a, ...b, ...c, ...a, ...c, ...d);
+    const rail = (P, o) => K.rail(P, Object.assign({ color: YEL, postColor: STEEL, round: 0, radius: 0.055, postMax: 1.8 }, o));
+
+    dock(); canyon(); yard(); grain(); sheds(); quay(); tanks(); timber(); buoys();
+    H.walkers([[[250, 494], [585, 494]], [[372, 490], [372, 464], [480, 464]], [[312, 341], [478, 341]], [[560, 376], [640, 376]], [[641, 280], [641, 372]], [[582, 420], [582, 490]], [[566, 276], [566, 356]], [[596, 280], [596, 358]], [[490, 421], [580, 421]]], 26, 'docks');
+
+    // ---------- a container: its corrugated sides only where one can see them ----------
+    function cont(x0, z0, y, alongX, col, o = {}) {
+      const L = 12.2, w = 2.44, h = 2.58, x1 = x0 + (alongX ? L : w), z1 = z0 + (alongX ? w : L), dk = dark(col, 0.8), dk2 = dark(col, 0.55);
+      deco(() => B.box(x0, y, z0, x1, y + h, z1, col, 'plain', { outlineT: 0.04, edges: false }));
+      const side = (s) => deco(() => { for (let k = 0; k < 7; k++) { const u = 0.7 + k * 1.64; if (alongX) B.box(x0 + u, y + 0.2, s < 0 ? z0 - 0.05 : z1 - 0.01, x0 + u + 0.85, y + h - 0.2, s < 0 ? z0 + 0.01 : z1 + 0.05, dk, 'plain', NS); else B.box(s < 0 ? x0 - 0.05 : x1 - 0.01, y + 0.2, z0 + u, s < 0 ? x0 + 0.01 : x1 + 0.05, y + h - 0.2, z0 + u + 0.85, dk, 'plain', NS); } });
+      const end = (s) => fine(() => { const a = (u0, u1, y0, y1, t, c) => alongX ? B.box(s < 0 ? x0 - t : x1 - 0.01, y + y0, z0 + u0, s < 0 ? x0 + 0.01 : x1 + t, y + y1, z0 + u1, c, 'plain', NS) : B.box(x0 + u0, y + y0, s < 0 ? z0 - t : z1 - 0.01, x0 + u1, y + y1, s < 0 ? z0 + 0.01 : z1 + t, c, 'plain', NS); a(0.1, w - 0.1, 0.1, 0.26, 0.06, dk); a(0.1, w - 0.1, h - 0.26, h - 0.1, 0.06, dk); a(w / 2 - 0.03, w / 2 + 0.03, 0.26, h - 0.26, 0.05, dk2); for (const u of [0.34, 0.92, w - 0.92, w - 0.34]) a(u - 0.03, u + 0.03, 0.2, h - 0.2, 0.1, '#b9bec4'); });
+      if (o.n) side(-1); if (o.p) side(1); if (o.e0) end(-1); if (o.e1) end(1); return y + h;
+    }
+
+    // ---------- the terminal: four walls of containers, three lanes between them, and the way along the top ----------
+    // heights, bay by bay from the north; a 0 is an opening from one lane to the next
+    function canyon() {
+      const X = [555, 568.4, 584.2, 597.3], ROW = 2.5, BAY = 12.75, Z0 = 270.5, HH = 2.58, g = G0 + 0.04;
+      const WALL = [[[1, 2, 3, 4, 4, 3, 2], [3, 3, 4, 4, 5, 4, 3], [4, 4, 5, 5, 5, 4, 4]], [[4, 4, 5, 4, 0, 4, 4], [3, 4, 4, 4, 0, 3, 4], [4, 3, 4, 3, 0, 4, 3], [4, 4, 5, 4, 0, 5, 4]], [[4, 0, 5, 4, 4, 5, 4], [3, 0, 4, 4, 3, 4, 4], [4, 0, 4, 4, 4, 5, 4]], [[4, 5, 4, 4, 5, 5, 4], [3, 4, 4, 3, 4, 4, 3], [4, 3, 3, 2, 2, 1, 1]]], LIFT = [];
+      WALL.forEach((M, wi) => { const nR = M.length; M.forEach((hs, ri) => { const x = X[wi] + ri * ROW; let run = null; const edge = ri === 0 || ri === nR - 1;
+        hs.forEach((h, bi) => { const z = Z0 + bi * BAY; for (let k = 0; k < h; k++) { const lo = (q) => q === undefined ? 0 : q; cont(x, z, g + k * HH, false, pick(r, CC), { n: ri === 0 ? true : lo(M[ri - 1][bi]) <= k, p: ri === nR - 1 ? true : lo(M[ri + 1][bi]) <= k, e0: lo(hs[bi - 1]) <= k, e1: lo(hs[bi + 1]) <= k }); }
+          if (h) { W.boxes.push({ x0: x - 0.02, y0: g - 0.5, z0: z, x1: x + 2.46, y1: g + h * HH, z1: z + 12.2, tag: 'container' }); F.box(x, g, z, x + 2.44, g + h * HH - 0.1, z + 12.2, pick(r, CC), 0.12); if (r() < 0.25) H.sound(x + 1.2, g + h * HH, z + 6, 5, 'container'); }
+          // grind lines along the lips over the lanes, one for each stretch of the same height
+          if (edge) { const e = ri === 0 ? x + 0.1 : x + 2.34; if (run && run.h === h && h) run.z1 = z + 12.1; else { if (run && run.h) line(run); run = h ? { e, h, z0: z + 0.1, z1: z + 12.1 } : null; } } });
+        if (run && run.h) line(run); }); });
+      function line(q) { K.rail([[q.e, g + q.h * HH + 0.03, q.z0], [q.e, g + q.h * HH + 0.03, q.z1]], { hidden: true, voice: 'pipe' }); }
+      // containers laid across from wall to wall
+      const across = (gap, bay, off, lv) => { const xa = X[gap] + WALL[gap].length * ROW, xb = X[gap + 1], cx = (xa + xb) / 2, z = Z0 + bay * BAY + off, y = g + lv * HH, c = pick(r, CC); cont(cx - 6.1, z, y, true, c, { n: true, p: true, e0: true, e1: true }); W.boxes.push({ x0: cx - 6.1, y0: y, z0: z, x1: cx + 6.1, y1: y + HH, z1: z + 2.44, tag: 'container' }); F.box(cx - 6.1, y, z, cx + 6.1, y + HH - 0.1, z + 2.44, c, 0.1); for (const e of [0.1, 2.34]) K.rail([[cx - 6, y + HH + 0.03, z + e], [cx + 6, y + HH + 0.03, z + e]], { hidden: true, voice: 'pipe' }); LIFT.push([cx, y, z]); };
+      across(0, 1, 2, 4); across(0, 5, 7, 4); across(1, 2, 3.5, 5); across(1, 6, 4, 4); across(2, 3, 5, 4); across(2, 0, 3, 4);
+      // through the openings: containers with both doors off, to ride through
+      const pipe = (x, z, c) => { const y = g, w = 2.9, h = 2.75, L = 12.2; for (const s of [0, 1]) { K.box(x, y - 0.1, z + (s ? w - 0.09 : 0), x + L, y + h, z + (s ? w : 0.09), c, 'plain', { outlineT: 0.03 }); deco(() => { for (let k = 0; k < 7; k++) B.box(x + 0.7 + k * 1.64, y + 0.2, z + (s ? w - 0.01 : -0.05), x + 1.55 + k * 1.64, y + h - 0.2, z + (s ? w + 0.05 : 0.01), dark(c, 0.8), 'plain', NS); }); } K.box(x, y + h - 0.1, z, x + L, y + h, z + w, c, 'plain', { outlineT: 0.03 }); B.box(x, y - 0.02, z, x + L, y + 0.03, z + w, '#8a6a4a', 'planks', N); F.box(x, y + h - 0.3, z, x + L, y + h - 0.05, z + w, c, 0.05); for (const e of [0.1, w - 0.1]) K.rail([[x + 0.1, y + h + 0.03, z + e], [x + L - 0.1, y + h + 0.03, z + e]], { hidden: true, voice: 'pipe' }); W.lamps.push([x + L / 2, y + h - 0.4, z + w / 2]); };
+      pipe(X[1] - 1.1, Z0 + 4 * BAY + 4.7, '#d97a3a'); pipe(X[2] - 2.3, Z0 + 1 * BAY + 4.7, '#3e8f86');
+      // steps of single boxes and reels at the ends, lights strung between the walls
+      const reel = (x, z, R) => { const y = g; for (const e of [-0.5, 0.5]) B.add(new THREE.CylinderGeometry(R, R, 0.12, 16).rotateX(Math.PI / 2), I4.clone().setPosition(x, y + R, z + e), '#b08a5a', 'wood', thin); B.add(new THREE.CylinderGeometry(R * 0.55, R * 0.55, 0.9, 10).rotateX(Math.PI / 2), I4.clone().setPosition(x, y + R, z), '#3a3a42', 'plain', N); }; reel(564.0, 277, 1.0); reel(593.6, 352, 1.2); reel(577.5, 303, 0.9);
+      for (const [gap, bay] of [[0, 0], [0, 3], [1, 1], [1, 3], [1, 5], [2, 2], [2, 5]]) { const xa = X[gap] + WALL[gap].length * ROW, xb = X[gap + 1], z = Z0 + bay * BAY + 9, y = g + 3.4 * HH; fine(() => { for (let k = 0; k <= 4; k++) { const t = k / 4, yy = y - 0.5 * 4 * t * (1 - t); put(SH.BALL, U.lerp(xa, xb, t), yy, z, 0.13, 0.13, 0.13, '#ffe2a0', 'lamp'); if (k < 4) { const t2 = (k + 1) / 4, y2 = y - 0.5 * 4 * t2 * (1 - t2); K.rod(V3(U.lerp(xa, xb, t), yy + 0.08, z), V3(U.lerp(xa, xb, t2), y2 + 0.08, z), 0.02, DARKS, 0); } } }); W.lamps.push([(xa + xb) / 2, y - 0.6, z]); H.pool((xa + xb) / 2, z, 3.6, '#ffcf80', G0); }
+      // the crane that stands astride two of the walls, a box hanging in it
+      { const x0 = 565.2, x1 = 595.4, z = 314.6, top = G0 + 21; for (const x of [x0, x1]) for (const e of [-4.2, 4.2]) { K.box(x - 0.45, G0, z + e - 0.45, x + 0.45, top, z + e + 0.45, YEL, 'plain', { outlineT: 0.05 }); F.box(x - 0.45, G0, z + e - 0.45, x + 0.45, top, z + e + 0.45, YEL, 0.06); K.box(x - 0.6, G0 - 0.1, z + e - 1.2, x + 0.6, G0 + 1.1, z + e + 1.2, DARKS, 'plain', { outlineT: 0.03 }); }
+        for (const x of [x0, x1]) B.box(x - 0.35, G0 + 1.4, z - 4.2, x + 0.35, G0 + 2.1, z + 4.2, YEL, 'plain', thin); for (const e of [-4.2, 4.2]) { K.box(x0 - 3, top, z + e - 0.55, x1 + 3, top + 1.7, z + e + 0.55, YEL, 'plain', { outlineT: 0.06 }); F.box(x0 - 3, top, z + e - 0.5, x1 + 3, top + 1.6, z + e + 0.5, YEL, 0.05); K.rail([[x0 - 2.8, top + 1.74, z + e], [x1 + 2.8, top + 1.74, z + e]], { hidden: true, voice: 'pipe' }); } for (const x of [x0 - 2.7, x1 + 2.7]) K.box(x - 0.4, top + 0.2, z - 4.2, x + 0.4, top + 1.4, z + 4.2, YEL, 'plain', { outlineT: 0.04 });
+        const cx = 573; K.box(cx - 2.4, top + 1.7, z - 4.6, cx + 2.4, top + 3.2, z + 4.6, STEEL, 'plain', { outlineT: 0.05 }); K.box(cx - 1, top - 3, z + 1.6, cx + 1, top - 0.6, z + 3.8, WHITE, 'plain', { outlineT: 0.04 }); B.box(cx - 0.95, top - 2.3, z + 3.7, cx + 0.95, top - 1.1, z + 3.86, '#5a7a8a', 'pane', N); const by = G0 + 15.8; for (const ax of [-1.0, 1.0]) for (const az of [-3.4, 3.4]) K.rod(V3(cx + ax, top + 1.6, z + az), V3(cx + ax, by + 3, z + az), 0.04, DARKS, 0); K.box(cx - 1.3, by + 2.6, z - 6, cx + 1.3, by + 2.95, z + 6, YEL, 'plain', { outlineT: 0.03 }); cont(cx - 1.22, z - 6.1, by, false, '#c4523a', { n: true, p: true, e0: true, e1: true }); W.boxes.push({ x0: cx - 1.22, y0: by, z0: z - 6.1, x1: cx + 1.22, y1: by + 2.95, z1: z + 6.1, tag: 'container' }); }
+      W.spots.push({ key: 'stacks', x: 581, y: G0, z: 316, r: 96, inner: 60, w: 0, tall: true });      // (its music: drum and bass among the containers)
+      H.standers([[566, 300, 0.4], [582, 330, 2.4], [597, 288, -1]], 'docks');
+    }
+
+    // ---------- the dry dock ----------
+    function dock() {
+      const D = DOCK, { cx, cz, R } = D, yT = D.y, yB = yT - D.H, NA = 24, NP = 9, ST = '#cbbfa8';
+      const prof = Array.from({ length: NP + 1 }, (_, k) => { const t = k / NP; return [D.D * (1 - t), yB + D.H * t * t]; });      // [metres in from the lip, height]: flat at the bottom, steepest at the lip
+      const E = []; for (let i = 0; i <= NA; i++) { const a = Math.PI * i / NA; E.push([cx + Math.cos(a) * R, cz - Math.sin(a) * R, Math.cos(a), -Math.sin(a)]); } E.unshift([cx + R, D.z1, 1, 0]); E.push([cx - R, D.z1, -1, 0]);      // the lip, from the south-east corner round the head to the south-west; which way is out
+      const P = [], Q = [];
+      for (let i = 0; i < E.length - 1; i++) { const a = E[i], b = E[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), at = (e, k) => [e[0] - e[2] * prof[k][0], prof[k][1], e[1] - e[3] * prof[k][0]];
+        for (let k = 0; k < NP; k++) { const T2 = k < 3 ? Q : P; const p = at(a, k), q = at(b, k), s = at(b, k + 1), t = at(a, k + 1); T2.push(...p, ...s, ...q, ...p, ...t, ...s); const m0 = [(p[0] + q[0]) / 2, (p[2] + q[2]) / 2], m1 = [(s[0] + t[0]) / 2, (s[2] + t[2]) / 2]; S.add(m0[0], p[1], m0[1], m1[0], t[1], m1[1], Math.max(Math.hypot(s[0] - t[0], s[2] - t[2]), 0.2) / 2 + 0.12); }
+        if (L < 6) { const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], l = Math.hypot(m[0] - cx, m[1] - cz), u = [(m[0] - cx) / l, (m[1] - cz) / l]; S.add(m[0], yT, m[1], cx + u[0] * 35, yT, cz + u[1] * 35, 2.4); } }
+      B.add(geo(P), null, ST, 'concrete', NS); B.add(geo(Q), null, dark(ST, 0.8), 'concrete', NS);
+      // its floor, the paving round it, a kerb of pale stone, a steel tube along the lip
+      { const s = new THREE.Shape(); s.absarc(cx, -cz, R - D.D, 0, Math.PI, false); s.lineTo(cx - R + D.D, -D.z1); s.lineTo(cx + R - D.D, -D.z1); const g = new THREE.ShapeGeometry(s, 20); g.rotateX(-Math.PI / 2); g.translate(0, yB, 0); g.userData.wedge = true; B.add(g, null, '#9c9382', 'paving', NS); S.add(cx, yB, cz - R + D.D - 1, cx, yB, D.z1 + 1, R - D.D + 0.3); }
+      { const [x0, z0, x1, z1] = D.hole, s = new THREE.Shape(); s.moveTo(x0 - 0.5, -z0 + 0.5); s.lineTo(x1 + 0.5, -z0 + 0.5); s.lineTo(x1 + 0.5, -z1); s.lineTo(cx + R, -z1); s.lineTo(cx + R, -cz); s.absarc(cx, -cz, R, 0, Math.PI, false); s.lineTo(cx - R, -z1); s.lineTo(x0 - 0.5, -z1); s.closePath(); const g = new THREE.ShapeGeometry(s, 24); g.rotateX(-Math.PI / 2); g.translate(0, yT - 0.01, 0); g.userData.wedge = true; B.add(g, null, '#a49d90', 'walk', NS); for (const [a, b] of [[x0 - 0.5, cx - R], [cx + R, x1 + 0.5]]) S.add((a + b) / 2, yT, cz - 1, (a + b) / 2, yT, D.z1 + 2, (b - a) / 2 + 0.02); }
+      { const K2 = []; for (let i = 0; i < E.length - 1; i++) { const [a, b, u, v] = E[i], [c, d, w, z] = E[i + 1], o = 1.0; K2.push(...[a, yT + 0.03, b, a + u * o, yT + 0.03, b + v * o, c + w * o, yT + 0.03, d + z * o], ...[a, yT + 0.03, b, c + w * o, yT + 0.03, d + z * o, c, yT + 0.03, d]); } const g = geo(K2); if (g.attributes.normal.array[1] < 0) { const q = g.attributes.position.array; for (let i = 0; i < q.length; i += 9) for (let k = 0; k < 3; k++) { const t = q[i + 3 + k]; q[i + 3 + k] = q[i + 6 + k]; q[i + 6 + k] = t; } g.computeVertexNormals(); } B.add(g, null, '#e6dcc6', 'plain', NS); }
+      { const L = E.map(([x, z]) => [x, yT + 0.09, z]); L[0][2] = 494.5; L[L.length - 1][2] = 494.5; const cut2 = L.length - 1; rail(L.slice(0, cut2).concat([[cx - R, yT + 0.09, 470.6]]), { color: '#eef2f2', kind: 'pipe', radius: 0.1, posts: false }); rail([[cx - R, yT + 0.09, 467.4 + 6], [cx - R, yT + 0.09, 494.5]], { color: '#eef2f2', kind: 'pipe', radius: 0.1, posts: false }); }
+      // the gate: a steel caisson, ribbed, red with lead paint, inside and out; the quay runs over it
+      for (const [z, s] of [[D.z1 + 0.15, -1], [506.0, 1]]) { deco(() => { B.box(cx - R + (s < 0 ? 0 : 3), s < 0 ? yB : -3, z - 0.12, cx + R - (s < 0 ? 0 : 3), yT + 0.1, z + 0.12, '#a8432f', 'plain', thin); for (let k = 0; k <= 10; k++) { const x = U.lerp(cx - R + 3.2, cx + R - 3.2, k / 10); B.box(x - 0.13, s < 0 ? yB : -3, z + s * 0.12 - 0.12, x + 0.13, yT, z + s * 0.12 + 0.12, '#8a3525', 'plain', NS); } for (const y of [yB + 1.6, yB + 3.6, yB + 5.4]) if (s < 0 || y > -2) B.box(cx - R + 3, y - 0.12, z + s * 0.1 - 0.14, cx + R - 3, y + 0.12, z + s * 0.1 + 0.14, '#8a3525', 'plain', NS); }); } W.boxes.push({ x0: cx - R, y0: yB - 1, z0: D.z1, x1: cx + R, y1: yT - 0.02, z1: D.z1 + 0.6, tag: 'gate' }); S.add(cx - R - 3, yT + 0.03, 500, cx + R + 3, yT + 0.03, 500, 2.0); B.box(cx - R - 0.5, yT - 0.02, D.z1, cx + R + 0.5, yT + 0.05, 502.6, '#7f8890', 'tiles', NS); rail([[cx - R + 3.2, yT + 1.05, D.z1 + 0.4], [cx + R - 3.2, yT + 1.05, D.z1 + 0.4]], {});
+      // stone steps down beside the gate, either side
+      for (const e of [-1, 1]) stair([cx + e * (R - D.D - 0.6), D.z1 - 1.15], yB, [cx + e * (R - 0.1), D.z1 - 1.15], yT, 2.0, { col: '#b9ae99', kind: 'paving', solid: yB - 0.2, rail: e > 0 ? 'l' : 'r', railCol: YEL });
+
+      // the ship: a coaster on her keel blocks, bow to the north
+      const sz = 468, L = 46, w = 9.6, deck = 5.4, wl = 1.7, BL = '#26384a'; const hull = (W2, d, y, c) => B.add(boatHull(W2, L, d), I4.clone().setPosition(cx, y, sz), c, 'plain', { outlineT: 0.05, edges: false, solid: false }); hull(w, deck - wl, deck, BL); hull(w * 0.822, wl + 1.35, wl + 0.01, '#a8432f'); hull(w + 0.14, 0.35, deck + 0.18, '#e8dcc0'); hull(w * 0.84, 0.16, wl + 0.1, '#e8dcc0'); F.box(cx - w * 0.4, wl, sz - L * 0.2, cx + w * 0.4, deck - 0.2, sz + L / 2 - 0.6, BL, 0.1); F.box(cx - w * 0.32, -1.1, sz - L * 0.2, cx + w * 0.32, wl, sz + L / 2 - 0.6, '#a8432f', 0.1);
+      const half = (z) => { const t = (z - (sz - L / 2)) / L; return w / 2 * (t < 0.375 ? Math.min(1, Math.pow(Math.max(0, t) / 0.375, 0.62)) : 1); };      // (as boatHull draws her)
+      for (let k = 0; k < 12; k++) { const a = sz - L / 2 + L * k / 12, b = a + L / 12, h = half((a + b) / 2) - 0.25; if (h > 0.4) W.boxes.push({ x0: cx - h, y0: -1.35, z0: a, x1: cx + h, y1: deck, z1: b, tag: 'ship' }); } B.add(boatHull(w - 0.5, L - 0.5, 0.05), I4.clone().setPosition(cx, deck + 0.05, sz), '#b98f62', 'planks', NS);
+      for (let k = 0; k < 9; k++) K.box(cx - 1.1, yB, sz - 17 + k * 4.4 - 0.5, cx + 1.1, -1.3, sz - 17 + k * 4.4 + 0.5, '#8a6a48', 'wood', { outlineT: 0.03 });
+      for (let k = 0; k < 6; k++) for (const e of [-1, 1]) K.rod(V3(cx + e * 4.1, 2.4, sz - 12 + k * 6), V3(cx + e * 9.4, yB + 0.05, sz - 12 + k * 6), 0.16, '#b08a5a', 0.02);
+      { const P1 = [], P2 = [], b2 = (z, e) => [cx + e * Math.max(0.15, half(z) - 0.12), deck + 1.05, z]; for (let z = sz - L / 2 + 0.8; z <= sz + L / 2 - 0.2; z += 3) { P1.push(b2(z, 1)); if (z < sz - 2.4 || z > sz + 2.8) P2.push(b2(z, -1)); else if (P2.length) { rail(P2.splice(0), { color: WHITE, postColor: WHITE }); } } rail(P1, { color: WHITE, postColor: WHITE }); rail(P2, { color: WHITE, postColor: WHITE }); }
+      // on deck: a hatch with a coaming to slide on, the wheelhouse, a funnel, a mast with its derrick
+      K.box(cx - 2.7, deck, sz - 13, cx + 2.7, deck + 1.1, sz + 5.5, '#8a9198', 'plain', { outlineT: 0.04 }); for (let k = 0; k < 6; k++) deco(() => B.box(cx - 2.6, deck + 1.1, sz - 12.8 + k * 3.05, cx + 2.6, deck + 1.18, sz - 10.0 + k * 3.05, '#4f6a5a', 'planks', N)); for (const e of [-2.6, 2.6]) K.rail([[cx + e, deck + 1.22, sz - 12.8], [cx + e, deck + 1.22, sz + 5.3]], { hidden: true });
+      K.box(cx - 3.6, deck, sz + 9, cx + 3.6, deck + 2.8, sz + 19, WHITE, 'plain', { outlineT: 0.05 }); K.box(cx - 3.1, deck + 2.8, sz + 9.4, cx + 3.1, deck + 5.4, sz + 14.5, WHITE, 'plain', { outlineT: 0.05 }); K.box(cx - 3.5, deck + 5.4, sz + 9, cx + 3.5, deck + 5.65, sz + 15, '#c4523a', 'plain', { outlineT: 0.04 }); F.box(cx - 3.6, deck, sz + 9, cx + 3.6, deck + 5, sz + 18, WHITE, 0.15); deco(() => { B.box(cx - 2.9, deck + 3.6, sz + 9.3, cx + 2.9, deck + 4.8, sz + 9.42, '#4f6a78', 'pane', N); for (const e of [-1, 1]) for (let k = 0; k < 3; k++) B.box(cx + e * 3.1 - 0.05, deck + 3.6, sz + 10 + k * 1.5, cx + e * 3.1 + 0.05, deck + 4.7, sz + 11.1 + k * 1.5, '#4f6a78', 'pane', N); for (const e of [-1, 1]) for (let k = 0; k < 4; k++) B.add(new THREE.CylinderGeometry(0.32, 0.32, 0.12, 12).rotateZ(Math.PI / 2), I4.clone().setPosition(cx + e * 3.6, deck + 1.6, sz + 10.6 + k * 2.3), '#3f5561', 'plain', N); });
+      K.cyl(cx, deck + 2.8, sz + 16.8, 1.0, 4.2, '#c4523a', { outline: 0.05, seg: 12 }); K.cyl(cx, deck + 6.3, sz + 16.8, 1.04, 0.7, DARKS, { outline: 0.03, seg: 12 }); K.cyl(cx, deck, sz - 15.4, 0.22, 10, YEL, { outline: 0.03, seg: 8 }); K.rod(V3(cx, deck + 2, sz - 15), V3(cx, deck + 8, sz - 4.5), 0.14, YEL, 0.02); K.rod(V3(cx, deck + 9.7, sz - 15.4), V3(cx, deck + 8, sz - 4.5), 0.03, DARKS, 0);
+      // her screw and rudder, shining: a coat of paint half done, two painters' stages
+      { const y = -0.1, z = sz + L / 2 + 0.9; K.cyl(cx, y, z - 0.6, 0.01, 0.01, DARKS, { outline: 0 }); B.add(new THREE.CylinderGeometry(0.3, 0.42, 1.5, 10).rotateX(Math.PI / 2), I4.clone().setPosition(cx, y, z - 0.3), '#c99a3a', 'plain', thin); for (let k = 0; k < 4; k++) B.add(new THREE.SphereGeometry(1, 8, 5).scale(0.42, 0.95, 0.1), new THREE.Matrix4().makeRotationZ(k * Math.PI / 2 + 0.4).multiply(new THREE.Matrix4().makeTranslation(0, 1.0, 0)).multiply(new THREE.Matrix4().makeRotationY(0.5)).premultiply(I4.clone().setPosition(cx, y, z)), '#dbb04a', 'plain', { outlineT: 0.03, edges: false }); K.box(cx - 0.12, y - 1.2, z + 0.9, cx + 0.12, y + 2.6, z + 2.4, '#a8432f', 'plain', { outlineT: 0.04 }); }
+      for (const [z0, y] of [[sz - 8, 0.6], [sz + 4, 2.6]]) { const x0 = cx + w / 2 + 0.25; K.box(x0, y - 0.12, z0, x0 + 1.3, y, z0 + 9, '#b98f62', 'planks', { outlineT: 0.03 }); for (const dz of [0.3, 8.7]) for (const dx of [0.1, 1.2]) K.rod(V3(x0 + dx, yB + 0.02, z0 + dz), V3(x0 + dx, y + 1.0, z0 + dz), 0.05, STEEL, 0.01); rail([[x0 + 1.2, y + 1.0, z0 + 0.2], [x0 + 1.2, y + 1.0, z0 + 8.8]], { posts: false, color: STEEL }); }
+      // the gangway from the lip to her deck; lights and capstans round the edge
+      { const x0 = cx - R - 0.6, x1 = cx - w / 2 + 0.3, z = 469; S.add(x0, yT + 0.03, z, x1, deck + 0.08, z, 0.95); const a = Math.atan2(deck - yT, x1 - x0), l = Math.hypot(x1 - x0, deck - yT); deco(() => B.add(new THREE.BoxGeometry(l, 0.14, 1.8), new THREE.Matrix4().makeRotationZ(a).setPosition((x0 + x1) / 2, (yT + deck) / 2 - 0.05, z), '#b98f62', 'planks', thin)); for (const e of [-0.85, 0.85]) rail([[x0 + 0.4, yT + 1.05, z + e], [x1, deck + 1.05, z + e]], { postMax: 2.2 }); }
+      for (const [x, z] of [[591.6, 446], [636.4, 446], [591.6, 488], [636.4, 488], [600, 428.6], [628, 428.6]]) if (H.clearPts(x - 0.4, z - 0.4, x + 0.4, z + 0.4, 0)) H.lamp(x, z, { h: 7, glow: '#ffb36a', color: '#3a3a3a', sound: false, y: yT }); for (const [x, z] of [[591.8, 458], [636.2, 458], [591.8, 480], [636.2, 474]]) { K.cyl(x, yT - 0.1, z, 0.34, 0.95, DARKS, { outline: 0.03, seg: 10, r2: 0.46 }); W.boxes.push({ x0: x - 0.4, y0: yT - 1, z0: z - 0.4, x1: x + 0.4, y1: yT + 0.85, z1: z + 0.4, tag: 'bollard' }); H.sound(x, yT, z, 1.6, 'bollard'); }
+      H.standers([[cx + 5.4, sz - 4, -1.6, 0.6], [cx + 5.4, sz + 8, -1.5, 2.6], [cx - 1.5, sz + 7.2, 0.5, deck], [cx + 6, 486, 2.6, yB], [cx - 7, 452, 0.8, yB]], 'docks'); H.sound(cx, yB + 0.5, sz, 14, 'container'); H.sound(cx, yB, 440, 7, 'fountain');
+    }
+
+    // ---------- the railway yard ----------
+    function yard() {
+      const TR = [281, 288, 295, 302, 309, 316], XA = 322, XB = 476, g = G0 + 0.04, IR = '#8a8a92', TT = [281, 296];
+      const track = (P) => { groundRibbon.noLog = true; groundRibbon(B, P, 3.3, '#7d7468', 'gravel', 0.05, 6); groundRibbon.noLog = false; const N2 = P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; }); for (const o of [-0.75, 0.75]) K.rail(P.map((p, i) => [p[0] + N2[i][0] * o, g + 0.22, p[1] + N2[i][1] * o]), { color: IR, posts: false, radius: 0.06, round: 0 });
+        deco(() => { for (let i = 0; i < P.length - 1; i++) { const [ax, az] = P[i], [bx, bz] = P[i + 1], l = Math.hypot(bx - ax, bz - az), yaw = Math.atan2(bx - ax, bz - az), n = Math.max(1, Math.round(l / 1.7)); for (let k = 0; k < n; k++) { const t = (k + 0.5) / n; B.add(new THREE.BoxGeometry(2.4, 0.12, 0.34), new THREE.Matrix4().makeRotationY(yaw).setPosition(U.lerp(ax, bx, t), g + 0.07, U.lerp(az, bz, t)), '#4a3c30', 'plain', NS); } } }); };
+      const buffer = (x, z, s) => { for (const e of [-0.75, 0.75]) K.box(x - 0.15, g, z + e - 0.15, x + 0.15, g + 1.1, z + e + 0.15, DARKS, 'plain', { outlineT: 0.02 }); K.box(x - 0.2 + s * 0.05, g + 0.8, z - 1.2, x + 0.2 + s * 0.05, g + 1.25, z + 1.2, '#c4302b', 'plain', { outlineT: 0.03 }); };
+      TR.forEach((z, i) => { const a = [TT[0] + 10.2, TT[1] + (i - 2.5) * 0.55]; track(smoothPath([a, [TT[0] + 20, U.lerp(TT[1], z, 0.28)], [XA - 8, U.lerp(TT[1], z, 0.86)], [XA + 6, z], [XA + 22, z], [XB, z]], 5)); buffer(XB + 0.4, z, 1); });
+      // wagons: a covered van, a tank, coal, a flat with a container on it, a guard's van
+      const wheels = (x, z, L) => { deco(() => B.box(x + 0.3, g + 0.72, z - 1.15, x + L - 0.3, g + 1.02, z + 1.15, DARKS, 'plain', N)); fine(() => { for (const u of [1.3, 3.1, L - 3.1, L - 1.3]) for (const e of [-0.82, 0.82]) B.add(new THREE.CylinderGeometry(0.46, 0.46, 0.16, 10).rotateX(Math.PI / 2), I4.clone().setPosition(x + u, g + 0.62, z + e), '#3a3a44', 'plain', N); for (const u of [-0.25, L - 0.15]) for (const e of [-0.7, 0.7]) B.add(new THREE.CylinderGeometry(0.2, 0.2, 0.4, 8).rotateZ(Math.PI / 2), I4.clone().setPosition(x + u + 0.2, g + 0.95, z + e), DARKS, 'plain', N); }); };
+      const wagon = (k, x, z, c) => { const L = 13.2, x1 = x + L; wheels(x, z, L); let top;
+        if (k === 'van' || k === 'guard') { top = g + 4.3; deco(() => { B.box(x + (k === 'guard' ? 1.6 : 0), g + 1.02, z - 1.45, x1 - (k === 'guard' ? 1.6 : 0), g + 3.95, z + 1.45, c, 'wood', { outlineT: 0.05, edges: false }); B.box(x - 0.1, g + 3.95, z - 1.6, x1 + 0.1, g + 4.12, z + 1.6, '#6f7278', 'plain', thin); B.box(x - 0.1, g + 4.12, z - 1.15, x1 + 0.1, top, z + 1.15, '#7b7e84', 'plain', N); if (k === 'guard') B.box(x + 5, top, z - 0.9, x + 8.2, top + 0.7, z + 0.9, c, 'plain', thin); }); fine(() => { for (const e of [-1.47, 1.44]) { B.box(x + 5, g + 1.1, z + e, x + 8.2, g + 3.8, z + e + 0.03, dark(c, 0.85), 'wood', NS); B.box(x + 4.9, g + 3.75, z + e - 0.02, x + 9.8, g + 3.85, z + e + 0.05, DARKS, 'plain', NS); for (const u of [2, 11.2]) B.box(x + u - 0.05, g + 1.1, z + e, x + u + 0.05, g + 3.9, z + e + 0.05, DARKS, 'plain', NS); } }); W.boxes.push({ x0: x, y0: g + 0.7, z0: z - 1.5, x1, y1: top, z1: z + 1.5, tag: 'wagon' }); for (const e of [-1.45, 1.45]) K.rail([[x + 0.1, g + 4.16, z + e], [x1 - 0.1, g + 4.16, z + e]], { hidden: true, voice: 'pipe' }); }
+        else if (k === 'tank') { top = g + 3.98; deco(() => { B.add(new THREE.CylinderGeometry(1.38, 1.38, L - 1.2, 14).rotateZ(Math.PI / 2), I4.clone().setPosition(x + L / 2, g + 2.55, z), c, 'plain', { outlineT: 0.05, edges: false }); B.box(x + 1.2, top - 0.08, z - 0.45, x1 - 1.2, top + 0.02, z + 0.45, '#8a8f96', 'plain', N); B.add(new THREE.CylinderGeometry(0.5, 0.5, 0.45, 10), I4.clone().setPosition(x + L / 2, top + 0.15, z), dark(c, 0.85), 'plain', thin); }); fine(() => { for (const u of [2.4, 6.6, 10.8]) B.add(new THREE.CylinderGeometry(1.42, 1.42, 0.16, 14).rotateZ(Math.PI / 2), I4.clone().setPosition(x + u, g + 2.55, z), dark(c, 0.7), 'plain', NS); }); W.boxes.push({ x0: x + 0.5, y0: g + 0.7, z0: z - 1.25, x1: x1 - 0.5, y1: g + 3.2, z1: z + 1.25, tag: 'wagon' }, { x0: x + 0.7, y0: g + 3.2, z0: z - 0.75, x1: x1 - 0.7, y1: top, z1: z + 0.75, tag: 'wagon' }); K.rail([[x + 1.2, top + 0.05, z - 0.42], [x1 - 1.2, top + 0.05, z - 0.42]], { hidden: true, voice: 'pipe' }); }
+        else if (k === 'coal') { top = g + 3.0; deco(() => { for (const e of [-1.45, 1.35]) B.box(x, g + 1.02, z + e, x1, top, z + e + 0.1, c, 'plain', thin); for (const e of [0, L - 0.1]) B.box(x + e, g + 1.02, z - 1.45, x + e + 0.1, top, z + 1.45, c, 'plain', thin); B.box(x + 0.1, g + 1.1, z - 1.35, x1 - 0.1, g + 2.6, z + 1.35, '#34343c', 'plain', N); }); fine(() => { for (let q = 0; q < 7; q++) put(SH.ICO, x + 1.2 + q * 1.8, g + 2.62, z + (r() - 0.5) * 0.7, 1.15, 0.42, 1.05, q % 2 ? '#3a3a44' : '#2f2f38', 'flat', 0, r() * 3); }); W.boxes.push({ x0: x, y0: g + 0.7, z0: z - 1.45, x1, y1: g + 2.7, z1: z + 1.45, tag: 'wagon' }); for (const e of [-1.4, 1.4]) { W.boxes.push({ x0: x, y0: g + 2.7, z0: z + e - 0.06, x1, y1: top, z1: z + e + 0.06, tag: 'ledge' }); K.rail([[x + 0.1, top + 0.03, z + e], [x1 - 0.1, top + 0.03, z + e]], { hidden: true, voice: 'pipe' }); } }
+        else { deco(() => B.box(x, g + 1.02, z - 1.4, x1, g + 1.2, z + 1.4, '#7a5f48', 'planks', thin)); W.boxes.push({ x0: x, y0: g + 0.7, z0: z - 1.4, x1, y1: g + 1.2, z1: z + 1.4, tag: 'wagon' }); top = g + 1.2; if (k === 'box') { cont(x + 0.5, z - 1.22, top, true, c, { n: true, p: true, e0: true, e1: true }); W.boxes.push({ x0: x + 0.5, y0: top, z0: z - 1.22, x1: x + 12.7, y1: top + 2.58, z1: z + 1.22, tag: 'container' }); top += 2.58; for (const e of [-1.12, 1.12]) K.rail([[x + 0.6, top + 0.03, z + e], [x + 12.6, top + 0.03, z + e]], { hidden: true, voice: 'pipe' }); } }
+        if (k === 'tank') F.add(new THREE.CylinderGeometry(1.26, 1.26, L - 1.5, 8).rotateZ(Math.PI / 2), I4.clone().setPosition(x + L / 2, g + 2.55, z), c); else if (k === 'coal') F.box(x + 0.15, g + 1.1, z - 1.36, x1 - 0.15, g + 2.5, z + 1.36, c, 0.1); else if (k === 'box') F.box(x + 0.65, g + 1.1, z - 1.1, x + 12.55, top - 0.12, z + 1.1, c, 0.1); else if (k !== 'flat') F.box(x + (k === 'guard' ? 1.8 : 0.15), g + 1.1, z - 1.36, x1 - (k === 'guard' ? 1.8 : 0.15), top - 0.4, z + 1.36, c, 0.1); return x1; };
+      const VC = ['#7a3a2a', '#6a4a3a', '#8a5a3a', '#5a5a48'], TC = ['#c9ced2', '#3a4650', '#b5452f'], QC = ['#5a5f68', '#6a4a3a'], RAKE = [['van', 'van', 'tank', 'tank', 'tank', 0, 'coal', 'coal', 'guard'], [0, 0, 'coal', 'coal', 'coal', 'coal', 'coal', 0, 'van'], ['box', 'box', 'flat', 'box', 'box', 'box', 'flat', 'box', 0], [0, 'van', 'van', 'van', 'van', 0, 0, 'tank', 'tank'], ['tank', 'tank', 0, 'box', 'box', 'flat', 'box', 'box', 'box'], ['guard', 'van', 'van', 'coal', 'coal', 'coal', 'van', 'van', 0]];
+      RAKE.forEach((q, i) => { let x = XA + 12 + (i % 2) * 2; for (const k of q) { if (!k) { x += 12; continue; } if (x + 13.4 > XB) break; wagon(k, x, TR[i], pick(r, k === 'tank' ? TC : k === 'coal' ? QC : k === 'box' ? CC : VC)); x += 14.7; } });
+
+      // the turntable and the roundhouse behind it: a sweep of brick with tall doors, its roof one long curve
+      { const [cx, cz] = TT, y = g; K.cyl(cx, y - 0.3, cz, 10, 0.34, '#8f8576', { outline: 0.05, seg: 36 }); const P = []; for (let k = 0; k <= 36; k++) { const a = k / 36 * TAU; P.push([cx + Math.cos(a) * 9.9, y + 0.16, cz + Math.sin(a) * 9.9]); } K.rail(P, { color: STEEL, posts: false, radius: 0.07, loop: true, round: 0 });
+        const f = frame(cx, cz, 0); deco(() => { for (const e of [-1.3, 1.15]) f.box(-9.6, 9.6, y + 0.02, y + 0.62, e, e + 0.15, STEEL, 'plain', thin); f.box(-9.6, 9.6, y + 0.1, y + 0.2, -1.2, 1.2, '#6a5442', 'planks', N); }); for (const e of [-0.75, 0.75]) K.rail([[cx - 9.5, y + 0.28, cz + e], [cx + 9.5, y + 0.28, cz + e]], { color: IR, posts: false, radius: 0.06 }); for (const e of [-1.22, 1.22]) K.rail([[cx - 9.4, y + 0.66, cz + e], [cx + 9.4, y + 0.66, cz + e]], { hidden: true });
+        const R0 = 17.5, R1 = 32, A0 = Math.PI * 0.93, A1 = Math.PI * 1.70, NS2 = 6, n = 24, yi = y + 7.4, yo = y + 5.6, BR = '#93503f', pt = (a, R2, yy) => [cx + Math.cos(a) * R2, yy, cz + Math.sin(a) * R2], RF = [], WO = [], WI = [], SL = [], TRIM = []; for (let i = 0; i < n; i++) { const a = U.lerp(A0, A1, i / n), b = U.lerp(A0, A1, (i + 1) / n), m = (a + b) / 2, h = (b - a) / 2; qd(RF, pt(a, R1 + 0.5, yo - 0.05), pt(a, R0 - 0.8, yi + 0.1), pt(b, R0 - 0.8, yi + 0.1), pt(b, R1 + 0.5, yo - 0.05)); qd(WO, pt(a, R1, y - 0.5), pt(a, R1, yo), pt(b, R1, yo), pt(b, R1, y - 0.5)); qd(WI, pt(b, R0, y + 5.4), pt(b, R0, yi), pt(a, R0, yi), pt(a, R0, y + 5.4)); qd(TRIM, pt(b, R0 - 0.8, yi - 0.25), pt(b, R0 - 0.8, yi + 0.1), pt(a, R0 - 0.8, yi + 0.1), pt(a, R0 - 0.8, yi - 0.25)); qd(TRIM, pt(a, R1 + 0.5, yo - 0.35), pt(a, R1 + 0.5, yo - 0.05), pt(b, R1 + 0.5, yo - 0.05), pt(b, R1 + 0.5, yo - 0.35)); const p = pt(m, R1 + 0.5, 0), q = pt(m, R0 - 0.8, 0); S.add(p[0], yo - 0.03, p[2], q[0], yi + 0.12, q[2], Math.tan(h) * (R1 + 0.5) + 0.05);
+          for (let k = 0; k < 4; k++) { const mm = U.lerp(a, b, (k + 0.5) / 4), o = pt(mm, R1 - 0.3, 0); W.boxes.push({ x0: o[0] - 0.6, y0: y - 1, z0: o[2] - 0.6, x1: o[0] + 0.6, y1: yo - 0.2, z1: o[2] + 0.6, tag: 'house' }); if (k % 2) { const oi = pt(mm, R0 + 0.4, 0); W.boxes.push({ x0: oi[0] - 0.55, y0: y - 1, z0: oi[2] - 0.55, x1: oi[0] + 0.55, y1: yi - 0.2, z1: oi[2] + 0.55, tag: 'house' }); } } } void SL;
+        B.add(geo(RF), null, '#6f757c', 'tiles', NS); F.add(geo(RF.slice()), null, '#6f757c'); B.add(geo(WO), null, BR, 'brick', NS); F.add(geo(WO.slice()), null, BR); B.add(geo(WI), null, BR, 'brick', NS); B.add(geo(TRIM), null, '#3a4048', 'plain', NS); for (const a of [A0, A1]) { const p = pt(a, (R0 + R1) / 2, 0), w = R1 - R0, ef = frame(p[0], p[2], Math.atan2(Math.cos(a + (a === A0 ? -1 : 1) * Math.PI / 2), Math.sin(a + (a === A0 ? -1 : 1) * Math.PI / 2))); deco(() => ef.box(-w / 2, w / 2, y - 0.5, yo + 0.1, -0.3, 0, BR, 'brick', thin)); solid(ef, -w / 2, w / 2, y - 0.5, yo, -0.35, 0, 'house', 1); const E3 = [pt(a, R1, yo), pt(a, R0, yo), pt(a, R0, yi)]; const t = a === A0 ? [E3[0], E3[2], E3[1]] : E3; B.add(geo(t.flat()), null, BR, 'brick', NS); }
+        for (const [R2, yy] of [[R1 + 0.35, yo + 0.02], [R0 - 0.65, yi + 0.16]]) { const Q2 = []; for (let i = 0; i <= n; i++) Q2.push(pt(U.lerp(A0, A1, i / n), R2, yy)); K.rail(Q2, { hidden: true, voice: 'tiles' }); }
+        for (let s = 0; s < NS2; s++) { const a = U.lerp(A0, A1, (s + 0.5) / NS2), p = pt(a, R0, 0), df = frame(p[0], p[2], Math.atan2(-Math.cos(a), -Math.sin(a))), open = s === 2, dc = ['#3f5a4a', '#7a3a2a'][s % 2]; track([pt(a, 10.2, 0), pt(a, open ? 24 : R0 - 0.2, 0)].map(q => [q[0], q[2]])); const hw = 2.1; deco(() => { for (const e of [-1, 1]) df.box(e > 0 ? hw : -hw - 0.55, e > 0 ? hw + 0.55 : -hw, y, y + 5.4, -0.25, 0.2, BR, 'brick', N); df.box(-hw - 0.6, hw + 0.6, y + 5.0, y + 5.45, -0.1, 0.3, PALE, 'plain', thin); if (!open) for (const e of [-1, 1]) df.box(e > 0 ? 0.03 : -hw, e > 0 ? hw : -0.03, y + 0.1, y + 5.0, -0.12, 0.04, dc, 'wood', thin); else { df.box(-hw, hw, y + 0.05, y + 5, -5.5, -5.4, '#1d1c22', 'plain', N); for (const e of [-1, 1]) df.box(e * hw - 0.08, e * hw + 0.08, y + 0.1, y + 5, 0.1, 2.2, dc, 'wood', thin); } }); if (!open) solid(df, -hw, hw, y, y + 5, -0.3, 0.05, 'door', 1); const v = pt(a, (R0 + R1) / 2 - 3, 0), vf = frame(v[0], v[2], Math.atan2(-Math.cos(a), -Math.sin(a))), vy = U.lerp(yi, yo, 0.3); deco(() => { vf.box(-1.0, 1.0, vy - 0.3, vy + 1.5, -1.7, 1.7, '#5a6068', 'plain', thin); vf.box(-1.3, 1.3, vy + 1.5, vy + 1.66, -2.0, 2.0, '#3a4048', 'plain', thin); }); solid(vf, -1, 1, vy - 0.3, vy + 1.62, -1.7, 1.7, 'vent'); if (s > 0) { const sp = U.lerp(A0, A1, s / NS2), q = pt(sp, R0 - 0.15, 0); deco(() => B.box(q[0] - 0.4, y - 0.2, q[2] - 0.4, q[0] + 0.4, yi, q[2] + 0.4, BR, 'brick', N)); } if (open) loco(df, 0.4); }
+        // up to the roof: steel steps along the south end wall
+        { const p = pt(A0, R1 - 1.0, 0), q = pt(A0, R0 + 3.2, 0), nx = Math.cos(A0 - Math.PI / 2), nz = Math.sin(A0 - Math.PI / 2); stair([p[0] + nx * 1.0, p[2] + nz * 1.0], y + 0.04, [q[0] + nx * 1.0, q[2] + nz * 1.0], U.lerp(yo, yi, 0.76) + 0.02, 1.6, { col: '#8f98a4', kind: 'plain', rail: 'both', railCol: YEL }); const e = pt(A0, R0 + 2.3, 0); S.add(e[0] + nx * 1.9, U.lerp(yo, yi, 0.78) + 0.03, e[2] + nz * 1.9, e[0] - nx * 1.2, U.lerp(yo, yi, 0.78) + 0.03, e[2] - nz * 1.2, 1.1); deco(() => { const lf = frame(e[0] + nx * 0.9, e[2] + nz * 0.9, Math.atan2(nx, nz)); lf.box(-1.1, 1.1, U.lerp(yo, yi, 0.78) - 0.1, U.lerp(yo, yi, 0.78) + 0.03, -1.2, 1.0, '#8f98a4', 'plain', thin); }); }
+        loco(frame(cx + 5.6, cz, Math.PI / 2), 0.32); }
+      // a tank engine: boiler, tanks, cab, chimney and dome, red wheels (+v is forward, from its front buffers)
+      function loco(f, y1) { const y = g + y1, GN = '#2f4f42', b = (...a) => f.box(...a); deco(() => { b(-1.25, 1.25, y + 0.55, y + 0.9, -10.6, -0.2, '#a8342a', 'plain', thin); B.add(new THREE.CylinderGeometry(0.95, 0.95, 6.4, 14).rotateX(Math.PI / 2), f.M(0, y + 2.1, -3.8), GN, 'plain', { outlineT: 0.05, edges: false }); B.add(new THREE.CylinderGeometry(1.0, 1.0, 1.1, 14).rotateX(Math.PI / 2), f.M(0, y + 2.1, -0.9), DARKS, 'plain', { outlineT: 0.04, edges: false }); for (const e of [-1, 1]) b(e > 0 ? 0.8 : -1.35, e > 0 ? 1.35 : -0.8, y + 0.9, y + 2.4, -7.0, -2.4, GN, 'plain', thin); b(-1.35, 1.35, y + 0.9, y + 3.5, -9.4, -7.0, GN, 'plain', thin); b(-1.5, 1.5, y + 3.5, y + 3.7, -9.7, -6.7, DARKS, 'plain', thin); b(-1.1, 1.1, y + 0.9, y + 2.2, -10.6, -9.4, '#26262c', 'plain', thin); b(-0.95, -0.25, y + 2.6, y + 3.2, -7.02, -6.94, '#7fa0a8', 'pane'); b(0.25, 0.95, y + 2.6, y + 3.2, -7.02, -6.94, '#7fa0a8', 'pane'); b(-1.25, 1.25, y + 0.5, y + 1.0, -0.25, -0.05, '#c4302b', 'plain', thin); B.add(new THREE.CylinderGeometry(0.34, 0.24, 1.2, 10), f.M(0, y + 3.5, -1.0), DARKS, 'plain', thin); B.add(new THREE.SphereGeometry(0.45, 10, 7), f.M(0, y + 3.1, -3.6), '#d9a83a', 'plain', thin); }); fine(() => { for (const e of [-0.92, 0.92]) for (const v of [-2.6, -4.3, -6.0]) B.add(new THREE.CylinderGeometry(0.66, 0.66, 0.16, 14).rotateZ(Math.PI / 2), f.M(e, y + 0.55, v), '#a8342a', 'plain', N); for (const e of [-0.8, 0.8]) { B.add(new THREE.CylinderGeometry(0.22, 0.22, 0.4, 8).rotateX(Math.PI / 2), f.M(e, y + 0.75, 0.05), DARKS, 'plain', N); B.add(new THREE.CylinderGeometry(0.16, 0.16, 0.2, 8).rotateX(Math.PI / 2), f.M(e, y + 1.35, -0.12), '#ffe2a0', 'lamp', N); } }); solid(f, -1.35, 1.35, y, y + 2.9, -10.6, 0, 'loco'); solid(f, -1.45, 1.45, y + 2.9, y + 3.66, -9.7, -6.7, 'loco'); }
+
+      // the signal bridge over all the tracks: up one side, down the other
+      { const x = 402, y = g + 8.6, z0 = 276, z1 = 321; K.box(x - 1.3, y - 0.2, z0, x + 1.3, y, z1, '#6f7780', 'plain', { outlineT: 0.04 }); F.box(x - 1.3, y - 0.2, z0, x + 1.3, y - 0.02, z1, '#6f7780', 0.03); for (const z of [z0 + 0.6, z1 - 0.6]) for (const e of [-1.1, 1.1]) K.box(x + e - 0.16, g - 0.3, z - 0.16, x + e + 0.16, y - 0.2, z + 0.16, STEEL, 'plain', { outlineT: 0.03 }); deco(() => { for (const e of [-1.25, 1.17]) { B.box(x + e, y - 1.2, z0, x + e + 0.08, y - 1.08, z1, STEEL, 'plain', N); for (let k = 0; k < 15; k++) B.add(new THREE.BoxGeometry(0.07, 1.4, 0.07), new THREE.Matrix4().makeRotationX(k % 2 ? 0.9 : -0.9).setPosition(x + e + 0.04, y - 0.65, z0 + 1.5 + k * 3), STEEL, 'plain', NS); } }); for (const e of [-1.2, 1.2]) rail([[x + e, y + 1.02, z0 + 0.2], [x + e, y + 1.02, z1 - 0.2]], {});
+        stair([x, z0 - 12.4], g + 0.02, [x, z0 + 0.1], y, 2.4, { col: '#8f98a4', kind: 'plain', rail: 'both', railCol: YEL }); stair([x, z1 + 12.4], g + 0.02, [x, z1 - 0.1], y, 2.4, { col: '#8f98a4', kind: 'plain', rail: 'both', railCol: YEL });
+        TR.forEach((z, i) => { const px = x + (i % 2 ? 1.25 : -1.25), up = i % 3 === 0; K.cyl(px, y - 0.1, z, 0.07, 3.6, WHITE, { outline: 0.02, seg: 6 }); deco(() => { B.add(new THREE.BoxGeometry(0.06, 0.26, 1.5), new THREE.Matrix4().makeRotationX(up ? -0.75 : 0).setPosition(px, y + 3.0 + (up ? 0.45 : 0), z + 0.7), '#c4302b', 'plain', thin); B.add(new THREE.BoxGeometry(0.07, 0.27, 0.22), new THREE.Matrix4().makeRotationX(up ? -0.75 : 0).setPosition(px, y + 3.0 + (up ? 0.78 : 0), z + 1.05), WHITE, 'plain', NS); }); put(SH.BALL, px, y + 2.95, z - 0.2, 0.14, 0.14, 0.14, up ? '#6fe08a' : '#ff6a4a', 'lamp'); }); }
+      // the coal stage: a timber incline that brings you up to the height of the wagons' roofs
+      { const z = 324.6, x0 = 330, x1 = 352, x2 = 390, y = g + 4.5, c = '#8a6a48'; stair([x0, z], g + 0.02, [x1, z], y, 3.0, { col: c, kind: 'planks' }); K.box(x1, y - 0.25, z - 1.5, x2, y, z + 1.5, c, 'planks', { outlineT: 0.04 }); F.box(x1, y - 0.25, z - 1.5, x2, y - 0.03, z + 1.5, c, 0.03); for (let x = x1 + 1; x <= x2; x += 6) { for (const e of [-1.3, 1.3]) K.box(x - 0.16, g - 0.3, z + e - 0.16, x + 0.16, y - 0.25, z + e + 0.16, dark(c), 'wood', { outlineT: 0.03 }); K.rod(V3(x, g + 0.4, z - 1.3), V3(x, y - 0.4, z + 1.3), 0.09, dark(c), 0.01); } for (const e of [-0.75, 0.75]) K.rail([[x1 - 0.5, y + 0.1, z + e], [x2 - 1.4, y + 0.1, z + e]], { color: IR, posts: false, radius: 0.06 }); buffer2(x2 - 0.6, z, y); K.box(x1 + 3, g - 0.2, z + 2.2, x2 - 4, g + 1.7, z + 6.4, '#34343c', 'plain', { outlineT: 0.04 }); for (let k = 0; k < 9; k++) put(SH.ICO, x1 + 6 + k * 3.4, g + 1.6, z + 4.3 + (r() - 0.5), 2.2, 1.1, 1.7, '#2c2c34', 'flat', 0.03, k); W.boxes.push({ x0: x1 + 4, y0: g, z0: z + 2.8, x1: x2 - 5, y1: g + 2.3, z1: z + 5.8, tag: 'ledge' }); }
+      function buffer2(x, z, y) { K.box(x - 0.2, y, z - 1.2, x + 0.2, y + 1.0, z + 1.2, '#c4302b', 'plain', { outlineT: 0.03 }); }
+      // the signal box: brick below, all windows above
+      { const x = 318, z = 327, y = g; K.box(x - 2.6, y - 0.4, z - 1.9, x + 2.6, y + 3.2, z + 1.9, '#93503f', 'house', { outlineT: 0.05, style: 3 }); K.box(x - 2.8, y + 3.2, z - 2.1, x + 2.8, y + 3.4, z + 2.1, PALE, 'plain', { outlineT: 0.03 }); K.box(x - 2.6, y + 3.4, z - 1.9, x + 2.6, y + 5.5, z + 1.9, '#5f7f8a', 'pane', { outlineT: 0.03 }); deco(() => { for (const u of [-2.6, -1.3, 0, 1.3, 2.6]) for (const e of [-1.9, 1.9]) B.box(x + u - 0.07, y + 3.4, z + e - 0.07, x + u + 0.07, y + 5.5, z + e + 0.07, WHITE, 'plain', N); }); K.box(x - 3.2, y + 5.5, z - 2.5, x + 3.2, y + 5.75, z + 2.5, '#3f5a4a', 'plain', { outlineT: 0.04 }); F.box(x - 2.6, y, z - 1.9, x + 2.6, y + 5.5, z + 1.9, '#93503f', 0.12); W.lamps.push([x, y + 4.6, z + 2.4]); }
+      for (const [x, z] of [[340, 277.5], [440, 277.5], [470, 321], [312, 306]]) H.lamp(x, z, { h: 7, glow: '#ffb36a', color: '#3a3a3a', sound: false });
+      H.standers([[316, 299, 1.6], [398, 313, 0.2], [452, 291.6, 1.5]], 'docks'); H.sound(281, g, 296, 9, 'horn'); H.group(330, 334, 3, 'docks');
+    }
+
+    // ---------- the grain terminal: ten silos, the belt up, the gallery down ----------
+    function grain() {
+      const g = G0, top = g + 24, CO = '#d6cdbb', X0 = 262, z0 = 471.2, z1 = 479.4; for (let k = 0; k < 5; k++) for (const z of [z0, z1]) { const x = X0 + k * 8.2; B.add(new THREE.CylinderGeometry(4.1, 4.1, 24.4, 20), I4.clone().setPosition(x, g + 11.8, z), CO, 'concrete', { outlineT: 0.07, edges: false, solid: false }); F.add(new THREE.CylinderGeometry(3.95, 3.95, 24, 12), I4.clone().setPosition(x, g + 11.7, z), CO); for (const [a, b] of [[3.9, 1.7], [1.7, 3.9], [3.0, 3.0]]) W.boxes.push({ x0: x - a, y0: g - 1, z0: z - b, x1: x + a, y1: top, z1: z + b, tag: 'silo' }); }
+      const xa = X0 - 4.4, xb = X0 + 4 * 8.2 + 4.4, za = z0 - 4.4, zb = z1 + 4.4; K.box(xa, top, za, xb, top + 0.5, zb, '#c4b9a4', 'paving', { outlineT: 0.05 }); F.box(xa, top, za, xb, top + 0.45, zb, '#c4b9a4', 0.05); K.box(xa + 2, top + 0.5, z0 + 2.2, xb - 9, top + 3.6, z1 - 2.2, '#8fa0a8', 'plain', { outlineT: 0.05, roofColor: '#7c8b93' }); deco(() => { for (let x = xa + 3; x < xb - 10; x += 3) for (const z of [z0 + 2.16, z1 - 2.2]) B.box(x, top + 1.7, z, x + 1.7, top + 2.8, z + 0.05, '#4f6a78', 'pane', N); });
+      const d = top + 0.5; rail([[xb - 6.6, d + 1.0, za + 0.15], [xb - 0.15, d + 1.0, za + 0.15], [xb - 0.15, d + 1.0, 473.6]], {}); rail([[xb - 0.15, d + 1.0, 477.0], [xb - 0.15, d + 1.0, zb - 0.15], [xa + 0.15, d + 1.0, zb - 0.15], [xa + 0.15, d + 1.0, za + 0.15], [xb - 10.4, d + 1.0, za + 0.15]], {});
+      // the head house at the west end, highest thing in the harbour
+      K.box(xa - 9, g - 0.5, z0 - 3.4, xa, g + 34, z1 + 3.4, CO, 'concrete', { outlineT: 0.08 }); F.box(xa - 9, g - 0.5, z0 - 3.4, xa, g + 34, z1 + 3.4, CO, 0.15); deco(() => { for (let k = 0; k < 7; k++) { const y = g + 4 + k * 4.2; for (const zz of [z0 - 1, (z0 + z1) / 2 - 1.2, z1 - 1.4]) { B.box(xa - 9.05, y, zz, xa - 8.98, y + 2, zz + 2.4, '#4f6a78', 'pane', N); if (y > top + 1) B.box(xa - 0.02, y, zz, xa + 0.05, y + 2, zz + 2.4, '#4f6a78', 'pane', N); } for (const zz of [z0 - 3.45, z1 + 3.38]) B.box(xa - 6, y, zz, xa - 3, y + 2, zz + 0.07, '#4f6a78', 'pane', N); } B.box(xa - 9.3, g + 33.4, z0 - 3.7, xa + 0.3, g + 34.2, z1 + 3.7, PALE, 'plain', thin); }); { const y = g + 35.15, a = xa - 9.1, b = xa + 0.1, c = z0 - 3.5, e = z1 + 3.5; rail([[b, y, 473], [b, y, c], [a, y, c], [a, y, e], [b, y, e], [b, y, 478]], {}); stair([xb - 24, z0 - 1.6], d, [xa + 1.2, z0 - 1.6], d + 6.4, 1.7, { col: '#8f98a4', kind: 'plain', rail: 'l', railCol: YEL }); K.box(xa, d + 6.2, z0 - 2.6, xa + 1.3, d + 6.4, z0 + 1.4, '#8f98a4', 'plain', { outlineT: 0.03 }); stair([xa + 0.65, z0 + 1.2], d + 6.4, [xa + 0.65, z0 + 6.2], g + 34.22, 1.3, { col: '#8f98a4', kind: 'plain', rail: 'r', railCol: YEL }); K.box(xa - 0.2, g + 34.0, z0 + 6.1, xa + 1.3, g + 34.22, z0 + 7.6, '#8f98a4', 'plain', { outlineT: 0.03 }); }
+      // the belt: rubber on a trestle, it runs, and takes you along. Handrails to slide back down
+      const belt = (A, ya, Bp, yb, w, v, o = {}) => { const dx = Bp[0] - A[0], dz = Bp[1] - A[1], L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, yaw = Math.atan2(ux, uz), a = Math.atan2(yb - ya, L), len = Math.hypot(L, yb - ya), M = (t, l, y) => { const x = A[0] + dx * t + uz * l, z = A[1] + dz * t - ux * l; return new THREE.Matrix4().makeRotationY(yaw).multiply(new THREE.Matrix4().makeRotationX(-a)).setPosition(x, y, z); }, my = (ya + yb) / 2, sl = S.add(A[0], ya, A[1], Bp[0], yb, Bp[1], w / 2); if (v) { sl.hit.vx = ux * v; sl.hit.vz = uz * v; }
+        deco(() => { B.add(new THREE.BoxGeometry(w - 0.3, 0.1, len), M(0.5, 0, my - 0.06), v ? '#2c2c33' : '#7f8a92', v ? 'plain' : 'tiles', N); for (const e of [-1, 1]) B.add(new THREE.BoxGeometry(0.2, 0.5, len), M(0.5, e * w / 2, my - 0.18), YEL, 'plain', thin); if (o.box) B.add(new THREE.BoxGeometry(w - 0.1, 2.3, len), M(0.5, 0, my - 1.35), '#8fa0a8', 'concrete', thin); }); F.add(new THREE.BoxGeometry(w - 0.3, o.box ? 2.2 : 0.4, len - 0.4), M(0.5, 0, my - (o.box ? 1.4 : 0.35)), o.box ? '#8fa0a8' : YEL);
+        fine(() => { if (v) for (let k = 0; k < L / 2.4; k++) B.add(new THREE.BoxGeometry(w - 0.4, 0.04, 0.12), M((k + 0.5) / (L / 2.4), 0, U.lerp(ya, yb, (k + 0.5) / (L / 2.4)) + 0.01), '#4a4a54', 'plain', NS); });
+        const n = Math.max(1, Math.round(L / (o.step || 11))); for (let k = 1; k < n + (o.last ? 1 : 0); k++) { const t = k / n, y = U.lerp(ya, yb, t) - (o.box ? 2.5 : 0.3), x = A[0] + dx * t, z = A[1] + dz * t; if (o.skip && o.skip(x, z) || y < g + 0.8) continue; for (const e of [-1, 1]) { const px = x + uz * e * (w / 2 + 0.2), pz = z - ux * e * (w / 2 + 0.2); K.box(px - 0.18, g - 0.3, pz - 0.18, px + 0.18, y, pz + 0.18, STEEL, 'plain', { outlineT: 0.03 }); } K.rod(V3(x + uz * (w / 2), g + 0.5, z - ux * (w / 2)), V3(x - uz * (w / 2), y - 0.3, z + ux * (w / 2)), 0.09, STEEL, 0.01); }
+        for (const e of [-1, 1]) { const p = [A[0] + uz * e * (w / 2 + 0.05), A[1] - ux * e * (w / 2 + 0.05)], q = [Bp[0] + uz * e * (w / 2 + 0.05), Bp[1] - ux * e * (w / 2 + 0.05)]; rail([[U.lerp(p[0], q[0], 0.02), U.lerp(ya, yb, 0.02) + 1.0, U.lerp(p[1], q[1], 0.02)], [U.lerp(p[0], q[0], 0.99), U.lerp(ya, yb, 0.99) + 1.0, U.lerp(p[1], q[1], 0.99)]], { postMax: 3, endBoost: o.boost }); } return sl; };
+      belt([351, 475.3], g + 0.35, [xb - 0.1, 475.3], d + 0.02, 2.6, 5.2, { step: 9 }); K.box(350.6, g - 0.2, 473.6, 354.4, g + 0.34, 477, '#5a6068', 'plain', { outlineT: 0.04 }); deco(() => { for (const e of [473.4, 477]) B.box(350.4, g, e, 354.6, g + 1.5, e + 0.2, YEL, 'plain', thin); }); W.boxes.push({ x0: 350.4, y0: g, z0: 473.4, x1: 354.6, y1: g + 1.5, z1: 473.6, tag: 'ledge' }, { x0: 350.4, y0: g, z0: 477, x1: 354.6, y1: g + 1.5, z1: 477.2, tag: 'ledge' }); H.sound(352, g, 475, 7, 'container');
+      // the gallery: from the silos over the road to the loading tower in the yard, a hundred and thirty metres, all downhill
+      { const Ax = xb - 8.5, road = PLAN.roads.docks; belt([Ax, za + 0.1], d + 0.02, [297, 339], g + 9.0, 2.8, 0, { box: true, step: 16, boost: 1, skip: (x, z) => pathDist(road.path, x, z, 40).d < road.width / 2 + 5.5 }); const x = 297, z = 335.6; K.box(x - 3.2, g - 0.3, z - 3.6, x + 3.2, g + 8.7, z + 3.5, '#8fa0a8', 'concrete', { outlineT: 0.06 }); K.box(x - 3.5, g + 8.7, z - 3.9, x + 3.5, g + 9.0, z + 3.5, '#6f7780', 'plain', { outlineT: 0.04 }); F.box(x - 3.2, g, z - 3.6, x + 3.2, g + 8.8, z + 3.5, '#8fa0a8', 0.12); rail([[x - 3.3, g + 10, z + 3.2], [x - 3.3, g + 10, z - 3.7], [x + 1.2, g + 10, z - 3.7]], {}); stair([x + 14.6, z + 1.4], g + 0.04, [x + 3.4, z + 1.4], g + 9.0, 2.0, { col: '#8f98a4', kind: 'plain', rail: 'both', railCol: YEL }); }
+      // a line from the head house to the crane on the quay, and on to the big ship's bridge
+      K.rail([[xa - 0.4, g + 35.4, z1 + 3.4], [393.4, G0 + 26.35, 487.5]], { kind: 'cable', sag: 1.6, posts: false, radius: 0.06, color: DARKS }); K.rail([[398, G0 + 26.35, 512], [541.5, 23.0, 517]], { kind: 'cable', sag: 1.2, posts: false, radius: 0.06, color: DARKS });
+      H.standers([[356, 471, -0.4], [270, 487.5, 0.3]], 'docks'); for (const x of [306, 336]) H.lamp(x, 466.5, { h: 7, glow: '#ffb36a', color: '#3a3a3a', sound: false });
+    }
+
+    // ---------- the transit sheds: brick, their roofs rows of slopes and drops ----------
+    function sheds() {
+      const shed = (x0, z0, x1, z1, tooth, stairAt) => { const y = G0, top = y + 6.5, th = 2.6, col = pick(r, ['#9a5a44', '#8a6a52', '#a8644a']); K.box(x0, y - 0.4, z0, x1, top, z1, col, 'brick', { outlineT: 0.1 }); const n = Math.round((x1 - x0) / tooth), w = (x1 - x0) / n;
+        for (let k = 0; k < n; k++) { const x = x0 + k * w, xe = x + w; K.ramp(x, z0, xe - 0.4, z1, 'x', top, top + th, '#c9c4b8', false, top); B.box(xe - 0.4, top, z0 + 0.4, xe, top + th, z1 - 0.4, '#7fa8c0', 'pane', { outlineT: 0.04, edges: false }); W.boxes.push({ x0: xe - 0.4, y0: top, z0, x1: xe, y1: top + th, z1, tag: 'shed' }); K.rail([[xe - 0.2, top + th + 0.02, z0 + 0.3], [xe - 0.2, top + th + 0.02, z1 - 0.3]], { hidden: true, voice: 'pipe' }); }
+        // a loading platform along the south side, wide doors onto it, a steel canopy
+        K.box(x0, y - 0.2, z1, x1, y + 1.1, z1 + 2.6, '#b5aa98', 'paving', { outlineT: 0.05 }); K.rail([[x0 + 0.2, y + 1.14, z1 + 2.5], [x1 - 0.2, y + 1.14, z1 + 2.5]], { hidden: true }); K.ramp(x1, z1 + 0.2, x1 + 4.5, z1 + 2.6, 'x', y + 1.1, y, '#b5aa98', false, y - 0.2); K.box(x0 + 1, y + 4.7, z1, x1 - 1, y + 4.9, z1 + 3.2, '#6f7780', 'plain', { outlineT: 0.04 }); K.rail([[x0 + 1.2, y + 4.94, z1 + 3.1], [x1 - 1.2, y + 4.94, z1 + 3.1]], { hidden: true, voice: 'pipe' });
+        deco(() => { for (let x = x0 + 4; x < x1 - 7; x += 11) { B.box(x, y + 1.1, z1 - 0.02, x + 4.6, y + 4.4, z1 + 0.08, '#3f5a4a', 'planks', N); B.box(x, y, z0 - 0.08, x + 4.6, y + 4.4, z0 + 0.02, '#3f5a4a', 'planks', N); } }); for (let k = 0; k < 4; k++) { const x = U.lerp(x0 + 9.5, x1 - 5, k / 3) + r(); K.box(x, y + 1.1, z1 + 0.35, x + 1.2, y + 1.1 + 0.7 + (k % 2) * 0.7, z1 + 1.35, '#a27a4a', 'wood', { outlineT: 0.03 }); }
+        const zz = z0 + 3; stair([x0 - 11, zz], y + 0.03, [x0 - 0.02, zz], top, 2.3, { col: '#8f98a4', kind: 'plain', rail: 'both', railCol: YEL }); void stairAt; F.box(x0, y, z0, x1, top, z1, col, 0.2); H.reserve([x0 - 12, z0, x1 + 5, z1 + 4]); };
+      shed(314, 366, 368, 390, 7.6); shed(507, 384, 569, 408, 7.8); shed(503, 430, 559, 454, 7.8);
+    }
+
+    // ---------- the oil tanks: stairs winding up round them, catwalks from one to the next, a pipe bridge over the road to the quay ----------
+    function tanks() {
+      const g = G0 + 0.03, R = 8.2, h = 8.6, T3 = [[391, 354, '#e9e4d8'], [412, 354, '#d8dcd6'], [433, 354, '#e9e4d8'], [401.5, 375, '#d8dcd6'], [422.5, 375, '#c9d2cf']], top = g + h;
+      for (const [x, z, c] of T3) { B.add(new THREE.CylinderGeometry(R, R, h + 0.3, 30), I4.clone().setPosition(x, g + h / 2 - 0.15, z), c, 'plain', { outlineT: 0.06, edges: false, solid: false }); F.add(new THREE.CylinderGeometry(R - 0.2, R - 0.2, h, 14), I4.clone().setPosition(x, g + h / 2 - 0.2, z), c); B.add(new THREE.CylinderGeometry(R + 0.12, R + 0.12, 0.3, 30), I4.clone().setPosition(x, top - 0.1, z), '#b9bdb6', 'plain', NS); B.add(new THREE.ConeGeometry(R, 0.7, 30), I4.clone().setPosition(x, top + 0.35, z), dark(c, 0.93), 'plain', NS); for (const y of [2.8, 5.6]) B.add(new THREE.CylinderGeometry(R + 0.05, R + 0.05, 0.12, 30), I4.clone().setPosition(x, g + y, z), dark(c, 0.85), 'plain', NS);
+        for (const [a, b] of [[R * 0.98, R * 0.2], [R * 0.92, R * 0.39], [R * 0.71, R * 0.71], [R * 0.39, R * 0.92], [R * 0.2, R * 0.98]]) W.boxes.push({ x0: x - a, y0: g - 1, z0: z - b, x1: x + a, y1: top, z1: z + b, tag: 'tank' }); for (let k = 0; k < 8; k++) { const a = (k + 0.5) / 8 * TAU; S.add(x + Math.cos(a) * R, top + 0.02, z + Math.sin(a) * R, x, top + 0.7, z, R * Math.tan(Math.PI / 8) + 0.1); }
+        // the stair: once two thirds round the outside, its rail one long turning grind; the railing round the roof
+        const n = 26, a0 = x * 0.7 % TAU, sw = Math.PI * 1.35, rs = R + 0.75, P = []; for (let k = 0; k < n; k++) { const a = a0 + sw * k / n, b = a0 + sw * (k + 1) / n, ya = U.lerp(g, top + 0.05, k / n), yb = U.lerp(g, top + 0.05, (k + 1) / n), p = [x + Math.cos(a) * rs, z + Math.sin(a) * rs], q = [x + Math.cos(b) * rs, z + Math.sin(b) * rs], m = (a + b) / 2; S.add(p[0], ya, p[1], q[0], yb, q[1], 0.72); deco(() => { for (let j = 0; j < 2; j++) { const mm = U.lerp(a, b, (j + 0.5) / 2); B.add(new THREE.BoxGeometry(1.4, 0.08, 0.42), new THREE.Matrix4().makeRotationY(-mm).setPosition(x + Math.cos(mm) * rs, U.lerp(ya, yb, (j + 1) / 2) - 0.03, z + Math.sin(mm) * rs), '#8f98a4', 'plain', N); } }); if (k % 4 === 3) K.rod(V3(x + Math.cos(m) * (R + 0.1), yb - 1.1, z + Math.sin(m) * (R + 0.1)), V3(x + Math.cos(m) * (R + 1.4), yb - 0.1, z + Math.sin(m) * (R + 1.4)), 0.06, STEEL, 0.01); P.push([x + Math.cos(a) * (R + 1.42), ya + 0.98, z + Math.sin(a) * (R + 1.42)]); }
+        { const b = a0 + sw; P.push([x + Math.cos(b) * (R + 1.42), top + 1.02, z + Math.sin(b) * (R + 1.42)]); rail(P, { postMax: 2.2 }); const Q = []; for (let k = 1; k <= 30; k++) { const a = b + 0.22 + (TAU - 0.42) * k / 30; Q.push([x + Math.cos(a) * (R - 0.1), top + 0.98, z + Math.sin(a) * (R - 0.1)]); } rail(Q, { postMax: 2.6, color: WHITE }); const e = [x + Math.cos(b + 0.06) * (R + 0.75), z + Math.sin(b + 0.06) * (R + 0.75)], i2 = [x + Math.cos(b + 0.06) * (R - 1.4), z + Math.sin(b + 0.06) * (R - 1.4)]; S.add(e[0], top + 0.07, e[1], i2[0], top + 0.1, i2[1], 0.9); deco(() => { const lf = frame((e[0] + i2[0]) / 2, (e[1] + i2[1]) / 2, Math.atan2(e[0] - i2[0], e[1] - i2[1])); lf.box(-0.9, 0.9, top - 0.02, top + 0.06, -1.1, 1.6, '#8f98a4', 'plain', N); }); } }
+      // a low wall round them all; the pipes that lead away on a bridge of trestles, over the road and down to the quay
+      H.ledge([[381, 343.5], [443, 343.5], [443, 366], [433, 386], [391, 386], [381, 366], [381, 343.5]].slice(0, 3), { h: 0.8, w: 0.5, color: '#b5aa98', top: '#c9bfae' }); H.ledge([[443, 372], [434, 386], [398, 386]], { h: 0.8, w: 0.5, color: '#b5aa98', top: '#c9bfae' }); H.ledge([[388, 386], [381, 366], [381, 350]], { h: 0.8, w: 0.5, color: '#b5aa98', top: '#c9bfae' });
+      { const Pp = [[412, 384.5, 1.2], [412, 392, 1.2], [412, 396, 7.6], [409, 440, 7.6], [404, 462, 7.6], [404, 466, 6.4]], rd = PLAN.roads.docks; [[-0.9, '#c4a23a', 0.24], [-0.25, '#a8432f', 0.2], [0.35, '#8a8fa8', 0.26], [0.95, '#4f7a6a', 0.18]].forEach(([o, c, rad], i) => { H.wave(Pp.map(([x, z, y]) => [x + o, g + y + (i % 2) * 0.03, z]), c, { kind: 'pipe', radius: rad, round: 2, stubs: false, collar: dark(c) }); }); for (let z = 397; z < 466; z += 9) { const x = z < 440 ? U.lerp(412, 409, (z - 396) / 44) : U.lerp(409, 404, (z - 440) / 22); if (pathDist(rd.path, x, z, 40).d < rd.width / 2 + 4.6) continue; for (const e of [-1.5, 1.5]) K.box(x + e - 0.14, g - 0.3, z - 0.14, x + e + 0.14, g + 7.3, z + 0.14, STEEL, 'plain', { outlineT: 0.03 }); K.box(x - 1.7, g + 7.0, z - 0.16, x + 1.7, g + 7.3, z + 0.16, STEEL, 'plain', { outlineT: 0.02 }); } }
+      H.lamp(445, 380, { h: 7, glow: '#ffb36a', color: '#3a3a3a', sound: false }); H.standers([[446, 366, -1.4]], 'docks');
+    }
+    // ---------- the timber wharf: piles of trunks to roll over, stacks of planks sawn to steps ----------
+    function timber() {
+      const g = G0 + 0.02, logs = (x, z, n, L) => { const R = 0.5; for (let lv = 0; lv < n; lv++) for (let k = 0; k < n - lv + 1; k++) { const zz = z + (k - (n - lv) / 2) * R * 2.02, y = g + R + lv * R * 1.74, c = ['#8a5f3e', '#7a5236', '#966a46'][(k + lv * 2) % 3], dx = ((k * 7 + lv * 3) % 5 - 2) * 0.18; if (lv === n - 1 || k === 0 || k === n - lv) deco(() => B.add(new THREE.CylinderGeometry(R, R, L, 9).rotateZ(Math.PI / 2), I4.clone().setPosition(x + dx, y, zz), c, 'bark', { outlineT: 0.03, edges: false })); fine(() => { for (const e of [-1, 1]) B.add(new THREE.CylinderGeometry(R * 0.93, R * 0.93, 0.04, 9).rotateZ(Math.PI / 2), I4.clone().setPosition(x + dx + e * L / 2, y, zz), '#d9b483', 'plain', N); }); }
+        const hw = (n + 1) * R + 0.1, h = R * 2 + (n - 1) * R * 1.74; for (const e of [-1, 1]) S.add(x, g + 0.15, z + e * hw, x, g + h, z + e * R * 0.9, L / 2); S.add(x, g + h, z - R, x, g + h, z + R, L / 2); K.rail([[x - L / 2 + 0.2, g + h + 0.04, z], [x + L / 2 - 0.2, g + h + 0.04, z]], { hidden: true, voice: 'wood' }); F.box(x - L / 2, g, z - hw * 0.6, x + L / 2, g + h * 0.7, z + hw * 0.6, '#8a5f3e', 0.1); for (const e of [-1, 1]) for (const s of [-1, 1]) K.box(x + s * L * 0.32 - 0.1, g - 0.2, z + e * hw - 0.1, x + s * L * 0.32 + 0.1, g + 1.1, z + e * hw + 0.1, STEEL, 'plain', { outlineT: 0.02 }); };
+      logs(536, 330, 5, 11); logs(531, 344, 6, 13); logs(527, 359, 5, 13);
+      const planks = (x0, z0, x1, z1, h, c) => { K.box(x0, g - 0.2, z0, x1, g + h, z1, c, 'planks', { outlineT: 0.04 }); fine(() => { for (let y = 0.3; y < h - 0.1; y += 0.42) for (const z of [z0 - 0.01, z1 - 0.02]) B.box(x0, g + y, z, x1, g + y + 0.06, z + 0.03, '#5a4430', 'plain', NS); }); for (const z of [z0 + 0.1, z1 - 0.1]) K.rail([[x0 + 0.1, g + h + 0.03, z], [x1 - 0.1, g + h + 0.03, z]], { hidden: true, voice: 'wood' }); F.box(x0, g, z0, x1, g + h - 0.05, z1, c, 0.05); };
+      planks(508, 352, 515, 354.6, 0.9, '#c99a62'); planks(508, 354.7, 515, 357.3, 1.8, '#b98a55'); planks(508, 357.4, 515, 360, 2.7, '#d0a56e'); planks(505, 366, 512, 368.6, 1.2, '#b98a55'); planks(514, 367, 521, 369.6, 0.8, '#d0a56e'); H.standers([[518, 350, -0.8], [524, 367, 1.2]], 'docks');
+    }
+    // ---------- the lake's buoys, ashore for a coat of paint; anchors and chain ----------
+    function buoys() {
+      const g = G0 + 0.02, C2 = [['#c4302b', 'cone'], ['#3f8a52', 'can'], ['#e8c23a', 'cone'], ['#c4302b', 'can'], ['#f2efe6', 'can'], ['#3f8a52', 'cone'], ['#e8c23a', 'can']]; C2.forEach(([c, k], i) => { const x = 626 + (i % 2) * 6, z = 281 + i * 12.6; B.add(new THREE.CylinderGeometry(1.7, 1.45, 1.3, 16), I4.clone().setPosition(x, g + 0.75, z), c, 'plain', { outlineT: 0.05, edges: false, solid: false }); B.add(new THREE.CylinderGeometry(1.74, 1.74, 0.16, 16), I4.clone().setPosition(x, g + 1.4, z), DARKS, 'plain', NS); W.boxes.push({ x0: x - 1.35, y0: g - 0.5, z0: z - 1.35, x1: x + 1.35, y1: g + 1.46, z1: z + 1.35, tag: 'buoy' }); if (k === 'cone') K.cyl(x, g + 1.46, z, 1.0, 2.6, c, { r2: 0.16, outline: 0.04, seg: 12 }); else { for (let q = 0; q < 4; q++) { const a = q * Math.PI / 2 + 0.78; K.rod(V3(x + Math.cos(a) * 1.0, g + 1.46, z + Math.sin(a) * 1.0), V3(x + Math.cos(a) * 0.5, g + 3.6, z + Math.sin(a) * 0.5), 0.07, c, 0.01); } K.cyl(x, g + 3.6, z, 0.75, 0.9, c, { outline: 0.03, seg: 10 }); } B.box(x - 0.16, g + (k === 'cone' ? 4.06 : 4.5), z - 0.16, x + 0.16, g + (k === 'cone' ? 4.4 : 4.86), z + 0.16, '#ffe2a0', 'lamp', N); H.sound(x, g + 1, z, 2.6, 'tube'); });
+      for (const [x, z] of [[634.5, 287], [626, 300], [634.5, 338]]) { K.cyl(x, g + 0.1, z, 0.16, 0.2, DARKS, { outline: 0 }); deco(() => { B.add(new THREE.BoxGeometry(0.3, 0.28, 3.2), new THREE.Matrix4().makeRotationX(-0.16).setPosition(x, g + 0.45, z), DARKS, 'plain', thin); B.add(new THREE.TorusGeometry(1.2, 0.17, 6, 12, Math.PI), new THREE.Matrix4().makeRotationY(Math.PI / 2 * 0 + 0).multiply(new THREE.Matrix4().makeRotationZ(Math.PI)).setPosition(x, g + 1.35, z + 1.5), DARKS, 'plain', thin); }); W.boxes.push({ x0: x - 1.2, y0: g - 0.2, z0: z - 1.6, x1: x + 1.2, y1: g + 0.7, z1: z + 1.7, tag: 'ledge' }); }
+    }
+
+    // ---------- along the quay: a few blocks waiting for the crane, lorries ----------
+    function quay() {
+      const g = G0 + 0.02, HH = 2.58, bay = (x0, z0, M) => M.forEach((h, k) => { const x = x0 + k * 2.5; for (let j = 0; j < h; j++) cont(x, z0, g + j * HH, false, pick(r, CC), { n: (M[k - 1] || 0) <= j, p: (M[k + 1] || 0) <= j, e0: true, e1: true }); if (h) { W.boxes.push({ x0: x, y0: g - 0.5, z0, x1: x + 2.46, y1: g + h * HH, z1: z0 + 12.2, tag: 'container' }); F.box(x, g, z0, x + 2.44, g + h * HH - 0.1, z0 + 12.2, pick(r, CC), 0.12); if ((M[k + 1] || 0) !== h) K.rail([[x + 2.34, g + h * HH + 0.03, z0 + 0.1], [x + 2.34, g + h * HH + 0.03, z0 + 12.1]], { hidden: true, voice: 'pipe' }); } });
+      bay(402, 469, [1, 2, 2, 3, 3, 2, 1]); bay(436, 469, [2, 3, 3, 4, 3, 1]); bay(464, 469, [1, 1, 2, 3, 2]); bay(560, 474, [2, 3, 2, 1, 1]);
+      const lorry = (x, z, yaw, c, load) => { const f = frame(x, z, yaw); deco(() => { f.box(-1.2, 1.2, g + 0.9, g + 1.2, -13, 1.6, DARKS, 'plain', thin); f.box(-1.2, 1.2, g + 0.8, g + 3.1, 0.6, 2.9, c, 'plain', thin); f.box(-1.05, 1.05, g + 2.0, g + 2.85, 2.86, 2.96, '#4f6a78', 'pane'); f.box(-1.24, 1.24, g + 2.0, g + 2.8, 1.5, 2.6, '#4f6a78', 'pane'); if (load) f.box(-1.22, 1.22, g + 1.2, g + 3.78, -12.6, -0.4, load, 'plain', { outlineT: 0.04, edges: false }); }); fine(() => { for (const v of [1.9, -8.8, -10, -11.2]) for (const e of [-1.05, 1.05]) B.add(new THREE.CylinderGeometry(0.5, 0.5, 0.3, 12).rotateZ(Math.PI / 2), f.M(e, g + 0.5, v), '#26262c', 'plain', N); if (load) for (let k = 0; k < 7; k++) for (const e of [-1.25, 1.22]) f.box(e, e + 0.04, g + 1.4, g + 3.6, -12 + k * 1.64, -11.2 + k * 1.64, dark(load, 0.8)); }); solid(f, -1.2, 1.2, g, g + (load ? 3.78 : 1.2), -12.8, -0.4, 'lorry'); solid(f, -1.2, 1.2, g, g + 3.1, 0.5, 2.9, 'lorry'); }; lorry(389, 478, 0, '#c4523a', '#2f5f8a'); lorry(530, 476, 0.0, '#e8b43a', null); lorry(482, 338, Math.PI / 2 + 0.05, '#2f5f8a', '#d97a3a'); lorry(560, 420, Math.PI / 2 + 0.02, '#f2efe6', '#3e8f86');
+    }
+  }
+  return { prep, reserve, build, DOCK };
 })();
 
 // ============================================================
@@ -16693,7 +16751,7 @@ const Night = (() => {
     // ---------- headlights: a fan of light on the road ahead ----------
     { const p = [], c = [], q = (x0, z0, x1, z1, a0, a1) => { for (const [x, z, a] of [[-x0, z0, a0], [x0, z0, a0], [x1, z1, a1], [-x0, z0, a0], [x1, z1, a1], [-x1, z1, a1]]) { p.push(x, 0, z); c.push(a, a * 0.9, a * 0.66); } }; for (const s of [-0.62, 0.62]) { const n0 = p.length; q(0.22, 2.4, 1.1, 6.5, 0.0, 0.5); q(1.1, 6.5, 2.1, 14, 0.5, 0); for (let i = n0; i < p.length; i += 3) p[i] += s; } const gb = new THREE.BufferGeometry(); gb.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); gb.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); beams = new THREE.InstancedMesh(gb, new THREE.MeshBasicMaterial(Object.assign({ vertexColors: true, side: THREE.DoubleSide, fog: false }, ADD)), 90); beams.frustumCulled = false; beams.count = 0; beams.renderOrder = 4; W.group.add(beams); }
     // ---------- lamps on the water ----------
-    { const L = []; for (const l of W.lamps) { const [x, y, z] = l; if (y < -100) continue; if (l.lx !== undefined) { L.push([l, 0]); continue; } if (z > shoreZ(x) - 40 && y < 40) { L.push([l, 0]); continue; } if (Math.abs(x) < 640 && pathDist(PLAN.canal.path, x, z, 24).d < PLAN.canal.half + 9) L.push([l, PLAN.canal.waterY]); } const n = Math.min(L.length, 190), gb = new THREE.InstancedBufferGeometry(); gb.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); const A = new Float32Array(n * 4); for (let i = 0; i < n; i++) A.set([L[i][0][0], L[i][0][1], L[i][0][2], L[i][1]], i * 4); const at = new THREE.InstancedBufferAttribute(A, 4); gb.setAttribute('iL', at); const see = new THREE.InstancedBufferAttribute(new Float32Array(n), 1); see.setUsage(THREE.DynamicDrawUsage); gb.setAttribute('iV', see); gb.instanceCount = n;
+    { const L = []; for (const l of W.lamps) { const [x, y, z] = l; if (y < -100 || (x > 582 && x < 650 && z > 415 && z < 512)) continue; if (l.lx !== undefined) { L.push([l, 0]); continue; } if (z > shoreZ(x) - 40 && y < 40) { L.push([l, 0]); continue; } if (Math.abs(x) < 640 && pathDist(PLAN.canal.path, x, z, 24).d < PLAN.canal.half + 9) L.push([l, PLAN.canal.waterY]); } const n = Math.min(L.length, 190), gb = new THREE.InstancedBufferGeometry(); gb.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); const A = new Float32Array(n * 4); for (let i = 0; i < n; i++) A.set([L[i][0][0], L[i][0][1], L[i][0][2], L[i][1]], i * 4); const at = new THREE.InstancedBufferAttribute(A, 4); gb.setAttribute('iL', at); const see = new THREE.InstancedBufferAttribute(new Float32Array(n), 1); see.setUsage(THREE.DynamicDrawUsage); gb.setAttribute('iV', see); gb.instanceCount = n;
       glint = new THREE.Mesh(gb, new THREE.ShaderMaterial(Object.assign({ uniforms: u, side: THREE.DoubleSide, vertexShader: `attribute vec4 iL; attribute float iV; varying vec2 vU; varying float vK, vS; uniform float uN, uMist;
 void main(){ vec2 d = cameraPosition.xz-iL.xz; float D = length(d); d /= max(D,.01); float hl = max(iL.y-iL.w,.3), hc = max(cameraPosition.y-iL.w,.5), m = D*hl/(hl+hc), a = m*.45, b = min(D*.96, m+(D-m)*.55+2.), s = mix(a,b,position.y), w = .22+.016*D; vec2 n = vec2(-d.y,d.x); vec3 p = vec3(iL.x+d.x*s+n.x*position.x*w, iL.w+.07, iL.z+d.y*s+n.y*position.x*w);
  vU = vec2(position.x, position.y); vS = s; vK = uN*iV*(1.-smoothstep(220.,420.,D))*smoothstep(3.,9.,D)*exp(-1.6*uMist*exp(-max(cameraPosition.y,0.)/17.)*D); gl_Position = projectionMatrix*viewMatrix*vec4(p,1.); }`,

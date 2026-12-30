@@ -283,6 +283,10 @@ Not yet used:
   walkers cross on the decks (the tool does not know that yet)
 
 ## Done
+- Canals (grachten.js): two side canals down to the lake and one across, closed rows of gabled houses, workshops with a
+  way over their roofs, bridges about every 100 m, church square, windmill, tulips; the beach with a sea wall and boardwalk
+- Docks (harbour.js): dry dock to ride like a bowl with a coaster on blocks, container canyon with a way along the top,
+  rail yard with turntable and roundhouse, silos with a moving belt up and a gallery down, tanks with spiral stairs, timber quay
 - Old town: five quarters with their own colours and house kinds (gabled, timbered, crow-stepped, stone, towers,
   flat terraces); nine open places (chapel, two playgrounds, well, fountain square, two walled gardens, boules,
   a courtyard block); courtyard blocks with galleries and stairs

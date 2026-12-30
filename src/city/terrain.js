@@ -183,7 +183,8 @@ function outerHills(mat) {
   const step = 48, X0 = TER.x0 - step * 40, nx = Math.ceil((TER.x1 + step * 40 - X0) / step), X1 = X0 + nx * step, Z0 = TER.z0 - step * 44, Z1 = TER.z0 + step * 100;
   const nz = (Z1 - Z0) / step, pos = [], cols = [], uvs = [], idx = [], col = new THREE.Color(), c2 = new THREE.Color();
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
-    const x = X0 + i * step, z = Z0 + j * step;
+    let x = X0 + i * step; const z = Z0 + j * step;
+    if (x > 600 && x < TER.x1 && z > 360 && z < 560) x = TER.x1 - 6;      // (drawn out from under the dry dock, whose floor it came up through)
     const inside = x > TER.x0 + 1 && x < TER.x1 - 1 && z > TER.z0 + 1 && z < TER.z1 - 1;      // (south of the map too: the lake bed carries on there)
     let y = hillY(x, z);
     if (inside) {      // tucked under the real terrain — just under it in the row next to the edge (sunk 30 m there, the cells across the edge dipped into the lake: a strip of water along the shore)

@@ -7,7 +7,7 @@ const SKATE = [246, -752, 356, -672];      // the skatepark (real coordinates): 
 const OBS_T = [96, -1180];                 // the observatory's terrace
 function prepDistricts() {
   TER.holes.push(CELLAR);
-  Gracht.prep();
+  Gracht.prep(); Harbour.prep();
   PLAN.skateY = (cityHeight(SKATE[0], SKATE[1]) + cityHeight(SKATE[2], SKATE[3]) + cityHeight(SKATE[0], SKATE[3]) + cityHeight(SKATE[2], SKATE[1])) / 4;
   flattenRect(SKATE, PLAN.skateY, 18, 'set');
   // cut the observatory terrace into the hillside so it sits level
@@ -115,30 +115,6 @@ function buildDocks(H) {
   }
   // (the container yard is laid in real coordinates after the docks: see buildContainerTrail)
   const ccols = ['#c4523a', '#2f5f8a', '#e8b84a', '#3e8f86', '#8a5a9e', '#d97a3a', '#9a4a3a', '#4a7a3a'];      // (no white: white boxes read as toy blocks; a rare one is mixed in below)
-  // a rail siding with freight wagons along the west side
-  const rx = 590;
-  // (it starts just inside the docks, and its rails lie along the ground: each was one straight pipe from end to end,
-  // hanging in the air over every dip and running on past the paving)
-  let tz0 = 500; while (tz0 < QZ - 60 && shapeDist(PLAN_REAL.byKey.docks.shape, rx + XF.dx, tz0 + XF.dz) > -5) tz0 += 2;
-  const tz1 = QZ - 30, tp = []; for (let z = tz0; z < tz1; z += 4) tp.push(z); tp.push(tz1);
-  groundRibbon(B, [[rx, tz0 - 1], [rx, tz1 + 1]], 3.2, '#6a6458', 'gravel', 0.08);
-  for (const o of [-0.75, 0.75]) K.rail(tp.map(z => [rx + o, terrainAt(rx + o, z) + 0.24, z]), { color: '#8a8a92', posts: false, radius: 0.06, round: 0 });
-  { const onRoad = (z) => Object.values(PLAN_REAL.roads).some(rd => pathDist(rd.path, rx + XF.dx, z + XF.dz, 40).d < rd.width / 2 + 3.5); B.noSolid++;
-    for (let z = tz0 + 0.5; z < tz1; z += 1.25) if (!onRoad(z)) { const y = terrainAt(rx, z), pitch = Math.atan2(terrainAt(rx, z + 0.6) - terrainAt(rx, z - 0.6), 1.2); B.add(new THREE.BoxGeometry(2.3, 0.16, 0.34), new THREE.Matrix4().makeRotationX(-pitch).setPosition(rx, y + 0.12, z), '#4a3c30', 'plain', { outlineT: 0, edges: false }); }
-    B.noSolid--; }
-  for (const [z, d] of [[tz0 - 0.4, 1], [tz1 + 0.4, -1]]) { const y = terrainAt(rx, z); for (const o of [-0.75, 0.75]) K.box(rx + o - 0.14, y - 0.3, z - 0.14, rx + o + 0.14, y + 1.0, z + 0.14, '#3a3a42', 'plain', { outlineT: 0.03 }); K.box(rx - 1.15, y + 0.75, z - 0.18 + d * 0.1, rx + 1.15, y + 1.15, z + 0.18 + d * 0.1, '#c4302b', 'plain', { outlineT: 0.03 }); }      // (buffer stops)
-  for (let z = 520; z < QZ - 60; z += 17) {
-    if (r() < 0.3 || z < tz0 + 2) continue;
-    { const rz = z + (XF.g ? XF.dz : 0), rxx = rx + (XF.g ? XF.dx : 0);      // (no wagon across a street)
-      if (Object.values(PLAN_REAL.roads).some(rd => [rz, rz + 7.5, rz + 15].some(zz => pathDist(rd.path, rxx, zz, 40).d < rd.width / 2 + 5))) continue; }
-    const y = terrainAt(rx, z), c = pick(r, ['#7a3a2a', '#3a4a5a', '#5a5a3a', '#8a6a3a']);
-    K.box(rx - 1.5, y + 0.9, z, rx + 1.5, y + 4.2, z + 15, c, 'plain', { outlineT: 0.08 });         // a goods wagon: plank sides, a curved grey roof, wheels
-    B.box(rx - 1.6, y + 4.2, z + 0.1, rx + 1.6, y + 4.5, z + 14.9, '#6a6a6a', 'plain', { outlineT: 0.04, edges: false });
-    for (let k = 1; k < 10; k++) for (const sx of [-1.53, 1.5]) B.box(rx + sx, y + 1.0, z + k * 1.5 - 0.05, rx + sx + 0.03, y + 4.1, z + k * 1.5 + 0.05, '#2a2838', 'plain', { outlineT: 0, edges: false });
-    for (const wz of [2, 4, 11, 13]) for (const sx of [-1.2, 1.2]) B.add(new THREE.CylinderGeometry(0.45, 0.45, 0.2, 10), new THREE.Matrix4().makeRotationZ(Math.PI / 2).setPosition(rx + sx, y + 0.5, z + wz), '#2a2838', 'plain', { outlineT: 0.02, edges: false });
-    F.box(rx - 1.5, y + 0.9, z, rx + 1.5, y + 4.2, z + 15, c, 0.2);
-  }
-  H.line([[rx, tz0], [rx, QZ - 30]], 3);
   // a cargo ship at the quay, with a gangway up to its deck
   const sx0 = 640, sx1 = 900, sz0 = QZ + 6, sz1 = QZ + 30, sy = 8.5;
   // (its hull: a stern at the east end, under the bridge, and a bow at the west end that flares out over the water. It was a
@@ -165,7 +141,7 @@ function buildDocks(H) {
   // and the container tops on deck
   for (let x = sx0 + 12; x < sx1 - 50; x += 14) if (x >= sx0 + BOW + 6) for (const z of [sz0 + 3.12, sz0 + 5.48]) K.rail([[x - 5.8, sy + 2.62, z], [x + 5.8, sy + 2.62, z]], { hidden: true, voice: 'pipe' });
   // harbour cranes along the quay (tall frames), the gantry over the yard
-  for (const cx of [560, 960]) {
+  for (const cx of [650, 715]) {
     const cy = terrainAt(cx, QZ - 8);
     for (const [ox, oz] of [[-4, -4], [4, -4], [-4, 4], [4, 4]]) K.box(cx + ox - 0.5, cy, QZ - 8 + oz - 0.5, cx + ox + 0.5, cy + 22, QZ - 8 + oz + 0.5, '#e8b84a', 'plain', { outlineT: 0.06 });
     K.box(cx - 5, cy + 22, QZ - 16, cx + 5, cy + 26, QZ + 30, '#e8b84a', 'plain', { outlineT: 0.08 });
@@ -390,144 +366,7 @@ function buildLido(H) {
 //  a gantry crane over the east trail with its beam as a high grind.
 // ============================================================
 function buildContainerTrail(H) {
-  const { K, W, B, F } = H, r = U.rng(9191), L = 12.2, Wd = 2.5, Hc = 2.6;
-  const ccols = ['#c4523a', '#2f5f8a', '#e8b84a', '#3e8f86', '#8a5a9e', '#d97a3a', '#9a4a3a', '#4a7a3a'];      // (no white: white boxes read as toy blocks; a rare one is mixed in below)
-  // (the docks' own reservations include warehouses that were trimmed away: the trails check what's really there)
-  const placed = [];
-  const free = (x0, z0, x1, z1, m = 0) => {
-    if (placed.some(p => x1 + m > p[0] && x0 - m < p[2] && z1 + m > p[1] && z0 - m < p[3])) return false;
-    if (x0 < 246 || x1 > 638 || z0 < 268 || z1 > PLAN.docksQuayZ - 6) return false;
-    if (x0 < 282 && W.boxes.some(b => !b.dyn && b.y1 - b.y0 > 3 && x1 + 5 > b.x0 && x0 - 5 < b.x1 && z1 + 5 > b.z0 && z0 - 5 < b.z1)) return false;      // (the yard reaches west to the canal quarter's last houses now: it was an empty paved field)
-    if (Math.hypot(Math.max(x0 - 262, 0, 262 - x1), Math.max(z0 - 322, 0, 322 - z1)) < 12) return false;     // the water tower
-    for (const rd of Object.values(PLAN.roads)) for (const [x, z] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1], [(x0 + x1) / 2, (z0 + z1) / 2]]) if (pathDist(rd.path, x, z, 40).d < rd.width / 2 + 6) return false;
-    return true;
-  };
-  const stack = (x0, z0, x1, z1, h, along) => {     // along: 'x' or 'z' (the long side)
-    const y = Math.min(terrainAt(x0, z0), terrainAt(x1, z1), terrainAt(x0, z1), terrainAt(x1, z0));
-    for (let k = 0; k < h; k++) {
-      const hsh = Math.abs(Math.sin(x0 * 12.9898 + z0 * 78.233 + k * 37.719) * 43758.5453) % 1;      // (a per-box hash: the yard's random sequence stays as it was)
-      const c = hsh < 0.06 ? '#e8e4da' : pick(r, ccols), dk = '#' + new THREE.Color(c).multiplyScalar(0.78).getHexString(), dk2 = '#' + new THREE.Color(c).multiplyScalar(0.55).getHexString();
-      const ya = y + k * Hc, yb = y + (k + 1) * Hc;
-      K.box(x0, ya - (k ? 0 : 0.4), z0, x1, yb, z1, c, 'plain', { outlineT: 0.05, edges: k === h - 1 });
-      // ribs on the long sides (corrugation reads from afar)
-      if (along === 'x') for (let x = x0 + 1; x < x1 - 0.5; x += 1.5) for (const z of [z0 - 0.06, z1 - 0.02]) B.box(x, ya + 0.15, z, x + 0.35, yb - 0.15, z + 0.08, dk, 'plain', { outlineT: 0, edges: false, solid: false });
-      else for (let z = z0 + 1; z < z1 - 0.5; z += 1.5) for (const x of [x0 - 0.06, x1 - 0.02]) B.box(x, ya + 0.15, z, x + 0.08, yb - 0.15, z + 0.35, dk, 'plain', { outlineT: 0, edges: false, solid: false });
-      // the doors on one end: two leaves (a dark seam down the middle), four locking bars, a frame; the other end ribbed
-      const dEnd = hsh * 7 % 1 < 0.5 ? 0 : 1, w2 = along === 'x' ? z1 - z0 : x1 - x0;
-      for (const e of [0, 1]) {
-        const at = (u0, u1, yy0, yy1, t) => along === 'x' ? B.box(e ? x1 - 0.02 : x0 - t, yy0, z0 + u0, e ? x1 + t : x0 + 0.02, yy1, z0 + u1, t > 0.1 ? dk2 : dk, 'plain', { outlineT: 0, edges: false, solid: false }) : B.box(x0 + u0, yy0, e ? z1 - 0.02 : z0 - t, x0 + u1, yy1, e ? z1 + t : z0 + 0.02, t > 0.1 ? dk2 : dk, 'plain', { outlineT: 0, edges: false, solid: false });
-        if (e === dEnd) {
-          at(0.12, w2 - 0.12, ya + 0.12, ya + 0.3, 0.07); at(0.12, w2 - 0.12, yb - 0.3, yb - 0.12, 0.07);      // sill and header
-          at(w2 / 2 - 0.04, w2 / 2 + 0.04, ya + 0.3, yb - 0.3, 0.12);      // the seam
-          for (const u of [0.32, 0.18 + w2 * 0.3, w2 * 0.7 - 0.18, w2 - 0.32]) at(u - 0.035, u + 0.035, ya + 0.25, yb - 0.25, 0.11);      // locking bars
-        } else for (let u = 0.35; u < w2 - 0.2; u += 0.6) at(u, u + 0.22, ya + 0.15, yb - 0.15, 0.07);
-      }
-    }
-    const ty = y + h * Hc;
-    F.box(x0, y - 0.4, z0, x1, ty, z1, '#8a6a5a', 0.2);
-    H.reserve([x0 - 0.5, z0 - 0.5, x1 + 0.5, z1 + 0.5]); placed.push([x0, z0, x1, z1]);
-    if (r() < 0.3) H.sound((x0 + x1) / 2, ty, (z0 + z1) / 2, 5, 'container');
-    return ty;
-  };
-  const trail = (P, prof) => {
-    let idx = 0, lastTop = null;
-    const rails = [];      // the trail's two edge grinds, broken where the height changes
-    for (let i = 0; i < P.length - 1; i++) {
-      const [ax, az] = P[i], [bx, bz] = P[i + 1], alongX = Math.abs(bx - ax) > Math.abs(bz - az), sgn = Math.sign(alongX ? bx - ax : bz - az), len = Math.abs(alongX ? bx - ax : bz - az);
-      let t = i === 0 ? 0 : Wd * 2 + 2.8;      // (0.9 m between a pad and the next stack: just wide enough to fall into and never get out)
-      const stop = i < P.length - 2 ? len - (Wd * 2 + 2.8) : len;      // (leave the corner to its pad)
-      while (t + L <= stop) {
-        const h = prof[idx++ % prof.length], c0 = t, c1 = t + L;
-        let x0, z0, x1, z1;
-        if (alongX) { x0 = ax + sgn * c0; x1 = ax + sgn * c1; if (x0 > x1) [x0, x1] = [x1, x0]; z0 = az - Wd / 2; z1 = az + Wd / 2; }
-        else { z0 = az + sgn * c0; z1 = az + sgn * c1; if (z0 > z1) [z0, z1] = [z1, z0]; x0 = ax - Wd / 2; x1 = ax + Wd / 2; }
-        if (!free(x0, z0, x1, z1)) { t += 2; continue; }
-        const ty = stack(x0, z0, x1, z1, h, alongX ? 'x' : 'z') + 0.02;
-        // the two long top edges: grinds
-        for (const e of [-1, 1]) {
-          const pts = alongX ? [[x0 + 0.25, ty, az + e * (Wd / 2 - 0.12)], [x1 - 0.25, ty, az + e * (Wd / 2 - 0.12)]] : [[ax + e * (Wd / 2 - 0.12), ty, z0 + 0.25], [ax + e * (Wd / 2 - 0.12), ty, z1 - 0.25]];
-          K.rail(pts, { hidden: true, voice: 'pipe' });
-        }
-        lastTop = ty;
-        t = c1 + (r() < 0.2 ? 0.05 : 1.6 + r() * 1.6);      // mostly short gaps, now and then flush
-      }
-      // a pad at the turn: two containers side by side, across the corner
-      if (i < P.length - 2) {
-        const h = prof[idx % prof.length], [cx, cz] = P[i + 1];
-        const ok = alongX ? free(cx - Wd - 0.1, cz - L / 2, cx + Wd + 0.1, cz + L / 2) : free(cx - L / 2, cz - Wd - 0.1, cx + L / 2, cz + Wd + 0.1);
-        if (ok) {
-          if (alongX) { for (const o of [-Wd / 2 - 0.02, Wd / 2 + 0.02]) stack(cx + o - Wd / 2, cz - L / 2, cx + o + Wd / 2, cz + L / 2, h, 'z'); }
-          else { for (const o of [-Wd / 2 - 0.02, Wd / 2 + 0.02]) stack(cx - L / 2, cz + o - Wd / 2, cx + L / 2, cz + o + Wd / 2, h, 'x'); }
-        }
-      }
-    }
-    void rails; void lastTop;
-  };
-  // the ramp up onto a trail's first stack
-  const ramp = (x0, z0, x1, z1, axis, yLow, yHigh, up) => K.ramp(x0, z0, x1, z1, axis, up ? yLow : yHigh, up ? yHigh : yLow, '#b8b2a6', false, yLow);
-  // east trail: down the east side, then west along the quay
-  const E = [[616, 286], [616, 446], [556, 446]];
-  { const y = terrainAt(616, 280); ramp(616 - Wd / 2, 272, 616 + Wd / 2, 286, 'z', y, y + Hc, true); }
-  trail(E, [1, 2, 2, 3, 2, 3, 4, 3, 2, 3, 2, 1]);
-  // west trail: a snake across the yard north of the road
-  const Wt = [[300, 282], [446, 282], [446, 314], [306, 314], [306, 346], [404, 346]];
-  { const y = terrainAt(290, 282); ramp(286, 282 - Wd / 2, 300, 282 + Wd / 2, 'x', y, y + Hc, true); }
-  trail(Wt, [1, 2, 3, 2, 3, 4, 4, 3, 2, 1, 2, 3, 2]);
-  // the gantry crane over the east trail: legs either side, the beam a long grind high above
-  { const gx0 = 600, gx1 = 632, gz = 380, top = terrainAt(616, gz) + 15;
-    for (const x of [gx0, gx1]) for (const dz of [-3, 3]) K.box(x - 0.6, terrainAt(x, gz + dz), gz + dz - 0.6, x + 0.6, top, gz + dz + 0.6, '#e8b84a', 'plain', { outlineT: 0.06 });
-    K.box(gx0 - 1.5, top, gz - 3.6, gx1 + 1.5, top + 1.4, gz + 3.6, '#e8b84a', 'plain', { outlineT: 0.08 });
-    K.rail([[gx0 - 1.2, top + 1.45, gz - 3.3], [gx1 + 1.2, top + 1.45, gz - 3.3]], { hidden: true, voice: 'pipe' });
-    K.rail([[gx0 - 1.2, top + 1.45, gz + 3.3], [gx1 + 1.2, top + 1.45, gz + 3.3]], { hidden: true, voice: 'pipe' });
-    K.box(613, top - 3, gz - 2, 619, top, gz + 2, '#3a3550', 'plain', { outlineT: 0.05 });      // the trolley
-    F.box(gx0 - 1.5, top, gz - 3.6, gx1 + 1.5, top + 1.4, gz + 3.6, '#e8b84a', 0.2); }
-  // sawtooth warehouses: brick sheds whose roofs are rows of slopes and drops (ride across: up, off, up, off)
-  const shed = (x0, z0, x1, z1, tooth) => {
-    if (!free(x0, z0, x1, z1, 2)) return;
-    const y = Math.min(terrainAt(x0, z0), terrainAt(x1, z1), terrainAt(x0, z1), terrainAt(x1, z0)), top = y + 6.5, th = 2.6;
-    K.box(x0, y - 0.4, z0, x1, top, z1, pick(r, ['#9a5a44', '#8a6a52', '#a8644a']), 'brick', { outlineT: 0.1 });
-    for (let x = x0; x < x1 - 0.5; x += tooth) {
-      const xe = Math.min(x1, x + tooth);
-      K.ramp(x, z0, xe - 0.4, z1, 'x', top, top + th, '#c9c4b8', false, top);
-      B.box(xe - 0.4, top, z0 + 0.4, xe, top + th, z1 - 0.4, '#7fa8c0', 'plain', { outlineT: 0.04, edges: false });      // the north-light glazing
-      W.boxes.push({ x0: xe - 0.4, y0: top, z0, x1: xe, y1: top + th, z1, tag: 'shed' });
-      K.rail([[xe - 0.2, top + th + 0.02, z0 + 0.3], [xe - 0.2, top + th + 0.02, z1 - 0.3]], { hidden: true, voice: 'pipe' });     // each crest a grind
-    }
-    // big doors on the long sides, a loading ramp at one end (the way up)
-    for (const z of [z0 - 0.06, z1 - 0.04]) for (let x = x0 + 6; x < x1 - 8; x += 14) B.box(x, y, z, x + 5, y + 4.6, z + 0.1, '#3a4452', 'plain', { outlineT: 0.02, edges: false });
-    { const zz = z0 + 3.4, gy = terrainAt(x0 - 11, zz) + 0.03; woodSteps(H, x0 - 11, zz - 1.2, x0 - 0.05, zz + 1.2, 'x', gy, top, '#8f98a4'); for (const s of [-1, 1]) K.rail([[x0 - 10.9, gy + 1, zz + s * 1.2], [x0 - 0.1, top + 1, zz + s * 1.2]], { color: '#e8c04a', postColor: '#5a6270', round: 0, radius: 0.06, postMax: 1.2 }); }      // (a steel stair: a bare concrete wedge leant here)
-    F.box(x0, y, z0, x1, top, z1, '#9a5a44', 0.2);      // (far view: just the walls; the teeth would read as a solid block)
-    placed.push([x0 - 12, z0, x1, z1]); H.reserve([x0 - 12, z0, x1, z1]);
-  };
-  shed(530, 352, 590, 382, 7.5);
-  shed(306, 366, 366, 394, 7.5);
-  shed(540, 396, 596, 428, 7);
-  // the stacking bays: blocks of containers side by side, stacked unevenly (the yard is a store, not an empty lot).
-  // Kept well clear of the trails, so they don't pull a line sideways; their tops are flat to land on
-  for (let i = 0, n = 0; i < 1500 && n < 30; i++) {
-    const along = r() < 0.5, cols = 4 + Math.floor(r() * 6), rows = 1 + Math.floor(r() * 3), x = U.lerp(250, 632, r()), z = U.lerp(272, PLAN.docksQuayZ - 12, r());
-    const lw = rows * (L + 0.4), cw = cols * (Wd + 0.05), w = along ? lw : cw, d = along ? cw : lw, x0 = x - w / 2, z0 = z - d / 2, x1 = x + w / 2, z1 = z + d / 2;
-    if (!free(x0, z0, x1, z1, 6)) continue;
-    for (let j = 0; j < rows; j++) {
-      let h = 1 + Math.floor(r() * 3); const b = j * (L + 0.4);
-      for (let k = 0; k < cols; k++) {
-        h = U.clamp(h + (r() < 0.5 ? 0 : r() < 0.5 ? 1 : -1), 1, 4);
-        const a = k * (Wd + 0.05);
-        if (along) stack(x0 + b, z0 + a, x0 + b + L, z0 + a + Wd, h, 'x'); else stack(x0 + a, z0 + b, x0 + a + Wd, z0 + b + L, h, 'z');
-      }
-    }
-    placed.push([x0 - 4, z0 - 4, x1 + 4, z1 + 4]); n++;
-  }
-  // loose containers about the yard: singles and pairs, lying either way, now and then one on top of another
-  for (let i = 0, n = 0; i < 300 && n < 22; i++) {
-    const along = r() < 0.5, x = U.lerp(250, 632, r()), z = U.lerp(272, PLAN.docksQuayZ - 12, r());
-    const w = along ? L : Wd, d = along ? Wd : L, x0 = x - w / 2, z0 = z - d / 2, x1 = x + w / 2, z1 = z + d / 2;
-    if (!free(x0, z0, x1, z1, 3)) continue;
-    const h = r() < 0.7 ? 1 : 2;
-    const ty = stack(x0, z0, x1, z1, h, along ? 'x' : 'z');
-    if (r() < 0.25) { const off = (r() - 0.5) * 3; if (along) stack(x0 + off + 1, z0, x1 + off - 1, z1, 0, 'x'); }
-    void ty; n++;
-  }
+  const { K, W } = H, r = U.rng(9191);
   // the yard's east edge, above the slope: a kerb and a guard rail along the paving (a long grind)
   { const P = PLAN_REAL.byKey.docks.shape.poly, n = P.length, on = (p) => p[0] > 606 && p[1] > 262 && p[1] < PLAN.docksQuayZ - 8, c = [440, 390]; let run = [], best = [];
     for (let k = 0; k < n * 2; k++) { const p = P[k % n]; if (on(p)) run.push(p); else { if (run.length > best.length) best = run; run = []; } }
@@ -535,5 +374,4 @@ function buildContainerTrail(H) {
     if (E.length > 2) { K.rail(E.map(([x, z]) => [x, Math.max(terrainAt(x, z), 3.4) + 1.0, z]), { color: '#d9a13a', postColor: '#5b6078', postMax: 1.6, round: 3 }); } }
   // bollards and pallets about the yard
   for (let i = 0; i < 26; i++) { const x = U.lerp(300, 630, r()), z = U.lerp(280, 470, r()); if (!H.clearOf(x - 1, z - 1, x + 1, z + 1, 0.5)) continue; const y = terrainAt(x, z); K.box(x - 0.6, y, z - 0.6, x + 0.6, y + 0.15 + 0.15 * Math.floor(r() * 4), z + 0.6, '#a27a4a', 'wood', { outlineT: 0.03 }); }
-  W.spots.push({ key: 'stacks', x: 430, y: terrainAt(430, 400), z: 400, r: 100, inner: 66, w: 0, tall: true });      // (its music: drum and bass among the containers)
 }

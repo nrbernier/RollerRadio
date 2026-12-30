@@ -335,14 +335,14 @@ async function buildDistricts(K, S, F, step) {
   X('hill', Faubourg.build);
   X('oldtown', buildOldTown, fillOldTown);
   await step('unloading the docks', 0.56);
+  Harbour.reserve(H);
   X('docks', buildDocks, fillDocks);
+  Harbour.build(H);
   buildContainerTrail(H);          // (real coordinates)
   // and on the sidewalks of the city's big streets, by district (they were empty: only downtown's side streets had people)
   for (const [k, rd] of Object.entries(PLAN_REAL.roads)) { const P = rd.path.pts, off = rd.width / 2 + 1.9;
     for (const s of [-1, 1]) { let run = [], key = null; const flush = () => { let L = 0; for (let i = 0; i < run.length - 1; i++) L += Math.hypot(run[i + 1][0] - run[i][0], run[i + 1][1] - run[i][1]); if (L > 40) H.walkers([run], Math.max(2, Math.round(L / (key === 'business' ? 30 : key === 'docks' ? 90 : 60))), key); run = run.slice(-1); };
       for (let i = 0; i < P.length; i++) { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = P[i][0] - (b[1] - a[1]) / l * off * s, z = P[i][1] + (b[0] - a[0]) / l * off * s, d = districtAt(x, z), q = d ? d.key : 'park'; if (key && q !== key) flush(); key = q; run.push([x, z]); } flush(); } void k; }
-  // people about the docks: along the quay, by the sheds, down the lanes between the stacks
-  H.walkers([[[244, 494], [642, 494]], [[250, 470], [640, 470]], [[262, 300], [640, 300]], [[445, 290], [445, 490]], [[600, 290], [600, 490]]], 16, 'docks');
   for (const r of groundRibbon.log || []) H.line(r.pts, r.full / 2 + 1);      // (downtown's own streets too, now that they are down: trees came up in the middle of one)
   // the lawn in the metro loop's corner (where the skatepark used to be): a small park of scattered trees
   { const r = U.rng(6262);
