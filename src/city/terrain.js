@@ -15,11 +15,11 @@ function buildHeights() {
   const C = PLAN_REAL.canal;
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
     const x = x0 + i * cell, z = z0 + j * cell;
-    if (pathDist(C.path, x, z, 24).d < C.half - cell) H[j * (nx + 1) + i] = C.bedY;
+    if (x > -646 && pathDist(C.path, x, z, 24).d < C.half - cell) H[j * (nx + 1) + i] = C.bedY;
   }
 }
 // cells the terrain mesh leaves out along the canal (any part of them may be in the channel)
-function canalCell(cx, cz) { return cz < PLAN_REAL.docksQuayZ + 5 && pathDist(PLAN_REAL.canal.path, cx, cz, 32).d < PLAN_REAL.canal.half + TER.cell * 0.72; }
+function canalCell(cx, cz) { return cx > -650 && cz < PLAN_REAL.docksQuayZ + 5 && pathDist(PLAN_REAL.canal.path, cx, cz, 32).d < PLAN_REAL.canal.half + TER.cell * 0.72; }
 // lower the ground along a corridor (centreline points [x, y, z]) to floorY(t) + off
 function carveCorridor(pts, half, off = -0.6) {
   const { nx, nz, x0, z0, cell, H } = TER;
@@ -185,6 +185,7 @@ function outerHills(mat) {
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
     let x = X0 + i * step; const z = Z0 + j * step;
     if (x > 600 && x < TER.x1 && z > 360 && z < 560) x = TER.x1 - 6;      // (drawn out from under the dry dock, whose floor it came up through)
+    if (x > TER.x0 && x < TER.x0 + 50 && z > 200 && z < 420) x = TER.x0 + 2;      // (and off the canal's west end: it lay right across the water in front of the tunnel)
     const inside = x > TER.x0 + 1 && x < TER.x1 - 1 && z > TER.z0 + 1 && z < TER.z1 - 1;      // (south of the map too: the lake bed carries on there)
     let y = hillY(x, z);
     if (inside) {      // tucked under the real terrain — just under it in the row next to the edge (sunk 30 m there, the cells across the edge dipped into the lake: a strip of water along the shore)

@@ -122,7 +122,7 @@ class CellBatch extends StaticBatch {
     }
   }
   // boxes are most of the city: fill them straight from a unit box (same result as StaticBatch.add)
-  addBox(par, matrix, color, kind, { outlineT = 0.12, uvScale = 8, roofColor = null, ground, style } = {}) {
+  addBox(par, matrix, color, kind, { outlineT = 0.12, uvScale = 8, roofColor = null, ground, style, seed } = {}) {
     if (!this.ink) outlineT = 0;
     const U1 = _unitBox || (_unitBox = prepShape(new THREE.BoxGeometry(1, 1, 1)));
     _bm.makeScale(par.width, par.height, par.depth); if (matrix) _bm.premultiply(matrix);
@@ -140,7 +140,7 @@ class CellBatch extends StaticBatch {
       tn[i] = nx / l; tn[i + 1] = ny / l; tn[i + 2] = nz / l;
     }
     const fac = Paint.on && FAC[kind] !== undefined, bw = BAY[kind], gy = ground ?? y0, fh = fac && !METRIC.has(kind) ? (y1 - gy) / Math.max(1, Math.round((y1 - gy) / (STOREY[kind] || 3.05))) : 1, fb = fac ? facBucket(kind) : null;
-    const f0 = fac ? (style ?? FAC[kind]) * 2048 + facadeSeed((x0 + x1) / 2, (z0 + z1) / 2) * 64 : 0, LX = par.width, LZ = par.depth;
+    const f0 = fac ? (style ?? FAC[kind]) * 2048 + (seed ?? facadeSeed((x0 + x1) / 2, (z0 + z1) / 2)) * 64 : 0, LX = par.width, LZ = par.depth;
     for (let i = 0; i < 108; i += 9) {
       const ny = tn[i + 1], nx = tn[i], nz = tn[i + 2];
       let bn = kind;
@@ -264,11 +264,11 @@ class FarBatch {
   tile(x, z, leaf, fac) { const k = Math.floor(x / FAR_TILE) + ',' + Math.floor(z / FAR_TILE) + (leaf ? ',leaf' : fac ? ',' + fac : ''); return this.tiles[k] || (this.tiles[k] = { pos: new GrowF(), nor: new GrowB(true), col: new GrowB(false), uv: fac ? new GrowF(192) : null, leaf, fac }); }
   // the painted look: a building's far copy has the near one's windows (same count, same house number), so nothing changes
   // when the detail round you begins or ends, and the skyline lights up at night
-  facade(geo, matrix, color, { fac, ground, style, y0, y1 }) {
+  facade(geo, matrix, color, { fac, ground, style, seed, y0, y1 }) {
     const g = geo.toNonIndexed(), L = g.attributes.position.array.slice(), LN = g.attributes.normal.array.slice(), UV = g.attributes.uv.array, par = geo.parameters, e = matrix.elements, cyl = geo.type === 'CylinderGeometry';
     g.applyMatrix4(matrix); const p = g.attributes.position.array, n = g.attributes.normal.array, c = new THREE.Color(color), ins = par.ins || 0, W = (par.width || 0) + 2 * ins, D = (par.depth || 0) + 2 * ins;
     y0 = y0 ?? e[13] - par.height / 2; y1 = y1 ?? e[13] + par.height / 2;
-    const gy = ground ?? y0, fl = Math.max(1, Math.round((y1 - gy) / (STOREY[fac] || 3.05))), fh = (y1 - gy) / fl, bw = BAY[fac], hs = facBucket(fac) === 'house', f0 = (style ?? FAC[fac]) * 2048 + facadeSeed(e[12], e[14]) * 64, F = this.tile(e[12], e[14], false, facBucket(fac)), T = this.tile(e[12], e[14]);
+    const gy = ground ?? y0, fl = Math.max(1, Math.round((y1 - gy) / (STOREY[fac] || 3.05))), fh = (y1 - gy) / fl, bw = BAY[fac], hs = facBucket(fac) === 'house', f0 = (style ?? FAC[fac]) * 2048 + (seed ?? facadeSeed(e[12], e[14])) * 64, F = this.tile(e[12], e[14], false, facBucket(fac)), T = this.tile(e[12], e[14]);
     const round = cyl ? Math.min(63, Math.round(2 * Math.PI * par.radiusTop / bw)) : 0;
     for (let i = 0; i < p.length; i += 9) {
       const side = Math.abs(LN[i + 1]) < 0.5, Q = side ? F : T, lx = Math.abs(LN[i]) > 0.5, len = lx ? D : W, m = cyl ? round : Math.max(1, Math.min(hs ? 31 : 63, Math.round((len - (hs ? 0.3 : 0)) / bw))), sg = LN[i + 1] < -0.5 ? 0.6 : 1;

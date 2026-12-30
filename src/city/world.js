@@ -15,6 +15,7 @@ function paintGround(x, z, y, steep, out) {
   // beaches and wet sand
   const dz = z - shoreZ(x);
   if (dz > -45 && !(x > PLAN.docksX[0] && x < PLAN.docksX[1])) { _gc.set(dz > 0 ? '#c9b98a' : '#e6d7a8'); out.lerp(_gc, U.smooth(U.clamp((dz + 45) / 25, 0, 1))); }
+  if (x < -630 && Math.abs(z - 302) < 95) { const k = U.smooth(U.clamp((-630 - x) / 14, 0, 1)) * U.smooth(U.clamp((95 - Math.abs(z - 302)) / 30, 0, 1)); steep *= 1 - 0.85 * k; out.lerp(_gc.set('#739650'), k); }      // (the hill over the canal's tunnel: grass)
   // steep ground shows rock
   if (steep > 0.28) out.lerp(_gc.set('#8c8170'), U.clamp((steep - 0.28) * 3, 0, 0.8));
   // a little variation so big lawns aren't flat
@@ -565,7 +566,7 @@ function buildCanal(K, S, F) {
   const strip = (o0, o1, y0, y1, col, kind, mesh, far = 0) => {
     const pos = [], uv = [];
     for (let i = 0; i < n - 1; i++) for (const sd of (o0 === -o1 ? [1] : [-1, 1])) {
-      if (P[i + 1][1] >= PLAN.docksQuayZ + far) continue;
+      if (P[i + 1][1] >= PLAN.docksQuayZ + far || (o0 > 0 && P[i][0] < -645)) continue;      // (no quays in the hill at the west end)
       const q = (k, o) => { const x = P[k][0] + N[k][0] * o * sd, z = P[k][1] + N[k][1] * o * sd; return [x, o === o1 && y1 === null ? terrainAt(x, z) + 0.05 : (o === o0 ? (y1 === null ? Math.max(y0, terrainAt(x, z) + 0.05) : y0) : y1), z]; };      // (an apron never dips under the ground)
       const a = q(i, o0), b = q(i, o1), c = q(i + 1, o0), d = q(i + 1, o1);
       // (on a tight bend the inner offset folds back over the water: drop those pieces)
@@ -614,17 +615,7 @@ function buildCanal(K, S, F) {
   { const g = strip(-C.half - 0.6, C.half + 0.6, C.waterY + 0.03, C.waterY + 0.03, null, null, true, 6), m = new THREE.Mesh(g, wm); m.renderOrder = 4; W.group.add(m); }     // (drawn over the lake's sheet)
   { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const [x, z] of P) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
     W.waters.push({ x0: x0 - C.half - 12, z0: z0 - C.half, x1: x1 + C.half, z1: z1 + C.half, y: C.waterY, deep: true, canal: true }); }
-  // the tunnel mouth (the path starts heading east): a stone portal across canal and quays, a dark arch, a keystone, a lamp each side
-  { const x = C.x0, cz = C.z, top = Math.max(C.quayY + 9, terrainAt(x - 6, cz) + 1.5), st = '#8f8676';
-    K.box(x - 10, C.bedY, cz - C.half - 16, x, top, cz - C.half + 0.5, st, 'brick', { outlineT: 0.08 });
-    K.box(x - 10, C.bedY, cz + C.half - 0.5, x, top, cz + C.half + 16, st, 'brick', { outlineT: 0.08 });
-    K.box(x - 10, C.quayY + 4.2, cz - C.half + 0.5, x, top, cz + C.half - 0.5, st, 'brick', { outlineT: 0.08 });
-    K.box(x - 10, C.bedY, cz - C.half, x - 9, C.quayY + 4.3, cz + C.half, '#0d0c12', 'plain', { outlineT: 0 });
-    B.box(x - 9.5, C.quayY + 4.0, cz - C.half + 0.4, x + 0.05, C.quayY + 4.4, cz + C.half - 0.4, '#0d0c12', 'plain', { outlineT: 0, edges: false });
-    for (let k = -5; k <= 5; k++) B.box(x - 0.1, C.quayY + 4.2, cz + k * 2.1 - 0.9, x + 0.35, C.quayY + (k === 0 ? 6.2 : 5.4), cz + k * 2.1 + 0.9, k === 0 ? '#d9cfb8' : '#b5ab98', 'plain', { outlineT: 0.04 });
-    B.box(x - 0.2, top, cz - C.half - 16.3, x + 0.4, top + 0.6, cz + C.half + 16.3, '#d9cfb8', 'plain', { outlineT: 0.05 });
-    for (const sd of [-1, 1]) { K.cyl(x + 1.2, C.quayY, cz + sd * (C.half + 5), 0.1, 3.2, '#2a2838', { outline: 0.03, seg: 6 }); B.box(x + 0.9, C.quayY + 3.2, cz + sd * (C.half + 5) - 0.3, x + 1.5, C.quayY + 3.7, cz + sd * (C.half + 5) + 0.3, '#ffe9b0', 'lamp', { outlineT: 0, edges: false }); }
-  }
+  // (the tunnel mouth at the west end: grachten.js)
   { let e = n - 1; while (e > 2 && !pier(e)) e--; e -= e % 2;
     for (const sd of [-1, 1]) { const x = P[e][0] + N[e][0] * (C.half + 0.5) * sd, z = P[e][1] + N[e][1] * (C.half + 0.5) * sd;
       K.cyl(x, C.quayY + 0.2, z, 0.12, 3.4, '#2a2838', { outline: 0.03, seg: 6 }); B.box(x - 0.35, C.quayY + 3.6, z - 0.35, x + 0.35, C.quayY + 4.2, z + 0.35, sd > 0 ? '#e85a3a' : '#7ac04a', 'lamp', { outlineT: 0.03, edges: false }); } }

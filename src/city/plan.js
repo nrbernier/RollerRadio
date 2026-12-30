@@ -255,7 +255,7 @@ function landH(x, z) {
   h += gauss(Math.hypot(x - 300, z + 420), 235) * 30;                             // the old town's hill (the metro tunnels through it)
   h += Math.min(11, gauss(Math.hypot(x + 56, z + 660), 155) * 15);                 // the summit
   h += gauss(Math.hypot(x + 130, z + 330), 120) * 9;                              // the vineyard spur (sunny side faces south)
-  h += gauss(Math.hypot(x + 720, z - 300), 55) * 15;                              // the knoll the canal tunnels under
+  h += gauss(Math.hypot(x + 706, (z - 302) * 0.8), 58) * 21;                       // the hill the canal tunnels under
   // the edge of the world: hills all round (outside the city); they rise, then roll
   const ex = Math.max(0, Math.abs(x) - 620), en = Math.max(0, -730 - z);
   h += edgeRise(ex, 110, 320) + edgeRise(en, 120, 310);
@@ -269,7 +269,9 @@ function cityHeight(x, z) {
   const C = PLAN_REAL.canal;
   // canal quarter and the canal's banks: a flat, slightly raised quay level
   const dq = districtDist(PLAN_REAL.byKey.canals, x, z), dc = pathDist(C.path, x, z, 80).d;
-  const inCanals = Math.max(U.smooth(U.clamp(1 - dq / 50, 0, 1)), U.smooth(U.clamp(1 - (dc - C.half - 24) / 30, 0, 1)));
+  let inCanals = Math.max(U.smooth(U.clamp(1 - dq / 50, 0, 1)), U.smooth(U.clamp(1 - (dc - C.half - 24) / 30, 0, 1)));
+  // (west of its tunnel's mouth the hill is a hill)
+  if (x < -640) inCanals *= U.smooth(U.clamp((x + 654) / 12, 0, 1));
   // (flat along the quays, a gentle ripple behind: the ripple left the quays' floor up to 0.3 m under their paving)
   h = U.lerp(h, C.quayY + Math.sin(x * 0.02) * 0.2 * U.smooth(U.clamp((dc - C.half - 20) / 14, 0, 1)), inCanals);
   // docks: flat hardstanding
@@ -288,7 +290,7 @@ function cityHeight(x, z) {
   return h;
 }
 // is (x, z) open water in the canal? (the lake is anything past the shore)
-function inCanal(x, z) { return inSide(x, z) || pathDist(PLAN_REAL.canal.path, x, z, 16).d < PLAN_REAL.canal.half; }
+function inCanal(x, z) { return inSide(x, z) || x > -650 && pathDist(PLAN_REAL.canal.path, x, z, 16).d < PLAN_REAL.canal.half; }
 // the side canals: two from the long canal down to the lake, one across between them (their water: [x0, z0, x1, z1]). See grachten.js
 const SIDE = { w: [-336, 300, -324, 606], e: [-112, 326, -100, 574], x: [-336, 424, -100, 436] };
 function inSide(x, z) { return z > 300 && x > -336 && x < -100 && z < 606 && (x < -324 || x > -112 && z > 326 && z < 574 || z > 424 && z < 436); }

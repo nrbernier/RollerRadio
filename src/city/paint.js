@@ -166,23 +166,30 @@ vec3 crown(vec3 a, vec3 n, vec3 w, float sn){
 #elif KIND==8                                                     // house fronts: everything is worked out in metres on the wall (see FAC in batch.js)
   totalEmissiveRadiance = vec3(0.);
   if (abs(n.y)<.3) {
-    float st = floor(vUv.x/2048.), sd = floor(mod(vUv.x,2048.)/64.), lb = floor(mod(vUv.x,64.)), side = step(32.,lb); bool gab = st > 2.5, old = st == 1. || st == 4., mk = st == 2.; lb = mod(lb,32.);
-    vec2 z = vec2(old ? 2.9 : 2.5, 3.), c = floor(vUv), id = vec2(mod(c.x,2048.), c.y+sd*7.); float r = h1(id), r2 = h1(id+17.), s1 = h1(vec2(sd,3.)), s2 = h1(vec2(sd,11.)), aa = max(fwidth(vUv.x)*z.x, fwidth(vUv.y)*z.y)+1e-4, nr = 1.-smoothstep(.03,.12,aa);
+    float st = floor(vUv.x/2048.), sd = floor(mod(vUv.x,2048.)/64.), lb = floor(mod(vUv.x,64.)), side = step(32.,lb); bool rh = st > 5.5, tb = st == 6. || st == 7., gab = rh ? st == 7. || st == 9. : st > 2.5, old = st == 1. || st == 4. || rh, mk = st == 2.; lb = mod(lb,32.);
+    vec2 z = vec2(old && !rh ? 2.9 : 2.5, 3.), c = floor(vUv), id = vec2(mod(c.x,2048.), c.y+sd*7.); float r = h1(id), r2 = h1(id+17.), s1 = h1(vec2(sd,3.)), s2 = h1(vec2(sd,11.)), aa = max(fwidth(vUv.x)*z.x, fwidth(vUv.y)*z.y)+1e-4, nr = 1.-smoothstep(.03,.12,aa);
     vec3 T = vec3(-n.z,0.,n.x), V = normalize(w-uCam); vec2 pv = vec2(dot(V,T),V.y)/max(.14,-dot(V,n)), so = vec2(dot(T,uSunD),uSunD.y)/max(.18,dot(n,uSunD)); float sunny = smoothstep(.0,.12,dot(n,uSunD))*uSunK;
-    vec2 hs = old ? vec2(.40,.58) : mk ? vec2(.34,.60) : vec2(mix(.42,.54,s1),.80), q = vec2((vUv.x-c.x-.5)*z.x, (vUv.y-c.y)*z.y-(old ? 1.55 : 1.62)); float lvl = vUv.y*z.y;
-    bool door = st == 0. && side < .5 && c.y == 0. && lb == floor(s2*2.99), win = c.y >= 0. && (gab ? lb == 8. && c.y == 1. : mk ? c.y > 0. && r > .4 : old ? r > .14 : side < .5 || r > .38);
+    vec2 hs = rh ? vec2(.40,.62) : old ? vec2(.40,.58) : mk ? vec2(.34,.60) : vec2(mix(.42,.54,s1),.80), q = vec2((vUv.x-c.x-.5)*z.x, (vUv.y-c.y)*z.y-(old ? 1.55 : 1.62)); float lvl = vUv.y*z.y;
+    bool door = st == 0. && side < .5 && c.y == 0. && lb == floor(s2*2.99), win = c.y >= 0. && (gab ? lb == 8. && c.y == 1. : mk ? c.y > 0. && r > .4 : rh ? side < .5 || r > .6 : old ? r > .14 : side < .5 || r > .38);
     if (gab) { hs = old ? vec2(.3,.36) : vec2(.36,.5); } if (door) { hs = vec2(.54,1.28); q.y = lvl-1.28; }
-    vec3 trim = mix(a, vec3(.96,.92,.83), old ? .55 : mk ? .25 : .82), wd = s1 < .7 || door ? vec3(.93,.91,.85) : vec3(.27,.30,.29);
+    vec3 trim = rh ? (tb ? mix(a, vec3(.95,.90,.80), .8) : mix(a, s1 < .6 ? vec3(.71,.44,.36) : vec3(.84,.78,.68), .85)) : mix(a, vec3(.96,.92,.83), old ? .55 : mk ? .25 : .82), wd = s1 < .7 || door ? vec3(.93,.91,.85) : vec3(.27,.30,.29);
     // the wall itself: brick on the canal, patched plaster elsewhere; a darker foot
     if (!old && !mk) { vec2 bz = vec2(.46,.15), b = vec2(dot(w,T),w.y)/bz; float row = floor(b.y); b.x += .5*mod(row,2.); vec2 bc = floor(b), f = b-bc; float k = fine(b); a *= mix(1.,mix(.90,1.09,h1(bc)),k); a = mix(a, a*vec3(.80,.77,.80), max(ln(min(f.x,1.-f.x)*bz.x,.010),ln(min(f.y,1.-f.y)*bz.y,.010))*k*.7); }
     else { a *= 1.+.05*smoothstep(.5,.56,vn(vec2(dot(w,T),w.y)*.55+sd)); a = mix(a, a*vec3(.93,.88,.82), smoothstep(.70,.74,vn(vec2(dot(w,T)*1.3,w.y*.9)+sd*3.))*.6*nr); }
-    if (!gab) { a = mix(a, a*vec3(.72,.70,.74), step(lvl,.38)); if (st == 0.) a = mix(a, trim, clamp(.5-(abs(lvl-3.02)-.09)/aa,0.,1.)*.8); }
+    if (!gab) { a = mix(a, a*vec3(.72,.70,.74), step(lvl,.38)); if (st == 0. || st == 8.) a = mix(a, trim, clamp(.5-(abs(lvl-3.02)-.09)/aa,0.,1.)*.8); if (rh) a = mix(a, vec3(.66,.42,.35)*mix(.9,1.06,vn(vec2(dot(w,T)*2.,w.y*3.))), clamp(.5-(lvl-.62)/aa,0.,1.)*.85); }
+    // a timber frame on the upper floors: posts, sill and head beams, braces leaning to the posts, a cross or a lozenge under the windows
+    if (tb && (gab || c.y > .5)) {
+      #define TB(d,h) (clamp(.5-(abs(d)-(h))/aa,0.,1.)*min(1.,2.2*(h)/aa))
+      float Y = q.y+1.55, e = 1.25-abs(q.x), wx = hs.x+.16, k1 = h1(vec2(sd,31.)), k2 = h1(vec2(id.x+c.y*3.,sd+9.)), m = max(TB(e,.085), TB(abs(q.x)-wx,.065)); m = max(m, TB(min(Y,3.-Y),.12)); m = max(m, TB(Y-.84,.055));
+      float sl = .33/wx, yc = Y-.47; if (abs(q.x) < wx && abs(yc) < .37) m = max(m, TB((k1 < .5 ? abs(yc)-abs(q.x)*sl : abs(yc)+abs(q.x)*sl-.33)/sqrt(1.+sl*sl), .045));
+      float w2 = 1.25-wx, t = (Y-.12)/2.76; if (e < w2) { if (k2 < .42) m = max(m, TB((e-w2*t)*.97,.06)); else if (k2 < .62) m = max(m, TB((e-w2*(1.-t))*.97,.06)); else m = max(m, TB(Y-1.95,.055)); }
+      vec3 tc = s2 < .60 ? vec3(.26,.165,.12) : s2 < .84 ? vec3(.44,.17,.125) : vec3(.33,.27,.24); a = mix(a, tc*mix(.88,1.12,vn(vec2(dot(w,T)*3.,w.y*3.)+sd)), m*.94); }
     float occ = 0.;
     if (win || door) {
       #define BX(p,h) clamp(.5-max(abs((p).x)-(h).x,abs((p).y)-(h).y)/aa,0.,1.)
       bool arch = mk || (gab && !old) || (st == 0. && s2 > .72); vec2 qo = q; float cut = arch ? 1. : 0.;
       #define OP(p) (BX(p,hs)*mix(1.,clamp(.5-(length(vec2((p).x,max((p).y-(hs.y-hs.x*.55),0.)*1.8))-hs.x)/aa,0.,1.),cut))
-      float sw = hs.x*.98; bool sh = !door && !gab && (old ? r2 < .86 : mk ? s1 < .5 : s1 > .45); vec2 sp = vec2(hs.x+sw*.5+.05, 0.), sq = vec2(abs(q.x)-sp.x, q.y), sz = vec2(sw*.5, hs.y+.02);
+      float sw = hs.x*.98; bool sh = !door && !gab && (rh ? (tb ? s1 < .38 : s1 < .9) && side < .5 : old ? r2 < .86 : mk ? s1 < .5 : s1 > .45); vec2 sp = vec2(hs.x+sw*.5+.05, 0.), sq = vec2(abs(q.x)-sp.x, q.y), sz = vec2(sw*.5, hs.y+.02);
       float fr = BX(q, hs+(mk ? .06 : .13)), sill = door ? BX(q+vec2(0.,1.24), vec2(.85,.09)) : BX(q+vec2(0.,hs.y+.10), vec2(hs.x+.20,.065));
       // what stands out of the wall throws its shadow on it
       vec2 q1 = q+so*.13, q2 = q+so*.06; float cs = BX(q1+vec2(0.,hs.y+.10), vec2(hs.x+.20,.065)); if (door) cs = BX(q1-vec2(0.,hs.y+.16), vec2(.78,.07)); if (sh) cs = max(cs, BX(vec2(abs(q2.x)-sp.x,q2.y), sz));

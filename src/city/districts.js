@@ -520,7 +520,7 @@ function meadows(H, r) {
   { const P = P0;
     if (P.every(([x, z]) => !inCanal(x, z))) {
       H.path(P, 3, '#d8cdb5'); H.line(P, 2.5); H.walkers([P], 8, 'lake');
-      for (let i = 0; i < P.length - 1; i++) { const [ax, az] = P[i], [bx, bz] = P[i + 1], mx = (ax + bx) / 2, mz = (az + bz) / 2; if (free(mx - 1.5, mz + 2, mx + 1.5, mz + 4)) { H.bench(mx, mz + 3, true, { color: '#5a4a3a' }); mine.push([mx - 1.5, mz + 2, mx + 1.5, mz + 4]); } }
+      for (let i = 0; i < P.length - 1; i++) { const [ax, az] = P[i], [bx, bz] = P[i + 1], mx = (ax + bx) / 2, mz = (az + bz) / 2; if (Math.abs(mx + 440) > 5 && free(mx - 1.5, mz + 2, mx + 1.5, mz + 4)) { H.bench(mx, mz + 3, true, { color: '#5a4a3a' }); mine.push([mx - 1.5, mz + 2, mx + 1.5, mz + 4]); } }
       for (const [cx, cz] of [[-540, 430], [-500, 420], [-455, 480], [-430, 420], [-395, 485], [-380, 428], [-520, 495], [-470, 425], [-420, 470], [-545, 465]]) clump(cx, cz, 12, 11, ['#4f8f4a', '#5a9a4a', '#6fa85a', '#3f7a3a'], 1.1);
     } }
   // allotments on two of the big lawns by downtown (west, under the metro; south-west, towards the canal quarter):
