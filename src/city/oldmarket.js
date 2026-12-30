@@ -346,9 +346,9 @@ function courtBlock(H, cx, cz, r, o = {}) {
   H.bench(cx - 4, Y[3] - 1.6, true, { color: '#7a5a3a' });
   gallery(H, faceFrame('s', Y[0], z0, Y[2], Y[1]), gy, r, { inset: 0, dep: 1.7, rail: '#6a4a2e' });
   const g0 = terrainAt(Y[0] + 1, Y[3] - 1) + 0.04;
-  K.ramp(Y[0] + 0.1, Y[1] + 1.7, Y[0] + 1.8, Y[3] - 0.6, 'z', gy, g0, '#c9a878', true, 0, 'wood');
+  woodSteps(H, Y[0] + 0.1, Y[1] + 1.7, Y[0] + 1.8, Y[3] - 0.6, 'z', gy, g0);
   K.rail([[Y[0] + 1.8, g0 + 0.95, Y[3] - 0.6], [Y[0] + 1.8, gy + 0.95, Y[1] + 1.7]], { color: '#6a4a2e', postMax: 8, round: 0, radius: 0.06 });
-  K.ramp(Y[2] - 1.8, Y[1] + 1.7, Y[2] - 0.1, Y[3] - 0.6, 'z', gy, top, '#c9a878', true, 0, 'wood');
+  woodSteps(H, Y[2] - 1.8, Y[1] + 1.7, Y[2] - 0.1, Y[3] - 0.6, 'z', gy, top);
   K.rail([[Y[2] - 1.8, gy + 0.95, Y[1] + 1.7], [Y[2] - 1.8, top + 0.95, Y[3] - 0.6]], { color: '#6a4a2e', postMax: 12, round: 0, radius: 0.06 });
   K.rail([[Y[0], top + 0.3, cz - 2], [Y[2], top + 0.3, cz + 2]], { kind: 'cable', laundry: true, posts: false, sag: 0.45 });
   H.reserve([x0, z0, x1, z1]);
@@ -600,10 +600,10 @@ function buildInn(H, x0, z0, x1, z1, r, name, band, roofs) {
   for (let z = I[1] + (I[3] - I[1]) / 3; z < I[3] - 1; z += (I[3] - I[1]) / 3) for (const x of [I[0], I[2]]) put(H.SH.CYL, x, (terrainAt(x, z) + gy) / 2 - 0.2, z, 0.16, gy - terrainAt(x, z) + 0.2, 0.16, band, 'plain', 0.03);
   // stairs: from the yard to the gallery (west side), from the gallery to the roof (east side); the railing leaves room for the first
   const g0 = terrainAt(I[0] + 1, I[1] + 1) + 0.04;
-  K.ramp(I[0] + 0.1, I[1] + 0.2, I[0] + 1.8, I[3], 'z', g0, gy, '#c9a878', true, 0, 'wood');
+  woodSteps(H, I[0] + 0.1, I[1] + 0.2, I[0] + 1.8, I[3], 'z', g0, gy);
   K.rail([[I[0] + 2.0, gy + 0.95, I[3]], [I[2], gy + 0.95, I[3]], [I[2], gy + 0.95, I[1]], [I[0], gy + 0.95, I[1]], [I[0], gy + 0.95, I[3]]], { color: band, radius: 0.06, round: 0, postMax: 1.3, voice: 'balcony' });
   K.rail([[I[0] + 1.85, g0 + 0.95, I[1] + 0.2], [I[0] + 1.85, gy + 0.95, I[3]]], { color: band, radius: 0.06, round: 0, postMax: 6 });
-  K.ramp(I[2] + 0.3, I[1], Y[2] - 0.2, I[3], 'z', top, gy, '#c9a878', true, 0, 'wood');
+  woodSteps(H, I[2] + 0.3, I[1], Y[2] - 0.2, I[3], 'z', top, gy);
   // a tree, tables, lanterns from roof to roof
   H.planter(cx, cz, 4, 4, { h: 0.6, tree: '#5f8f4a' });
   H.cafe(I[0] + 3.5, cz + 3.5, cx - 2, I[3] - 1, 'market', r, { table: '#f6f1e7', chair: band, busy: 0.6 });

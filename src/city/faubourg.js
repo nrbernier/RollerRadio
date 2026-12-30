@@ -2,7 +2,7 @@
 //  FAUBOURG — the hillside between the old town and the market. The town runs down it without a break: under the wall,
 //  timbered houses with steep roofs, in their gardens; further down plastered ones with low roofs, closer and closer; at the
 //  foot they stand wall to wall and are the market's own quarters (all built as port.js says). Two streets come down, each
-//  with a handrail down its middle; a high street crosses them near the top, over the metro's tunnel, where the tunnel's
+//  with a handrail down its middle; a crooked high street crosses them near the top, over the metro's tunnel, where the tunnel's
 //  mouth makes a terrace with a view, and a low street near the foot, under the viaduct. Between them the slope is walled
 //  into terraces: olives, vines, lemons, lavender. A chapel, a wash-house, an open-air theatre, a ground for boules.
 //  To ride: the handrails, the terraces' edges (each a drop to the next), the theatre's seats, and the roofs, which go down
@@ -17,15 +17,17 @@ const Faubourg = (() => {
   };
   // (sky: no arches over it; k: shops; bar: a handrail down the middle, from z to z)
   const LANES = [
-    { q: 'haut', w: 5.5, sky: 1, steps: 1, p: [[300, -331], [300, -298], [276, -298], [276, -256]] }, { q: 'cote', w: 6, sky: 1, k: 'main', shops: 0.4, p: [[240, -256], [470, -256]] }, { q: 'cote', w: 5, steps: 1, p: [[306, -256], [306, -200], [285, -200]] },
-    { q: 'bas', w: 6, sky: 1, steps: 1, bar: [[-194, -165], [-155, -119]], p: [[285, -200], [285, -87]] }, { q: 'haut', w: 5.5, sky: 1, steps: 1, p: [[470, -297], [470, -256]] }, { q: 'cote', w: 5, steps: 1, p: [[448, -256], [448, -206], [481, -206]] },
+    { q: 'haut', w: 5.5, sky: 1, steps: 1, p: [[300, -331], [300, -298], [276, -298], [276, -256]] }, { q: 'cote', w: 6, sky: 1, k: 'main', shops: 0.4, p: [[240, -246], [262, -246], [262, -256], [388, -256], [388, -270], [424, -270], [424, -262], [470, -262]] }, { q: 'cote', w: 5, steps: 1, p: [[306, -256], [306, -200], [285, -200]] },
+    { q: 'bas', w: 6, sky: 1, steps: 1, bar: [[-194, -165], [-155, -119]], p: [[285, -200], [285, -87]] }, { q: 'haut', w: 5.5, sky: 1, steps: 1, p: [[470, -297], [470, -262]] }, { q: 'cote', w: 5, steps: 1, p: [[448, -262], [448, -206], [481, -206]] },
     { q: 'bas', w: 6, sky: 1, steps: 1, bar: [[-203, -155], [-145, -126]], p: [[481, -206], [481, -87]] }, { q: 'bas', w: 6, sky: 1, k: 'main', shops: 0.45, p: [[229, -112], [549, -112]] },
     { q: 'bas', w: 4.5, p: [[250, -112], [250, -160], [285, -160]] }, { q: 'bas', w: 4.5, p: [[420, -112], [420, -150], [481, -150]] }, { q: 'bas', w: 4.5, p: [[512, -112], [512, -150], [481, -150]] }, { q: 'bas', w: 4, p: [[316, -112], [316, -146], [285, -146]] },
+    // (lanes that climb on from the high street to the ring road under the wall)
+    { q: 'haut', w: 5, steps: 1, p: [[338, -256], [338, -282], [362, -282], [362, -310], [349, -310], [349, -335]] }, { q: 'haut', w: 4.5, p: [[362, -298], [424, -298], [424, -270]] }, { q: 'haut', w: 5.5, sky: 1, steps: 1, bar: [[-340, -304]], p: [[404, -352], [404, -298]] },
     { q: 'bas', w: 4.5, own: 1, p: [[242, -87], [327, -87]] }, { q: 'bas', w: 4.5, own: 1, p: [[349, -87], [549, -87]] },
   ];
-  const PLACES = { chapel: [248, -211, 270, -191], parvis: [270, -214, 299, -188], lavoir: [440, -216, 471, -196], piazza: [466, -125, 496, -99], boules: [519, -148, 546, -124], theatre: [310, -190, 343, -152], terraces: [372, -238, 438, -128], belvedere: [338, -253, 380, -222] };
+  const PLACES = { chapel: [248, -211, 270, -191], parvis: [270, -214, 299, -188], lavoir: [440, -216, 471, -196], puits: [365, -295, 381, -280], piazza: [466, -125, 496, -99], boules: [519, -148, 546, -124], theatre: [310, -190, 343, -152], terraces: [372, -238, 438, -128], belvedere: [338, -253, 380, -222] };
   const near = (x, z) => { let b = 1e9; for (const L of LANES) for (let i = 0; i < L.p.length - 1; i++) { const [ax, az] = L.p[i], [bx, bz] = L.p[i + 1]; b = Math.min(b, Math.max(Math.min(ax, bx) - x, x - Math.max(ax, bx), Math.min(az, bz) - z, z - Math.max(az, bz), 0) - L.w / 2); } return b; };
-  const depth = (z) => z < -240 ? 12 : z < -150 ? U.lerp(12, 14, (z + 240) / 90) : z < -118 ? U.lerp(14, 40, (z + 150) / 32) : 40;
+  const depth = (z) => z < -304 ? 10 : z < -240 ? 12 : z < -150 ? U.lerp(12, 14, (z + 240) / 90) : z < -118 ? U.lerp(14, 40, (z + 150) / 32) : 40;
   let D = null;
 
   function build(H) {
@@ -33,12 +35,12 @@ const Faubourg = (() => {
     H.line([[393, -367], [470, -300], [520, -280]], 4);      // (the old town's lane, laid later: kept clear)
     H.patch([228, -132, 549, -89.4], '#cdbb98', 'walk', 0.045); for (const L of LANES) if (!L.own) groundRibbon(B, L.p, L.w + 2.6, '#cdbb98', 'walk', 0.06, 3);      // (stone up to the walls)
     for (const L of LANES) if (!L.own) H.path(L.p, L.w, QU[L.q].lane, 'cobble'); H.path([[300, -334], [300, -329]], 5.5, QU.haut.lane, 'cobble'); H.path([[327, -87], [349, -87]], 4.5, QU.bas.lane, 'cobble');
-    for (const [k, c, kind] of [['parvis', '#d8c8a6', 'tiles'], ['lavoir', '#cfbf9f', 'cobble'], ['piazza', '#d8c8a6', 'tiles'], ['boules', '#c2a878', 'gravel']]) H.patch(PLACES[k], c, kind, 0.075);
+    for (const [k, c, kind] of [['parvis', '#d8c8a6', 'tiles'], ['lavoir', '#cfbf9f', 'cobble'], ['puits', '#cbbd9e', 'cobble'], ['piazza', '#d8c8a6', 'tiles'], ['boules', '#c2a878', 'gravel']]) H.patch(PLACES[k], c, kind, 0.075);
 
     const T = Port.raster(H, r, { x0: 222, z0: -336, nx: 334, nz: 250, rects: [['haut', [226, -330, 549, -262]], ['cote', [226, -262, 549, -170]], ['bas', [226, -170, 549, -89]]], keep: (x, z) => near(x, z) < depth(z), lanes: LANES, places: PLACES, shut: new Set(['chapel', 'theatre', 'terraces', 'belvedere']) });
     let last = null; const zm = (h) => (h.z0 + h.z1) / 2;
     const n = PK.houses(T, { QU, roofs, vendors, stairs: 14, shades: 5, decks: 8, top: (h, gh, main, hi) => gh + (h.id < 0 ? 4.8 + r() * 1.2 : [5.2, 6.0, 6.9, 7.8][Math.floor(r() * r() * 4)] + (main ? 0.6 : 0)),
-      tile: (h) => U.clamp(U.lerp(0.95, 0.42, (zm(h) + 230) / 110), 0.42, 0.95), garden: (h) => { if (last && Math.abs(last.x0 - h.x0) + Math.abs(last.z0 - h.z0) < 26) { last = null; return false; } const g = r() < (zm(h) < -262 ? 0.36 : zm(h) < -200 ? 0.3 : zm(h) < -150 ? 0.24 : h.id < 0 ? 0.2 : 0.07); if (g) last = h; return g; },      // (never two side by side)
+      tile: (h) => U.clamp(U.lerp(0.95, 0.42, (zm(h) + 230) / 110), 0.42, 0.95), garden: (h) => { if (last && Math.abs(last.x0 - h.x0) + Math.abs(last.z0 - h.z0) < 26) { last = null; return false; } const g = r() < (zm(h) < -300 ? 0.55 : zm(h) < -270 ? 0.4 : zm(h) < -262 ? 0.3 : zm(h) < -200 ? 0.3 : zm(h) < -150 ? 0.24 : h.id < 0 ? 0.2 : 0.07); if (g) last = h; return g; },      // (never two side by side)
       old: (h) => r() < (zm(h) < -262 ? 0.9 : zm(h) < -215 ? 0.3 : 0), oldOpt: (h) => ({ type: pick(r, ['gable', 'timber', 'gable', 'gable']), h: 4.4 + r() * 2.2, shop: 0.12, col: r() < 0.6 ? pick(r, QU.haut.walls) : undefined }) });
     for (const L of LANES) H.line(L.p, L.w / 2 - 0.2);
     const nA = PK.arches(T, { QU });
@@ -74,6 +76,8 @@ const Faubourg = (() => {
     // ---------- the wash-house: a stone basin under a roof on four pillars ----------
     { const x = 461, z = -212.4, y = Math.max(terrainAt(x - 3, z - 3), terrainAt(x + 3, z - 3), terrainAt(x - 3, z + 3)), lo = Math.min(terrainAt(x + 3, z + 3), terrainAt(x - 3, z + 3)); K.box(x - 3.4, lo - 0.6, z - 3.4, x + 3.4, y + 0.08, z + 3.4, '#d6c8aa', 'paving', { outlineT: 0.03 }); for (const [a, b, c, d] of [[-2, -2, 2, -1.6], [-2, 1.6, 2, 2], [-2, -1.6, -1.6, 1.6], [1.6, -1.6, 2, 1.6]]) K.box(x + a, y, z + b, x + c, y + 0.7, z + d, STONE, 'plain', { outlineT: 0.02 }); deco(() => B.box(x - 1.7, y + 0.1, z - 1.7, x + 1.7, y + 0.52, z + 1.7, '#7cc4c8', 'plain', N)); W.boxes.push({ x0: x - 1.7, y0: y, z0: z - 1.7, x1: x + 1.7, y1: y + 0.5, z1: z + 1.7, tag: 'fountain' }); K.rail([[x - 1.8, y + 0.73, z - 1.8], [x + 1.8, y + 0.73, z - 1.8], [x + 1.8, y + 0.73, z + 1.8], [x - 1.8, y + 0.73, z + 1.8]], { hidden: true, loop: true, round: 0 });
       for (const a of [-1, 1]) for (const b of [-1, 1]) K.box(x + a * 3 - 0.24, y - 0.4, z + b * 3 - 0.24, x + a * 3 + 0.24, y + 3.1, z + b * 3 + 0.24, STONE, 'plain', { outlineT: 0.03 }); pyramid(x, z, y + 3.1, 3.3, 1.7, CLAY[3]); H.sound(x, y + 0.6, z, 4, 'fountain'); H.reserve([x - 3.8, z - 3.8, x + 3.8, z + 3.8]); ring(442.4, -199.5, 1.4, (q) => plane(442.4, -199.5, 0.78, q)); }
+    // ---------- a small square on the way up: a well under a plane tree ----------
+    { const x = 377, z = -284.5, y = Math.max(terrainAt(x - 1, z), terrainAt(x + 1, z)), lo = Math.min(terrainAt(x - 1, z + 1), terrainAt(x + 1, z + 1)); ring(370, -285, 1.4, (q) => plane(370, -285, 0.8, q)); K.cyl(x, lo - 0.4, z, 1.0, y - lo + 1.25, STONE, { seg: 14, outline: 0.03 }); deco(() => { B.add(new THREE.CylinderGeometry(0.72, 0.72, 0.03, 14), M(x, y + 0.86, z), '#2f4f5a', 'plain', N); B.box(x - 1.0, y + 2.5, z - 0.07, x + 1.0, y + 2.64, z + 0.07, '#7a5232', 'wood', N); for (const e of [-1, 1]) B.box(x + e * 0.92 - 0.06, y + 0.8, z - 0.06, x + e * 0.92 + 0.06, y + 2.5, z + 0.06, '#7a5232', 'wood', N); B.add(new THREE.CylinderGeometry(0.17, 0.13, 0.3, 9), M(x + 0.1, y + 1.45, z), '#8a6a4a', 'plain', N); B.box(x + 0.09, y + 1.6, z - 0.01, x + 0.11, y + 2.5, z + 0.01, IRON, 'plain', N); }); K.rail(pArc(x, z, 0.92, 0, TAU * 13 / 14, y + 0.88, y + 0.88, TAU * 0.92 / 14), { hidden: true, loop: true }); H.bench(373.5, -293, true, { view: true }); H.lamp(366.6, -281.6, { style: 'globe', h: 3.2, color: IRON }); H.reserve(PLACES.puits); }
     // ---------- the square on the low street, the ground for boules ----------
     { ring(489.5, -119, 1.7, (y) => pine(489.5, -119, 1.0, y)); H.cafe(486.5, -108, 495, -101, 'oldtown', r, { table: LIME, chair: '#4f7f52', parasol: ['#e4a23a', LIME, '#c4523a'], busy: 0.6 }); H.bench(469, -121.6, false); (W.pigeonSpots = W.pigeonSpots || []).push([475, -104, 5]);
       const [x0, z0, x1, z1] = PLACES.boules; H.ledge([[x0 + 1, z0 + 1], [x1 - 1, z0 + 1], [x1 - 1, z1 - 1]], { h: 0.5, w: 0.5, color: STONE, top: LIME }); for (const [a, b] of [[x0 + 5, z0 + 4.5], [x1 - 5, z1 - 5], [x1 - 6, z0 + 5]]) { pine(a, b, 0.9 + r() * 0.2); H.block(a, b, 0.8); } H.bench(x0 + 13, z0 + 2.4, true); fine(() => { for (const [a, b, c] of [[530, -134, '#8a929a'], [530.6, -133.4, '#8a929a'], [531.3, -134.6, '#6a7278'], [530.4, -134.9, '#d8a02a']]) put(SH.BALL || SH.ICO, a, terrainAt(a, b) + 0.15, b, c === '#d8a02a' ? 0.06 : 0.1, 0.1, 0.1, c, 'plain', 0); }); H.standers([[526, -133, 1.5], [527, -131.4, 1.8], [526.4, -135.2, 1.3], [533.5, -132.2, -1.8], [523.6, -134, 1.5]].map(([a, b, c]) => [a, b, c, terrainAt(a, b)]), 'oldtown'); H.reserve(PLACES.boules); H.reserve(PLACES.piazza); H.reserve(PLACES.parvis); H.reserve(PLACES.lavoir); }
@@ -97,7 +101,7 @@ const Faubourg = (() => {
 
     // ---------- from roof to roof, and people ----------
     const mine = new Set(roofs); roofLinks(H, roofs.concat((W.roofsMkt || []).filter(c => c.z0 < -70)), r, { skip: 0.1, lanterns: 0.15, maxGap: 9, from: (c) => mine.has(c) });
-    H.walkers(LANES.filter(L => L.w > 5).map(L => L.p.map(q => q.slice())), 44, 'oldtown'); H.walkers(LANES.filter(L => L.w <= 5).map(L => L.p.map(q => q.slice())), 24, 'oldtown'); W.npcs[W.npcs.length - 1].width = 1; W.npcs[W.npcs.length - 2].width = 3.6; H.standers(vendors, 'oldtown');
+    H.walkers(LANES.filter(L => L.w > 5).map(L => L.p.map(q => q.slice())), 44, 'oldtown'); H.walkers(LANES.filter(L => L.w <= 5).map(L => L.p.map(q => q.slice())), 24, 'oldtown'); W.npcs[W.npcs.length - 1].width = 1; W.npcs[W.npcs.length - 2].width = 1.5; H.standers(vendors, 'oldtown');
     console.log(`faubourg ms: ${T.houses.length} plots on lanes, ${T.lots.length} behind, ${nA} arches, ${nT} terraces, ${JSON.stringify(n)}`);
   }
   return { build, LANES, PLACES, dims: () => D };

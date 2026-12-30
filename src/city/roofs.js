@@ -291,6 +291,13 @@ function gallery(H, fr, y, r, o = {}) {
 
 // ---------- ways up ----------
 // an outside stair of planks along a wall, from the ground to the roof's edge; its handrail grinds
+// timber steps: treads between two boards, on posts where they stand high (you ride a slope laid over their edges)
+function woodSteps(H, x0, z0, x1, z1, axis, h0, h1, col = '#a87a4c', gy = null) {
+  const { B, W } = H, ax = axis === 'x', L = ax ? x1 - x0 : z1 - z0, n = Math.max(3, Math.round(Math.abs(h1 - h0) / 0.24)), dk = '#7f5a38', N = { outlineT: 0, edges: false }, a = Math.atan2(h1 - h0, L), len = Math.hypot(L, h1 - h0), up = h1 > h0; W.ramps.push({ x0, z0, x1, z1, axis, h0, h1, base: null }); B.noSolid++;
+  for (let k = 0; k < n; k++) { const t0 = k / n, t1 = (k + 1) / n, y = U.lerp(h0, h1, up ? t1 : t0) - 0.02, e = 0.03; if (ax) B.box(U.lerp(x0, x1, t0) - e, y - 0.08, z0 + 0.06, U.lerp(x0, x1, t1) + e, y, z1 - 0.06, col, 'wood', { outlineT: 0.015, edges: false }); else B.box(x0 + 0.06, y - 0.08, U.lerp(z0, z1, t0) - e, x1 - 0.06, y, U.lerp(z0, z1, t1) + e, col, 'wood', { outlineT: 0.015, edges: false }); }
+  const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, my = (h0 + h1) / 2 - 0.12, rot = ax ? new THREE.Matrix4().makeRotationZ(a) : new THREE.Matrix4().makeRotationX(-a); for (const s of [0, 1]) { const x = ax ? mx : s ? x1 - 0.05 : x0 + 0.05, z = ax ? (s ? z1 - 0.05 : z0 + 0.05) : mz; B.add(new THREE.BoxGeometry(ax ? len : 0.1, 0.34, ax ? 0.1 : len), rot.clone().setPosition(x, my, z), dk, 'wood', { outlineT: 0.02, edges: false });
+    for (const t of [0.35, 0.68, 0.97]) { const u = up ? t : 1 - t, px = ax ? U.lerp(x0, x1, u) : x, pz = ax ? z : U.lerp(z0, z1, u), y1 = U.lerp(h0, h1, u) - 0.2, y0 = gy ?? terrainAt(px, pz) - 0.2; if (y1 - y0 > 0.9) B.box(px - 0.07, y0, pz - 0.07, px + 0.07, y1, pz + 0.07, dk, 'wood', N); } } B.noSolid--;
+}
 function outStair(H, c, r, o = {}) {
   const { K } = H, wd = 1.7;
   for (const f of shuffled(r, c.flat ? ['n', 's', 'w', 'e'] : c.slopeX ? ['w', 'e'] : ['n', 's'])) {
@@ -299,7 +306,7 @@ function outStair(H, c, r, o = {}) {
       const b = frBox(fr, -fr.L / 2, fr.L / 2, 0.1, 0.1 + wd), foot = frPt(fr, -dir * fr.L / 2, 0.1 + wd / 2), g = terrainAt(foot[0], foot[1]) + 0.04, sl = (c.top - g) / fr.L;
       if (sl > 0.8 || sl < 0.12 || !H.clearOf(b[0] + 0.08, b[1] + 0.08, b[2] - 0.08, b[3] - 0.08, 0)) continue;
       xfWhole(H.W, Math.min(b[0], c.x0), Math.min(b[1], c.z0), Math.max(b[2], c.x1), Math.max(b[3], c.z1), () => {      // (the stair, its rail and its house: all or nothing)
-      K.ramp(b[0], b[1], b[2], b[3], ax ? 'x' : 'z', dir > 0 ? g : c.top, dir > 0 ? c.top : g, o.color || '#c9a878', true, 0, 'wood');
+      woodSteps(H, b[0], b[1], b[2], b[3], ax ? 'x' : 'z', dir > 0 ? g : c.top, dir > 0 ? c.top : g, o.color);
       const p0 = frPt(fr, -dir * fr.L / 2, wd), p1 = frPt(fr, dir * fr.L / 2, wd);
       K.rail([[p0[0], g + 0.95, p0[1]], [p1[0], c.top + 0.95, p1[1]]], { color: o.rail || '#5a4636', postColor: '#6a4a2e', postMax: 16, round: 0, radius: 0.06 }); });
       H.reserve(b); c.way = 'stair'; c.wayAt = foot; return true;
