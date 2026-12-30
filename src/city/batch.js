@@ -78,7 +78,7 @@ class CellBatch extends StaticBatch {
     // a kit ramp is a box pulled into a wedge: it must not take the fast box path (that drew a unit cube at the origin).
     // Roofs are shown by their far copy; every other ramp is drawn here
     if (geo.userData && geo.userData.wedge) { if (kind !== 'roof') super.add(geo.toNonIndexed(), matrix, color, kind, Object.assign({}, o, { edges: false }, this.ink ? null : { outlineT: 0 })); return; }
-    if (o.gable && Paint.on) { this.gable(geo, matrix, color, kind, o.gable); return; }
+    if (o.gable && Paint.on && FAC[kind] !== undefined) { this.gable(geo, matrix, color, kind, o.gable); return; }
     this.solid(solidInfo(geo), matrix, kind, o);
     if (geo.type === 'BoxGeometry') this.addBox(geo.parameters, matrix, color, kind, o);
     else if (Paint.on && geo.type === 'CylinderGeometry' && FAC[kind] !== undefined) this.round(geo, matrix, color, kind, o);

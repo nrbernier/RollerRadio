@@ -126,7 +126,7 @@ function districtKit(K, S, F) {
     if (Paint.on) {      // (trees.js draws it; what you can bump into stays as it was)
       const v = o.single ? 'round' : ['oak', 'round', 'tall', 'oak'][Math.floor(Math.abs(Math.sin(x * 5.1 + z * 3.7)) * 997) % 4], c = _tc.set(col).lerp(_tc2.set(o.color2 || col), 0.35), k = v === 'tall' ? 0.96 : 1.02;
       _tm.compose(_tv.set(x, y + h, z), _tq.setFromEuler(_te.set(0, rot * 2, 0)), _ts.set(r * k, r * (o.squash ?? 0.85) * 1.12 * k, r * k)); B.addShape(Trees.SH[v], _tm, c, 'plain');
-      _tm.compose(_tv.set(x, y - 0.3, z), _tq, _ts.set(0.38 * s, h + 0.5, 0.38 * s)); B.addShape(Trees.SH.trunk, _tm, o.trunk || '#6b4a35', 'plain');
+      if (o.stem) H.put(H.SH.CYL, x, y + 0.6, z, o.stem, 2.4, o.stem, o.trunk || '#6b4a35', 'bark', 0); else { _tm.compose(_tv.set(x, y - 0.3, z), _tq, _ts.set(0.38 * s, h + 0.5, 0.38 * s)); B.addShape(Trees.SH.trunk, _tm, o.trunk || '#6b4a35', 'plain'); }      // (stem: a plain short one, for a crown too slender to hide boughs)
       _tm.compose(_tv.set(x, y - 0.3 + (h + 0.6) / 2, z), _tq.identity(), _ts.set(0.4 * s, h + 0.6, 0.4 * s)); B.addShape(HID(TRUNK), _tm, col, 'bark');
       if (h - r * 0.45 > 2.05) for (const [bx, by, bz, br] of (_tq.setFromEuler(_te.set(rot, rot * 2, 0)), blobs))      // (a crown too low to stand under would shut you in against the trunk)
         { _tm.compose(_tv.set(bx, by, bz), _tq, _ts.set(br, br * (o.squash ?? 0.85), br)); B.addShape(HID(ICO), _tm, col, 'leafy'); }
@@ -328,7 +328,9 @@ async function buildDistricts(K, S, F, step) {
   meadows(H, U.rng(4141)); lap('meadows');
   await step('setting up the market', 0.44);
   X('market', Bazaar.build);
+  X('hill', Arsenal.build);
   await step('stacking the old town', 0.48);
+  X('hill', Faubourg.build);
   X('oldtown', buildOldTown, fillOldTown);
   await step('unloading the docks', 0.56);
   X('docks', buildDocks, fillDocks);

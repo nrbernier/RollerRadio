@@ -340,6 +340,7 @@ function roofLinks(H, list, r, o = {}) {
   for (const c of list) G.add(c, c.x0, c.z0, c.x1, c.z1);
   let n = 0;
   for (const A of list) for (const dir of [0, 1]) {
+    if (o.from && !o.from(A)) continue;
     let best = null, bg = maxGap;
     G.query(dir ? A.x0 : A.x1, dir ? A.z1 : A.z0, dir ? A.x1 : A.x1 + maxGap, dir ? A.z1 + maxGap : A.z1, q);
     for (const C of q) {

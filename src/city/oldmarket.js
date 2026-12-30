@@ -438,7 +438,7 @@ function oldPad(H, p, r) {
 //  THE MARKET's parts: stalls, open shops, courtyard inns, the dyers' yard, the record shop. The town they stand in — its
 //  square, hall, souk and quarters — is laid out in bazaar.js. (Real coordinates.)
 // ============================================================
-const MKT = { hall: [350, 58, 412, 126], field: [434, 46, 528, 138], tower: [428.9, 40.9], cross: [], lanes: [], inns: [[424, 154, 470, 198, 'CARAVANSERAI', '#c4523a']], dyers: [352, -82, 414, -36] };
+const MKT = { hall: [350, 58, 412, 126], field: [434, 46, 528, 138], tower: [428.9, 40.9], cross: [], lanes: [], inns: [[424, 154, 470, 198, 'LOCANDA', '#b8643f']], dyers: [352, -82, 414, -36] };
 // what the market's traders set up: stalls, and one thing to ride for each trade
 function marketKit(H, r) {
   const { K, W, B, F, S } = H, put = H.put;

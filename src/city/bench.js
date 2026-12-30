@@ -12,7 +12,7 @@ const Bench = (() => {
   // name, a point, where it heads (degrees: 0 = +z), hour, options { y: a deck's height, weather }
   const LINES = [
     ['Downtown street', 76, -120, 0, 0.42], ['Downtown, night', 76, -120, 0, 0.88], ['Old town square', 277, -440, 352, 0.42, { old: 1 }], ['Old town wall', 0, 0, 0, 0.42, { wall: 1 }],
-    ['Market', 300, 11, 90, 0.42], ['Market square', 440, 103, 90, 0.42], ['Car park garden', 0, 0, 0, 0.42, { garden: 1 }], ['Greenhouse', 0, 0, 0, 0.42, { glass: 1 }], ['Lakeside', -180, 520, 90, 0.42],
+    ['Market', 300, 11, 90, 0.42], ['Market square', 447, 103, 90, 0.42], ['Hillside street', 287, -196, 0, 0.42], ['Car park garden', 0, 0, 0, 0.42, { garden: 1 }], ['Greenhouse', 0, 0, 0, 0.42, { glass: 1 }], ['Lakeside', -180, 520, 90, 0.42],
     ['Forest', -520, -120, 20, 0.42], ['Rain downtown', 76, 40, 0, 0.42, { wx: 'rain' }], ['Downtown again (warm)', 76, -120, 0, 0.42],
   ];
   // then, standing in the first place, the same picture again with one part left out at a time: what each of them costs
