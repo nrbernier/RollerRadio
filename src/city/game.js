@@ -184,7 +184,7 @@ async function boot() {
   bindUI();
   if (U.isTouch) document.body.classList.add('touch');
   await step('waking everyone up', 0.94); await warmUp(W);
-  $('loading').hidden = true; $('title').hidden = false; Game.state = 'title'; Offline.init();
+  $('loading').hidden = true; $('title').hidden = false; Game.state = 'title'; Game.loadMs = performance.now(); Offline.init();
   Game.last = performance.now();
   requestAnimationFrame(loop);
 }
@@ -218,16 +218,17 @@ function bindUI() {
     Game.cam.snap(p); Game.cam.yaw = p.yaw; Game.hintT = 0; Game.cellT = 0; Game.dprAcc = Game.dprN = 0;      // (the detail for here on the very first frame)
   };
   $('title').addEventListener('pointerdown', begin);
-  window.addEventListener('keydown', (e) => { if (Game.state === 'title' && (e.code === 'Space' || e.code === 'Enter')) begin(); if (e.code === 'Escape' || e.code === 'KeyP') pause(Game.state === 'play'); });
+  window.addEventListener('keydown', (e) => { if (Game.state === 'title' && (e.code === 'Space' || e.code === 'Enter')) begin(); if (e.code === 'Escape' || e.code === 'KeyP') Bench.on ? Bench.stop() : pause(Game.state === 'play'); });
   $('btnPause').onclick = () => pause(true);
   $('btnResume').onclick = () => pause(false); $('btnPhoto').onclick = () => Photo.open();
   $('btnLook').textContent = Paint.on ? 'Painted' : 'Simple'; $('btnLook').onclick = () => Paint.set(Paint.on ? 'classic' : 'painted');       // (reloads the page)
+  Bench.init();
   $('volMusic').oninput = (e) => Sound.setVolume(+e.target.value / 100, null);
   $('volFx').oninput = (e) => Sound.setVolume(null, +e.target.value / 100);
   { const w = $('wx'); w.value = WX.S.mode; w.onchange = () => WX.set(w.value, true); const y = $('yr'); y.onchange = () => WX.year(y.value); if (!Paint.on) $('yrow').hidden = true; }
   { const o = $('fit'); for (const l of Skater.LOOKS) o.add(new Option(l.name, l.id)); o.value = Skater.look().id; o.onchange = () => Skater.wear(o.value); Glide.dress(Skater.look().wing); }
   $('tod').oninput = (e) => { Sky.phase = (+e.target.value / 100 + 0.0) % 1; Sky.update(0, G.camera.position); };
-  document.addEventListener('visibilitychange', () => { if (document.hidden && Game.state === 'play') pause(true); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && Bench.on) Bench.stop(); else if (document.hidden && Game.state === 'play') pause(true); });
 }
 // the pause-menu map: districts, water, roads, the metro and its stations, and you
 function drawMap(cv) {
@@ -466,7 +467,7 @@ function updateListening(dt) {
 // ---------- main loop ----------
 function loop(now) {
   requestAnimationFrame(loop);
-  let dt = (now - Game.last) / 1000; Game.last = now;
+  let dt = (now - Game.last) / 1000; Game.last = now; const raw = dt; Bench.begin();
   if (dt > 0.1) dt = 0.1; if (dt <= 0) dt = 0.001;
   Game.t += dt;
   const W = Game.W, p = Game.player;
@@ -478,7 +479,8 @@ function loop(now) {
     // safety net: nobody falls out of the world
     Game.cam.indoor = (W.indoor || []).some(r => p.pos.x > r[0] && p.pos.x < r[2] && p.pos.z > r[1] && p.pos.z < r[3] && p.pos.y < r[4]) || p.pos.y < terrainAt(p.pos.x, p.pos.z) - 3.5 && !!(W.metro && W.metro.pts.some((q, i) => i % 4 === 0 && Math.abs(q.x - p.pos.x) < 60 && Math.abs(q.z - p.pos.z) < 60 && q.y < p.pos.y + 3 && (q.bored)));
     if (p.pos.y < -40 || p.pos.y < terrainAt(p.pos.x, p.pos.z) - 70 || !isFinite(p.pos.y)) { getUp(); Game.cam.snap(p); }
-    if (Game.swim > 0) {
+    if (Bench.on) Bench.ride(dt, now);
+    else if (Game.swim > 0) {
       Game.swim -= dt; Input.flush(); p.vel.multiplyScalar(0.9);
       if (Game.swim <= 0.6 && !Game.swimDone) { Game.swimDone = true; safeSpot(); p.respawn(false); Game.cam.snap(p); Game.cam.yaw = p.yaw; }
       if (Game.swim <= 0) { Game.swimDone = false; $('fade').classList.remove('on'); }
@@ -531,22 +533,24 @@ function loop(now) {
   BANK.step(Game.state === 'title' ? 9 : 3);
   Game.cellT = (Game.cellT || 0) - dt;
   if (Game.cellT <= 0 && Game.state !== 'photo') { Game.cellT = 0.25; W.updateCells(G.camera.position.x, G.camera.position.z, Game.cellR || 360); }
-  if (!Game.noRender) { if (Paint.on) Paint.render(G.scene, G.camera); else G.renderer.render(G.scene, G.camera); }
+  Bench.drawn(); if (!Game.noRender) { if (Paint.on) Paint.render(G.scene, G.camera); else G.renderer.render(G.scene, G.camera); }
+  Bench.end(now, raw); if (Bench.on) return;      // (a speed test times the picture just drawn, and is always run at full quality)
   // adaptive resolution
   Game.dprAcc += dt; Game.dprN++;
   if (Game.dprN >= 90) {
     const avg = Game.dprAcc / Game.dprN; Game.dprAcc = 0; Game.dprN = 0;
     // quality steps: sharpness first down to 1x, then how far the detailed city reaches, then a little blur
-    const Q = [[G.dprMax, 360], [Math.min(G.dprMax, 1.25), 340], [1, 320], [1, 280], [1, 250], [0.85, 230]];
-    // (the painted look first eases off its mirror and its contact shade; under 1x its ink breaks up)
-    if (Paint.on) { const d = Math.min(G.dprMax, 1.25); Q.splice(0, 9, [G.dprMax, 360, 0], [G.dprMax, 330, 1], [d, 310, 1], [d, 280, 2], [1, 260, 2], [1, 230, 2]); }
     Game.q = Game.q ?? 0;
-    const q0 = Game.q;
-    if (avg > 0.026 && Game.q < Q.length - 1) Game.q++;
-    else if (avg < 0.0145 && Game.q > 0) Game.q--;
-    if (Game.q !== q0) { const [d, R, l] = Q[Game.q]; Game.cellR = R; if (Paint.on) Paint.level = l; if (d !== G.dpr) { G.dpr = d; G.renderer.setPixelRatio(G.dpr); onResize(); } }
+    if (avg > 0.026 && Game.q < 5) Game.setQ(Game.q + 1);
+    else if (avg < 0.0145 && Game.q > 0) Game.setQ(Game.q - 1);
   }
 }
+Game.setQ = (q) => {
+  const Q = [[G.dprMax, 360], [Math.min(G.dprMax, 1.25), 340], [1, 320], [1, 280], [1, 250], [0.85, 230]];
+  // (the painted look first eases off its mirror and its contact shade; under 1x its ink breaks up)
+  if (Paint.on) { const d = Math.min(G.dprMax, 1.25); Q.splice(0, 9, [G.dprMax, 360, 0], [G.dprMax, 330, 1], [d, 310, 1], [d, 280, 2], [1, 260, 2], [1, 230, 2]); }
+  Game.q = q; const [d, R, l] = Q[q]; Game.cellR = R; if (Paint.on) Paint.level = l; if (d !== G.dpr) { G.dpr = d; G.renderer.setPixelRatio(G.dpr); onResize(); } Game.dprAcc = Game.dprN = 0;
+};
 function isCovered(pos) { const M = Game.W.metro; for (let i = 0; i < M.N; i += 4) { const q = M.pts[i]; if (q.covered && Math.hypot(q.x - pos.x, q.z - pos.z) < 8) return true; } return false; }
 
 function start() { boot().catch(e => { console.error(e); const l = $('loading'); l.hidden = false; l.textContent = 'Something broke while building the city: ' + e.message; }); }

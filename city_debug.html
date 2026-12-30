@@ -100,6 +100,16 @@ body.photo #btnPause, body.photo #touch, body.photo #buttons, body.photo #stickb
   #pause #map { grid-column: 1; grid-row: 1 / span 10; width: min(80vh, 42vw); margin: 0; align-self: start; }
 }
 .card #verRow { margin-top: 18px; }
+/* speed test */
+.two { display: flex; gap: 8px; } .card .two button { padding-left: 8px; padding-right: 8px; }
+#bench { position: fixed; z-index: 7; left: 50%; bottom: calc(20px + var(--sab)); transform: translateX(-50%); display: flex; align-items: center; gap: 12px; width: max-content; max-width: 92vw; box-sizing: border-box; padding: 8px 8px 8px 16px; border-radius: 22px; background: rgba(14,20,30,.62); color: #fff; font-size: 14px; }
+#bench button { padding: 8px 14px; border-radius: 16px; border: 1.5px solid rgba(255,255,255,.55); background: transparent; } body.bench #btnPause, body.bench #buttons, body.bench #stickbase { display: none !important; }
+#benchRes { background: rgba(14,20,30,.55); overflow-y: auto; overflow-x: hidden; padding: 16px 4vw; } #benchRes h3 { margin: 18px 0 4px; font: 500 17px var(--f-title); }
+#benchOut p { margin: 0 0 12px; font-size: 14px; line-height: 1.5; } #benchOut .note { margin-top: 10px; font-size: 12px; opacity: .72; }
+#benchOut table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; } #benchOut th { text-align: left; font-weight: 500; } #benchOut thead th { font-size: 11px; line-height: 1.25; opacity: .7; vertical-align: bottom; padding: 0 0 4px 6px; } #benchOut thead th:first-child { padding-left: 0; }
+#benchOut td, #benchOut thead th:not(:first-child) { text-align: right; } #benchOut td { padding: 5px 0 5px 8px; vertical-align: top; white-space: nowrap; } #benchOut tbody th { padding: 5px 0; } #benchOut tbody tr { border-top: 1px solid rgba(27,26,36,.14); } #benchOut em { display: block; font-style: normal; font-size: 11px; opacity: .65; }
+.bar { position: relative; display: block; height: 5px; margin-top: 5px; border-radius: 3px; background: rgba(27,26,36,.12); } .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: #3f7f6a; } .bar.near i { background: #c08a1e; } .bar.over i { background: #c4432e; } .bar u { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: #1b1a24; }
+#benchRes .row { flex-wrap: wrap; } #benchRes .row button { flex: 1 1 28%; }
 </style>
 <div id="loading"><div><span>building the city…</span><b><i></i></b></div></div>
 </head><body><canvas id="gl"></canvas>
@@ -126,6 +136,14 @@ body.photo #btnPause, body.photo #touch, body.photo #buttons, body.photo #stickb
   <button id="phBack" type="button">back</button><button id="phLook" type="button">as it is</button><button id="phShot" type="button" aria-label="Take the picture"></button>
   <div id="print" hidden><img id="printImg" alt="Your photo"><div class="prow"><button id="phAgain" type="button">another</button><button id="phKeep" type="button">keep it</button></div><small>or press and hold the picture to save it</small></div>
 </div>
+<div id="bench" hidden><span id="benchNow" aria-live="polite"></span><button id="benchStop" type="button">Stop</button></div>
+<div id="benchRes" class="overlay" hidden>
+  <div class="card">
+    <h2>Speed test</h2>
+    <div id="benchOut"></div>
+    <div class="row"><button class="main" id="benchCopy" type="button">Copy the numbers</button><button id="benchAgain" type="button">Test again</button><button id="benchBack" type="button">Back</button></div>
+  </div>
+</div>
 <div id="pause" class="overlay" hidden>
   <div class="card">
     <h2>Resting</h2>
@@ -138,6 +156,7 @@ body.photo #btnPause, body.photo #touch, body.photo #buttons, body.photo #stickb
     <label id="yrow">Season <select id="yr"><option value="auto">as it comes</option><option value="spring">spring</option><option value="summer">summer</option><option value="autumn">autumn</option><option value="winter">winter</option></select></label>
     <label>Outfit <select id="fit"></select></label>
     <label>Graphics <button id="btnLook" type="button"></button></label>
+    <label>Speed <span class="two"><button id="btnBench" type="button">Test it (1 minute)</button><button id="btnBenchLast" type="button" hidden>Last result</button></span></label>
     <div class="row"><button class="main" id="btnResume">Carry on</button><button id="btnPhoto" type="button">Take a photo</button></div>
     <ul class="howto" id="howto"></ul>
     <label id="verRow" hidden><span>Version<br><span id="verDate"></span></span> <button id="btnVersion" type="button">Check for a new version</button></label>
@@ -18962,6 +18981,130 @@ const Photo = (() => {
 })();
 
 // ============================================================
+//  SPEED TEST — how fast the game runs on this device, in numbers. From the pause menu it rides the same lines through
+//  the same places at the same hour and weather, always at full quality, and times every picture:
+//    pictures a second        while the game runs freely (never more than the screen shows: 60, or 30 in Low Power Mode)
+//    the slowest 5 %          the pictures that took longest: what you feel as a hitch
+//    work per picture, in ms  measured apart, waiting for each picture to be finished. This one goes on counting above
+//                             the screen's own limit, so it shows how much room is left
+//  Besides, while you simply play, it keeps a tally of each district's picture times (on this device only).
+// ============================================================
+const Bench = (() => {
+  const RIDE = 4.2, WARM = 1.3, SYNC = 26, LS = 'downtone_bench', LP = 'downtone_play';
+  // name, a point, where it heads (degrees: 0 = +z), hour, options { y: a deck's height, weather }
+  const LINES = [
+    ['Downtown street', 76, -120, 0, 0.42], ['Downtown, night', 76, -120, 0, 0.88], ['Old town square', 277, -440, 352, 0.42, { old: 1 }], ['Old town wall', 0, 0, 0, 0.42, { wall: 1 }],
+    ['Market', 300, 11, 90, 0.42], ['Car park garden', 0, 0, 0, 0.42, { garden: 1 }], ['Greenhouse', 0, 0, 0, 0.42, { glass: 1 }], ['Lakeside', -180, 520, 90, 0.42],
+    ['Forest', -520, -120, 20, 0.42], ['Rain downtown', 76, 40, 0, 0.42, { wx: 'rain' }], ['Downtown again (warm)', 76, -120, 0, 0.42],
+  ];
+  const el = (id) => document.getElementById(id), med = (a, q) => { if (!a.length) return 0; const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(s.length * q))]; }, mean = (a) => a.reduce((s, v) => s + v, 0) / (a.length || 1);
+  let B = null, last = null, T0 = 0, T1 = 0;
+  const px = new Uint8Array(4), load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }, save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const ver = () => (window.DOWNTONE && DOWNTONE.version || 'test').slice(0, 6);
+
+  // where a line starts, in the world as it was built
+  function place(L) {
+    const [name, x, z, deg, hour, o = {}] = L, W = Game.W, D = Math.PI / 180, q = { name, hour, wx: o.wx || 'clear', x, z, dx: Math.sin(deg * D), dz: Math.cos(deg * D), y: null, at: null };
+    if (o.old) q.v = 5;
+    if (o.wall) q.at = (s) => { const a = 0.35 - s / 100, p = Ramparts.pt(a); return [p.x - p.nx * 0.3, Ramparts.Y(a), p.z - p.nz * 0.3]; };
+    if (o.garden) { const s = W.spots.find(s => s.key === 'rooftop'); if (s) Object.assign(q, { x: s.x + 12, z: s.z, dx: -1, dz: 0, y: s.y, v: 4 }); }
+    if (o.glass) { const s = W.spots.find(s => s.key === 'glasshouse'); if (s) Object.assign(q, { x: s.x, z: s.z + 27, dx: 0, dz: -1, v: 4 }); }
+    return q;
+  }
+  const P = (q, s) => q.at ? q.at(s) : [q.x + q.dx * s, q.y, q.z + q.dz * s];
+
+  function start() {
+    if (Game.state !== 'paused' || B) return;
+    Sound.suspend(false); el('pause').hidden = true; document.body.classList.remove('playing'); document.body.classList.add('bench');
+    const p = Game.player, s = (id) => el(id).value;
+    B = { i: -1, stage: 'pace', t: 0, pace: [], rows: [], keep: { pos: p.pos.clone(), yaw: p.yaw, phase: Sky.phase, wx: WX.S.mode, q: Game.q || 0, yr: s('yr') }, stop: false, was: Game.q || 0 };
+    Input.enabled = false; Input.flush(); Game.state = 'play'; Game.noRender = 1; Game.setQ(0); G.renderer.info.autoReset = false;      // (first: how often this screen calls for a picture at all, with nothing drawn)
+    if (WX.year && B.keep.yr === 'auto') WX.year('summer');
+    say('Speed test: measuring the screen'); el('bench').hidden = false;
+  }
+  function say(t) { el('benchNow').textContent = t; }
+  function next() {
+    const L = LINES[++B.i]; if (!L) return finish();
+    const q = B.q = place(L), p = Game.player, a = P(q, 0); B.s = 0; B.t = 0; B.stage = 'warm'; B.frames = []; B.work = []; B.cpu = []; B.gpu = []; B.draw = 0; B.tri = 0;
+    Game.sit = null; Game.noRender = 0; if (WX.S.mode !== q.wx) WX.set(q.wx, true); Sky.phase = q.hour;
+    p.rail = null; p.mode = 'ground'; p.vel.set(0, 0, 0); const y = a[1] != null ? a[1] : Game.W.groundAt(a[0], a[2], terrainAt(a[0], a[2]) + 1.5).y; p.pos.set(a[0], y + 0.05, a[2]); const b = P(q, 3); p.yaw = Math.atan2(b[0] - a[0], b[2] - a[2]);
+    Game.cam.snap(p); Game.cam.yaw = p.yaw; Game.W.updateCells(p.pos.x, p.pos.z, 360); Game.cellT = 0;
+    say(`Speed test ${B.i + 1} of ${LINES.length}: ${q.name}`);
+  }
+  // takes the place of the player's own moves (called by the loop while a test runs): along the line, with all the usual physics and camera work
+  function ride(dt, now) {
+    if (B.stage === 'pace') { return; }
+    const q = B.q, p = Game.player, v = q.v || 7; B.s += v * dt; const a = P(q, B.s), b = P(q, B.s + 0.5), l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1;
+    p.grindCD = 9; p.vel.x = (b[0] - a[0]) / l * v; p.vel.z = (b[2] - a[2]) / l * v; p.update(dt, Game.cam.yaw, now); p.pos.x = a[0]; p.pos.z = a[2]; if (a[1] != null) { p.pos.y = a[1]; p.vel.y = 0; p.mode = 'ground'; } Sky.phase = q.hour;
+  }
+  const begin = () => { T0 = performance.now(); if (B) G.renderer.info.reset(); }, drawn = () => { T1 = performance.now(); };
+  // after the picture has been handed over
+  function end(now, raw) {
+    if (!B) { tally(raw); return; }
+    if (B.stop) return finish();
+    B.t += raw; const T2 = performance.now(), ms = raw * 1000;
+    if (B.stage === 'pace') { if (B.t > 0.3) B.pace.push(ms); if (B.pace.length >= 45) { B.beat = med(B.pace, 0.5); next(); } return; }
+    if (B.stage === 'warm') { if (B.t > WARM) { B.stage = 'free'; B.t = 0; } return; }
+    if (B.stage === 'free') { if (B.frames.length || B.t > 0) B.frames.push(ms); if (B.t > RIDE) { B.stage = 'sync'; B.n = 0; } return; }
+    // timed one by one: ask for one pixel back, which only comes once everything before it has been drawn
+    const gl = G.renderer.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const T3 = performance.now();
+    if (B.n++ > 1) { B.cpu.push(T2 - T0); B.gpu.push(T3 - T2); B.work.push(T3 - T0); B.logic = (B.logic || 0) + T1 - T0; const I = G.renderer.info.render; B.draw = Math.max(B.draw, I.calls); B.tri = Math.max(B.tri, I.triangles); }
+    if (B.n >= SYNC) {
+      const f = B.frames, w = f.slice().sort((x, y) => y - x), n5 = Math.max(1, Math.round(f.length * 0.05));
+      B.rows.push({ name: B.q.name, fps: 1000 / mean(f), low: 1000 / mean(w.slice(0, n5)), long: w[0], miss: f.filter(m => m > B.beat * 1.5).length / f.length, work: med(B.work, 0.5), cpu: mean(B.cpu), logic: B.logic / B.cpu.length, gpu: mean(B.gpu), draw: B.draw, tri: B.tri }); B.logic = 0; next();
+    }
+  }
+  function finish() {
+    const k = B.keep, p = Game.player, rows = B.rows, beat = B.beat || 16.7, was = B.was, whole = rows.length === LINES.length; B = null;
+    G.renderer.info.autoReset = true; Game.noRender = 0; Game.setQ(k.q); if (WX.S.mode !== k.wx) WX.set(k.wx, true); if (k.yr === 'auto' && WX.year) WX.year('auto'); Sky.phase = k.phase; p.pos.copy(k.pos); p.yaw = k.yaw; p.vel.set(0, 0, 0); p.mode = 'ground'; p.hop = null; Game.cam.snap(p); Game.cam.yaw = p.yaw; Game.W.updateCells(p.pos.x, p.pos.z, 360);
+    el('bench').hidden = true; document.body.classList.remove('bench'); document.body.classList.add('playing'); pause(true);
+    if (!rows.length) return;
+    const g = G.renderer.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'), before = load(LS, []);
+    last = { at: Date.now(), ver: ver(), beat, was, whole, rows, chip: x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : '', px: [G.renderer.domElement.width, G.renderer.domElement.height], dpr: G.dprMax, screen: [screen.width, screen.height, window.devicePixelRatio], load: Game.loadMs || 0, look: Paint.on ? 'painted' : 'simple', app: matchMedia('(display-mode: standalone)').matches || !!navigator.standalone };
+    if (whole) { before.push(last); save(LS, before.slice(-6)); }
+    show(last);
+  }
+
+  // ---------- while you play: a tally of picture times for each district ----------
+  let play = null, since = 0;
+  function tally(raw) {
+    if (Game.state !== 'play' || Game.noRender || raw > 0.4 || raw <= 0 || Game.t < 5) return;
+    if (!play) { play = load(LP, null); if (!play || play.ver !== ver()) play = { ver: ver(), d: {} }; }
+    const k = Sound.place || '?', D = play.d[k] || (play.d[k] = { n: 0, ms: 0, h: new Array(41).fill(0), q: 0 }), ms = raw * 1000; D.n++; D.ms += ms; D.q += Game.q || 0; D.h[Math.min(40, Math.floor(ms / 2.5))]++;
+    if ((since += raw) > 20) { since = 0; save(LP, play); }
+  }
+  const played = () => { const L = play || load(LP, null); if (!L || L.ver !== ver()) return []; return Object.entries(L.d).filter(([, D]) => D.ms > 15000).map(([k, D]) => { let n = 0, s = 0, want = D.n * 0.05; for (let i = 40; i >= 0 && n < want; i--) { const c = Math.min(D.h[i], want - n); n += c; s += c * (i + 0.5) * 2.5; } return { name: k === 'lido' ? 'Lido' : k === 'isle' ? 'Isle' : (PLAN.byKey[k] || { name: k }).name, min: D.ms / 60000, fps: 1000 * D.n / D.ms, low: n ? 1000 * n / s : 0, q: D.q / D.n }; }).sort((a, b) => b.min - a.min); };
+
+  // ---------- the results ----------
+  const f0 = (v) => String(Math.round(v)), f1 = (v) => v.toFixed(1), cap = (R) => Math.min(60, Math.round(1000 / R.beat)), DUE = 1000 / 60;      // (the measure is always 60 a second: 16.7 ms for each picture)
+  const previous = (R) => { const L = load(LS, []).filter(o => o.at !== R.at && o.look === R.look); return L.length ? L[L.length - 1] : null; };
+  function verdict(R) {
+    const c = cap(R), slow = R.rows.filter(r => r.fps < c * 0.93), worst = R.rows.slice().sort((a, b) => b.work - a.work)[0], room = DUE - Math.max(...R.rows.map(r => r.work));
+    return (c < 45 ? `This screen only asks for ${c} pictures a second right now: is Low Power Mode on? ` : '') + (slow.length ? `It falls short of ${c} a second in ${slow.length} of ${R.rows.length} places, most at “${slow.slice().sort((a, b) => a.fps - b.fps)[0].name}”.` : `It holds ${c} pictures a second everywhere.`) + ` The heaviest place is “${worst.name}”: ${f0(worst.work)} ms of work for each picture${room > 1 ? `, out of ${f1(DUE)} ms, so ${f0(room / DUE * 100)} % is to spare` : `; at 60 a second there are ${f1(DUE)} ms`}.`;
+  }
+  function text(R) {
+    const o = previous(R), pad = (s, n) => String(s).padEnd(n), lp = (s, n) => String(s).padStart(n), L = [`Downtone speed test · version ${R.ver} · ${new Date(R.at).toISOString().slice(0, 16).replace('T', ' ')} UTC`, `${R.chip || 'graphics chip not named'} · screen ${R.screen.join(' x ')} · drawn at ${R.px.join(' x ')} · ${R.look} · ${R.app ? 'home screen' : 'browser'} · ${/OS (\d+_\d+)/.test(navigator.userAgent) ? 'iOS ' + RegExp.$1.replace('_', '.') : navigator.platform}`, `screen rate ${cap(R)}/s · city built in ${f1(R.load / 1000)} s · quality step in play before the test: ${R.was} (0 = full)`, '', pad('place', 24) + ['fps', 'low5%', 'miss%', 'longest', 'work', 'cpu', 'logic', 'gpu', 'draws', 'ktri'].map(s => lp(s, 8)).join('')];
+    for (const r of R.rows) L.push(pad(r.name, 24) + [f1(r.fps), f1(r.low), f1(r.miss * 100), f0(r.long), f1(r.work), f1(r.cpu), f1(r.logic), f1(r.gpu), r.draw, f0(r.tri / 1000)].map(s => lp(s, 8)).join(''));
+    if (o) { L.push('', `the test before (version ${o.ver}, ${new Date(o.at).toISOString().slice(0, 16).replace('T', ' ')} UTC): fps / work`); for (const r of o.rows) L.push(pad(r.name, 24) + lp(f1(r.fps), 8) + lp(f1(r.work), 8)); }
+    const pl = played(); if (pl.length) { L.push('', 'while playing (this version): minutes, fps, low5%, mean quality step'); for (const r of pl) L.push(pad(r.name, 24) + [f1(r.min), f1(r.fps), f1(r.low), f1(r.q)].map(s => lp(s, 8)).join('')); }
+    return L.join('\n');
+  }
+  function show(R) {
+    const o = previous(R), c = cap(R), pl = played(), scale = Math.max(DUE * 1.35, ...R.rows.map(r => r.work)), was = (r) => { const q = o && o.rows.find(p => p.name === r.name); return q ? r.work - q.work : null; };
+    const row = (r) => { const d = was(r), tone = r.work > DUE ? 'over' : r.work > DUE * 0.8 ? 'near' : 'ok'; return `<tr><th scope="row">${r.name}<span class="bar ${tone}"><i style="width:${(Math.min(1, r.work / scale) * 100).toFixed(1)}%"></i><u style="left:${(DUE / scale * 100).toFixed(1)}%"></u></span></th><td>${f0(r.fps)}</td><td>${f0(r.low)}</td><td>${f1(r.work)}${d === null ? '' : `<em>${d > 0 ? '+' : '−'}${f1(Math.abs(d))}</em>`}</td></tr>`; };
+    el('benchOut').innerHTML = `<p class="lead">${verdict(R)}</p><table><thead><tr><th scope="col">Place</th><th scope="col">Pictures<br>a second</th><th scope="col">Slowest<br>5 %</th><th scope="col">Work,<br>ms</th></tr></thead><tbody>${R.rows.map(row).join('')}</tbody></table><p class="note">The bar is the work for one picture. The mark on it is ${f1(DUE)} ms: past it, full quality can’t keep up with 60 a second, and in play the game softens the picture a little to stay smooth.${o ? ` Small figures: the change in work since the test before (${new Date(o.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}).` : ''}</p>` + (pl.length ? `<h3>While you played</h3><table><thead><tr><th scope="col">District</th><th scope="col">Pictures<br>a second</th><th scope="col">Slowest<br>5 %</th><th scope="col">Minutes</th></tr></thead><tbody>${pl.map(r => `<tr><th scope="row">${r.name}</th><td>${f0(r.fps)}</td><td>${f0(r.low)}</td><td>${f1(r.min)}</td></tr>`).join('')}</tbody></table>` : '');
+    el('benchCopy').textContent = 'Copy the numbers'; el('benchRes').hidden = false; el('pause').hidden = true; last = R;
+  }
+  function init() {
+    el('btnBench').onclick = start; el('benchStop').onclick = () => { if (B) B.stop = true; };
+    const L = load(LS, []); last = L[L.length - 1] || null; el('btnBenchLast').hidden = !last; el('btnBenchLast').onclick = () => last && show(last);
+    el('benchBack').onclick = () => { el('benchRes').hidden = true; el('pause').hidden = false; el('btnBenchLast').hidden = !last; }; el('benchAgain').onclick = () => { el('benchRes').hidden = true; start(); };
+    el('benchCopy').onclick = async () => { const t = text(last); let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch (e) { const a = document.createElement('textarea'); a.value = t; a.readOnly = true; a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select(); a.setSelectionRange(0, t.length); try { ok = document.execCommand('copy'); } catch (e2) {} a.remove(); } el('benchCopy').textContent = ok ? 'Copied' : 'Copying is blocked here'; };
+  }
+  return { init, start, ride, begin, drawn, end, text, place, LINES, get on() { return !!B; }, get last() { return last; }, stop() { if (B) B.stop = true; } };
+})();
+
+// ============================================================
 //  OFFLINE — the game is saved on the device at the first visit and opens from there ever after (city-sw.js serves it).
 //  A look at the small file city-version.json says whether a newer one exists; it is only downloaded when you ask for it.
 //  A new version is fetched whole and checked file by file (SHA-256) before it replaces the old one: a lost connection
@@ -19211,7 +19354,7 @@ async function boot() {
   bindUI();
   if (U.isTouch) document.body.classList.add('touch');
   await step('waking everyone up', 0.94); await warmUp(W);
-  $('loading').hidden = true; $('title').hidden = false; Game.state = 'title'; Offline.init();
+  $('loading').hidden = true; $('title').hidden = false; Game.state = 'title'; Game.loadMs = performance.now(); Offline.init();
   Game.last = performance.now();
   requestAnimationFrame(loop);
 }
@@ -19245,16 +19388,17 @@ function bindUI() {
     Game.cam.snap(p); Game.cam.yaw = p.yaw; Game.hintT = 0; Game.cellT = 0; Game.dprAcc = Game.dprN = 0;      // (the detail for here on the very first frame)
   };
   $('title').addEventListener('pointerdown', begin);
-  window.addEventListener('keydown', (e) => { if (Game.state === 'title' && (e.code === 'Space' || e.code === 'Enter')) begin(); if (e.code === 'Escape' || e.code === 'KeyP') pause(Game.state === 'play'); });
+  window.addEventListener('keydown', (e) => { if (Game.state === 'title' && (e.code === 'Space' || e.code === 'Enter')) begin(); if (e.code === 'Escape' || e.code === 'KeyP') Bench.on ? Bench.stop() : pause(Game.state === 'play'); });
   $('btnPause').onclick = () => pause(true);
   $('btnResume').onclick = () => pause(false); $('btnPhoto').onclick = () => Photo.open();
   $('btnLook').textContent = Paint.on ? 'Painted' : 'Simple'; $('btnLook').onclick = () => Paint.set(Paint.on ? 'classic' : 'painted');       // (reloads the page)
+  Bench.init();
   $('volMusic').oninput = (e) => Sound.setVolume(+e.target.value / 100, null);
   $('volFx').oninput = (e) => Sound.setVolume(null, +e.target.value / 100);
   { const w = $('wx'); w.value = WX.S.mode; w.onchange = () => WX.set(w.value, true); const y = $('yr'); y.onchange = () => WX.year(y.value); if (!Paint.on) $('yrow').hidden = true; }
   { const o = $('fit'); for (const l of Skater.LOOKS) o.add(new Option(l.name, l.id)); o.value = Skater.look().id; o.onchange = () => Skater.wear(o.value); Glide.dress(Skater.look().wing); }
   $('tod').oninput = (e) => { Sky.phase = (+e.target.value / 100 + 0.0) % 1; Sky.update(0, G.camera.position); };
-  document.addEventListener('visibilitychange', () => { if (document.hidden && Game.state === 'play') pause(true); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && Bench.on) Bench.stop(); else if (document.hidden && Game.state === 'play') pause(true); });
 }
 // the pause-menu map: districts, water, roads, the metro and its stations, and you
 function drawMap(cv) {
@@ -19493,7 +19637,7 @@ function updateListening(dt) {
 // ---------- main loop ----------
 function loop(now) {
   requestAnimationFrame(loop);
-  let dt = (now - Game.last) / 1000; Game.last = now;
+  let dt = (now - Game.last) / 1000; Game.last = now; const raw = dt; Bench.begin();
   if (dt > 0.1) dt = 0.1; if (dt <= 0) dt = 0.001;
   Game.t += dt;
   const W = Game.W, p = Game.player;
@@ -19505,7 +19649,8 @@ function loop(now) {
     // safety net: nobody falls out of the world
     Game.cam.indoor = (W.indoor || []).some(r => p.pos.x > r[0] && p.pos.x < r[2] && p.pos.z > r[1] && p.pos.z < r[3] && p.pos.y < r[4]) || p.pos.y < terrainAt(p.pos.x, p.pos.z) - 3.5 && !!(W.metro && W.metro.pts.some((q, i) => i % 4 === 0 && Math.abs(q.x - p.pos.x) < 60 && Math.abs(q.z - p.pos.z) < 60 && q.y < p.pos.y + 3 && (q.bored)));
     if (p.pos.y < -40 || p.pos.y < terrainAt(p.pos.x, p.pos.z) - 70 || !isFinite(p.pos.y)) { getUp(); Game.cam.snap(p); }
-    if (Game.swim > 0) {
+    if (Bench.on) Bench.ride(dt, now);
+    else if (Game.swim > 0) {
       Game.swim -= dt; Input.flush(); p.vel.multiplyScalar(0.9);
       if (Game.swim <= 0.6 && !Game.swimDone) { Game.swimDone = true; safeSpot(); p.respawn(false); Game.cam.snap(p); Game.cam.yaw = p.yaw; }
       if (Game.swim <= 0) { Game.swimDone = false; $('fade').classList.remove('on'); }
@@ -19558,22 +19703,24 @@ function loop(now) {
   BANK.step(Game.state === 'title' ? 9 : 3);
   Game.cellT = (Game.cellT || 0) - dt;
   if (Game.cellT <= 0 && Game.state !== 'photo') { Game.cellT = 0.25; W.updateCells(G.camera.position.x, G.camera.position.z, Game.cellR || 360); }
-  if (!Game.noRender) { if (Paint.on) Paint.render(G.scene, G.camera); else G.renderer.render(G.scene, G.camera); }
+  Bench.drawn(); if (!Game.noRender) { if (Paint.on) Paint.render(G.scene, G.camera); else G.renderer.render(G.scene, G.camera); }
+  Bench.end(now, raw); if (Bench.on) return;      // (a speed test times the picture just drawn, and is always run at full quality)
   // adaptive resolution
   Game.dprAcc += dt; Game.dprN++;
   if (Game.dprN >= 90) {
     const avg = Game.dprAcc / Game.dprN; Game.dprAcc = 0; Game.dprN = 0;
     // quality steps: sharpness first down to 1x, then how far the detailed city reaches, then a little blur
-    const Q = [[G.dprMax, 360], [Math.min(G.dprMax, 1.25), 340], [1, 320], [1, 280], [1, 250], [0.85, 230]];
-    // (the painted look first eases off its mirror and its contact shade; under 1x its ink breaks up)
-    if (Paint.on) { const d = Math.min(G.dprMax, 1.25); Q.splice(0, 9, [G.dprMax, 360, 0], [G.dprMax, 330, 1], [d, 310, 1], [d, 280, 2], [1, 260, 2], [1, 230, 2]); }
     Game.q = Game.q ?? 0;
-    const q0 = Game.q;
-    if (avg > 0.026 && Game.q < Q.length - 1) Game.q++;
-    else if (avg < 0.0145 && Game.q > 0) Game.q--;
-    if (Game.q !== q0) { const [d, R, l] = Q[Game.q]; Game.cellR = R; if (Paint.on) Paint.level = l; if (d !== G.dpr) { G.dpr = d; G.renderer.setPixelRatio(G.dpr); onResize(); } }
+    if (avg > 0.026 && Game.q < 5) Game.setQ(Game.q + 1);
+    else if (avg < 0.0145 && Game.q > 0) Game.setQ(Game.q - 1);
   }
 }
+Game.setQ = (q) => {
+  const Q = [[G.dprMax, 360], [Math.min(G.dprMax, 1.25), 340], [1, 320], [1, 280], [1, 250], [0.85, 230]];
+  // (the painted look first eases off its mirror and its contact shade; under 1x its ink breaks up)
+  if (Paint.on) { const d = Math.min(G.dprMax, 1.25); Q.splice(0, 9, [G.dprMax, 360, 0], [G.dprMax, 330, 1], [d, 310, 1], [d, 280, 2], [1, 260, 2], [1, 230, 2]); }
+  Game.q = q; const [d, R, l] = Q[q]; Game.cellR = R; if (Paint.on) Paint.level = l; if (d !== G.dpr) { G.dpr = d; G.renderer.setPixelRatio(G.dpr); onResize(); } Game.dprAcc = Game.dprN = 0;
+};
 function isCovered(pos) { const M = Game.W.metro; for (let i = 0; i < M.N; i += 4) { const q = M.pts[i]; if (q.covered && Math.hypot(q.x - pos.x, q.z - pos.z) < 8) return true; } return false; }
 
 function start() { boot().catch(e => { console.error(e); const l = $('loading'); l.hidden = false; l.textContent = 'Something broke while building the city: ' + e.message; }); }
