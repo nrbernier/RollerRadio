@@ -10363,7 +10363,12 @@ const Arsenal = (() => {
   let D = null;
   function build(H) {
     const { K, W, B, F, S } = H, r = U.rng(6161), put = H.put, SH = H.SH, PK = Port.kit(H, r), { panel, archBand, cornice, balcony, door, pine, plane, ring, deco, fine } = PK, roofs = [];
-    H.patch([344, 213, 536, 238], '#c6b496', 'walk', 0.05); H.patch([344, 238, 532, 264], '#b3a68e', 'cobble', 0.05);
+    // one paving all the way, the docks' own pattern: warm by the market, greyer step by step until it is the docks' grey (it
+    // was a carpet of other stones laid on them, with square corners)
+    { const c0 = new THREE.Color('#c9b592'), c1 = new THREE.Color('#8c877e'), c = new THREE.Color(), sm = (a, b, v) => U.smooth(U.clamp((v - a) / (b - a), 0, 1));
+      for (let z = 213; z < 291; z += 2) for (let x = 304; x < 544; x += 4) { const west = x < 344; if (west && z < 258) continue; if (!H.clearOf(x + 1, z, x + 3, z + 2, -1.5)) continue; const t = 1 - (1 - sm(228, 286, z)) * sm(306, 366, x + (258 - Math.min(z, 258)) * 2); if (t > 0.985) continue; H.patch([x, z, x + 4, z + 2], '#' + c.copy(c0).lerp(c1, t).getHexString(), 'walk', 0.035); } }
+    // a low wall where the paving meets the meadow
+    H.ledge([[343.6, 221], [343.6, 244]], { h: 0.55, w: 0.5, color: STONE, top: LIME }); for (let k = 0; k < 8; k++) put(SH.ICO, 341.8 - r() * 1.2, terrainAt(342, 222 + k * 3) + 0.4, 222.5 + k * 3 + r(), 1.0 + r() * 0.4, 0.75, 1.0, pick(r, ['#5f9a4a', '#6fa552', '#4f8a44']), 'vine', 0.03);
 
     // ---------- the ropewalk: bays of round arches between piers, one roof from end to end ----------
     { const { x0, x1, z0, z1, gap } = RW, lo = groundSpan(x0, z0, x1, z1), top = lo[1] + 4.6, rise = 1.9, col = '#ecd2a0', mz = (z0 + z1) / 2, parts = [[x0, 389], [389, gap[0]], [gap[1], 464], [464, x1]];
