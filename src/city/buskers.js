@@ -90,6 +90,12 @@ const Busker = (() => {
     { // the singer's score, open in her left hand
       const F = (s) => new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-0.75, s * 0.28, 0, 'YXZ')).setPosition(0.09, 1.235, 0.375); P.voice = []; for (const s of [-1, 1]) for (const [w, h, t, z, c] of [[0.165, 0.235, 0.008, 0, '#8a2f3a'], [0.150, 0.215, 0.006, 0.007, PEARL]]) P.voice.push([new THREE.BoxGeometry(w, h, t), F(s).multiply(T4(s * 0.083, 0, z)), c]); for (const s of [-1, 1]) for (let i = 0; i < 6; i++) P.voice.push([new THREE.BoxGeometry(0.115, 0.004, 0.002), F(s).multiply(T4(s * 0.083, 0.075 - i * 0.030, 0.0115)), '#6a6470']);
     }
+    { // the lyre: a tortoise's shell under a skin, two horns, a yoke, seven strings; held against the left side
+      const o = P.lyre = [], F = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-0.10, 0.30, -0.16)).setPosition(0.09, 1.10, 0.265), c0 = '#7a4a26', q = (e) => { e[1] = e[1] ? F.clone().multiply(e[1]) : F; o.push(e); };
+      q(ball([0, 0, -0.03], 0.155, 0.135, 0.085, '#8a5a2c', 14)); q(ball([0, 0, 0.012], 0.140, 0.120, 0.050, '#efe0bf', 14)); for (const [x, y] of [[0, 0.06], [-0.07, -0.02], [0.07, -0.02], [0, -0.08]]) q(ball([x, y, -0.095 + (x * x + y * y) * 4], 0.035, 0.032, 0.02, '#5a3a1e', 7));
+      for (const s of [-1, 1]) q(pipe([[s * 0.095, 0.07, 0.0], [s * 0.175, 0.20, 0.02], [s * 0.165, 0.33, 0.015], [s * 0.115, 0.435, -0.005]], 0.0135, c0, 16, 7)); q(rod([-0.175, 0.405, 0.006], [0.175, 0.405, 0.006], 0.011, 0.011, c0, 8)); for (const s of [-1, 1]) q(ball([s * 0.178, 0.405, 0.006], 0.018, 0.018, 0.018, '#e2aa3a', 8)); q(box([0, -0.055, 0.062], [0.09, 0.012, 0.014], '#4a2818')); for (let i = 0; i < 7; i++) q(rod([-0.036 + i * 0.012, -0.055, 0.070], [-0.066 + i * 0.022, 0.405, 0.019], 0.0014, 0.0014, '#fff6e0', 4)); }
+    { // the aulos: two reed pipes, one for each hand, and a strap round the cheeks
+      const o = P.aulos = []; for (const s of [-1, 1]) { const a = [s * 0.012, 1.568, 0.175], b = [s * 0.175, 1.270, 0.555], at = (t, h = 0) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + h, a[2] + (b[2] - a[2]) * t + h * 0.8]; o.push(rod(a, at(0.10), 0.007, 0.009, '#e8d8a0', 8), ball(at(0.13), 0.017, 0.022, 0.017, '#f0e2c0', 9), rod(at(0.15), b, 0.0125, 0.0145, '#c98a4a', 11), rod(at(0.97), b, 0.018, 0.019, '#e2aa3a', 11)); for (const t of [0.32, 0.58]) o.push(rod(at(t - 0.008), at(t + 0.008), 0.0165, 0.0165, '#e2aa3a', 11)); for (let i = 0; i < 5; i++) o.push(ball(at(0.40 + i * 0.105, 0.011), 0.0055, 0.0055, 0.0055, DARK, 6)); } }
     P.tenor = P.voice.map(([g, m, c]) => [g.clone(), m, c === '#8a2f3a' ? '#2f4a6a' : c]);
     return P;
   }
@@ -103,6 +109,8 @@ const Busker = (() => {
     else if (k === 'trumpet') { set(H.l, 0.045, 1.525, 0.45); set(H.r, -0.022, 1.615 + f, 0.462); }
     else if (k === 'flute') { set(H.l, -0.175, 1.545 + f, 0.225); set(H.r, -0.405, 1.535 - f, 0.250); H.sway = sl * 0.13; }
     else if (k === 'oud') { const q = S(b * PI * 4); _p.set(0.012, 0.0 + q * 0.035, 0.055).applyMatrix4(OUD); set(H.r, _p.x, _p.y, _p.z); _p.set(0.012, 0.345 + S(b * PI / 2) * 0.05, 0.030).applyMatrix4(OUD); set(H.l, _p.x, _p.y - 0.01, _p.z); H.sway = sl * 0.08; }
+    else if (k === 'aulos') { set(H.l, 0.105, 1.40 + f, 0.395); set(H.r, -0.105, 1.40 - f, 0.395); H.sway = sl * 0.10; H.bob *= 1.3; }
+    else if (k === 'lyre') { const q = S(b * PI * 2); set(H.r, 0.005 + q * 0.045, 1.13 + q * 0.012, 0.365); set(H.l, 0.175, 1.33 + f * 2, 0.235); H.sway = sl * 0.08; }
     else if (k === 'accordion') { H.open = 0.12 + 0.13 * (0.5 - 0.5 * Math.cos(b * PI / 2)); set(H.r, -0.268, 1.145 + f * 3, 0.325); set(H.l, 0.10 + H.open, 1.135, 0.275); H.sway = sl * 0.12; }
     else if (k === 'violin') { const q = 0.33 + 0.13 * S(b * PI) + 0.02 * S(b * PI * 4); set(H.r, BOWX.x + BOWD.x * q, BOWX.y + BOWD.y * q, BOWX.z + BOWD.z * q); _p.set(0.004, 0.405 + S(b * PI / 2) * 0.02, -0.004).applyMatrix4(VIO); set(H.l, _p.x, _p.y - 0.015, _p.z); H.sway = sl * 0.12; }
     else if (k === 'synth') { const a = Math.max(0, S(b * PI * 2)), c = Math.max(0, S(b * PI * 4 + 1)); set(H.l, 0.17 + S(b * PI / 4) * 0.05, 1.085 + a * 0.03, 0.40); set(H.r, -0.20 + S(b * PI / 2) * 0.10, 1.085 + c * 0.03, 0.40); H.bob = Math.abs(S(b * PI)) * 0.03; H.sway = sl * 0.10; }
@@ -138,6 +146,8 @@ const Busker = (() => {
     voice: { style: 'business', torso: 'dress', top: 0x9c2438, pants: 0x9c2438, leg: 'bare', hat: null, skin: 0x8a5636, hair: 0x1f1a18, hairV: 'long', rug: ['#9c2438', '#e8c87a'], look: { hair: 'bun' } },
     tenor: { style: 'business', torso: 'jacket', top: 0x2a2f4a, pants: 0x24222c, leg: 'trousers', hat: null, skin: 0xd9a07a, hair: 0x2a1c14, hairV: 'short', rug: ['#1f2a44', '#e8c87a'], look: { hair: 'curls', beard: true } },
     violin: { style: 'business', torso: 'jacket', top: 0x24222c, pants: 0x24222c, leg: 'trousers', hat: null, skin: 0xefc4a0, hair: 0x9a9088, hairV: 'short', rug: ['#1f2a44', '#e8c87a'], look: { hair: 'short', spec: true } },
+    lyre: { style: 'oldtown', torso: 'dress', top: 0xf2ead8, pants: 0xf2ead8, leg: 'bare', hat: null, skin: 0xd9a07a, hair: 0x2a1c14, hairV: 'long', rug: ['#b8604a', '#f2e8d2'], look: { hair: 'bun' } },
+    aulos: { style: 'market', torso: 'dress', top: 0xc9853a, pants: 0xc9853a, leg: 'bare', hat: null, skin: 0x9a6238, hair: 0x1f1a18, hairV: 'short', rug: ['#b8604a', '#f2e8d2'], look: { hair: 'curls', beard: true } },
     pan: { style: 'lake', torso: 'tee', top: 0xf2b632, pants: 0x2f6f8f, leg: 'trousers', hat: null, skin: 0x5e3822, hair: 0x18141a, hairV: 'short', rug: ['#3aa88a', '#f2c14e'], look: { hair: 'curls', shorts: true } },
   };
   // a round wooden podium with a rug on it, the instrument's case open in front with its lining and a few coins, a flask

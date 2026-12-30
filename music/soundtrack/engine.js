@@ -246,7 +246,7 @@ const MIX = {
     '>isle': { psalt: 16, pluck: 14, recorder: 6, frame: 0, _: 4 },
   },
   // how far the band steps back for a spot, when you stand right in it (1: silent)
-  ROOM: { castle: 0.95, diner: 0.93, museum: 0.93, baths: 0.94, library: 0.96, opera: 0.96, underground: 0.97, arcade: 0.92, cinema: 0.93, busk_trumpet: 0.5, busk_oud: 0.5, busk_accordion: 0.5, busk_pan: 0.5, busk_flute: 0.5, busk_sax: 0.5, rooftop: 0.5, bandstand: 0.96, carousel: 0.96, march: 0.45, rink: 0.4, fair: 0.4, ferrisride: 0.96, stalls: 0.96, belltower: 0.96, crag: 0.5, glasshouse: 0.96, ship: 0.96, stacks: 0.96, watertower: 0.96, arch: 0.96, lighthouse: 0.96, skydeck: 0.96, site: 0.96, cellar: 0.96 },
+  ROOM: { castle: 0.95, diner: 0.93, museum: 0.93, baths: 0.94, library: 0.96, opera: 0.96, underground: 0.97, arcade: 0.92, cinema: 0.93, busk_trumpet: 0.5, busk_oud: 0.5, busk_accordion: 0.5, busk_pan: 0.5, busk_flute: 0.5, busk_sax: 0.5, rooftop: 0.5, bandstand: 0.96, carousel: 0.96, march: 0.45, rink: 0.4, fair: 0.4, ferrisride: 0.96, stalls: 0.96, belltower: 0.96, crag: 0.5, glasshouse: 0.96, ship: 0.96, stacks: 0.96, watertower: 0.96, arch: 0.96, lighthouse: 0.96, skydeck: 0.96, site: 0.96, cellar: 0.96, roman: 0.96 },
   GRIND: 0.7,      // … and while you grind (3 dB)
   db(who, k) { const T = MIX.T[who]; return T ? T[k] ?? T._ ?? 0 : 0; },
   gain: (who, k) => Math.pow(10, MIX.db(who, k) / 20),
@@ -1047,6 +1047,20 @@ const PIECES = (() => {
     add('kick', 'drum', beat('x......x..x.....|x......x..x..o..')); add('snare', 'drum', beat('....x.......x...|....x..-....x..-')); add('hat', 'drum', beat('o.x.o.x.o.x.o.xo')); add('crackle', 'fx', beat('o-.o.-o..-.o-..o|.o-..o.-o..-.o.-'));
   });
 
+  // ---------- THE ROMAN THEATRE: the Seikilos song (Asia Minor, first or second century: the oldest whole tune there is), its four
+  // lines as they are read today: the lyre alone, then the double pipe; and a dance of our own in the same scale. A Mixolydian, no
+  // harmony, only open fifths and a drone, as far as anyone knows ----------
+  piece('roman', { style: 'ancient, after the Seikilos song', key: 57, mode: 'mixolydian', bar: 12, r: 0.5, ch: `A2/A3,E4,A4 | A2/A3,E4,A4 G2/G3,D4,G4 | A2/A3,E4,A4 G2/G3,D4,G4 | D3/A3,D4,A4 E2/E3,B3,E4 | A2/A3,E4,A4 | A2/A3,E4,A4 G2/G3,D4,G4 | A2/A3,E4,A4 G2/G3,D4,G4 | D3/A3,D4,A4 E2/E3,B3,E4
+    | A2/A3,E4,A4 | D3/A3,D4,A4 G2/G3,D4,G4 | A2/A3,E4,A4 D3/A3,D4,A4 | A2/A3,E4,A4 | D3/A3,D4,A4 | G2/G3,D4,G4 A2/A3,E4,A4 | G2/G3,D4,G4 | A2/A3,E4,A4` }, () => {
+    const SK = `A4:1 E5:2 E5:3 C#5:1 D5:1 E5:1 D5:3 | C#5:1 D5:2 E5:1 D5:1 C#5:1 B4:1 A4:1 B4:1 G4:3 | A4:1 C#5:1 E5:1 D5:1 C#5:1 D5:1 C#5:1 A4:1 B4:1 G4:3 | A4:1 C#5:1 B4:1 D5:1 E5:1 C#5:1 A4:1 A4:1 A4:1 F#4:1 E4:2`;
+    const M = line(SK + ' | ' + SK + ` | E5:1 F#5:1 G5:1 F#5:1 E5:1 D5:1 E5:3 A4:3 | D5:1 E5:1 F#5:1 E5:1 D5:1 C#5:1 D5:3 G4:3 | E5:1 F#5:1 G5:1 A5:3 G5:1 F#5:1 E5:1 F#5:3 | E5:2 D5:1 C#5:1 B4:1 C#5:1 A4:6 | A5:3 G5:1 F#5:1 E5:1 F#5:3 D5:3 | G5:2 F#5:1 E5:1 D5:1 E5:1 C#5:3 A4:3 | D5:1 C#5:1 B4:1 C#5:1 D5:1 E5:1 F#5:1 E5:1 D5:1 B4:3 | C#5:2 B4:1 A4:1 B4:1 G4:1 A4:6`);
+    add('psalt', 'lead', bars(M, 0, 4)); add('aulos', 'lead', bars(M, 4, 16)); add('psalt', 'second', bars(M, 4, 16).map((e, i) => [e[0], e[1], e[2], i % 3 ? 0.75 : 1]), { pan: -0.5 });
+    add('aulos', 'second', [...line(`A4:12 | A4:6 G4:6 | A4:6 G4:6 | A4:6 E4:6`, 4), ...under(bars(M, 8, 16), -1, 1)], { pan: 0.4 }); add('chant', 'second', oct(bars(M, 0, 4), -12), { when: q => q % 2 });
+    add('psalt', 'second', bars(work(([p, l, b, n]) => Array.from({ length: l }, (_, k) => [k, n[[0, 1, 2, 1, 2, 1][k % 6]], 1, k % 3 ? 0.7 : 1])), 0, 8), { pan: 0.35 });
+    add('harp', 'chord', work(([p, l, b, n]) => l > 6 ? [[0, b + 12, 3], [3, n[1], 2, 0.6], [4, n[2], 2, 0.5], [6, n[0], 3, 0.8], [9, n[1], 2, 0.6], [10, n[2], 2, 0.5]] : [[0, b + 12, 3], [3, n[1], 2, 0.6], [4, n[2], 2, 0.5]])); add('upright', 'bass', work(([p, l, b]) => [[0, up(b, 38), Math.min(l, 6) * 0.9]]));
+    add('frame', 'drum', [...beat('x.....-.....', 0, 4), ...beat('x..-..o..-..', 4, 8), ...beat('X..-o.x..-oo', 8, 16)]); add('tamb', 'drum', beat('...o.....o..|...o.....o.o', 8, 16)); add('woodblock', 'drum', oct(beat('x..x.xx..x..', 8, 16), 12));
+  });
+
   // ---------- who plays what ----------
   const F = {
     clap: (I, t, m, d, v) => I.clap(t, v), snare: (I, t, m, d, v) => I.snare(t, v), kick: (I, t, m, d, v) => I.kick(t, v), hat: (I, t, m, d, v, e) => I.hat(t, v), ride: (I, t, m, d, v) => I.ride(t, v), rim: (I, t, m, d, v) => I.rim(t, v), brush: (I, t, m, d, v) => I.brush(t, v), tamb: (I, t, m, d, v) => I.tamb(t, v), shaker: (I, t, m, d, v) => I.shaker(t, v), cowbell: (I, t, m, d, v) => I.cowbell(t, v), crackle: (I, t, m, d, v) => { if (Math.random() < 0.7) I.crackle(t + Math.random() * 0.1, v); },
@@ -1056,12 +1070,13 @@ const PIECES = (() => {
     gvibes: (I, t, m, d, v) => I.bronze(t, m, v, undefined, d * 1.05), gmetal: (I, t, m, d, v) => I.bronze(t, m, v, undefined, d * 1.1), gongs: (I, t, m, d, v) => { I.gongag(t, m, v); I.tom(t, 60, v * 0.3); }, gong: (I, t, m, d, v) => { I.bell(t, m, v, undefined, 3.4); I.tom(t, 60, v * 0.4); }, cbell: (I, t, m, d, v) => I.bell(t, m, v, undefined, 1.5),
     nylon: (I, t, m, d, v) => { for (const n of [].concat(m)) I.pluck(t, n, v, undefined, 0.8); }, strum: (I, t, m, d, v) => m.forEach((n, k) => I.pluck(t + k * 0.014, n, v * (0.75 + k * 0.08), undefined, 0.8)), twang: (I, t, m, d, v) => I.twang(t, m, d, v), pipes: (I, t, m, d, v) => { I.organ(t, [m], d * 0.9, v); I.flute(t, m, d * 0.86, v * 0.7); }, rag: (I, t, m, d, v) => { for (const n of [].concat(m)) I.rag(t, n, d, v); },
     chant: (I, t, m, d, v) => I.chant(t, [m], d * 0.9, v), horn1: (I, t, m, d, v) => I.trumpet(t, m, d * 0.94, v, undefined, false), horns: (I, t, m, d, v) => I.brass(t, m, d * 0.95, v), tuba: (I, t, m, d, v) => { I.brass(t, [m], d * 0.8, v); I.upright(t, m, d * 0.8, v * 0.3); }, harmonica: (I, t, m, d, v) => { const g = d > 0.5 ? 0.07 : 0; if (g) I.melodica(t, m - 1, g, v * 0.6); I.melodica(t + g, m, d - g, v); },
+    psalt: (I, t, m, d, v) => I.psalt(t, m, v), aulos: (I, t, m, d, v) => { const g = d > 0.35 ? 0.045 : 0; if (g) I.clar(t, m + 2, g, v * 0.5); I.clar(t + g, m, (d - g) * 0.94, v * 0.8); I.melodica(t + g, m, (d - g) * 0.9, v * 0.5); }, frame: (I, t, m, d, v) => I.frame(t, v),
     klez: (I, t, m, d, v) => { const g = d > 0.3 ? 0.05 : 0; if (g) I.clar(t, m + 1, g, v * 0.7); I.clar(t + g, m, (d - g) * 0.88, v); }, sub: (I, t, m, d, v) => I.sub(t, m, d, v), saw: (I, t, m, d, v) => { I.seq(t, m + 12, d, v, undefined, 900); I.ebass(t, m, d, v * 0.7); }, seq: (I, t, m, d, v) => I.seq(t, m, d, v, undefined, 2200), dub: (I, t, m, d, v) => I.dub(t, m, v), pad: (I, t, m, d, v) => I.pad(t, m, d, v, undefined, 1.4), glow: (I, t, m, d, v) => I.glow(t, m, d * 0.94, v),
   };
   const HELD = new Set(['rebow', 'strings', 'organ', 'ep', 'accordion']), LEG = new Set(['soprano', 'tenor']);
 
   // how much louder or softer each part is, in dB (tools/pieces.py measures and writes this)
-  const LEVEL = {/*LEVEL*/"opera": [1.3, 3.9, 1.2, -4.2, -7.4, -6.7, -4.1, -3.5, 1.7, -3.7, -11.5, -12.0], "bandstand": [-6.1, -12.3, -14.0, -6.2, -6.3, 1.2, 1.6, 3.6, -15.0], "carousel": [0.6, -2.9, -4.3, -2.7, -4.4, -0.8, 5.1, 7.3], "ferrisride": [3.9, -1.1, -0.3, -2.9, -2.1], "klezmer": [-1.6, -2.6, -0.5, -10.1, -1.1, -2.9, 5.2, -14.4], "flamenco": [8.2, 4.5, -1.7, -10.2, 4.0, 5.7, -5.9], "musette": [6.3, 1.5, -7.9, -2.9, -10.8, 8.7], "cumbia": [-1.5, -7.9, 3.0, -1.6, -13.4, 7.6, -7.6, -13.5, 4.8], "ship": [3.9, 5.7, 0.2, 0.2, 1.6, -4.2, -1.7, -2.4, -10.4, -9.4, 3.0, 7.3, -0.3], "stacks": [-11.1, 9.4, -8.0, -18.0, -17.4, -17.9, -7.9, -0.5, -1.5], "watertower": [4.9, 4.7, -1.0, -2.2, -3.2, -1.1, 0.2, -12.2], "arch": [1.9, 1.4, 3.1, -4.1, -3.2, -10.3, 3.4], "belltower": [2.9, -4.2, -0.2, -3.7], "lighthouse": [-0.8, 0.0, -12.7, -0.8, -9.8, 7.5, 2.9, 21.3, -5.3], "skydeck": [-11.7, -5.2, -0.7, -0.7, -16.2, -16.3, -6.4, 2.4, -16.5], "site": [1.8, -3.4, 7.3, -10.0, -8.0, -0.5, 13.0], "glasshouse": [7.0, -0.8, 0.7, 3.9, -8.6, 18.7], "cellar": [4.4, -6.5, -2.3, -9.4, -13.0, -3.5, 4.4, 12]};
+  const LEVEL = {/*LEVEL*/"opera": [1.3, 3.9, 1.2, -4.2, -7.4, -6.7, -4.1, -3.5, 1.7, -3.7, -11.5, -12.0], "bandstand": [-6.1, -12.3, -14.0, -6.2, -6.3, 1.2, 1.6, 3.6, -15.0], "carousel": [0.6, -2.9, -4.3, -2.7, -4.4, -0.8, 5.1, 7.3], "ferrisride": [3.9, -1.1, -0.3, -2.9, -2.1], "klezmer": [-1.6, -2.6, -0.5, -10.1, -1.1, -2.9, 5.2, -14.4], "flamenco": [8.2, 4.5, -1.7, -10.2, 4.0, 5.7, -5.9], "musette": [6.3, 1.5, -7.9, -2.9, -10.8, 8.7], "cumbia": [-1.5, -7.9, 3.0, -1.6, -13.4, 7.6, -7.6, -13.5, 4.8], "ship": [3.9, 5.7, 0.2, 0.2, 1.6, -4.2, -1.7, -2.4, -10.4, -9.4, 3.0, 7.3, -0.3], "stacks": [-11.1, 9.4, -8.0, -18.0, -17.4, -17.9, -7.9, -0.5, -1.5], "watertower": [4.9, 4.7, -1.0, -2.2, -3.2, -1.1, 0.2, -12.2], "arch": [1.9, 1.4, 3.1, -4.1, -3.2, -10.3, 3.4], "belltower": [2.9, -4.2, -0.2, -3.7], "lighthouse": [-0.8, 0.0, -12.7, -0.8, -9.8, 7.5, 2.9, 21.3, -5.3], "skydeck": [-11.7, -5.2, -0.7, -0.7, -16.2, -16.3, -6.4, 2.4, -16.5], "site": [1.8, -3.4, 7.3, -10.0, -8.0, -0.5, 13.0], "glasshouse": [7.0, -0.8, 0.7, 3.9, -8.6, 18.7], "cellar": [4.4, -6.5, -2.3, -9.4, -13.0, -3.5, 4.4, 12], "roman": [9.2, -1.1, 4.6, -7.9, -0.1, 3.9, -2.5, -10.3, -5.1, 7.2, -2.4]};
   for (const id in B) B[id].parts.forEach((p, i) => { if (typeof MIX !== 'undefined') MIX.T['@' + id + '.' + i] = { _: LEVEL[id]?.[i] ?? 0 }; if (LEG.has(p.i)) p.ev.forEach((e, k) => { const q = p.ev[k - 1]; e[4] = q && Math.abs(q[0] + q[2] - e[0]) < 0.01 ? q[1] : null; e[5] = 'aoea'[(k * 7 + (k >> 2)) % 4]; }); });
 
   const ID = { stalls: { oldtown: 'klezmer', market: 'flamenco', canals: 'musette', lake: 'cumbia' } };
@@ -2320,6 +2335,7 @@ const MOVES = (() => {
   const PLACE = {
     crag: { lead: (t, m, v, dur) => I.flute(t, m, Math.max(0.15, dur * 0.9), v * 0.6), trick: (t, m, v) => I.kalimba(t, m, v) },
     site: { lead: (t, m, v) => I.metal(t, m, v * 0.45, out(), 0.35), trick: (t, m, v) => I.woodblock(t, m, v * 0.8), stab: (t, v) => { I.clank(t, v); I.skank(t, ch(3, 0), v * 0.7); } },
+    roman: { lead: (t, m, v) => I.psalt(t, m, v * 0.9), trick: (t, m, v) => I.harp(t, m, v * 0.9) },
     skydeck: { lead: (t, m, v) => I.bell(t, m, v * 0.5, out(), 1.8), trick: (t, m, v) => I.glock(t, m, v * 0.8) },
   };
 

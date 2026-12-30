@@ -4,11 +4,11 @@
 // until the page is closed, or until you ask for it with the button at the foot of the page: it never cuts a tune short.
 const CACHE = 'downtone-soundtrack', FILES = {
 "index.html": {
-"sha": "bbec33ce5b54a9b4ca34403a8ece9ef27c3ac3a66bd5097a7a1a88e72c460da2",
+"sha": "5cfa2123ad526030d8017a75c4376c6a6cee55f42366bd550cbb8e319f4d08c5",
 "type": "text/html; charset=utf-8"
 },
 "engine.js": {
-"sha": "aec38b7bde39daf21f700a05897ac4801d8891b367abc3e119c7ad26f0e586a2",
+"sha": "23be2c0b0c05bda923c81b267d24fcfba7b0335aee92d8dbac5b88220ea1ce92",
 "type": "text/javascript"
 },
 "soundtrack.webmanifest": {
@@ -265,6 +265,10 @@ const CACHE = 'downtone-soundtrack', FILES = {
 },
 "img/rink.jpg": {
 "sha": "6a378a24ed77bcc4ac1f718aa572b787f21b285888c8f77a3735dd5d457fa0c3",
+"type": "image/jpeg"
+},
+"img/roman.jpg": {
+"sha": "2c9516ad153000fdc99fa7bac864756136064adeb292cd7cbc6125a2d9c1d0b7",
 "type": "image/jpeg"
 },
 "img/roof.jpg": {

@@ -6,7 +6,7 @@ import sys, asyncio, re, json, wave, pathlib
 R = pathlib.Path(__file__).resolve().parent.parent; A = sys.argv[1:]; check = '-c' in A; A = [a for a in A if a != '-c']; sys.argv = ['x', '/tmp/x.json']
 exec((R / 'tools/aud_mix.py').read_text().split('async def main')[0].replace('__file__', repr(str(R / 'tools/aud_mix.py'))))
 page = page.replace('return [Sound,SONGS,MOVES]', 'window.PC=PIECES;return [Sound,SONGS,MOVES]').replace('Sound.init(); const E', 'PC.only=window.ONLY??null;PC.skip=window.SKIP||0;Sound.init(); const E').replace("E.who === who || E.who === who + 'N'", 'String(E.who).startsWith(who)')
-WHERE = dict(opera='business', bandstand='lake', carousel='lake', ferrisride='lake', klezmer='oldtown', flamenco='market', musette='canals', cumbia='lake', ship='docks', stacks='docks', watertower='docks', arch='canals', belltower='oldtown', lighthouse='lake', skydeck='business', site='business', glasshouse='park', cellar='market')
+WHERE = dict(opera='business', bandstand='lake', carousel='lake', ferrisride='lake', klezmer='oldtown', flamenco='market', musette='canals', cumbia='lake', ship='docks', stacks='docks', watertower='docks', arch='canals', belltower='oldtown', lighthouse='lake', skydeck='business', site='business', glasshouse='park', cellar='market', roman='market')
 SPOT = dict.fromkeys(('klezmer', 'flamenco', 'musette', 'cumbia'), 'stalls'); GOAL = dict(lead=-17, second=-22.5, bass=-23.5, chord=-25, drum=-26.5, fx=-28); TRIM = dict(skydeck=-2, stacks=-2, watertower=-1, bandstand=-1)
 async def main():
     f = R / 'dist/_pc.html'; f.write_text(page); P = R / 'src/city/pieces.js'; s = P.read_text(); m = re.search(r'/\*LEVEL\*/(.*?)\};', s, re.S); L = json.loads('{' + (m[1] or '') + '}'); jobs = []
