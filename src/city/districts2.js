@@ -572,7 +572,7 @@ function buildContainerTrail(H) {
     }
     // big doors on the long sides, a loading ramp at one end (the way up)
     for (const z of [z0 - 0.06, z1 - 0.04]) for (let x = x0 + 6; x < x1 - 8; x += 14) B.box(x, y, z, x + 5, y + 4.6, z + 0.1, '#3a4452', 'plain', { outlineT: 0.02, edges: false });
-    K.ramp(x0 - 12, z0 + 2, x0, z0 + 8, 'x', terrainAt(x0 - 12, z0 + 5), top, '#b8b2a6', false, terrainAt(x0 - 12, z0 + 5));
+    { const zz = z0 + 3.4, gy = terrainAt(x0 - 11, zz) + 0.03; woodSteps(H, x0 - 11, zz - 1.2, x0 - 0.05, zz + 1.2, 'x', gy, top, '#8f98a4'); for (const s of [-1, 1]) K.rail([[x0 - 10.9, gy + 1, zz + s * 1.2], [x0 - 0.1, top + 1, zz + s * 1.2]], { color: '#e8c04a', postColor: '#5a6270', round: 0, radius: 0.06, postMax: 1.2 }); }      // (a steel stair: a bare concrete wedge leant here)
     F.box(x0, y, z0, x1, top, z1, '#9a5a44', 0.2);      // (far view: just the walls; the teeth would read as a solid block)
     placed.push([x0 - 12, z0, x1, z1]); H.reserve([x0 - 12, z0, x1, z1]);
   };

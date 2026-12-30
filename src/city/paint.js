@@ -21,7 +21,7 @@ const Paint = (() => {
     uWet: V(0), uSnow: V(0), uRain: V(0), uOver: V(0), uMist: V(0), uBow: V(0), uFlash: V(0), uAurora: V(0), uStars: V(0), uSkyT: V(null), uSkyM: V(new THREE.Matrix4()), uTrail: V(null), uSeas: V(new THREE.Vector4(0, 0, 0, 0)), uIce: V(new THREE.Vector4(0, 0, 1, 0))      // (weather.js; uIce: the frozen pond's middle, radius, how frozen)
   };
   // what each material is, for the patterns below
-  const KIND = { ground: 1, hills: 1, walk: 2, paving: 2, cobble: 3, road: 4, brick: 5, far: 6, house: 8, oldhouse: 8, office: 9, hedge: 10, tile: 11, concrete: 12, wild: 13, bark: 14, mover: 15, crown: 7, fir: 16, water: 20 };
+  const KIND = { ground: 1, hills: 1, walk: 2, paving: 2, cobble: 3, road: 4, brick: 5, far: 6, house: 8, oldhouse: 8, office: 9, hedge: 10, tile: 11, concrete: 12, wild: 13, bark: 14, mover: 15, crown: 7, fir: 16, mosaic: 17, water: 20 };
 
   const LIGHT = `
 uniform vec3 uSunD, uSunC, uShadeC, uTop, uHor; uniform float uSunK, uNight, uLampK, uT, uShPx, uCellR, uRefY; uniform vec2 uRes;
@@ -146,6 +146,16 @@ vec3 crown(vec3 a, vec3 n, vec3 w, float sn){
   if (abs(n.y)>.5) { vec2 z = vec2(.46,.36), q = w.xz/z; float row = floor(q.y); q.x += .5*mod(row,2.)+h1(vec2(row,5.))*.3; vec2 c = floor(q), f = q-c-.5; float r = h1(c), r2 = h1(c+31.), far = fine(w.xz/z);
     a *= mix(vec3(.93), mix(vec3(.82,.80,.86), vec3(1.06,1.01,.93), r), far); f += (vec2(r,r2)-.5)*.08; vec2 e = max(abs(f)-vec2(.27+.05*r2,.25+.05*r),0.);      // squarish stones, none quite alike, dark joints
     a = mix(a, a*vec3(.60,.55,.62), smoothstep(.10,.20,length(e))*far*.8); a = mix(a, a*vec3(.90,.90,.88), smoothstep(.58,.68,vn(w.xz*.18))*.6); a = fallen(a, w.xz, uSeas.y*.30*smoothstep(.52,.75,vn(w.xz*.11)*.6+vn(w.xz*.6)*.4)); }
+#elif KIND==17                                                    // the market square: one even bond of setts, the pattern made by the colour of whole stones
+  if (abs(n.y)>.5) { vec2 z = vec2(.32,.32), o = vec2(481.,92.), q = (w.xz-o)/z; vec2 c = floor(q), f = q-c-.5, m = abs(c+.5); float r = h1(c), r2 = h1(c+31.), far = fine(w.xz/z);
+    // (m: stones from the middle; the pattern is worked out once for each stone, from its own middle)
+    float R = length(c+.5)*z.x, an = atan(c.y+.5,c.x+.5), pale = 0., red = 0., dark = 0.;
+    vec2 g = abs(mod(m+15.,30.)-15.); float box = max(m.x,m.y);                       // fields of thirty stones, framed by two rows
+    if (R > 14.6) { pale = max(step(g.x,1.6),step(g.y,1.6)); vec2 k = abs(mod(m,30.)-15.); float d = k.x+k.y; dark = (1.-pale)*step(abs(d-9.),.6); red = (1.-pale)*max(step(d,2.6), step(abs(max(k.x,k.y)-12.),.55)); }
+    else { float st = abs(fract(an/6.28318*8.+.5)-.5)*2., tip = mix(12.6,8.0,st), st2 = abs(fract(an/6.28318*8.)-.5)*2., tip2 = mix(11.2,7.6,st2);      // round the fountain: an eight-pointed star, a second one behind it, between two rings
+      pale = max(step(13.4,R)*step(R,14.4), max(step(R,tip), step(6.2,R)*step(R,7.0))); red = (1.-pale)*step(R,tip2); dark = (1.-pale)*(1.-red)*step(12.7,R)*step(R,13.4); }
+    vec3 b = a*mix(vec3(.90,.86,.84), vec3(1.05,1.0,.94), r); b = mix(b, vec3(.93,.88,.76)*mix(.93,1.05,r), pale); b = mix(b, vec3(.75,.55,.43)*mix(.9,1.1,r), red); b = mix(b, vec3(.50,.47,.47)*mix(.88,1.1,r), dark); a = mix(mix(a,b,.75), b, max(far,.75));
+    f += (vec2(r,r2)-.5)*.05; vec2 e = max(abs(f)-vec2(.33+.03*r2,.33+.03*r),0.); a = mix(a, a*vec3(.60,.55,.60), smoothstep(.08,.15,length(e))*far*.75); a = mix(a, a*vec3(.90,.90,.88), smoothstep(.58,.68,vn(w.xz*.18))*.5); a = fallen(a, w.xz, uSeas.y*.30*smoothstep(.52,.75,vn(w.xz*.11)*.6+vn(w.xz*.6)*.4)); }
 #elif KIND==4                                                     // asphalt: patches, no noise carpet
   { float g = vn(w.xz*.16); a = mix(a, a*vec3(1.09,1.07,1.05), smoothstep(.5,.54,g)); a *= 1.-.10*ln(vn(w.xz*.35)-.5,.012); a = fallen(a, w.xz, uSeas.y*.18*smoothstep(.55,.75,vn(w.xz*.11)*.6+vn(w.xz*.6)*.4)); }
 #elif KIND==5                                                     // coursed stone; by the water, wet and green at its foot
@@ -324,7 +334,7 @@ void main() {
     a = mix(a, a*mix(vec3(.80,.80,.85),vec3(.60,.61,.68),up), uWet*wxO);
     a *= 1.-vec3(.36,.34,.28)*up*uOver*min(1.,uWet*2.)*(1.-wxO);        // (the dry patch under a tree or an awning lies in its shade: it must not shine out as if the sun stood on it)
 #endif
-#if KIND==2 || KIND==3 || KIND==4 || KIND==12 || KIND==0
+#if KIND==2 || KIND==3 || KIND==17 || KIND==4 || KIND==12 || KIND==0
     wxF = uWet*wxO*smoothstep(.9,.97,n.y); wxP = wxF*smoothstep(.545,.565, d1*.35+vn(w.xz*.17+21.)*.65+uWet*.03)*(1.-smoothstep(.02,.2,uSnow));
 #endif
 #if KIND!=15

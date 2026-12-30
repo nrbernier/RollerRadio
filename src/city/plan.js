@@ -137,7 +137,9 @@ const PLAN = {
     ring: { width: 10, loop: true, ctrl: circlePts(300, -440, 137, 12, 0.06).map(([x, z]) => [x, -440 + (z + 440) * 0.78]) },   // the old town's ring street, round its hill
     oldSouth: { width: 9, ctrl: [[300, -333], [250, -318], [215, -260], [200, -184]] },           // from the ring down to downtown's ring street
     oldWest: { width: 9, ctrl: [[172, -400], [130, -320], [100, -268], [66, -230]] },             // from the ring down to the main street (a T just above downtown)
-    oldNorth: { width: 9, ctrl: [[300, -547], [210, -580], [120, -592], [30, -578], [-24, -566]] }, // from the ring to the observatory's terrace (it ends square on the terrace's east side)
+    oldNorth: { width: 9, ctrl: [[300, -547], [210, -580], [120, -592], [30, -578], [-8, -563], [-32, -543], [-39, -523]] }, // from the ring round the foot of the observatory's terrace to the head of the main street: one road over the summit
+    // up the old stream's valley: from the sunken street's north end, under the ring street's bridge, through the vineyards to the main street
+    combe: { width: 10, ctrl: [[-170, -214], [-170, -232], [-177, -258], [-172, -288], [-148, -309], [-118, -317], [-92, -318]] },
   },
   // metro: a loop round downtown. West: Forest (downtown meets the forest); the north-west corner cut on a
   // diagonal through the vineyards (Vineyards); then dead straight east into the old town's hill, with Old Town

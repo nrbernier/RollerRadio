@@ -15,6 +15,7 @@ const XF_GROUPS = {
   hill:     { d: [0, 0],       keep: null, real: true },             // the hillside between the old town and the market (faubourg.js)
   cellar:   { d: [-368, -8],   keep: null },                         // the record shop, in the market's south corner
   business: { d: [-56, 504],   keep: 'business', margin: -4 },       // (inside its ring street)       // the sunken street down the middle
+  valley:   { d: [-56, 504],   keep: null },      // (the sunken street: its north end, the ring street's bridge over it, lies outside downtown's outline)
   site:     { d: [72, 224],    keep: null },      // (east of the sunken street's south end: the frame stood across that street)
   tower:    { d: [80, 320],    keep: null },                        // the Needle, where downtown, old town and market meet
   canals:   { d: [0, -152],    keep: 'canals', margin: 8 },
@@ -31,8 +32,7 @@ const XF_GROUPS = {
 const _xpt = (p, dx, dz) => { p[0] += dx; p[1] += dz; };
 const _xrc = (r, dx, dz) => { r[0] += dx; r[1] += dz; r[2] += dx; r[3] += dz; };
 const XF_CONSTS = [
-  [() => VALLEY, 'business', (o, dx, dz) => { o.x += dx; o.z0 += dz; o.z1 += dz; o.z2 += dz; o.z3 += dz; for (let i = 0; i < o.bridges.length; i++) o.bridges[i] += dz; }],
-  [() => VALLEY_RAMP, 'business', (o, dx, dz) => { o[0] += dz; o[1] += dz; }],
+  [() => VALLEY, 'business', (o, dx, dz) => { o.x += dx; o.z0 += dz; o.z3 += dz; for (let i = 0; i < o.bridges.length; i++) o.bridges[i] += dz; for (const q of o.steps) { q[0] += dz; q[1] += dz; } }],
   [() => CRAG, 'park', (o, dx, dz) => { for (const p of o.spine) _xpt(p, dx, dz); }],
   [() => CRAG_LINK, 'park', (o, dx, dz) => { for (const p of o) _xpt(p, dx, dz); }],
   [() => SITE, 'site', _xrc],

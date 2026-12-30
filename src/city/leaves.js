@@ -20,7 +20,7 @@ void main(){ vec2 g = iP.xy + uL*floor((uPatch.xz-iP.xy)/uL+.5); float r = h1(g*
     .replace('vC = q.rgb*vec3(.98,1.03,.88)*(.94+.12*iP.w);', 'float hue = vn(g*.021+41.)+(iP.w-.5)*.10; vC = aW < .5 ? q.rgb*vec3(.9,1.05,.8) : aW > 1.5 ? vec3(.98,.80,.25) : hue < .42 ? vec3(1.,.98,.93) : hue < .55 ? vec3(1.,.84,.28) : hue < .68 ? vec3(.92,.52,.70) : vec3(.66,.58,.95);');
   let tufts = null, blooms = null, paved = null;
   // ---------- what is paved, seen from above (filled while the cells are built) ----------
-  const PX = 1.25, PAVED = new Set(['walk', 'cobble', 'road', 'gravel', 'tiles', 'paving', 'roof', 'sand', 'brick', 'wood']);
+  const PX = 1.25, PAVED = new Set(['walk', 'cobble', 'mosaic', 'road', 'gravel', 'tiles', 'paving', 'roof', 'sand', 'brick', 'wood']);
   function pave(name, p, n) {      // (n: four bytes a corner)
     if (!PAVED.has(name)) return;
     if (!paved) paved = pavedMap();

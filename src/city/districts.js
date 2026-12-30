@@ -323,11 +323,12 @@ async function buildDistricts(K, S, F, step) {
   buildIsland(H);          // (real coordinates, across the lake)
   X('garden', h => musicGarden(h, -500, 905, U.rng(2025)));
   await step('raising downtown', 0.36);
-  X('business', buildBusiness, buildValley, fillBusiness);
-  pocketParks(H, U.rng(3131)); lap('pocket parks');
+  X('business', buildBusiness); X('valley', buildValley); X('business', fillBusiness);
+  Parks.mall(H, U.rng(77)); pocketParks(H, U.rng(3131)); lap('pocket parks');
   meadows(H, U.rng(4141)); lap('meadows');
   await step('setting up the market', 0.44);
   X('market', Bazaar.build);
+  X('hill', Roman.build);
   X('hill', Arsenal.build);
   await step('stacking the old town', 0.48);
   X('hill', Faubourg.build);
@@ -406,7 +407,8 @@ function buildBusiness(H) {
   const underSkyRail = (x0, z0, x1, z1) => { for (let t = 0; t <= 1; t += 0.05) { const x = U.lerp(skyA[0], skyB[0], t), z = U.lerp(skyA[1], skyB[1], t); if (x > x0 - 5 && x < x1 + 5 && z > z0 - 5 && z < z1 + 5) return true; } return false; };
   W.walkLines = W.walkLines || [];
   for (let i = 1; i < xs.length - 1; i++) for (let j = 0; j < zs.length - 1; j++) {
-    if (xs[i] === 132) continue;           // (the compact city's main street runs here)
+    if (xs[i] === 132 || xs[i] === 256) continue;      // (256: a street ran here right beside the ring; it is a walk under trees now, parks.js)
+              // (the compact city's main street runs here)
     const x = xs[i] + jog[i][j], za = j === 0 ? R[1] + 4 : zs[j] - street / 2, zb = j === zs.length - 2 ? R[3] - 4 : zs[j + 1] + street / 2;
     // (north of downtown the metro runs in a cutting: the street crosses it on a bridge)
     const cut = j === 0 ? cuttingSpan(W.metro, x, za, zb) : null;
@@ -417,7 +419,7 @@ function buildBusiness(H) {
   }
   for (const z of zs.slice(1, -1)) { if (z === -492) continue;      /* (the cross street runs here) */
     // (cut short by a place — the plaza, the building site — it ends on the last street before it: a stub of a few metres with a zebra across it led nowhere)
-    const jz = zs.indexOf(z), across = [VALLEY.x]; for (let i = 1; i < xs.length - 1; i++) across.push(xs[i] + jog[i][jz - 1], xs[i] + jog[i][jz]);
+    const jz = zs.indexOf(z), across = [VALLEY.x]; for (let i = 1; i < xs.length - 2; i++) across.push(xs[i] + jog[i][jz - 1], xs[i] + jog[i][jz]);
     { let bd = 1e9, bx = 0; for (const [x, q] of PLAN_REAL.roads.main.path.pts) if (Math.abs(q - XF.dz - z) < bd) { bd = Math.abs(q - XF.dz - z); bx = x - XF.dx; } if (bd < 6) across.push(bx); }
     const toStreet = ([a, b]) => { for (const c of across) if (a > R[0] + 5 && c > a - 1 && c - a < 27) { a = c + 7; break; } for (const c of across) if (b < R[2] - 5 && c < b + 1 && b - c < 27) { b = c - 7; break; } return [a, b]; };
     for (const [a, b] of cutSpans(VALLEY.bridges.includes(z) ? [[R[0] + 4, VALLEY.x - VALLEY.rimHalf], [VALLEY.x + VALLEY.rimHalf, R[2] - 4]] : [[R[0] + 4, R[2] - 4]], placeRects().filter(q => z + street / 2 > q[1] && z - street / 2 < q[3]).map(q => [q[0], q[2]])).map(toStreet)) { if (b - a < 4) continue; groundRibbon(B, [[a, z], [b, z]], street + 6, '#c8c1b4', 'walk', 0.07); groundRibbon(B, [[a, z], [b, z]], street - 4, '#5a5868', 'road', 0.1); } W.walkLines.push([[R[0] + 10, z - street / 2 - 1], [R[2] - 10, z - street / 2 - 1]]); }
@@ -493,21 +495,15 @@ function pocketParks(H, r) {
   for (let z = -200; z <= 210; z += 6) for (let x = -250; x <= 220; x += 6) {
     if (shapeDist(S, x, z) > -10) continue;
     if (done.some(([px, pz]) => Math.hypot(px - x, pz - z) < 34)) continue;
+    const street = (hw) => shapeDist(S, x, z) > -hw - 12 || (groundRibbon.log || []).some(L => segDist(L.pts, x, z) < L.full / 2 + hw - 1.5);      // (never on a street or its sidewalk)
+    if (street(13)) continue;
     if (!clear(x - 13, z - 13, x + 13, z + 13, 0)) continue;
     // grow it while it stays clear (up to 20 m each way)
-    let hw = 13; while (hw < 20 && clear(x - hw - 2, z - hw - 2, x + hw + 2, z + hw + 2, 0) && shapeDist(S, x, z) < -hw - 2) hw += 2;
+    let hw = 13; while (hw < 20 && clear(x - hw - 2, z - hw - 2, x + hw + 2, z + hw + 2, 0) && !street(hw + 2)) hw += 2;
     done.push([x, z]);
     const y = terrainAt(x, z);
-    H.blob(x, z, hw - 1.5, hw - 1.5, '#74a556', 'grass', 0.09, done.length * 7);
-    H.path([[x - hw + 1, z + (r() - 0.5) * hw], [x + (r() - 0.5) * 4, z + (r() - 0.5) * 4], [x + hw - 1, z + (r() - 0.5) * hw]], 2.6, '#d8cdb5');
-    for (let k = 0; k < 5 + Math.floor(hw / 4); k++) {
-      const a = r() * Math.PI * 2, d = (0.35 + r() * 0.5) * (hw - 3), tx = x + Math.cos(a) * d, tz = z + Math.sin(a) * d;
-      if (!clear(tx - 1.5, tz - 1.5, tx + 1.5, tz + 1.5, 0)) continue;
-      H.tree(tx, tz, { s: 0.85 + r() * 0.5, color: pick(r, ['#4f9a52', '#5aa35a', '#6fb25e', '#3f8a4a']) }); H.reserve([tx - 1.5, tz - 1.5, tx + 1.5, tz + 1.5]);
-    }
-    for (const [bx, bz, ax] of [[x, z - hw + 2.5, true], [x, z + hw - 2.5, true], [x - hw + 2.5, z, false], [x + hw - 2.5, z, false]]) if (r() < 0.7 && clear(bx - 1.5, bz - 1.5, bx + 1.5, bz + 1.5, 0)) H.bench(bx, bz, ax, { color: '#5a4a3a' });
+    Parks.fill(H, r, x, z, hw, done.length - 1);
     H.lamp(x + hw - 2, z - hw + 2, { sound: false }); H.lamp(x - hw + 2, z + hw - 2, { sound: false });
-    H.walkers([[[x - hw + 1, z], [x, z], [x + hw - 1, z]]], 3, 'business');
     H.reserve([x - hw, z - hw, x + hw, z + hw]);
     void y;
   }
@@ -935,7 +931,7 @@ function buildObservatory(H) {
   }
   for (let i = 0; i < 40; i++) { const a = r() * Math.PI * 2, d = 45 + r() * 100, x = ox + Math.cos(a) * d, z = oz + Math.sin(a) * d * 0.7;      // (the compact summit: pines round the dome, not far off down the old slopes)
     if (H.clearOf(x - 2, z - 2, x + 2, z + 2, 2) && rectDist([tx - 40, tz - 30, tx + 40, tz + 20], x, z) > 4) H.pine(x, z, { s: 1.1 + r() * 0.6 }); }
-  const paths = [[[tx, tz + 6], [tx - 40, tz + 60], [tx + 30, tz + 130], [tx - 10, tz + 200], [40, -900]], [[ox, oz + 16], [ox + 14, oz + 32], [ox + 60, oz + 80], [tx + 30, tz - 10]], [[216, -1044], [180, -1090], [tx + 31, tz - 6]], [[ox - 16, oz], [-120, -1250], [-260, -1200], [-380, -1300]]];
+  const paths = [[[tx, tz + 6], [tx - 40, tz + 60], [tx - 14, tz + 78], [113, -1106]], [[ox, oz + 16], [ox + 14, oz + 32], [ox + 60, oz + 80], [tx + 30, tz - 10]], [[159, -1127], [tx + 31, tz - 6]], [[ox - 16, oz], [-120, -1250], [-260, -1200], [-380, -1300]]];
   for (const p of paths) H.path(p, 3.6, '#d8cba8');
   H.walkers(paths, 6, 'park');
 }

@@ -12,7 +12,7 @@ function buildOldTown(H) {
   const RC = OLDWALL.c, ring = (a) => [RC[0] + Math.cos(a) * 132, RC[1] + Math.sin(a) * 103], gate = (a) => [RC[0] + Math.cos(a) * (OLDWALL.rx + 4), RC[1] + Math.sin(a) * (OLDWALL.rz + 4)];
   const lanes = [];
   for (const a of OLDWALL.gates) lanes.push([gate(a), ring(a)]);
-  lanes.push([ring(-Math.PI / 4), [470, -580], [520, -600]], [ring(Math.PI / 8), [520, -400], [570, -390]], [ring(Math.PI / 4), [470, -300], [520, -280]],
+  lanes.push([ring(-Math.PI / 4), [470, -580], [520, -600], [556, -560], [570, -480], [562, -400]], [ring(Math.PI / 8), [520, -400], [570, -390]], [ring(Math.PI / 4), [470, -300], [520, -280]],
     [ring(-Math.PI * 3 / 4), [140, -560], [90, -580]], [ring(Math.PI * 7 / 8), [110, -410], [60, -400]], [ring(Math.PI * 3 / 4), [170, -330], [150, -300]]);
   const R = PLAN.byKey.oldtown.rect;
   // the open places: each is reserved, and joined to the nearest lane by a side lane

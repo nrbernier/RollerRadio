@@ -293,6 +293,7 @@ function fillRoutes(H) {
       H.block(x, z, R + 2);
     }
   }
+  { const [x, z] = PLAN_REAL.roads.main.path.pts[0]; H.blob(x, z, 10.4, 10.4, '#c8c1b4', 'walk', 0.073, 3, true); H.blob(x, z, 6.9, 6.9, '#5a5868', 'road', 0.112, 5, true); }      // (where the main street runs on into the road over the summit)
   H.patch([-291.5, 1.2, -284, 22.8], '#c8c1b4', 'walk', 0.072);      // (the cross street's west end, by the Forest station: the sidewalk goes round it)
   const hill = PLAN.roads.main.path.pts.slice(4, 64);     // the main street's top, from the summit downhill
   const side = (pts, off, h) => { const out = []; for (let i = 0; i < pts.length - 1; i++) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1], L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L; for (let t = 0; t < L; t += 3) { const x = ax + ux * t - uz * off, z = az + uz * t + ux * off; out.push([x, terrainAt(x, z) + h, z]); } } return out; };

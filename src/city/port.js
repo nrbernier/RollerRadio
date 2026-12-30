@@ -144,7 +144,7 @@ const Port = (() => {
         if (nA % 3 === 0) fine(() => { B.add(new THREE.CylinderGeometry(0.015, 0.015, 0.5, 4), M(mx, g + 3.45, mz), DARK, 'plain', N); B.add(new THREE.SphereGeometry(0.2, 8, 6).scale(1, 1.3, 1), M(mx, g + 3.05, mz), '#ffd99a', 'lamp', N); W.lamps.push([mx, g + 2.9, mz]); }); } } }
       return nA;
     };
-    return { panel, archBand, cornice, pyramid, balcony, door, altana, chimney, pine, plane, olive, cypress, fruit, ring, houses, arches, vineOver, deco, fine };
+    return { panel, archBand, cornice, pyramid, balcony, door, altana, chimney, pine, plane, olive, cypress, fruit, ring, houses, arches, vineOver, laneStair, deco, fine };
   }
   return { raster, kit, arc, spring, M, CLAY, STONE, LIME, IRON, OPEN };
 })();

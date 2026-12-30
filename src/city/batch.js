@@ -461,7 +461,7 @@ function cityMaterials() {
       for (const [ox, oy] of [[0, 0], [w, 0], [0, h], [-w, 0], [0, -h]]) { x.beginPath(); x.roundRect ? x.roundRect(cx + ox - rx, cy + oy - ry, rx * 2, ry * 2 * sq + ry * (1 - sq), rx * 0.6) : x.ellipse(cx + ox, cy + oy, rx, ry, rot, 0, 7); x.fill(); }
     }
   }, { repeat: true }).tex;
-  M.cobble = decal(cobble, -2);
+  M.cobble = decal(cobble, -2); M.mosaic = decal(cobble, -2);
   M.road = decal(base.asphalt.map, -3); M.walk = decal(base.paving.map, -2); M.gravel = decal(base.sand.map, -2); M.tiles = decal(base.tile.map, -2);
   M.paint = new THREE[Paint.on ? 'MeshToonMaterial' : 'MeshBasicMaterial']({ vertexColors: true, ...(Paint.on ? { gradientMap: G.grad } : {}), polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
   M.flat = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: G.grad });

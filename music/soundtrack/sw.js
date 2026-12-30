@@ -56,7 +56,7 @@ const CACHE = 'downtone-soundtrack', FILES = {
 "type": "image/jpeg"
 },
 "img/busk_oud.jpg": {
-"sha": "6acf49289f4ede328349ae8cb02c0d034a4e2284b63051e781b10e03b08c7d84",
+"sha": "cecb70c6b66f957036d99b395fb2a983e47301343762bd21c41459a8548d781c",
 "type": "image/jpeg"
 },
 "img/busk_pan.jpg": {
@@ -240,7 +240,7 @@ const CACHE = 'downtone-soundtrack', FILES = {
 "type": "image/jpeg"
 },
 "img/p_market.jpg": {
-"sha": "6f0fca161750c1598386d1ca983ce17c0b65b938ba24f401abbbbfa367558c26",
+"sha": "09587f140314a9f5b6f9710196a73c8ac8e8f2bfe297a3f89debe98248304b08",
 "type": "image/jpeg"
 },
 "img/p_obs.jpg": {

@@ -4,16 +4,13 @@
 //  forest crag, and the level pads for the building site, the tower and
 //  the old town's little squares. Also the one bridge builder they share.
 // ============================================================
-// the sunken street: a cutting twelve metres deep where a downtown street used to climb the hill.
-// The floor is five terrain vertices wide (so its walls can stand exactly on grid lines).
-const VALLEY = { x: -114, floorHalf: 16, rimHalf: 24, z0: -690, z1: -600, z2: -482, z3: -378, depth: 12, bridges: [-618, -492] };   // (shortened to fit the compact downtown)
-const VALLEY_RAMP = [-560, -499];          // the ramp back up, against the east wall (the coping opens where it lands)
-function valleyK(z) {
-  const V = VALLEY; if (z <= V.z0 || z >= V.z3) return 0;
-  if (z < V.z1) return U.smooth((z - V.z0) / (V.z1 - V.z0));
-  if (z <= V.z2) return 1;
-  return 1 - U.smooth((z - V.z2) / (V.z3 - V.z2));
-}
+// the sunken street: the bed of a stream that ran down from the vineyards to the lake. Its floor falls gently, all the way, from
+// the hillside to the level of the canal, while the land above comes down much faster: so it is deep in the north, where the ring
+// street and the avenues cross it on bridges, grows shallower downhill and comes out level with the streets in the south.
+// (The floor is five terrain vertices wide, so its walls can stand exactly on grid lines.)
+const VALLEY = { x: -114, floorHalf: 16, rimHalf: 24, z0: -722, z3: -378, bridges: [-707, -618, -492], steps: [[-588, -574], [-672, -657]] };
+const VFLOOR = [[-722, 12.6], [-690, 10.4], [-618, 6.2], [-560, 3.7], [-510, 2.2], [-464, 1.9], [-432, 2.5], [-404, 3.7], [-378, null]];      // (null: the street's own level)
+function valleyFloor(z) { const d = VALLEY.z3 + 378, P = VFLOOR, y = (i) => P[i][1] ?? cityHeight(VALLEY.x, VALLEY.z3); let i = 0; while (i < P.length - 2 && z > P[i + 1][0] + d) i++; const n = P.length, h = P[i + 1][0] - P[i][0], t = U.clamp((z - d - P[i][0]) / h, 0, 1), sl = (k) => k < 0 || k >= n - 1 ? null : (y(k + 1) - y(k)) / (P[k + 1][0] - P[k][0]), m = (k) => { const a = sl(k - 1), b = sl(k); return a === null ? b : b === null ? a * 0.5 : a * b <= 0 ? 0 : 2 * a * b / (a + b); }, t2 = t * t, t3 = t2 * t; return (2 * t3 - 3 * t2 + 1) * y(i) + (t3 - 2 * t2 + t) * h * m(i) + (-2 * t3 + 3 * t2) * y(i + 1) + (t3 - t2) * h * m(i + 1); }
 // the crag: a tilted slab of rock in the forest. A ridge climbs gently from the north along a curved
 // spine and ends in a prow well above the tree line, with cliffs on every other side.
 const CRAG = { spine: [[-800, -830], [-845, -770], [-855, -705], [-820, -650], [-790, -610]], rise: 46, w0: 12, w1: 20 };
@@ -64,12 +61,10 @@ const inPlace = (x0, z0, x1, z1) => placeRects().some(r => x1 > r[0] && x0 < r[2
 function prepRelief() {
   const { nx, nz, x0, z0, cell, H } = TER, W1 = nx + 1, V = VALLEY;
   const each = (r, fn) => { for (let j = Math.max(0, Math.floor((r[1] - z0) / cell)); j <= Math.min(nz, Math.ceil((r[3] - z0) / cell)); j++) for (let i = Math.max(0, Math.floor((r[0] - x0) / cell)); i <= Math.min(nx, Math.ceil((r[2] - x0) / cell)); i++) fn(x0 + i * cell, z0 + j * cell, j * W1 + i); };
-  // the sunken street
-  each([V.x - V.floorHalf, V.z0, V.x + V.floorHalf, V.z3], (x, z, idx) => {
-    if (Math.abs(x - V.x) > V.floorHalf + 0.1) return;
-    const k = valleyK(z); if (k <= 0) return;
-    H[idx] = U.lerp(H[idx], cityHeight(V.x, z), U.smooth(Math.min(1, k * 3))) - V.depth * k;
-  });
+  // the sunken street, and above it the green hollow its stream came down: the road climbs in it to the main street
+  each([V.x - V.floorHalf, V.z0, V.x + V.floorHalf, V.z3], (x, z, idx) => { if (Math.abs(x - V.x) <= V.floorHalf + 0.1 && z < V.z3) H[idx] = Math.min(valleyFloor(z), H[idx] + 0.3); });
+  { const P = PLAN_REAL.roads.combe.path, L = P.len, e = P.pts[P.pts.length - 1], yE = cityHeight(e[0], e[1]), y0 = valleyFloor(V.z0), fy = (s) => { const t = U.clamp(s / (L - 8), 0, 1); return U.lerp(y0, yE, t * 0.8 + U.smooth(t) * 0.2); };
+    each([-240, -380, -70, V.z0 - 1], (x, z, idx) => { const q = pathDist(P, x, z, 80); if (q.d > 78) return; const s = q.s, f = fy(s), near = U.clamp(1 - s / 40, 0, 1), side = Math.max(0, q.d - U.lerp(13, 16.1, near)), want = f + side * side / (side + 9) * 0.95, k = U.smooth(U.clamp((L - s) / 26, 0, 1)); if (z > V.z0 - 1) return; H[idx] = Math.min(H[idx], U.lerp(H[idx], want, k)); if (q.d < 12) H[idx] = U.lerp(H[idx], f, k); }); }
   // the crag
   CRAG.y0 = cityHeight(CRAG.spine[0][0], CRAG.spine[0][1]);
   const sm = CRAG.spine[CRAG.spine.length - 1]; CRAG.y1 = cityHeight(sm[0], sm[1]) + CRAG.rise;
@@ -78,6 +73,7 @@ function prepRelief() {
   const mean = (r) => (cityHeight(r[0], r[1]) + cityHeight(r[2], r[1]) + cityHeight(r[0], r[3]) + cityHeight(r[2], r[3])) / 4;
   SITE.y = mean(SITE); flattenRect([SITE[0] + 8, SITE[1] + 8, SITE[2] - 8, SITE[3] - 8], SITE.y, 10, 'set');
   TOWER.y = cityHeight(TOWER.x, TOWER.z + 24); flattenRect([TOWER.x - 24, TOWER.z - 24, TOWER.x + 24, TOWER.z + 26], TOWER.y, 14, 'set');
+  Roman.prep(flattenRect);
   // the glasshouse too (it stood level on a slope: one end hung 4 m in the air, the other was sunk to its roof)
   { const [gx, gz] = PLAN_REAL.places.glasshouse; flattenRect([gx - 17, gz - 28, gx + 17, gz + 28], cityHeight(gx, gz), 16, 'set'); }
   // the old town's squares and playgrounds sit on little terraces
@@ -158,11 +154,16 @@ function stripZ(B, xa, xb, P, deep, color, kind) {
 }
 function buildValley(H) {
   const { K, W, B, S, F } = H, V = VALLEY, stone = '#9c9384', cope = '#c9c2b4';
-  // the street down in the cut: sidewalks along the walls, asphalt in the middle, dashes
-  { const pts = [[V.x, V.z0 - 3]]; for (let z = V.z0 + 6; z <= V.z3 - 6; z += 6) pts.push([V.x, z]);      // (from the end of the street above: 5 m of grass lay between them)
-     pts.push([V.x, V.z3 + 3]);      // (on to the cross street at its south end)
+  // the street down in the cut: broad walks along the walls, a narrow carriageway, and the stream, let run again in a stone channel
+  { const pts = [[V.x, V.z0 - 3]]; for (let z = V.z0 + 4; z <= V.z3 - 4; z += 4) pts.push([V.x, z]); pts.push([V.x, V.z3 + 3]);
     groundRibbon.inCut = true; groundRibbon(B, pts, V.floorHalf * 2 - 0.6, '#c8c1b4', 'walk', 0.07, 3);
-    const P = groundRibbon(B, pts, V.floorHalf * 2 - 9, '#5a5868', 'road', 0.1, 3); groundRibbon.inCut = false; roadDashes(B, P); }
+    const P = groundRibbon(B, pts, 10, '#5a5868', 'road', 0.1, 3); groundRibbon.inCut = false; roadDashes(B, P);
+    const xs = V.x - 9.6, za = V.z0 + 2, zb = V.z3 - 34, st = [[], [], []]; for (let z = za; z <= zb + 0.1; z += 6) { const y = terrainAt(xs, z); st[0].push([z, y + 0.42]); st[1].push([z, y + 0.42]); st[2].push([z, y + 0.2]); }
+    stripZ(B, xs - 1.5, xs - 1.05, st[0], 0.7, cope, 'paving'); stripZ(B, xs + 1.05, xs + 1.5, st[1], 0.7, cope, 'paving'); stripZ(B, xs - 1.05, xs + 1.05, st[2], 0.05, '#6fb8c4', 'plain');
+    for (const s of [-1, 1]) K.rail(st[0].map(([z, y]) => [xs + s * 1.27, y + 0.03, z]), { hidden: true, round: 0, voice: 'stone' });
+    for (let k = 0; k < st[0].length - 1; k++) { const [z0, y0] = st[0][k], [z1, y1] = st[0][k + 1], y = Math.min(y0, y1); for (const s of [-1, 1]) W.boxes.push({ x0: xs + s * 1.27 - 0.23, y0: y - 1, z0, x1: xs + s * 1.27 + 0.23, y1: y - 0.02, z1, tag: 'ledge' }); W.boxes.push({ x0: xs - 1.05, y0: y - 1, z0, x1: xs + 1.05, y1: y - 0.24, z1, tag: 'fountain' }); if (k % 5 === 2) K.box(xs - 1.9, y - 0.9, z0 + 1.5, xs + 1.9, y + 0.1, z0 + 4, '#b9b0a0', 'paving', { outlineT: 0.03, tag: 'ledge' }); }
+    { const z = za - 0.6, y = terrainAt(xs, z); K.box(xs - 1.9, y - 1, z - 1.2, xs + 1.9, y + 1.7, z + 0.2, stone, 'brick', { outlineT: 0.05 }); B.box(xs - 0.7, y + 0.3, z + 0.2, xs + 0.7, y + 1.1, z + 0.32, '#8fd0d8', 'plain', { outlineT: 0, edges: false }); H.sound(xs, y + 0.5, z, 5, 'fountain'); }
+    for (let z = V.z0 + 22; z < V.z3 - 26; z += 13) if (!V.bridges.some(b => Math.abs(b - z) < 15)) { H.tree(V.x + 8.2, z, { s: 0.95, color: (z | 0) % 2 ? '#7fae58' : '#8dba62' }); if (z + 6.5 < V.z3 - 30 && !V.bridges.some(b => Math.abs(b - z - 6.5) < 14)) H.bench(V.x + 8.2, z + 6.5, false, { color: '#5a4a3a' }); } }
   for (const sd of [-1, 1]) {
     const xe = V.x + sd * V.floorHalf, xr = V.x + sd * V.rimHalf, xa = Math.min(xe, xr), xb = Math.max(xe, xr);
     const wallV = []; let rail = [], walk = [], coping = []; const flushC = () => { stripZ(B, xe + sd * 0.35 - 0.5, xe + sd * 0.35 + 0.5, coping, 0.9, cope, 'paving'); coping = []; }, flushW = () => { stripZ(B, xa, xb, walk, 0.4, '#cfc8bb', 'walk'); walk = []; };
@@ -180,14 +181,14 @@ function buildValley(H) {
       { const a = [xe, f0 - 1, z], b = [xe, f1 - 1, z1], c = [xe, r1 + 0.1, z1], e = [xe, r0 + 0.1, z]; if (sd > 0) wallV.push(...a, ...b, ...c, ...a, ...c, ...e); else wallV.push(...a, ...c, ...b, ...a, ...e, ...c); }      // (one skin: box by box, the hidden ends drew a dashed line at every joint)
       // (solid all the way back to the rim, so nothing ends up inside the bank)
       W.boxes.push({ x0: xa, y0: Math.min(f0, f1) - 1, z0: z, x1: xb, y1: top - 0.25, z1, tag: 'retain' });
-      const atBridge = V.bridges.some(bz => z1 > bz - 11.5 && z < bz + 11.5) || (sd > 0 && z <= VALLEY_RAMP[1] && z1 > VALLEY_RAMP[1]);
+      const atBridge = V.bridges.some(bz => z1 > bz - 11.5 && z < bz + 11.5) || (sd > 0 && V.steps.some(q => z1 > q[1] - 0.2 && z < q[1] + 2.2));
       if (!atBridge) {
         if (!coping.length) coping.push([z, r0 + 0.87]); coping.push([z1, r1 + 0.87]);
         W.boxes.push({ x0: xe + (sd > 0 ? 0 : -0.7), y0: top - 0.5, z0: z, x1: xe + (sd > 0 ? 0.7 : 0), y1: top + 0.85, z1, tag: 'retain', nocam: true });
       }
       if (atBridge) { flush(); flushC(); } else { if (!rail.length) rail.push([xe + sd * 0.35, r0 + 0.95, z]); rail.push([xe + sd * 0.35, r1 + 0.95, z1]); }
       // blind arches in the wall where it is tall enough: dark recesses, a lamp over every other one
-      if (d > 7 && !atBridge && (Math.round(z / 8) % 2 === 0)) {
+      if (d > 5.4 && !atBridge && !(sd > 0 && V.steps.some(q => z1 > q[0] - 1 && z < q[1] + 3)) && (Math.round(z / 8) % 2 === 0)) {
         const fy = Math.max(f0, f1);
         B.box(xe - sd * 0.06 - 0.05, fy, z + 1.6, xe - sd * 0.06 + 0.05, fy + 4.2, z1 - 1.6, '#3a3640', 'plain', { outlineT: 0, edges: false });
         B.box(xe - sd * 0.1 - 0.1, fy + 4.2, z + 1.2, xe - sd * 0.1 + 0.1, fy + 4.7, z1 - 1.2, cope, 'plain', { outlineT: 0.03, edges: false });
@@ -198,6 +199,11 @@ function buildValley(H) {
     flush(); flushC(); flushW();
     for (let o = 0; o < wallV.length; o += 18 * 8) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(wallV.slice(o, o + 18 * 8), 3)); g.computeVertexNormals(); g.userData.wedge = true; B.add(g, new THREE.Matrix4(), stone, 'brick', { outlineT: 0, edges: false, solid: false }); }
   }
+  // the ring street up to its bridge, and paving between the walks along the rims and the houses
+  { const dx = XF.g ? XF.dx : 0, dz = XF.g ? XF.dz : 0, bz = V.bridges[0], P = PLAN_REAL.roads.downtown.path.pts.map(p => [p[0] - dx, p[1] - dz]).filter(p => p[1] < V.z0 + 60); groundRibbon.inCut = groundRibbon.noLog = true; for (const sd of [-1, 1]) { const Q = [[V.x + sd * (V.rimHalf - 0.2), bz]].concat(P.filter(p => { const d = (p[0] - V.x) * sd; return d > V.rimHalf + 6 && d < V.rimHalf + 20; }).sort((a, b) => (a[0] - b[0]) * sd)); if (Q.length < 2) continue; groundRibbon(B, Q, 21.6, '#c8c1b4', 'walk', 0.075, 2); groundRibbon(B, Q, 13, '#5a5868', 'road', 0.115, 2); } groundRibbon.inCut = groundRibbon.noLog = false;
+    for (const sd of [-1, 1]) { const a = V.x + sd * (V.rimHalf - 0.1), b = V.x + sd * (V.rimHalf + 6.5); H.patch([Math.min(a, b), bz + 11, Math.max(a, b), V.z3 + 2], '#cfc8bb', 'walk', 0.045); } }
+  // where the walls end, against the green hollow: a pier and a wing wall falling back into the slope on each side
+  for (const sd of [-1, 1]) { const xe = V.x + sd * V.floorHalf, f = terrainAt(V.x, V.z0) - 1.5, h = terrainAt(V.x + sd * V.rimHalf, V.z0) + 0.9; K.box(xe - 0.7, f, V.z0 - 1.6, xe + 0.7, h + 0.7, V.z0 + 0.4, cope, 'paving', { outlineT: 0.05, tag: 'retain' }); for (let k = 0; k < 5; k++) { const a = xe + sd * (0.7 + k * 3.4), b = a + sd * 3.4; K.box(Math.min(a, b), f, V.z0 - 1.1, Math.max(a, b), h, V.z0 - 0.1, stone, 'brick', { outlineT: 0.04, tag: 'retain' }); } B.box(Math.min(xe, xe + sd * 17.7), h, V.z0 - 1.25, Math.max(xe, xe + sd * 17.7), h + 0.2, V.z0 + 0.05, cope, 'plain', { outlineT: 0.03, edges: false }); K.rail([[xe + sd * 0.8, h + 0.24, V.z0 - 0.6], [xe + sd * 17.6, h + 0.24, V.z0 - 0.6]], { hidden: true, voice: 'stone' }); }
   // the bridges: each cross street strides over on two piers
   for (const bz of V.bridges) {
     deckBridge(H, V.x - V.rimHalf, bz, V.x + V.rimHalf, bz, 22, { piers: [0.2, 0.8] });
@@ -205,15 +211,11 @@ function buildValley(H) {
     for (const sd of [-1, 1]) {
       const x = V.x + sd * (V.floorHalf - 2.2), top = terrainAt(V.x + sd * V.rimHalf, bz + 12) + 1.0, pts = [[V.x + sd * (V.floorHalf + 0.35), top, bz + 12], [x, top - 0.6, bz + 17]];
       for (let z = bz + 30; z <= bz + 66; z += 12) { const t = (z - bz - 17) / 49; pts.push([x, U.lerp(top - 0.6, terrainAt(x, z) + 0.9, U.smooth(Math.min(1, t * 1.05))), z]); }
-      if (bz + 66 < V.z3 - 20) H.wave(pts, '#8e95a2', { radius: 0.13, round: 4, stubs: false, endBoost: 1 });
+      if (bz + 66 < V.z3 - 20 && !V.bridges.some(q => q > bz + 12 && q < bz + 80)) H.wave(pts, '#8e95a2', { radius: 0.13, round: 4, stubs: false, endBoost: 1 });
     }
   }
-  // and a zig-zag ramp against the east wall, for coming back up
-  { const sd = 1, x = V.x + sd * (V.floorHalf - 2.2), za = VALLEY_RAMP[0], zb = VALLEY_RAMP[1], ya = terrainAt(x, za) + 0.05, yb = terrainAt(V.x + sd * V.rimHalf, zb);
-    S.add(x, ya, za, x, yb, zb, 2.2);
-    B.add(new THREE.BoxGeometry(4.4, 0.5, Math.hypot(zb - za, yb - ya)), new THREE.Matrix4().makeRotationX(-Math.atan2(yb - ya, zb - za)).setPosition(x, (ya + yb) / 2 - 0.26, (za + zb) / 2), '#b9b2a4', 'paving', { outlineT: 0.06, edges: false });
-    for (let z = za + 6; z < zb; z += 9) { const y = U.lerp(ya, yb, (z - za) / (zb - za)); if (y - terrainAt(x, z) > 1.2) K.box(x - 2.0, terrainAt(x, z) - 0.5, z - 0.5, x + 2.0, y - 0.5, z + 0.5, '#a39b8c', 'paving', { outlineT: 0.05, tag: 'retain' }); }
-    K.rail([[x - 2.1, ya + 1.0, za], [x - 2.1, yb + 1.0, zb]], { color: '#e9e4f5', postMax: 1.2, round: 0 });
-  }
+  // stone steps against the east wall, up to the walk along the rim (you ride the slope laid over their edges)
+  for (const [za, zb] of V.steps) { const xb = V.x + V.floorHalf, xa = xb - 3.2, ya = terrainAt(xa, za) + 0.06, yb = terrainAt(V.x + V.rimHalf, zb) + 0.05, n = Math.round((yb - ya) / 0.2), s = (zb - za) / n; B.noSolid++; for (let k = 0; k < n; k++) B.box(xa, ya - 1.2, za + k * s, xb, ya + (k + 1) * (yb - ya) / n - 0.03, zb, k % 2 ? '#c9c2b4' : '#c2bbad', 'plain', { outlineT: 0.012, edges: false }); B.noSolid--; W.ramps.push({ x0: xa, z0: za, x1: xb, z1: zb, axis: 'z', h0: ya, h1: yb, base: ya - 1.2 });
+    K.box(xa, ya - 1.2, zb, xb + 0.8, yb, zb + 2.2, '#c9c2b4', 'paving', { outlineT: 0.04, tag: 'retain' }); K.rail([[xa + 0.1, ya + 1.0, za], [xa + 0.1, yb + 1.0, zb], [xa + 0.1, yb + 1.0, zb + 2.1]], { color: '#e9e4f5', postColor: '#6a6458', postMax: 1.2, round: 0 }); }
 
 }
