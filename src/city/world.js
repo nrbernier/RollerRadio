@@ -333,7 +333,7 @@ async function buildCity(step = async () => {}) {
   await step('making it all solid', 0.66);
   autoSolids(W, B, S); await step('painting the walls', 0.78);
   lap('solids');
-  K.finish(); Quarry.link(W);
+  K.finish(); Quarry.link(W); Gracht.link(W);
   lap('finish'); await step('lighting the lamps', 0.88);
   // ground = terrain (with canals open), slabs, train roofs, plus kit boxes
   W.groundExtra = (x, z, yMax, r) => {
@@ -342,6 +342,7 @@ async function buildCity(step = async () => {}) {
     const s = S.query(x, z, yMax, Math.min(r, 0.2)); if (s && s.y > y) { y = s.y; hit = s.hit; }
     if (W.ice && W.ice.solid && W.ice.y <= yMax && W.ice.y > y && WX.onIce(x, z)) { y = W.ice.y; hit = W.ice.hit; }
     if (W.trainsys) { const t = W.trainsys.ground(x, z, yMax); if (t && t.y > y) { y = t.y; hit = t.hit; } }
+    if (W.hoistGround) { const t = W.hoistGround(x, z, yMax); if (t && t.y > y) { y = t.y; hit = t.hit; } }
     if (W.mine) { const t = W.mine.ground(x, z, yMax); if (t && t.y > y) { y = t.y; hit = t.hit; } }
     return hit ? { y, hit } : null;
   };
