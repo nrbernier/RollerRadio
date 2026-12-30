@@ -33,7 +33,7 @@ const Town = (() => {
   const odd = (d) => d % 2 === 1, even = (d) => d % 2 === 0;
   const SITES = [
     { name: 'flea', x: 336, z: -434, ring: 7.2, n: 7, kinds: ['things', 'books', 'things', 'flowers', 'things', 'books', 'bread'], day: even, from: 0.27, to: 0.64, style: 'oldtown' },
-    { name: 'flowers', x: -225, z: 331, w: 24, d: 10, kinds: ['flowers', 'books', 'flowers', 'things', 'bread', 'flowers', 'books', 'flowers'], day: odd, from: 0.28, to: 0.62, style: 'canals' },
+    { name: 'flowers', x: -200, z: 390, w: 24, d: 10, kinds: ['flowers', 'books', 'flowers', 'things', 'bread', 'flowers', 'books', 'flowers'], day: odd, from: 0.28, to: 0.62, style: 'canals' },
     { name: 'farmers', x: 390, z: 177, w: 30, d: 14, kinds: ['fruit', 'bread', 'fruit', 'flowers', 'fruit', 'hot', 'fruit', 'bread', 'fruit', 'flowers'], day: () => true, from: 0.26, to: 0.56, style: 'market' },
     { name: 'night', x: -138, z: 543, w: 30, d: 12, kinds: ['hot', 'things', 'hot', 'fruit', 'hot', 'books', 'hot', 'flowers', 'hot', 'things'], day: () => true, from: 0.70, to: 0.985, style: 'lake', night: true },
   ];

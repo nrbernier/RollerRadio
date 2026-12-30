@@ -313,11 +313,12 @@ async function buildDistricts(K, S, F, step) {
   buildCable(H); lap('cable car');
   // (the old strip south of the park — ball courts, allotments, paths on the straight canal's lines — is gone)
   buildSkatepark(H);          // (real coordinates)
-  X('carousel', h => carousel(h, 250, 288, U.rng(2029)));      // (before the canal's houses take its lawn)
+  X('carousel', h => carousel(h, 296, 306, U.rng(2029)));      // (by the big wheel; before the canal's houses take its lawn)
   buildCanals(H); lap('canals');           // (laid along the new canal: no frame)
   // (the old canal quarter's fill followed the straight canal: the winding canal's own rows replace it)
   await step('building the canal houses', 0.30);
   X('lake', buildLakeshore, fillLakeshore);
+  Gracht.shore(H);         // (the sea wall, the boardwalk, the harbour: real coordinates)
   buildLido(H);
   if (!Paint.on) shoreFoam(H);      // (painted: shore.js)
   buildIsland(H);          // (real coordinates, across the lake)

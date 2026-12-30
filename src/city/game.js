@@ -252,6 +252,7 @@ function drawMap(cv) {
   // the lake
   const xl = x0 - ox / k, xr = x1 + ox / k; c.fillStyle = '#8fbcd0'; c.beginPath(); c.moveTo(0, S); for (let x = xl; x <= xr + 19; x += 20) c.lineTo(X(x), Z(shoreZ(x))); c.lineTo(S, S); c.fill();
   { const C = PLAN.canal; c.strokeStyle = '#8fbcd0'; c.lineWidth = Math.max(2, C.half * 2 * k); c.lineJoin = 'round'; c.beginPath(); C.path.pts.forEach(([x, z], i) => i ? c.lineTo(X(x), Z(z)) : c.moveTo(X(x), Z(z))); c.stroke(); }
+  c.fillStyle = '#8fbcd0'; for (const [a, b, d, e] of Object.values(SIDE)) c.fillRect(X(a), Z(b), Math.max(2, (d - a) * k), Math.max(2, (e - b) * k));
   if (far) drawIsle(c, X, Z, S); c.fillStyle = '#8fbcd0';
   if (PLAN.pond) { c.beginPath(); c.arc(X(PLAN.pond.x), Z(PLAN.pond.z), PLAN.pond.r * k, 0, 7); c.fill(); }
   // the crag in the forest: a slab of rock, short strokes down its cliffs

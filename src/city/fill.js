@@ -495,7 +495,7 @@ function underTown(H) {
 // above the lake road), the saxophone on the tower's plaza, the flute by the forest pond, gulls sitting on the quay and the pier.
 // In real coordinates
 function broughtBack(H) {
-  const W = H.W; bandstand(H, -116, 466, U.rng(1911)); H.path([[-116, 478.5], [-116, 491]], 3.4, '#d9cdb0');
+  const W = H.W; bandstand(H, -38, 460, U.rng(1911));
   underTown(H);
   H.busker('sax', 134, -80, 0.5); H.busker('flute', -311, 130, -Math.PI / 2);
   const y = terrainAt(400, PLAN.docksQuayZ - 1.5) + 0.02;
@@ -510,7 +510,7 @@ function fillLakeshore(H) {
   const parts = []; let cur = [];
   for (const p of prom) { if (Math.abs(p[0] + 360) < 9 || Math.abs(p[0]) < 8 || p[0] > 296) { if (cur.length > 1) parts.push(cur); cur = []; } else cur.push(p); }
   if (cur.length > 1) parts.push(cur);
-  for (const p of parts) H.ledge(p, { h: 0.55, w: 0.7, color: '#cbbfa6', top: '#e0d6c0' });
+  // (the sea wall itself, with its boardwalk, is laid in real coordinates: grachten.js, shore)
   // paths across the lawn, with lamps and benches
   const paths = [
     [[-1000, 870], [-860, 940], [-700, 920], [-560, 990], [-420, 960], [-260, 1010], [-100, 980], [60, 1030], [200, 1000]],
@@ -548,9 +548,9 @@ function fillLakeshore(H) {
   for (let i = 0; i < 24; i++) { const x = R[0] + 40 + r() * (R[2] - R[0] - 80), z = R[1] + 30 + r() * 260; if (H.clearOf(x - 3, z - 3, x + 3, z + 3, 1)) { H.flowerBed(x, z, 2.4, r); H.reserve([x - 3, z - 3, x + 3, z + 3]); } }
   // on the beach: sunbathers, a volleyball net, people paddling
   const sun = [];
-  for (let i = 0; i < 50; i++) { const x = R[0] + 40 + r() * (R[2] - R[0] - 80), z = shoreZ(x) - 8 - r() * 18; if (Math.abs(x + 360) < 10 || (x > -210 && x < 160)) continue; sun.push([x, z, r() * 6, terrainAt(x, z), r() < 0.6 ? 'ground' : undefined]); }
+  for (let i = 0; i < 50; i++) { const x = R[0] + 40 + r() * (R[2] - R[0] - 80), z = shoreZ(x) - 3 - r() * 12; if (Math.abs(x + 360) < 10 || Gracht.mouth(x, 4) || (x > -210 && x < 160)) continue; sun.push([x, z, r() * 6, terrainAt(x, z), r() < 0.6 ? 'ground' : undefined]); }
   H.standers(sun, 'lake');
-  for (const vx of [-880, -330]) { const vz = shoreZ(vx) - 16, y = terrainAt(vx, vz); for (const s of [-1, 1]) H.put(H.SH.CYL, vx, y + 1.2, vz + s * 4.5, 0.06, 2.4, 0.06, '#f2efe6', 'plain', 0.02); H.put(H.SH.BOX, vx, y + 2.1, vz, 0.04, 0.8, 9, '#f2efe6', 'plain', 0.02); H.standers([[vx - 4, vz - 2, Math.PI / 2], [vx - 4, vz + 2, Math.PI / 2], [vx + 4, vz, -Math.PI / 2], [vx + 4, vz + 3, -Math.PI / 2]], 'lake'); }
+  for (const vx of [-880, -402]) { const vz = shoreZ(vx) - 9, y = terrainAt(vx, vz); for (const s of [-1, 1]) H.put(H.SH.CYL, vx, y + 1.2, vz + s * 4.5, 0.06, 2.4, 0.06, '#f2efe6', 'plain', 0.02); H.put(H.SH.BOX, vx, y + 2.1, vz, 0.04, 0.8, 9, '#f2efe6', 'plain', 0.02); H.standers([[vx - 4, vz - 2, Math.PI / 2], [vx - 4, vz + 2, Math.PI / 2], [vx + 4, vz, -Math.PI / 2], [vx + 4, vz + 3, -Math.PI / 2]], 'lake'); }
   H.walkers(paths, 60, 'lake');
   H.walkers([prom.map(p => [p[0], p[1] - 8])], 40, 'lake');
   (W.gullSpots = W.gullSpots || []).push([-360, shoreZ(-360) + 100, 5, 2.7], [-300, shoreZ(-300) + 2, 6, 2.1]);

@@ -422,7 +422,7 @@ const Life = (() => {
       const lane = i % 2 ? 4 : -4, CP = C.path.pts, pts = CP.map((p, k) => { const q = CP[Math.min(k + 1, CP.length - 1)], o = CP[Math.max(k - 1, 0)], dx = q[0] - o[0], dz = q[1] - o[1], l = Math.hypot(dx, dz) || 1; return [p[0] - dz / l * lane, p[1] + dx / l * lane]; });
       const pacc = [0]; for (let k = 1; k < pts.length; k++) pacc.push(pacc[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]));
       const route = { pts, acc: pacc, s0: 30 };
-      const len = route.acc[route.acc.length - 1] - 60;
+      const len = route.acc[Math.max(1, pts.findIndex(p => p[0] > 100))] - 60;      // (they turn round above the lock)
       boats.push({ g, route, len, s: (i * 0.37 % 1) * len, dir: i % 2 ? 1 : -1, v: 2.2, wait: 0, x: 0, z: 0, fx: 1, fz: 0, vx: 0, vz: 0, y: C.waterY + 0.75, hit: { tag: 'boat', vx: 0, vz: 0, boat: true } });
     }
     // sailboats on the lake, drifting

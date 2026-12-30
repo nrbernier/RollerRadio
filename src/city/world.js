@@ -32,7 +32,7 @@ function groundRibbon(B, pts, width, color, kind = 'road', lift = 0.09, step = 4
   // (streets never drape down into the sunken street's cut: they cross it on bridges; only its own street may)
   if (!groundRibbon.inCut && typeof VALLEY !== 'undefined' && (kind === 'road' || kind === 'walk')) {
     const V = VALLEY, C = PLAN_REAL.canal, cut = (x, z) => (Math.abs(x - V.x) < V.rimHalf + width / 2 && z > V.z0 && z < V.z3)
-      || (z < PLAN_REAL.docksQuayZ + 4 && pathDist(C.path, x, z, 40).d < C.half + width / 2 + 0.5);      // (nor into the canal: bridges carry them)
+      || (z < PLAN_REAL.docksQuayZ + 4 && pathDist(C.path, x, z, 40).d < C.half + 4.2) || Gracht.cut(x, z, width / 2);      // (nor into the canal: bridges carry them)
     const fine = []; for (let i = 0; i < pts.length - 1; i++) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 2)); for (let k = 0; k < n; k++) fine.push([U.lerp(ax, bx, k / n), U.lerp(az, bz, k / n)]); }
     if (pts.length) fine.push(pts[pts.length - 1]);
     if (fine.some(p => cut(p[0], p[1]))) {
@@ -557,8 +557,8 @@ function buildCanal(K, S, F) {
         face(WV, at(i, h, C.bedY), at(j, h, C.bedY), at(j, h, y0), at(i, h, y0), inn);
         face(CP, at(i, h - 0.4, y0), at(j, h - 0.4, y0), at(j, h - 0.4, y1), at(i, h - 0.4, y1), inn); face(CP, at(i, h - 0.4, y0), at(j, h - 0.4, y0), at(j, h, y0), at(i, h, y0), [0, -1, 0]);
         face(CP, at(i, h - 0.4, y1), at(j, h - 0.4, y1), at(j, h + 1, y1), at(i, h + 1, y1), [0, 1, 0]); face(CP, at(i, h + 1, y0 - 0.25), at(j, h + 1, y0 - 0.25), at(j, h + 1, y1), at(i, h + 1, y1), out);
-        const L = Math.hypot(P[j][0] - P[i][0], P[j][1] - P[i][1]), m = Math.max(1, Math.round(L)); for (let k = 0; k < m; k++) { const t = (k + 0.5) / m, a = at(i, h + 0.35, 0), b = at(j, h + 0.35, 0), x = U.lerp(a[0], b[0], t), z = U.lerp(a[2], b[2], t), hx = Math.abs(b[0] - a[0]) / m / 2 + Math.abs(N[i][0]) * 0.6, hz = Math.abs(b[2] - a[2]) / m / 2 + Math.abs(N[i][1]) * 0.6; W.boxes.push({ x0: x - hx, y0: C.bedY, z0: z - hz, x1: x + hx, y1, z1: z + hz, tag: 'quay' }); } } }
-    for (const [T, col, kind] of [[WV, wall, 'brick'], [CP, top, 'paving']]) { const per = 18 * 40; for (let o = 0; o < T.length; o += per) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(T.slice(o, o + per), 3)); g.computeVertexNormals(); g.userData.wedge = true; B.add(g, new THREE.Matrix4(), col, kind, { outlineT: 0, edges: false, solid: false }); } } }
+        const L = Math.hypot(P[j][0] - P[i][0], P[j][1] - P[i][1]), m = Math.max(1, Math.round(L)); for (let k = 0; k < m; k++) { const t = (k + 0.5) / m, a = at(i, h + 0.35, 0), b = at(j, h + 0.35, 0), x = U.lerp(a[0], b[0], t), z = U.lerp(a[2], b[2], t); if (sd > 0 && Gracht.mouth(x, 0.4)) continue; const hx = Math.abs(b[0] - a[0]) / m / 2 + Math.abs(N[i][0]) * 0.6, hz = Math.abs(b[2] - a[2]) / m / 2 + Math.abs(N[i][1]) * 0.6; W.boxes.push({ x0: x - hx, y0: C.bedY, z0: z - hz, x1: x + hx, y1, z1: z + hz, tag: 'quay' }); } } }
+    for (const [T0, col, kind] of [[WV, wall, 'brick'], [CP, top, 'paving']]) { const T = Gracht.clip(T0, 0), per = 18 * 40; for (let o = 0; o < T.length; o += per) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(T.slice(o, o + per), 3)); g.computeVertexNormals(); g.userData.wedge = true; B.add(g, new THREE.Matrix4(), col, kind, { outlineT: 0, edges: false, solid: false }); } } }
   // strips along the path: (inner offset, outer offset, y at inner, y at outer or null = on the terrain)
   const strip = (o0, o1, y0, y1, col, kind, mesh, far = 0) => {
     const pos = [], uv = [];
@@ -572,7 +572,7 @@ function buildCanal(K, S, F) {
       if (sd > 0) pos.push(...a, ...c, ...b, ...b, ...c, ...d); else pos.push(...a, ...b, ...c, ...b, ...d, ...c);
       if (mesh) for (const p of [a, c, b, b, c, d]) uv.push(p[0] / 10, p[2] / 10);
     }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(o0 > 0 ? Gracht.clip(pos, 2) : pos, 3)); g.computeVertexNormals();
     if (g.attributes.normal.array[1] < 0) { const p2 = g.attributes.position.array; for (let i = 0; i < p2.length; i += 9) for (let k = 0; k < 3; k++) { const t = p2[i + 3 + k]; p2[i + 3 + k] = p2[i + 6 + k]; p2[i + 6 + k] = t; } g.computeVertexNormals(); }
     if (mesh) { g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); return g; }
     B.add(g, null, col, kind, { outlineT: 0, edges: false });
@@ -628,6 +628,7 @@ function buildCanal(K, S, F) {
       K.cyl(x, C.quayY + 0.2, z, 0.12, 3.4, '#2a2838', { outline: 0.03, seg: 6 }); B.box(x - 0.35, C.quayY + 3.6, z - 0.35, x + 0.35, C.quayY + 4.2, z + 0.35, sd > 0 ? '#e85a3a' : '#7ac04a', 'lamp', { outlineT: 0.03, edges: false }); } }
   W.canalWaterMat = wm;
   W.canal = C;
+  Gracht.water(K, S, F, wm);
 }
 
 // ---------- the big roads (district streets are laid by each district) ----------
@@ -743,7 +744,18 @@ function bridge(K, S, F, ax, az, bx, bz, width, rise = 1.4, o = {}) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); g.userData.wedge = true; return g;
   };
   const I4 = new THREE.Matrix4(), hW = width / 2, plain = { outlineT: 0, edges: false };
-  B.add(strip(-hW, hW, 0, -0.9), I4, col, o.kind || 'paving', plain);
+  B.add(strip(-hW, hW, 0, o.vault ? -0.5 : -0.9), I4, col, o.kind || 'paving', plain);
+  // a masonry arch under the deck: brick, with a ring of pale stones and a keystone on each face. o.water: from where to where
+  // along the bridge the water lies (metres from its start), if it isn't the long canal's
+  if (o.vault) {
+    let s0 = 1e9, s1 = -1e9; if (o.water) [s0, s1] = o.water; else for (let q = 0; q <= L; q += 0.1) if (pathDist(C.path, U.lerp(ax, bx, q / L), U.lerp(az, bz, q / L), 60).d < C.half) { s0 = Math.min(s0, q); s1 = Math.max(s1, q); }
+    const e0 = s0 + 0.35, e1 = s1 - 0.35, c0 = (e0 + e1) / 2, rx = (e1 - e0) / 2, crown = archY(c0 / L) - 0.95, sp = Math.min(crown - 1.2, o.spring ?? 1.9), ry = crown - sp, rot = Math.atan2(-(bz - az), bx - ax);
+    const add = (sh, w, d0, c, k) => { const g = new THREE.ExtrudeGeometry(sh, { depth: w, bevelEnabled: false, curveSegments: 14 }); g.userData.wedge = true; B.add(g, new THREE.Matrix4().makeRotationY(rot).multiply(new THREE.Matrix4().makeTranslation(0, 0, d0)).premultiply(new THREE.Matrix4().makeTranslation(ax, 0, az)), c, k, Object.assign({ solid: false }, plain)); };
+    const sh = new THREE.Shape(), T0 = Math.max(0, s0 - 1.8), T1 = Math.min(L, s1 + 1.8), low = Math.max(0.2, L * 0.02); void low;
+    sh.moveTo(T0, C.bedY); sh.lineTo(e0, C.bedY); sh.lineTo(e0, sp); for (let k = 1; k < 20; k++) { const a = Math.PI * (1 - k / 20); sh.lineTo(c0 + Math.cos(a) * rx, sp + Math.sin(a) * ry); } sh.lineTo(e1, sp); sh.lineTo(e1, C.bedY); sh.lineTo(T1, C.bedY); for (let k = 0; k <= 16; k++) { const q = U.lerp(T1, T0, k / 16); sh.lineTo(q, archY(q / L) - 0.3); } sh.closePath(); add(sh, width - 0.24, -width / 2 + 0.12, o.wall || '#8a5a4a', 'brick');
+    const rg = new THREE.Shape(), t = 0.42, pt = (a, r) => [c0 + Math.cos(a) * (rx + r), sp + Math.sin(a) * (ry + r)]; rg.moveTo(...pt(Math.PI, 0)); for (let k = 1; k <= 24; k++) rg.lineTo(...pt(Math.PI * (1 - k / 24), 0)); for (let k = 0; k <= 24; k++) { const q = pt(Math.PI * k / 24, t); q[1] = Math.min(q[1], archY(q[0] / L) - 0.32); rg.lineTo(...q); } rg.closePath(); for (const d of [-width / 2 + 0.04, width / 2 - 0.2]) add(rg, 0.16, d, '#dfd4bd', 'plain');
+    const ks = new THREE.Shape(); ks.moveTo(c0 - 0.24, crown - 0.12); ks.lineTo(c0 + 0.24, crown - 0.12); ks.lineTo(c0 + 0.34, crown + 0.66); ks.lineTo(c0 - 0.34, crown + 0.66); ks.closePath(); for (const d of [-width / 2 - 0.03, width / 2 - 0.2]) add(ks, 0.23, d, '#f2ead8', 'plain');
+  }
   if (o.road) {      // a street bridge carries the street: asphalt, the centre dashes, raised sidewalks either side
     const sw = hW - o.road / 2 - 0.45, hr = o.road / 2; B.add(strip(-hr, hr, 0.05, 0, false), I4, '#5a5868', 'road', plain);
     if (sw > 0.6) for (const sd of [-1, 1]) B.add(strip(Math.min(sd * hr, sd * (hr + sw)), Math.max(sd * hr, sd * (hr + sw)), (t) => 0.02 + 0.13 * U.clamp(Math.min(t, 1 - t) * n - 0.02, 0, 1), -0.01), I4, '#c8c1b4', 'walk', plain);
@@ -755,7 +767,7 @@ function bridge(K, S, F, ax, az, bx, bz, width, rise = 1.4, o = {}) {
   let ta = 0, tb = 1;
   { let first = -1, last = -1; for (let k = 0; k <= 80; k++) { const t = k / 80; if (pathDist(C.path, U.lerp(ax, bx, t), U.lerp(az, bz, t), 60).d < C.half + 0.6) { if (first < 0) first = t; last = t; } }
     if (first > 0.02 && last < 0.98) { ta = Math.max(0, first - 0.02); tb = Math.min(1, last + 0.02); } }
-  for (const t of [ta, tb]) {
+  if (!o.vault && !o.noPier) for (const t of [ta, tb]) {
     const x = U.lerp(ax, bx, t), z = U.lerp(az, bz, t), y = deckY(t) - 0.9;
     const m = new THREE.Matrix4().makeRotationY(yaw).setPosition(x, (C.bedY + y) / 2 - 0.3, z);
     B.add(new THREE.BoxGeometry(width - 0.1, y - C.bedY, 3), m, o.wall || '#8f8577', 'brick', { outlineT: 0.05, edges: false });

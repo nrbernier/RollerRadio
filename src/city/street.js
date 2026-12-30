@@ -225,7 +225,7 @@ function streetFurniture(H) {
         while (next < s0 + l) {
           const t = next - s0, side = (k & 1) ? 1 : -1, off = L.w / 2 + 1.3, x = ax + ux * t + uz * side * off, z = az + uz * t - ux * side * off;
           next += 3;
-          if ((districtWeights(x, z, _dw1).canals || 0) < 0.6 || onStreet(x, z, 2) || !free(x, z, 1.1, { walk: 0.4 })) continue;
+          if ((districtWeights(x, z, _dw1).canals || 0) < 0.6 || onStreet(x, z, 2) || (groundRibbon.paths || []).some(q => q !== L && segDist(q.pts, x, z) < q.w / 2 + 1.2) || !free(x, z, 1.1, { walk: 0.4 })) continue;
           const what = k++ % 5, along = Math.abs(ux) > Math.abs(uz);
           if (what === 0) { H.bin(x - ux * 0.4, z - uz * 0.4, '#3a4a3a'); H.bin(x + ux * 0.4, z + uz * 0.4, '#2f5f6a'); solid(x, z, 0, 0, 0, 1.4, 0.7, terrainAt(x, z) - 1, terrainAt(x, z) + 0.85, { tag: 'crate' }); }
           else if (what === 1) H.bikes(x, z, along, 3, r);
@@ -271,11 +271,11 @@ function streetFurniture(H) {
   // ---------- the beach: parasols with towels and people lying in the sun, lifeguard chairs, an ice-cream stand ----------
   // (the lakeshore was laid out for the old map: on the compact one its beach was a broad empty strip of sand)
   const CAFE = KF['Café table'], PARA = CAFE.filter(p => p.at[1] >= 1 && p.col !== 'blue' && !(p.col === 'iron' && p.size[0] === 0.03));
-  const wallZ = (x) => shoreZ(x) - 28.6, onBeach = (x, z) => x > LIDO.x1 + 6 && x < 75 && z > wallZ(x) + 3 && z < shoreZ(x) - 4 && Math.abs(x + 360) > 9;
+  const wallZ = (x) => shoreZ(x) - 20.4, onBeach = (x, z) => x > LIDO.x1 + 6 && x < 75 && z > wallZ(x) + 3 && z < shoreZ(x) - 4 && Math.abs(x + 360) > 9 && !Gracht.mouth(x, 5);
   const lying = [], STRIPES = ['#e4572e', '#f2c14e', '#2f8f9d', '#d9779a', '#3e8f56', '#f4ecd8', '#7fb7d8'];
   let nP2 = 0;
   for (let x = LIDO.x1 + 10; x < 70; x += 7 + r() * 9) {
-    const z = wallZ(x) + 6 + r() * 16; if (!onBeach(x, z) || !free(x, z, 2.2)) continue;
+    const z = wallZ(x) + 4 + r() * 13; if (!onBeach(x, z) || !free(x, z, 2.2)) continue;
     const y = terrainAt(x, z); if (y < 0.4) continue;
     const yaw = r() * 6.28, col = pick(r, STRIPES);
     put(PARA, { red: col, cream: '#f4ecd8', wood: '#d9d4c8' }, x, z, yaw, { y: y - 0.25 });
@@ -291,7 +291,7 @@ function streetFurniture(H) {
   if (lying.length) H.standers(lying, 'lake');
   // lifeguard chairs: a tall white seat on legs (the seat is a ledge), a red-and-white flag
   for (const x0 of [-300, -95, 30]) {
-    let x = x0, z = wallZ(x) + 14; for (let k = 0; k < 6 && !free(x, z, 1.6); k++) x += 5;
+    let x = x0, z = wallZ(x) + 9; for (let k = 0; k < 6 && !free(x, z, 1.6); k++) x += 5;
     if (!onBeach(x, z) || !free(x, z, 1.6)) continue;
     const y = terrainAt(x, z), yaw = yawTo(0, 1), legs = [[-0.7, -0.7], [0.7, -0.7], [-0.7, 0.7], [0.7, 0.7]];
     const q2 = legs.map(([a, b]) => ({ s: 'box', size: [0.12, 2.3, 0.12], at: [a, 1.15, b], col: '#f4ecd8', rot: [b * 0.08, 0, -a * 0.08] }));

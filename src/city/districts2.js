@@ -7,6 +7,7 @@ const SKATE = [246, -752, 356, -672];      // the skatepark (real coordinates): 
 const OBS_T = [96, -1180];                 // the observatory's terrace
 function prepDistricts() {
   TER.holes.push(CELLAR);
+  Gracht.prep();
   PLAN.skateY = (cityHeight(SKATE[0], SKATE[1]) + cityHeight(SKATE[2], SKATE[3]) + cityHeight(SKATE[0], SKATE[3]) + cityHeight(SKATE[2], SKATE[1])) / 4;
   flattenRect(SKATE, PLAN.skateY, 18, 'set');
   // cut the observatory terrace into the hillside so it sits level
@@ -54,21 +55,21 @@ function buildCanals(H) {
   const off = (s, o) => { const q = at(s); return [q.x + q.nx * o, q.z + q.nz * o]; };
   const line = (o, s0 = 0, s1 = C.path.len, step = 6) => { const L = []; for (let s = s0; s <= s1; s += step) L.push(off(s, o)); return L; };
   // the quays (paved by the canal itself) stay clear
-  for (const sd of [-1, 1]) H.line(line(sd * (C.half + 8)), 8);
+  for (const sd of [-1, 1]) H.line(line(sd * (C.half + 4.4)), 4.4);
   // where streets cross: a bridge along the street; the main street's is the old stone arch, with a low ledge under it
   const crossings = [];
   for (const [key, rd] of Object.entries(PLAN.roads)) {
     const R = rd.path.pts; let prev = null;
     for (let k = 0; k < R.length; k++) { const d = pathDist(C.path, R[k][0], R[k][1], 40); const inside = d.d < C.half + 3; if (inside && !prev) {
       // the bridge runs along the street, from its last point clear of the canal to the first one past it
-      const clear = (j) => pathDist(C.path, R[j][0], R[j][1], 40).d > C.half + 16;       // (past the quay apron too)
+      const clear = (j) => pathDist(C.path, R[j][0], R[j][1], 40).d > C.half + 5.4;       // (the quays' brick lanes pass in front of it, level)
       let a = k; while (a > 0 && !clear(a)) a--; let b = k; while (b < R.length - 1 && !clear(b)) b++;
       crossings.push({ key, s: d.s, width: rd.width, a: R[a], b: R[b], a2: R[Math.max(0, a - 2)], b2: R[Math.min(R.length - 1, b + 2)] }); }
       prev = inside; }
   }
   const bridgeAt = (s, width, rise, o) => { const a = off(s, -(C.half + 5)), b = off(s, C.half + 5); bridge(H.K, S, F, a[0], a[1], b[0], b[1], width, rise, o); H.line([off(s, -(C.half + 22)), off(s, C.half + 22)], width / 2 + 2); };
   for (const c of crossings) {
-    const o = Object.assign(c.key === 'main' ? { color: '#a89a82', wall: '#8a7a64' } : {}, { road: c.width }), rise = c.key === 'main' ? 2.8 : 1.6;
+    const o = Object.assign(c.key === 'main' ? { color: '#d6cab2', wall: '#8a5a4a' } : { color: '#d6cab2' }, { road: c.width, vault: true }), rise = c.key === 'main' ? 2.8 : 1.6;
     // (as wide as the street with its sidewalks, which carry on across)
     if (c.a && c.b && Math.hypot(c.b[0] - c.a[0], c.b[1] - c.a[1]) > C.half * 2) { bridge(H.K, S, F, c.a[0], c.a[1], c.b[0], c.b[1], c.width + 7, rise, o); H.line([c.a, c.b], (c.width + 7) / 2 + 2);
       // (the street comes up to it at an angle: a knee under each end fills the wedge that was left open between the two)
@@ -77,9 +78,6 @@ function buildCanals(H) {
       groundRibbon.noLog = groundRibbon.inCut = false; }
     else bridgeAt(c.s, c.width + 7, rise, o);
   }
-  // footbridges between them, about every 160 m
-  const taken = crossings.map(c => c.s);
-  for (let s = 90; s < C.path.len - 90; s += 150 + r() * 40) if (!taken.some(t => Math.abs(t - s) < 70)) { bridgeAt(s, 7, 1.6); taken.push(s); }
   // the echo under the stone bridge: a low ledge along the south wall
   const main = crossings.find(c => c.key === 'main');
   if (main) {
@@ -90,81 +88,7 @@ function buildCanals(H) {
     K.rail(line((o0 + 0.2), s0, s1, 6).map(([x, z]) => [x, ly + 1, z]), { color: '#e9e4f5', postMax: 1.2, round: 0 });
     const q = off(main.s, (o0 + o1) / 2); H.spot('arch', q[0], q[1], 22, { inner: 10 }); W.spots[W.spots.length - 1].y = ly;
   }
-  // canal houses: narrow, tall, gables to the water, a row on each bank (and a second row where there's room)
-  const cols = ['#8a5a4a', '#5a6a6a', '#c8b89a', '#3f5a5a', '#a07a5a', '#d8cfc0', '#6a4a3a', '#7a8a7a', '#9a6a5a', '#b8a888'];
-  const keep = PLAN.byKey.canals.shape;
-  const house = (cx, cz, alongX, w, d, front) => {
-    const hw = alongX ? w / 2 : d / 2, hd = alongX ? d / 2 : w / 2, x0 = cx - hw, x1 = cx + hw, z0 = cz - hd, z1 = cz + hd;
-    if (shapeDist(keep, cx, cz) > -4 || !H.clearOf(x0, z0, x1, z1, 0.3)) return false;
-    // (the rows step down away from the water — tall on the quay, lower behind, small at the back lane — and now and
-    // then a house a storey taller or lower: from above the quarter was one flat carpet of equal roofs)
-    const hb = rowNo === 0 ? 12 + r() * 8 : rowNo === 1 ? 9 + r() * 6 : 6.5 + r() * 4, odd = (Math.abs(Math.sin(cx * 3.1 + cz * 1.7)) * 10) % 1;
-    let col; const bb = H.bldg(x0, z0, x1, z1, hb + (odd < 0.12 ? 3.2 : odd > 0.9 ? -2.8 : 0), col = pick(r, cols), { trim: '#f2ede2', outline: 0.12, kind: 'house' });
-    if (alongX) H.frontage(x0, x1, front > 0 ? z0 : z1, front, bb.hi, bb.top, r, { shop: 0.25, balcony: 0.45 });
-    H.roof(x0, z0, x1, z1, bb.top, 3.5 + r() * 2, pick(r, ['#5a4a42', '#6a5a52', '#4a4a52', '#7a4a3a']).replace('#5a4a42', odd > 0.5 ? '#8a4a3a' : '#5a4a42'), alongX, col);
-    H.reserve([x0, z0, x1, z1]);
-    return true;
-  };
-  let rowNo = 0;
-  for (const sd of [-1, 1]) for (const depth of [C.half + 19.5, C.half + 48, C.half + 78]) {      // (three rows: on the water, behind, and a lane further back)
-    rowNo = depth < C.half + 30 ? 0 : depth < C.half + 60 ? 1 : 2;
-    let s = 20;
-    while (s < C.path.len - 30) {
-      const w = 6.5 + r() * 4, d = 12 + r() * 4, q = at(s + w / 2);
-      const alongX = Math.abs(q.ux) > Math.abs(q.uz);           // the canal runs east–west here: the house's front runs along x
-      const o = sd * (depth + d / 2), cx = q.x + q.nx * o, cz = q.z + q.nz * o;
-      // the house faces the canal: +1 if the water is to its north
-      const front = alongX ? (q.nz * sd > 0 ? 1 : -1) : 0;
-      house(cx, cz, alongX, w, d, front);
-      const gap = r() < 0.15;
-      if (gap && rowNo > 0) { const g = at(s + w + 3.5), gx = g.x + g.nx * sd * (depth + 6), gz = g.z + g.nz * sd * (depth + 6); if (H.clearOf(gx - 1.5, gz - 1.5, gx + 1.5, gz + 1.5, 0)) { H.tree(gx, gz, { s: 0.9, color: '#5a9a4a' }); H.reserve([gx - 1.5, gz - 1.5, gx + 1.5, gz + 1.5]); } }      // (a tree in the gap)
-      s += w + (gap ? 7 : 0.4);
-    }
-  }
-  // lanes behind the rows: the second and third rows face a cobbled lane (they stood in a lawn with no way to their doors)
-  for (const sd of [-1, 1]) for (const o of [C.half + 41.75, C.half + 71]) {
-    let run = [];
-    const flush = () => { if (run.length > 2) groundRibbon(B, run, 6, '#cbc2ae', 'cobble', 0.07); run = []; };
-    for (let s = 8; s < C.path.len - 8; s += 4) {
-      const [x, z] = off(s, sd * o);
-      const ok = shapeDist(keep, x, z) < -3 && !Object.values(PLAN.roads).some(rd => pathDist(rd.path, x, z, 40).d < rd.width / 2 + 3) && H.clearOf(x - 1.5, z - 1.5, x + 1.5, z + 1.5, 0);
-      if (ok) run.push([x, z]); else flush();
-    }
-    flush();
-  }
-  // beyond the back lane: gardens and a strip of park (clumps of trees, not an empty lawn)
-  for (let i = 0, n = 0; i < 900 && n < 70; i++) {
-    const s0 = 10 + r() * (C.path.len - 20), sd = r() < 0.5 ? -1 : 1, [cx, cz] = off(s0, sd * (C.half + 96 + r() * 60));
-    if (shapeDist(keep, cx, cz) > -6) continue;
-    for (let k = 0, m = 2 + Math.floor(r() * 4); k < m; k++) { const tx = cx + (r() - 0.5) * 14, tz = cz + (r() - 0.5) * 14; if (shapeDist(keep, tx, tz) < -4 && H.clearOf(tx - 2, tz - 2, tx + 2, tz + 2, 1)) { H.tree(tx, tz, { s: 0.9 + r() * 0.5, color: pick(r, ['#5a8a4a', '#4f7f45', '#6f9a55']) }); H.reserve([tx - 1.5, tz - 1.5, tx + 1.5, tz + 1.5]); } }
-    n++;
-  }
-  // bollards, trees and lamps along the quays (their own reservation, above, used to rule every one of them out:
-  // here only bridges, streets and what already stands there count)
-  const nearBridge = (s) => crossings.some(c => Math.abs(c.s - s) < c.width / 2 + 7) || taken.some(t => Math.abs(t - s) < 7);
-  const freeAt = (x, z, m) => !nearBridge(pathDist(C.path, x, z, 40).s) && !Object.values(PLAN.roads).some(rd => pathDist(rd.path, x, z, 40).d < rd.width / 2 + 4) && !W.boxes.some(b => x > b.x0 - m && x < b.x1 + m && z > b.z0 - m && z < b.z1 + m && b.y1 > C.quayY + 0.3 && b.y0 < C.quayY + 4);
-  for (let s = 12; s < C.path.len - 8; s += 14) for (const sd of [-1, 1]) {
-    const [x, z] = off(s, sd * (C.half + 1.6));
-    if (z > shoreZ(x) - 6) continue;
-    if (!freeAt(x, z, 0.5)) continue;
-    const y = terrainAt(x, z); K.cyl(x, y - 0.2, z, 0.28, 0.9, '#2a2a32', { outline: 0.03, seg: 8, r2: 0.34 }); W.boxes.push({ x0: x - 0.3, y0: y - 1, z0: z - 0.3, x1: x + 0.3, y1: y + 0.7, z1: z + 0.3, tag: 'bollard' });
-    H.sound(x, y, z, 1.5, 'bollard');
-    const k = Math.round(s / 14) % 3, [tx, tz] = off(s, sd * (C.half + 10));       // (between the walkers' line and the houses)
-    if (k === 0) { if (freeAt(tx, tz, 2)) H.tree(tx, tz, { s: 0.85, color: '#5a8a4a', color2: '#6f9a55' }); }
-    else if (k === 1 && freeAt(tx, tz, 0.6)) H.lamp(tx, tz, { h: 4.2, color: '#1f2a2a' });
-  }
-  // moored boats (still) along the south bank
-  for (let s = 60; s < C.path.len - 60; s += 70 + r() * 50) {
-    if (taken.some(t => Math.abs(t - s) < 18)) continue;
-    const q = at(s), o = -(C.half - 2.6), cx = q.x + q.nx * o, cz = q.z + q.nz * o, yaw = Math.atan2(q.ux, q.uz);
-    const c = pick(r, ['#2f5f6a', '#8a3a2a', '#3a4a6a', '#5a6a3a', '#d8cfc0']), by = C.waterY + 0.25;
-    { const M0 = new THREE.Matrix4().makeRotationY(yaw).setPosition(cx, by, cz); canalBoat(Math.floor(s)).forEach(([g, m, col]) => B.add(g, M0.clone().multiply(m), col || c, 'plain', { outlineT: g.type === 'BoxGeometry' ? 0.02 : 0.03, edges: false })); }
-    S.add(cx - q.ux * 6.9, C.waterY + 0.68, cz - q.uz * 6.4, cx + q.ux * 6.4, C.waterY + 0.68, cz + q.uz * 6.4, 1.15);
-  }
-  // people on the quays, a busker, pigeons
-  H.walkers([line(C.half + 6, 20, C.path.len - 20, 12), line(-(C.half + 6), 20, C.path.len - 20, 12)], 40, 'canals');
-  { const [bx, bz] = off(C.path.len * 0.25, C.half + 10); H.busker('accordion', bx, bz, Math.PI); }
-  (W.pigeonSpots = W.pigeonSpots || []).push(off(C.path.len * 0.4, -(C.half + 30)).concat([8]), off(C.path.len * 0.15, C.half + 30).concat([8]));
+  Gracht.build(H, { at, off, line, crossings });
 }
 
 // ============================================================
@@ -281,7 +205,6 @@ function buildLakeshore(H) {
   for (let i = 0; i < prom.length; i++) {
     const [x, z] = prom[i];
     if (i % 2 === 0 && H.clearOf(x - 1, z - 12, x + 1, z - 8, 0)) H.tree(x, z - 10, { s: 1.25, h: 4.5, color: '#5f8f45', color2: '#6f9a50', squash: 0.75 });
-    if (i % 2 === 1) { if (H.clearOf(x - 2, z + 5, x + 2, z + 6, 0)) H.bench(x, z + 5.6, true, { view: true }); }
     if (i % 3 === 0 && H.clearOf(x - 0.3, z - 6.3, x + 0.3, z - 5.7, 0)) H.lamp(x + 6, z - 6, { style: 'globe', h: 4, color: '#1f2a3a' });
   }
   H.walkers([prom], 50, 'lake');
@@ -345,7 +268,7 @@ function buildLakeshore(H) {
     }
   }
   // beach umbrellas and a kiosk
-  for (let i = 0; i < 26; i++) { const x = R[0] + 60 + r() * (R[2] - R[0] - 120), z = shoreZ(x) - 12 - r() * 14; if (x > mx0 - 20 && x < mx1 + 20) continue; if (Math.abs(x - px) < 10 || !H.clearOf(x - 1, z - 1, x + 1, z + 1, 0)) continue; const y = terrainAt(x, z); K.cyl(x, y - 0.2, z, 0.05, 2.4, '#d9d4c8', { outline: 0, seg: 4 }); B.add(new THREE.ConeGeometry(1.7, 0.7, 10), new THREE.Matrix4().makeTranslation(x, y + 2.4, z), pick(r, ['#e4572e', '#f2efe6', '#2f8f9d', '#e8c84a']), 'plain', { outlineT: 0.04, edges: false }); }
+  for (let i = 0; i < 26; i++) { const x = R[0] + 60 + r() * (R[2] - R[0] - 120), z = shoreZ(x) - 3 - r() * 13; if (Gracht.mouth(x, 5) || x > mx0 - 20 && x < mx1 + 20) continue; if (Math.abs(x - px) < 10 || !H.clearOf(x - 1, z - 1, x + 1, z + 1, 0)) continue; const y = terrainAt(x, z); K.cyl(x, y - 0.2, z, 0.05, 2.4, '#d9d4c8', { outline: 0, seg: 4 }); B.add(new THREE.ConeGeometry(1.7, 0.7, 10), new THREE.Matrix4().makeTranslation(x, y + 2.4, z), pick(r, ['#e4572e', '#f2efe6', '#2f8f9d', '#e8c84a']), 'plain', { outlineT: 0.04, edges: false }); }
   const kx = -760, kz = shoreZ(-760) - 52; const kb = H.bldg(kx - 6, kz - 4, kx + 6, kz + 4, 3.5, '#2f8f9d', { trim: '#f2efe6', kind: 'house' }); H.roof(kx - 7, kz - 5, kx + 7, kz + 5, kb.top, 1.4, '#e4572e');
   // the lawn behind the promenade: big trees, paths
   for (let i = 0; i < 140; i++) { const x = R[0] + 20 + r() * (R[2] - R[0] - 40), z = R[1] + 10 + r() * (shoreZ(x) - 70 - R[1]); if (H.clearOf(x - 2, z - 2, x + 2, z + 2, 1.5)) { H.tree(x, z, { s: 1.1 + r() * 0.6, h: 4.2, color: pick(r, ['#5f8f45', '#4f7f42', '#6f9a50']), color2: '#7aa055' }); H.reserve([x - 2, z - 2, x + 2, z + 2]); } }
