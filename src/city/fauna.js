@@ -17,7 +17,7 @@ const Fauna = (() => {
     const r = U.rng(9090);
     // ---- deer: a body with legs, and a neck+head that dips to graze ----
     const body = Animals.deerBody(), neck = Animals.deerNeck();
-    const herds = [[-640, -700], [-560, -440], [-690, -160], [-600, 40], [-380, -700], [-300, -230], [-180, -760]];      // in the forest
+    const herds = [[-640, -700], [-560, -440], [-690, -160], [-600, 40], [-500, -716], [-300, -230], [-180, -760]];      // in the forest
     for (const [hx, hz] of herds) { const n = 2 + Math.floor(r() * 3); for (let i = 0; i < n; i++) deer.push({ hx, hz, x: hx + (r() - 0.5) * 20, z: hz + (r() - 0.5) * 20, yaw: r() * 6, st: 'graze', t: r() * 5, sp: 0, head: 0, col: pick(r, ['#9a6a42', '#8a5a3a', '#a87a4a']), sc: 0.8 + r() * 0.35 }); }
     IM.deerB = mkIM(body, deer.length); IM.deerN = mkIM(neck, deer.length);
     IM.deerA = mkIM(Animals.antlers(), deer.length);      // (every third one is a stag)
@@ -52,7 +52,7 @@ const Fauna = (() => {
     // ---- fireflies: points that glow at night over the clearings, the pond and the lawn ----
     const nF = 360, fp = new Float32Array(nF * 3), fc = new Float32Array(nF * 3), base = [];
     const fz = [[P.x, P.z, P.r + 30], [-640, -120, 40], [-560, -700, 46], [-600, -420, 60], [-300, 480, 140], [-200, -720, 50], [-560, 180, 70]];
-    for (let i = 0; i < nF; i++) { const [cx, cz, cr] = fz[i % fz.length]; let x = 0, z = 0; for (let k = 0; k < 12; k++) { const a = r() * 6.28, dd = Math.sqrt(r()) * cr; x = cx + Math.cos(a) * dd; z = cz + Math.sin(a) * dd; if (z < shoreZ(x) - 14 && terrainAt(x, z) > 1.2 && !inCanal(x, z)) break; }      /* (over grass, never out on the lake) */ base.push([x, terrainAt(x, z) + 0.6 + r() * 2.2, z, r() * 9, 0.3 + r() * 0.7]); }
+    for (let i = 0; i < nF; i++) { const [cx, cz, cr] = fz[i % fz.length]; let x = 0, z = 0; for (let k = 0; k < 12; k++) { const a = r() * 6.28, dd = Math.sqrt(r()) * cr; x = cx + Math.cos(a) * dd; z = cz + Math.sin(a) * dd; if (z < shoreZ(x) - 14 && terrainAt(x, z) > 1.2 && !inCanal(x, z) && !inHole(x, z)) break; }      /* (over grass, never out on the lake) */ base.push([x, terrainAt(x, z) + 0.6 + r() * 2.2, z, r() * 9, 0.3 + r() * 0.7]); }
     const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.BufferAttribute(fp, 3)); fg.setAttribute('color', new THREE.BufferAttribute(fc, 3));
     const dot = canvasTex(32, 32, (x, w, h) => { const gr = x.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, w, h); }).tex;
     flies = new THREE.Points(fg, new THREE.PointsMaterial({ map: dot, size: 0.34, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
@@ -163,7 +163,7 @@ const Fauna = (() => {
       else if (d.st === 'graze') { d.sp = U.damp(d.sp, Math.sin(d.t * 0.3) > 0.6 ? 0.4 : 0, 2, dt); if (Math.random() < dt * 0.1) d.yaw += (Math.random() - 0.5) * 1.5; const hd = Math.hypot(d.x - d.hx, d.z - d.hz); if (hd > 45) d.yaw = Math.atan2(d.hx - d.x, d.hz - d.z); }
       else { d.sp = U.damp(d.sp, 0, 4, dt); d.yaw = U.lerp(d.yaw, Math.atan2(-dx, -dz), 0.03); }
       const nx = d.x + Math.sin(d.yaw) * d.sp * dt, nz = d.z + Math.cos(d.yaw) * d.sp * dt;
-      if (!inCanal(nx, nz) && nx > -770 && nx < 640) { d.x = nx; d.z = nz; } else d.yaw += Math.PI;
+      if (!inCanal(nx, nz) && !inHole(nx, nz) && nx > -770 && nx < 640) { d.x = nx; d.z = nz; } else d.yaw += Math.PI;
       const y = terrainAt(d.x, d.z) + (d.st === 'flee' ? Math.abs(Math.sin(d.t * 7)) * 0.5 : 0);
       d.head = U.damp(d.head, d.st === 'graze' && d.sp < 0.2 ? 1 : 0, 3, dt);
       _q.setFromAxisAngle(Y, d.yaw); _m.compose(_v.set(d.x, y, d.z), _q, _s.setScalar(d.sc)); IM.deerB.setMatrixAt(i, _m);

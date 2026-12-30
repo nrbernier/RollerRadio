@@ -2923,7 +2923,7 @@ function makeKit(meta) {
       } else {
         P = fillet(P, d.round ?? (kind === 'cable' ? 0 : 2.6), d.loop);
       }
-      const r = { pts: P, segs: [], loop: !!d.loop, endBoost: d.endBoost || 0, kind, minSpeed: d.minSpeed || 0, hidden: !!d.hidden, voice: d.voice, guard: !!d.guard };
+      const r = { pts: P, segs: [], loop: !!d.loop, endBoost: d.endBoost || 0, kind, minSpeed: d.minSpeed || 0, hidden: !!d.hidden, voice: d.voice, guard: !!d.guard, id: d.id };
       let L = 0;
       for (let i = 0; i < P.length - 1; i++) {
         const a = P[i], b = P[i + 1], len = a.distanceTo(b);
@@ -4681,6 +4681,14 @@ class Player {
     this.hooks.grindStart?.(this.rail);
     return true;
   }
+  // the line goes on: onto the next rail, or, where it divides, the one you lean towards (else the points as they lie: they change each time)
+  railOn(C, d) {
+    const r = this.rail, e = this.pos, tx = d.x * this.railSD, tz = d.z * this.railSD, hl = Math.hypot(tx, tz) || 1, rx = -tz / hl, rz = tx / hl, ctl = this.ctl;
+    const lat = !ctl ? 0 : ctl.tank ? ctl.turn : ctl.im > 0.3 ? (ctl.dx * rx + ctl.dz * rz) / Math.max(ctl.im, 1e-3) : 0;
+    const far = (p) => (p.x - e.x) ** 2 + (p.y - e.y) ** 2 + (p.z - e.z) ** 2, O = C.map(q => { const sd = far(q.pts[0]) <= far(q.pts[q.pts.length - 1]) ? 1 : -1, o = railPoint(q, sd > 0 ? Math.min(q.len, 7) : Math.max(0, q.len - 7)); return { q, sd, side: (o.x - e.x) * rx + (o.z - e.z) * rz }; }).sort((a, b) => a.side - b.side);
+    let k = 0; if (O.length > 1) { if (Math.abs(lat) > 0.25) k = lat > 0 ? O.length - 1 : 0; else { r.points = ((r.points || 0) + 1) % O.length; k = r.points; } }
+    this.rail = O[k].q; this.railSD = O[k].sd; this.railS = O[k].sd > 0 ? 0.02 : this.rail.len - 0.02; if (O.length > 1) this.hooks.railPoints?.(O[k].side);
+  }
   leaveRail(jump, beatQ, ctl) {
     const r = this.rail, d = railDir(r, this.railS);
     const tx = d.x * this.railSD, tz = d.z * this.railSD;
@@ -4764,7 +4772,7 @@ class Player {
     const fx = Math.sin(ref), fz = Math.cos(ref);
     const rx = -fz, rz = fx;
     const dx = fx * iy + rx * ix, dz = fz * iy + rz * ix;   // stick right → screen right
-    const ctl = Input.kbActive ? { tank: true, fwd: Input.kb.fwd, turn: Input.kb.turn } : { tank: false, dx, dz, im };
+    const ctl = Input.kbActive ? { tank: true, fwd: Input.kb.fwd, turn: Input.kb.turn } : { tank: false, dx, dz, im }; this.ctl = ctl;
     // queued buttons
     const jumps = Input.jumpQ.splice(0), tricks = Input.trickQ.splice(0);
     for (const t of jumps) {
@@ -4908,7 +4916,7 @@ class Player {
     this.gs = U.clamp(this.gs, Math.max(6, r.minSpeed || 0), 32);
     this.railS += this.railSD * this.gs * dt;
     if (r.loop) this.railS = ((this.railS % r.len) + r.len) % r.len;
-    else if (this.railS <= 0 || this.railS >= r.len) { this.railS = U.clamp(this.railS, 0, r.len); p.copy(railPoint(r, this.railS)); this.leaveRail(false); return; }
+    else if (this.railS <= 0 || this.railS >= r.len) { const C = this.railS <= 0 ? r.prev : r.next; this.railS = U.clamp(this.railS, 0, r.len); p.copy(railPoint(r, this.railS)); if (C && C.length) { this.railOn(C, d); return; } this.leaveRail(false); return; }
     p.copy(railPoint(r, this.railS));
     // moving hazards (trains, pendulums, steam) still hit you on a rail
     for (const b of this.W.dynBoxes || []) {

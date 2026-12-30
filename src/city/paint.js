@@ -21,7 +21,7 @@ const Paint = (() => {
     uWet: V(0), uSnow: V(0), uRain: V(0), uOver: V(0), uMist: V(0), uBow: V(0), uFlash: V(0), uAurora: V(0), uStars: V(0), uSkyT: V(null), uSkyM: V(new THREE.Matrix4()), uTrail: V(null), uSeas: V(new THREE.Vector4(0, 0, 0, 0)), uIce: V(new THREE.Vector4(0, 0, 1, 0))      // (weather.js; uIce: the frozen pond's middle, radius, how frozen)
   };
   // what each material is, for the patterns below
-  const KIND = { ground: 1, hills: 1, walk: 2, paving: 2, cobble: 3, road: 4, brick: 5, far: 6, house: 8, oldhouse: 8, office: 9, hedge: 10, tile: 11, concrete: 12, wild: 13, bark: 14, mover: 15, crown: 7, fir: 16, mosaic: 17, water: 20 };
+  const KIND = { ground: 1, hills: 1, walk: 2, paving: 2, cobble: 3, road: 4, brick: 5, far: 6, house: 8, oldhouse: 8, office: 9, hedge: 10, tile: 11, concrete: 12, wild: 13, bark: 14, mover: 15, crown: 7, fir: 16, mosaic: 17, cut: 18, water: 20 };
 
   const LIGHT = `
 uniform vec3 uSunD, uSunC, uShadeC, uTop, uHor; uniform float uSunK, uNight, uLampK, uT, uShPx, uCellR, uRefY; uniform vec2 uRes;
@@ -289,6 +289,11 @@ vec3 crown(vec3 a, vec3 n, vec3 w, float sn){
 #elif KIND==12                                                    // concrete: soft patches, rain streaks on the uprights, seams where the shuttering met
   { vec3 b = abs(n); vec3 T = vec3(-n.z,0.,n.x); float u = dot(w,T); a *= .95+.09*smoothstep(.44,.56,vn(w.xz*.33+w.y*.41)); if (b.y < .5) { a = mix(a, a*vec3(.84,.83,.86), smoothstep(.62,.78,vn(vec2(u*1.7,w.y*.16)))*.75); a = mix(a, a*vec3(.80,.86,.76), smoothstep(.70,.80,vn(vec2(u*.8,w.y*.5+9.)))*.35);
     if (max(b.x,b.z) > .985 || b.y < .02) { vec2 q = vec2(u/2.4,w.y/1.25), f = abs(fract(q)-.5); float far = fine(q*3.); a = mix(a, a*.74, ln((.5-f.y)*1.25,.014)*far*.7); vec2 h2 = vec2(abs(fract(u/1.2)-.5)*1.2, abs(fract(q.y)-.5)*1.25); a = mix(a, a*.62, smoothstep(.055,.035,length(h2-vec2(0.,.0)))*far*.8); } } }
+#elif KIND==18                                                    // sawn rock in the quarry: beds of slightly different stone, the grooves of the drills, a few ochre stains
+  { vec3 b = abs(n); vec3 T = vec3(-n.z,0.,n.x); float u = dot(w,T), wv = vn(vec2(u*.05,w.y*.3)+w.xz*.02)*1.4;
+    if (b.y < .5) { float bed = (w.y+wv)/2.05, k = floor(bed), far = fine(vec2(u,w.y)/1.6); a *= mix(.93,1.06,h1(vec2(k,3.))); a = mix(a, a*vec3(.80,.76,.70), ln(fract(bed)*2.05,.035)*mix(.35,.8,far)); vec2 c = vec2(u/3.7+h1(vec2(floor(w.y/4.),1.)), w.y/4.); a *= mix(.965,1.03,h1(floor(c))); a = mix(a, a*vec3(.74,.71,.66), max(ln(abs(fract(c.x)-.5)*3.7,.03),0.)*far*step(.35,h1(floor(c+vec2(.5,0.))+7.))*.8);
+      float g = abs(fract(u/.42)-.5)*.42; a = mix(a, a*.84, (1.-smoothstep(.02,.05,g))*fine(vec2(u/.42,0.))*step(.45,h1(floor(c)+2.))*smoothstep(.0,.25,fract(c.y))*.75); a = mix(a, a*vec3(1.04,.90,.70), smoothstep(.62,.80,vn(vec2(u*.55,w.y*.12)))*.5); a = mix(a, a*vec3(.78,.82,.76), smoothstep(.70,.82,vn(vec2(u*.9+5.,w.y*.2)))*.4); }
+    else { a *= .97+.06*smoothstep(.44,.56,vn(w.xz*.31)); float s = abs(fract((w.x*.32+w.z)*.7)-.5); a = mix(a, a*.93, (1.-smoothstep(.02,.06,s))*fine(w.xz*1.2)*.6); a = mix(a, a*vec3(.90,.86,.78), smoothstep(.62,.74,vn(w.xz*.12+9.))*.6); } }
 #elif KIND==14                                                    // bark: long cracks running up, a few pale flecks, darker and mossy at the foot
   { vec2 tn = normalize(n.xz+1e-5); float u = atan(tn.x,tn.y)*.5 + (vn(vec2(w.y*.9, 3.7))-.5)*.3;      // (round the trunk by angle)
     float far = 1.-smoothstep(.25,.8,fwidth(w.y)*9.);
@@ -341,7 +346,7 @@ void main() {
     a = mix(a, a*mix(vec3(.80,.80,.85),vec3(.60,.61,.68),up), uWet*wxO);
     a *= 1.-vec3(.36,.34,.28)*up*uOver*min(1.,uWet*2.)*(1.-wxO);        // (the dry patch under a tree or an awning lies in its shade: it must not shine out as if the sun stood on it)
 #endif
-#if KIND==2 || KIND==3 || KIND==17 || KIND==4 || KIND==12 || KIND==0
+#if KIND==2 || KIND==3 || KIND==17 || KIND==4 || KIND==12 || KIND==18 || KIND==0
     wxF = uWet*wxO*smoothstep(.9,.97,n.y); wxP = wxF*smoothstep(.545,.565, d1*.35+vn(w.xz*.17+21.)*.65+uWet*.03)*(1.-smoothstep(.02,.2,uSnow));
 #endif
 #if KIND!=15

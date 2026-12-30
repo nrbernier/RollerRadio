@@ -95,6 +95,8 @@ Open `city.html` (on GitHub Pages: `/city.html`). Headphones on.
 | Market | 12/8 against 2: agogo bell pattern, doum and tek, oud-ish plucks, a call and response |
 | Canals | dub: one-drop drums, offbeat skank, melodica, deep bass |
 | Docks | techno with a metal pattern on a 5- or 7-step loop over 4/4, acid bass |
+| Quarry, above the forest | a work song: one calls on a reed, a choir answers, hammers between |
+| Mine, under it | a thumb piano echoing down the tunnels, drips, a cart; glass and voices in the crystal cave |
 | Lakeshore | slow ambient dub: soft kick, steel-pan pings, long pads, waves |
 | The isle (across the lake, by steamer) | 12/8, dorian: flute, harp, fiddle |
 

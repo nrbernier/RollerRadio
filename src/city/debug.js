@@ -47,6 +47,7 @@
     if (W.carousel) add('Rides', 'Carousel', () => look(W.carousel.x, W.carousel.z, 12));
     if (W.cable) { add('Rides', 'Cable car — lake end', () => look(W.cable.A.x, W.cable.A.z, 16)); add('Rides', 'Cable car — top end', () => look(W.cable.B.x, W.cable.B.z, 16)); }
     for (const [i, d] of (W.dishes || []).entries()) add('Rides', 'Radio dish ' + (i + 1), () => look(d.x, d.z, d.r + 6));
+    add('New places', 'Quarry — the gate', () => go(-236, -668, -300, -700)); add('New places', 'Mine — the way in', () => go(-394, -682, -402, -682)); add('New places', 'Mine — first junction', () => go(-424, -646, -424, -630, 69)); add('New places', 'Crystal cave', () => go(-388, -600, -374, -590, 57));
     add('New places', 'Forest crag — foot of the path', () => go(CRAG_LINK[2][0], CRAG_LINK[2][1], CRAG.spine[1][0], CRAG.spine[1][1]));
     add('New places', 'Forest crag — summit', () => { const s = cragAt(0.97), e = cragZip().end; go(s[0], s[1], e[0], e[1]); });
     add('New places', 'Building site — gate', () => go(SITE[2] + 6, (SITE[1] + SITE[3]) / 2 + 14, SITE[0], (SITE[1] + SITE[3]) / 2));

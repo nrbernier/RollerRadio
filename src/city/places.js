@@ -58,7 +58,7 @@ function buildCrag(H) {
   const line = [];
   { const pts = [], n = 44, mid = cragAt(0.5), sgn = side(N / 2, 1)[0] < mid[0] ? 1 : -1;
     for (let k = 0; k <= n; k++) {
-      const u = k / n, t = 0.975 - 0.56 * u, i = Math.round(t * N / 0.985), w = U.lerp(CRAG.w0, CRAG.w1, t), [cx, cz] = cragAt(t), nat = cityHeight(cx, cz), fall = 6 + 0.3 * Math.max(0, U.lerp(CRAG.y0, CRAG.y1, t) - nat);
+      const u = k / n, t = 0.975 - 0.35 * u, i = Math.round(t * N / 0.985), w = U.lerp(CRAG.w0, CRAG.w1, t), [cx, cz] = cragAt(t), nat = cityHeight(cx, cz), fall = 6 + 0.3 * Math.max(0, U.lerp(CRAG.y0, CRAG.y1, t) - nat);
       const a = sp[Math.max(0, Math.min(N, i) - 1)], b = sp[Math.min(N, Math.max(1, i + 1))], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, off = sgn * U.lerp(w - 1.5, w + fall + 3, U.smooth(u));
       const x = cx - (b[1] - a[1]) / L * off, z = cz + (b[0] - a[0]) / L * off;
       pts.push([x, terrainAt(x, z) + (k === 0 ? 0.5 : 1.3), z]);
@@ -76,6 +76,7 @@ function buildCrag(H) {
   for (let k = 0; k < 70; k++) {
     const t = r(), [cx, cz] = cragAt(t), a = r() * 6.28, top = U.lerp(CRAG.y0, CRAG.y1, t), d = U.lerp(CRAG.w0, CRAG.w1, t) + 6 + 0.3 * Math.max(0, top - cityHeight(cx, cz)) + r() * 7, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d;
     if (cragShape(x, z, -1e9) && terrainAt(x, z) > cityHeight(x, z) + 1.5) continue;
+    if (Object.values(Quarry.MOUTHS).some(m => Math.hypot(x + XF.dx - m.at[0] - m.d[0] * 6, z + XF.dz - m.at[1] - m.d[1] * 6) < 13)) continue;      // (nor before the mine's mouths)
     if (line.some(p => Math.hypot(x - p[0], z - p[2]) < 6)) continue;      // (not in the rail's way)
     H.rock(x, z, 1.2 + r() * 2.6, r, { moss: r() < 0.5 });
   }

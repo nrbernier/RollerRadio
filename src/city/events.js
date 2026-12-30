@@ -208,6 +208,41 @@ void main(){ float z = texture2D(tD,gl_FragCoord.xy/uRes).r; if ((uNear*uFarP)/(
     for (const [p, m, l] of BT.tune[bar]) if (p === q) for (let k = 0; k < 4; k++) I.vibes(c.t + k * sx * 3, m + (k === 3 ? 12 : 0), w * Math.pow(0.5, k), undefined, 2.4);      // (three echoes, a dotted quaver apart)
     if (q % 4 === 2 && (q + n * 3) % 5 < 2) I.vibes(c.t, C[1 + (q + n) % 3] + 12, w * 0.22, undefined, 1.6); if (I.drops && Math.random() < 0.16) I.drops(c.t + Math.random() * sx, w * (0.6 + Math.random()), undefined, C[Math.floor(Math.random() * 4)] + 36); if (q === 0 && bar === 0) I.waves(c.t, sx * 30, w * 0.4);
   }
+  // THE QUARRY: a work song. One calls (a reed, out of breath), the others answer in three parts, and the hammers fall between
+  const QY = {
+    call: line(`D4:4 F4:4 G4:6 A4:2 | G4:4 F4:4 D4:6 r:2 | r:16 | r:16 | A4:4 C5:4 D5:6 C5:2 | A4:4 G4:4 A4:6 r:2 | r:16 | r:16
+      | D5:6 C5:2 A4:4 G4:4 | F4:4 G4:4 A4:6 r:2 | r:16 | r:16 | D4:4 F4:4 A4:4 G4:4 | F4:2 E4:2 C4:4 D4:6 r:2 | r:16 | r:16`),
+    all: { 2: [[0, 4, [50, 57, 62]], [4, 4, [53, 57, 60]], [8, 6, [55, 59, 62]]], 3: [[0, 4, [48, 55, 60]], [4, 4, [48, 52, 57]], [8, 6, [50, 57, 62]]], 6: [[0, 4, [53, 60, 65]], [4, 4, [55, 59, 62]], [8, 6, [57, 60, 64]]], 7: [[0, 4, [55, 59, 62]], [4, 4, [53, 57, 60]], [8, 6, [50, 57, 62]]], 10: [[0, 4, [50, 57, 65]], [4, 4, [48, 55, 64]], [8, 6, [53, 57, 62]]], 11: [[0, 4, [55, 59, 62]], [4, 4, [57, 60, 64]], [8, 6, [50, 57, 62]]], 14: [[0, 4, [50, 57, 62]], [4, 4, [53, 57, 60]], [8, 6, [55, 59, 62]]], 15: [[0, 4, [48, 52, 60]], [4, 4, [48, 55, 60]], [8, 7, [50, 57, 62]]] },
+    root: [38, 38, 38, 36, 38, 41, 41, 38, 38, 41, 38, 38, 38, 36, 38, 38],
+  };
+  function quarry(c, w) {
+    const E = Sound._E, I = E.I, q = c.idx % 16, n = Math.floor(c.idx / 16), bar = n % 16, sx = c.dsd, again = n % 32 > 15, ans = QY.all[bar], t = c.t; if (!I.melodica) return;
+    for (const [p, m, l] of QY.call[bar]) if (p === q) { I.melodica(t, m + (again ? 12 : 0), l * sx * 0.95, w); if (again && l > 3) I.melodica(t, m, l * sx * 0.9, w * 0.4); }
+    if (ans) for (const [p, l, C] of ans) if (p === q) { I.choir(t, C, l * sx, w); I.vox(t, C[0], w * 0.5, 'o', undefined, l * sx * 0.7); }
+    if (q === 0 || q === 8) { I.upright(t, QY.root[bar] + (q ? 7 : 0) - (q && QY.root[bar] > 38 ? 12 : 0), sx * 5, w * 0.9); I.frame(t, w * (q ? 0.5 : 0.7)); }
+    if (q === 4 || q === 12) { I.metal(t, 74, w * 0.8, undefined, 0.32); I.metal(t, 81, w * 0.35, undefined, 0.2); I.woodblock(t, 62, w * 0.5); } if (q === 14 && bar % 2) I.metal(t, 74, w * 0.3, undefined, 0.16);
+    if (q % 2 === 0) I.shaker(t, w * (q % 4 === 2 ? 0.4 : 0.2)); if (bar % 4 === 3 && q > 9 && q % 2 === 0) I.woodblock(t, 74 + (q - 10), w * 0.3);
+  }
+  // THE MINE: water drips in time, a thumb piano sends its notes down the tunnels and they come back, a cart somewhere ahead,
+  // picks far off; every other round a soft voice glides over it
+  const MN = { ch: [[50, 57, 60, 65], [50, 57, 60, 64], [46, 53, 57, 62], [46, 53, 58, 62], [41, 53, 57, 60], [41, 53, 55, 60], [48, 55, 60, 64], [45, 52, 57, 60]], lead: line(`A4:8 C5:4 D5:4 | E5:12 r:4 | D5:6 C5:2 A4:8 | G4:4 F4:8 r:4 | F4:8 A4:4 C5:4 | D5:12 r:4 | E5:6 C5:2 G4:4 E4:4 | A4:14 r:2`) };
+  function mine(c, w) {
+    const E = Sound._E, I = E.I, q = c.idx % 16, n = Math.floor(c.idx / 16), bar = n % 8, sx = c.dsd, C = MN.ch[bar], t = c.t, two = n % 16 > 7; if (!I.kalimba) return;
+    if (q === 0) { I.sub(t, C[0] - 12, sx * 11, w * 0.6); if (bar % 2 === 0) I.pad(t, C, sx * 31, w * 0.55, undefined, 0.45); }
+    { const k = [0, 3, 6, 10, 13].indexOf(q); if (k >= 0 && !(two && k % 2)) { const m = C[1 + (k * 2 + n) % 3] + 12 + (k === 3 ? 12 : 0); for (let j = 0; j < 4; j++) I.kalimba(t + j * sx * 3, m, w * Math.pow(0.52, j) * (k ? 0.75 : 1)); } }
+    if (q % 8 === 0 || q % 8 === 2) I.clack(t, w * (q % 8 ? 0.22 : 0.34)); if ((q === 4 || q === 7) && bar % 4 !== 3) for (let j = 0; j < 3; j++) I.metal(t + j * sx * 2, 81, w * 0.24 * Math.pow(0.45, j), undefined, 0.12);
+    if (two) for (const [p, m, l] of MN.lead[bar]) if (p === q && I.glow) I.glow(t, m, l * sx, w * 0.75);
+    if (I.drops && Math.random() < 0.13) I.drops(t + Math.random() * sx, w * (0.5 + Math.random()), undefined, C[Math.floor(Math.random() * 4)] + 36);
+  }
+  // THE CRYSTAL CAVE: glass. Two music boxes in different counts of notes, one in fives and one in eights, over voices that hardly move
+  const CY = { ch: [[50, 57, 62, 66, 69, 76], [52, 56, 59, 64, 68, 71], [47, 54, 61, 62, 66, 73], [45, 52, 57, 61, 66, 68]], tune: line(`F#5:6 A5:2 C#6:8 | r:8 E6:4 C#6:4 | B5:6 G#5:2 E5:8 | r:16 | D5:4 F#5:4 A5:4 C#6:4 | E6:12 r:4 | C#6:6 B5:2 A5:4 G#5:4 | F#5:14 r:2`) };
+  function crystal(c, w) {
+    const E = Sound._E, I = E.I, q = c.idx % 16, n = Math.floor(c.idx / 16), bar = n % 8, sx = c.dsd, C = CY.ch[bar >> 1], t = c.t; if (!I.musicbox) return;
+    if (q === 0 && bar % 2 === 0) { I.choir(t, C.slice(1, 4), sx * 31, w * 0.55); I.sub(t, C[0] - 12, sx * 24, w * 0.45); }
+    if (c.idx % 2 === 0) { const k = (c.idx / 2) % 5; I.glock(t, C[1 + k] + 12, w * (k ? 0.3 : 0.5)); } if (c.idx % 3 === 0) { const k = (c.idx / 3) % 8; I.musicbox(t, C[[1, 3, 5, 4, 2, 4, 3, 5][k]] + 24, w * 0.22); }
+    for (const [p, m, l] of CY.tune[bar]) if (p === q) { I.bell(t, m, w * 0.6, undefined, 2.6); I.musicbox(t, m, w * 0.8); if (l > 5) I.musicbox(t + sx * 3, m + 12, w * 0.3); }
+    if (I.drops && Math.random() < 0.1) I.drops(t + Math.random() * sx, w * (0.5 + Math.random()), undefined, C[Math.floor(Math.random() * 6)] + 24);
+  }
   // THE LIBRARY: hush. A celesta that thinks between its phrases, a clock, a page
   const LB = line(`A5:4 F5:4 D6:8 | r:16 | C6:4 A5:4 E5:8 | r:16 | Bb5:3 A5:3 G5:2 D5:8 | r:16 | E5:4 G5:4 C#6:8 | D6:16`), LC = [[62, 69], [58, 65], [60, 67], [57, 64], [55, 62], [58, 65], [57, 64], [50, 62]];
   function library(c, w) {
@@ -216,5 +251,5 @@ void main(){ float z = texture2D(tD,gl_FragCoord.xy/uRes).r; if ((uNear*uFarP)/(
     if (q % 8 === 0) I.woodblock(c.t, q ? 88 : 92, w * 0.22);
     if (q === 4 && n % 3 === 1) { I.brush(c.t, w * 0.8, undefined, true); I.rim(c.t + 0.22, w * 0.10); }      // (a page turned)
   }
-  return { S, update, step, draw, march, rink, salon, fair, underground, arcade, cinema, museum, baths, diner, library, castle, shell };
+  return { S, update, step, draw, march, rink, salon, fair, underground, arcade, cinema, museum, baths, diner, library, castle, quarry, mine, crystal, shell };
 })();

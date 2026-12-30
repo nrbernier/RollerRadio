@@ -7,7 +7,7 @@ const SKATE = [246, -752, 356, -672];      // the skatepark (real coordinates): 
 const OBS_T = [96, -1180];                 // the observatory's terrace
 function prepDistricts() {
   TER.holes.push(CELLAR);
-  Gracht.prep(); Harbour.prep();
+  Gracht.prep(); Harbour.prep(); Quarry.prep();
   PLAN.skateY = (cityHeight(SKATE[0], SKATE[1]) + cityHeight(SKATE[2], SKATE[3]) + cityHeight(SKATE[0], SKATE[3]) + cityHeight(SKATE[2], SKATE[1])) / 4;
   flattenRect(SKATE, PLAN.skateY, 18, 'set');
   // cut the observatory terrace into the hillside so it sits level

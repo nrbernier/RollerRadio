@@ -283,6 +283,11 @@ Not yet used:
   walkers cross on the decks (the tool does not know that yet)
 
 ## Done
+- Quarry and mine (quarry.js): a stone quarry cut into the mountain above the forest (four steps, haul ramps, a gallery on
+  pillars, a pool, derrick, cables, crusher, lorries), an old mine railway under the forest and through the crag with three
+  junctions, a crystal cave with a lake and a shaft open to the sky, four mouths at the crag's foot. Rails follow on from one
+  another (`next`/`prev`, Player.railOn): lean to choose the way; carts carry you and are steered the same way. Underground is
+  drawn unlit with its light in the colours (kind `cave`). Music: quarry, mine, crystal (events.js), not yet heard by ear
 - Canals (grachten.js): two side canals down to the lake and one across, closed rows of houses in the manner of Basel and
   Strasbourg (timber frames drawn by the shader: house style 6 to 9), long roof ridges, a minster, a covered bridge between two
   water towers with stairs round them, vineyards; the canal comes out of a tunnel in the hill; the beach with a sea wall and boardwalk

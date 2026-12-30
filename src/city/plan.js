@@ -256,6 +256,7 @@ function landH(x, z) {
   h += Math.min(11, gauss(Math.hypot(x + 56, z + 660), 155) * 15);                 // the summit
   h += gauss(Math.hypot(x + 130, z + 330), 120) * 9;                              // the vineyard spur (sunny side faces south)
   h += gauss(Math.hypot(x + 706, (z - 302) * 0.8), 58) * 21;                       // the hill the canal tunnels under
+  h += gauss(Math.hypot(x + 312, z + 822), 78) * 50;                              // the mountain above the forest, where the quarry is cut
   // the edge of the world: hills all round (outside the city); they rise, then roll
   const ex = Math.max(0, Math.abs(x) - 620), en = Math.max(0, -730 - z);
   h += edgeRise(ex, 110, 320) + edgeRise(en, 120, 310);

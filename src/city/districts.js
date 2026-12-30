@@ -352,6 +352,8 @@ async function buildDistricts(K, S, F, step) {
       if (r() < 0.45) continue;
       H.tree(x, z, { s: 0.8 + r() * 0.5, color: pick(r, ['#4f8f4a', '#5a9a4a', '#6fa85a']) }); H.reserve([x - 2, z - 2, x + 2, z + 2]);
     } }
+  await step('cutting the stone', 0.58);
+  Quarry.build(H); lap('quarry');          // (real coordinates; before the woods, which grow round it)
   // the forest's western strip (out to the map's edge) was bare grass: woods, thinning out by the pond
   { const r = U.rng(5150);
     for (let i = 0; i < 2600; i++) {
@@ -756,7 +758,7 @@ function buildPark(H) {
   const trails = [
     [[-330, 160], [-420, 40], [-520, -60], [-610, -220], [-700, -380], [-660, -510], [-560, -700], [-470, -900], [-420, -1100], [-380, -1300]],
     [[-660, -510], [-780, -420], [-880, -330], [-960, -180], [-880, -60], [-760, -100], [-700, -220], [-610, -220]],
-    [[-700, -380], [-850, -560], [-930, -720], [-900, -888], [-800, -1000], [-700, -1150], [-560, -1300], [-380, -1300]],
+    [[-700, -380], [-850, -560], [-930, -720], [-900, -888], [-836, -938], [-734, -951]],      // (up to the quarry's gate)
     [[-520, -60], [-640, 60], [-800, 120], [-960, 60], [-1000, -60], [-960, -180]],
   ];
   const trailPts = [];
