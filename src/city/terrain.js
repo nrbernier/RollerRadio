@@ -238,4 +238,12 @@ function hillTrees(F) {
     m.compose(v.set(x, y + s * (0.25 + up / 2), z), q.identity(), sc.set(s * 0.13, s * (0.6 + up), s * 0.13));      // a trunk under it (a crown with none floats)
     F.addShape(TRUNKF, m, '#4a3a2c');
   }
+  // the forest doesn't end in a line where the map does: it goes on up the slope and thins out
+  if (Paint.on) for (let i = 0; i < 1900; i++) {
+    const far = r() * r() * 210 + 7, side = r() < 0.72, x = side ? TER.x0 - far : U.lerp(-700, -330, r()), z = side ? U.lerp(-800, 190, r()) : TER.z0 - far - 6; if (r() > Math.pow(1 - far / 220, 1.6) * (side ? U.clamp((230 - z) / 160, 0, 1) : 0.8)) continue;
+    const w = Math.sin(x * 0.031 + 2) * Math.sin(z * 0.027) + Math.sin(z * 0.011 + x * 0.013); if (w < -0.55 - r() * 0.5) continue; const y = outerY(x, z); if (y < 4) continue; q.setFromAxisAngle(_UPY, (x * 1.7 + z * 2.3) % 6.28);
+    if (r() < (z < -260 ? 0.72 : 0.22)) { const k = 1.7 + r() * 1.7; m.compose(v.set(x, y - 0.4, z), q, sc.set(k * 0.8, k, k * 0.8)); F.addShape(Trees.SH.fir, m, r() < 0.2 ? '#86a24a' : r() < 0.5 ? '#2c5236' : '#28493a'); }
+    else { const k = 3.6 + r() * 3.2; m.compose(v.set(x, y + k * 0.95, z), q, sc.set(k, k * (0.92 + r() * 0.3), k)); F.addShape(Trees.SH.hill, m, r() < 0.5 ? '#3a6f3a' : r() < 0.5 ? '#478a3e' : '#2f5f34'); }
+    m.compose(v.set(x, y + 1.2, z), q.identity(), sc.set(0.45, 4.4, 0.45)); F.addShape(TRUNKF, m, '#5a4636');
+  }
 }

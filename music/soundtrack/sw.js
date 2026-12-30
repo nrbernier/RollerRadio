@@ -28,7 +28,7 @@ const CACHE = 'downtone-soundtrack', FILES = {
 "type": "image/jpeg"
 },
 "img/autumn.jpg": {
-"sha": "ee1abb92daf566c9df6f3c5e3ea005a626c8dbf26add253228296a1f18004310",
+"sha": "344259159d32f523cd4735926cf086f474650c71002e9920d74609c420c505f4",
 "type": "image/jpeg"
 },
 "img/band.jpg": {
@@ -88,7 +88,7 @@ const CACHE = 'downtone-soundtrack', FILES = {
 "type": "image/jpeg"
 },
 "img/crag.jpg": {
-"sha": "8d4365b5e91b37ee6f46d476b1020c0f4d81e10f1810a9e7584e68f4a1e127e6",
+"sha": "9d66ca61bbdcca30e42cc2549bab15f5207d0403a0ded19b9c7c789186173771",
 "type": "image/jpeg"
 },
 "img/crystal.jpg": {
@@ -136,7 +136,7 @@ const CACHE = 'downtone-soundtrack', FILES = {
 "type": "image/jpeg"
 },
 "img/glass.jpg": {
-"sha": "5e62aa96e249774eaa4df28d67be2609cc1023a35a0e45e4458977118f679ddd",
+"sha": "a8e7d1d5252d017968f10ea8ed2c7a610fd314d8d1ce6e8814c753a9b4ad22af",
 "type": "image/jpeg"
 },
 "img/glide.jpg": {
@@ -160,7 +160,7 @@ const CACHE = 'downtone-soundtrack', FILES = {
 "type": "image/jpeg"
 },
 "img/map.png": {
-"sha": "5a54cf48ebb46f031db3a5737057719c1a1edb47f1995719e5f2d4d79bbab7f2",
+"sha": "edf708fd1b79a0668a5c8dc97bab90ef44e6684ecc7c28edd1867c759fd4e179",
 "type": "image/png"
 },
 "img/march.jpg": {
@@ -216,7 +216,7 @@ const CACHE = 'downtone-soundtrack', FILES = {
 "type": "image/jpeg"
 },
 "img/n_park.jpg": {
-"sha": "b38eaff46b2b347460f5f66c5106d20017ee9a45f92f25af40614bb2e5a38d8a",
+"sha": "886c95d0b5b91fecb876442d321543664ea5421cffac3f4deb75e34e5388dc1f",
 "type": "image/jpeg"
 },
 "img/opera.jpg": {
@@ -260,11 +260,11 @@ const CACHE = 'downtone-soundtrack', FILES = {
 "type": "image/jpeg"
 },
 "img/p_park.jpg": {
-"sha": "0442a2cf6b3d19b8f50c5467edebe46c08bebc4e5d76b0999859c3ce599b1793",
+"sha": "cf2a8368f28908b113d9a0e5f5a0451fa06a658cdbf38651cb0f1e468a019452",
 "type": "image/jpeg"
 },
 "img/pond.jpg": {
-"sha": "d7c851243ab5a55c62e1256e1e6caaa84d17de03938d6c5ccbfcc65ecd592a6c",
+"sha": "467fac911cb928c6b583fc79a129c5e92b8115bff52e2ceb44808d1d4f3c324d",
 "type": "image/jpeg"
 },
 "img/quarry.jpg": {
@@ -272,7 +272,7 @@ const CACHE = 'downtone-soundtrack', FILES = {
 "type": "image/jpeg"
 },
 "img/rain.jpg": {
-"sha": "03e94e02e0af095ec20a74bb508e59307f423bef1f1c953e3679dadde8f0b143",
+"sha": "620156c92e76cac05dd4687c475b6d116e9899fdd771f23ceb40ffc508a7d8ad",
 "type": "image/jpeg"
 },
 "img/rink.jpg": {
@@ -300,7 +300,7 @@ const CACHE = 'downtone-soundtrack', FILES = {
 "type": "image/jpeg"
 },
 "img/spring.jpg": {
-"sha": "9a9e7ce99be98b90525338ec25ecd9c75e096866cb0eee9618368486d30ac135",
+"sha": "e43e1bd627ab6891f2ac12d5dcd1e03618a847813d43e7c5dc890042910dfcc8",
 "type": "image/jpeg"
 },
 "img/st_can.jpg": {
@@ -328,7 +328,7 @@ const CACHE = 'downtone-soundtrack', FILES = {
 "type": "image/jpeg"
 },
 "img/summer.jpg": {
-"sha": "fb6b37a215001260db56059e2836b531323af69837e37bbcdc96638776e8fe89",
+"sha": "467fac911cb928c6b583fc79a129c5e92b8115bff52e2ceb44808d1d4f3c324d",
 "type": "image/jpeg"
 },
 "img/tower.jpg": {
@@ -340,11 +340,11 @@ const CACHE = 'downtone-soundtrack', FILES = {
 "type": "image/jpeg"
 },
 "img/winter.jpg": {
-"sha": "aa7a6fcc8f9c8267c174b4b3d421cfd316c1fa435a3e40c5b66545d4c7db84a7",
+"sha": "08367b11072275d79a796636912d1a1d7261ca7fc8d9d7cd05b2199d29b84394",
 "type": "image/jpeg"
 },
 "img/wood.jpg": {
-"sha": "a8d4a4009e757c68880738ae8ef1d5ce905c61e166f70f88a70f5bb7ae1d21b4",
+"sha": "25c97a9e1e2581156a6c6896097dec1aed3524adc438619ea469f1a720a01cf5",
 "type": "image/jpeg"
 },
 "../../lib/fraunces-5.3.2.woff2": {
