@@ -56,7 +56,7 @@ const CACHE = 'downtone-soundtrack', FILES = {
 "type": "image/jpeg"
 },
 "img/busk_oud.jpg": {
-"sha": "4e54b42fda89543e17018dd4f51b7a6adcb28e68947d4b9f1fb95fb6483bbcc3",
+"sha": "f101f6def4a55498a17e9da42375e9b378adf4a8c487ee4d2b4b33341d0a5adb",
 "type": "image/jpeg"
 },
 "img/busk_pan.jpg": {
@@ -80,7 +80,7 @@ const CACHE = 'downtone-soundtrack', FILES = {
 "type": "image/jpeg"
 },
 "img/cellar.jpg": {
-"sha": "7d8e7dfb7c8b49293c487898313f7d7d9645e70181d5b4e1480e5ad6a02e645e",
+"sha": "b45aab949e24149c817d828d8e5421e5819cab84e5f45855d6b4b03c0bd7b9dc",
 "type": "image/jpeg"
 },
 "img/cinema.jpg": {
@@ -196,7 +196,7 @@ const CACHE = 'downtone-soundtrack', FILES = {
 "type": "image/jpeg"
 },
 "img/n_market.jpg": {
-"sha": "7f1d7505ad347dad1c0e575688c036c7a68bb0d685cbb43c291dbfa3b71e13e1",
+"sha": "2973de8b6e849e8b42f392fc673ed76100b8b3141b2cfb30194b1ecf79375766",
 "type": "image/jpeg"
 },
 "img/n_obs.jpg": {
@@ -240,7 +240,7 @@ const CACHE = 'downtone-soundtrack', FILES = {
 "type": "image/jpeg"
 },
 "img/p_market.jpg": {
-"sha": "d55ee6ddfe62a520e7f374b304d2350481a5fc123fa308d1961e493cfe198eef",
+"sha": "9e5260fa62177fced90b42f19eb0cbb57facfcc09dcd325de7aa87f45ee374c4",
 "type": "image/jpeg"
 },
 "img/p_obs.jpg": {
@@ -296,7 +296,7 @@ const CACHE = 'downtone-soundtrack', FILES = {
 "type": "image/jpeg"
 },
 "img/st_mkt.jpg": {
-"sha": "8ba4c7cdcb3166df496cf813a64cae23e2ec5febb6a2c0d2a0f18066abc92d07",
+"sha": "5dbeed54fb641e3fecb6019ce79382db79c66f9d62918963c2d34312eb257658",
 "type": "image/jpeg"
 },
 "img/st_old.jpg": {
