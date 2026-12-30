@@ -219,7 +219,7 @@ void main(){ float z = texture2D(tD,gl_FragCoord.xy/uRes).r; if ((uNear*uFarP)/(
     const E = Sound._E, I = E.I, q = c.idx % 16, n = Math.floor(c.idx / 16), bar = n % 16, sx = c.dsd, again = n % 32 > 15, ans = QY.all[bar], t = c.t; if (!I.melodica) return;
     for (const [p, m, l] of QY.call[bar]) if (p === q) { I.melodica(t, m + (again ? 12 : 0), l * sx * 0.95, w); if (again && l > 3) I.melodica(t, m, l * sx * 0.9, w * 0.4); }
     if (ans) for (const [p, l, C] of ans) if (p === q) { I.choir(t, C, l * sx, w); I.vox(t, C[0], w * 0.5, 'o', undefined, l * sx * 0.7); }
-    if (q === 0 || q === 8) { I.upright(t, QY.root[bar] + (q ? 7 : 0) - (q && QY.root[bar] > 38 ? 12 : 0), sx * 5, w * 0.9); I.frame(t, w * (q ? 0.5 : 0.7)); }
+    if (q === 0 || q === 8) { I.upright(t, q && ans ? ans[2][2][0] - 12 : QY.root[bar] + (q ? 7 : 0) - (q && QY.root[bar] > 38 ? 12 : 0), sx * 5, w * 0.9); I.frame(t, w * (q ? 0.5 : 0.7)); }
     if (q === 4 || q === 12) { I.metal(t, 74, w * 0.8, undefined, 0.32); I.metal(t, 81, w * 0.35, undefined, 0.2); I.woodblock(t, 62, w * 0.5); } if (q === 14 && bar % 2) I.metal(t, 74, w * 0.3, undefined, 0.16);
     if (q % 2 === 0) I.shaker(t, w * (q % 4 === 2 ? 0.4 : 0.2)); if (bar % 4 === 3 && q > 9 && q % 2 === 0) I.woodblock(t, 74 + (q - 10), w * 0.3);
   }
@@ -235,7 +235,7 @@ void main(){ float z = texture2D(tD,gl_FragCoord.xy/uRes).r; if ((uNear*uFarP)/(
     if (I.drops && Math.random() < 0.13) I.drops(t + Math.random() * sx, w * (0.5 + Math.random()), undefined, C[Math.floor(Math.random() * 4)] + 36);
   }
   // THE CRYSTAL CAVE: glass. Two music boxes in different counts of notes, one in fives and one in eights, over voices that hardly move
-  const CY = { ch: [[50, 57, 62, 66, 69, 76], [52, 56, 59, 64, 68, 71], [47, 54, 61, 62, 66, 73], [45, 52, 57, 61, 66, 68]], tune: line(`F#5:6 A5:2 C#6:8 | r:8 E6:4 C#6:4 | B5:6 G#5:2 E5:8 | r:16 | D5:4 F#5:4 A5:4 C#6:4 | E6:12 r:4 | C#6:6 B5:2 A5:4 G#5:4 | F#5:14 r:2`) };
+  const CY = { ch: [[50, 57, 62, 66, 69, 76], [52, 56, 59, 64, 68, 71], [47, 54, 61, 66, 69, 73], [45, 52, 57, 61, 66, 68]], tune: line(`F#5:6 A5:2 C#6:8 | r:8 E6:4 C#6:4 | B5:6 G#5:2 E5:8 | r:16 | D5:4 F#5:4 A5:4 C#6:4 | E6:12 r:4 | C#6:6 B5:2 A5:4 G#5:4 | F#5:14 r:2`) };
   function crystal(c, w) {
     const E = Sound._E, I = E.I, q = c.idx % 16, n = Math.floor(c.idx / 16), bar = n % 8, sx = c.dsd, C = CY.ch[bar >> 1], t = c.t; if (!I.musicbox) return;
     if (q === 0 && bar % 2 === 0) { I.choir(t, C.slice(1, 4), sx * 31, w * 0.55); I.sub(t, C[0] - 12, sx * 24, w * 0.45); }

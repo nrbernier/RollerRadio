@@ -4,11 +4,11 @@
 // until the page is closed, or until you ask for it with the button at the foot of the page: it never cuts a tune short.
 const CACHE = 'downtone-soundtrack', FILES = {
 "index.html": {
-"sha": "5cfa2123ad526030d8017a75c4376c6a6cee55f42366bd550cbb8e319f4d08c5",
+"sha": "7bb2274f25e38082abb429af86ba3fe4dbb9c33f6c3fc1656d847b9d4878a1ca",
 "type": "text/html; charset=utf-8"
 },
 "engine.js": {
-"sha": "23be2c0b0c05bda923c81b267d24fcfba7b0335aee92d8dbac5b88220ea1ce92",
+"sha": "2912e7a3d90cba0fe34a1f88dc731237159ec6a238fca2e5c950461894b542d3",
 "type": "text/javascript"
 },
 "soundtrack.webmanifest": {
@@ -20,7 +20,7 @@ const CACHE = 'downtone-soundtrack', FILES = {
 "type": "image/jpeg"
 },
 "img/arch.jpg": {
-"sha": "f71500bea7399465b6ebc2607fa449f61ee5b9fef084521af56ba8ef6c1bc337",
+"sha": "4d49dafe16f90e7e9dd953ecd0911f4d9533498e652ac5d9683552b792fb5698",
 "type": "image/jpeg"
 },
 "img/aurora.jpg": {
@@ -32,7 +32,7 @@ const CACHE = 'downtone-soundtrack', FILES = {
 "type": "image/jpeg"
 },
 "img/band.jpg": {
-"sha": "c468d30930f48db97e3177f571c49da1508645bc41112a6ddb97b24d9c4043f0",
+"sha": "5a6d8471e9379934f02af89d75d3a77379a3f9cf585c3239cdf1dfbf7398e88b",
 "type": "image/jpeg"
 },
 "img/baths.jpg": {
@@ -44,7 +44,7 @@ const CACHE = 'downtone-soundtrack', FILES = {
 "type": "image/jpeg"
 },
 "img/busk_accordion.jpg": {
-"sha": "b60d0f35491dd4f6ccb74cbd039178bca246242419e9ac9640dc3b697acf6f22",
+"sha": "b12d62977ab8b30f74d31b3b5112c825b3f809773493e308ab074459980ad6ca",
 "type": "image/jpeg"
 },
 "img/busk_flute.jpg": {
@@ -72,7 +72,7 @@ const CACHE = 'downtone-soundtrack', FILES = {
 "type": "image/jpeg"
 },
 "img/carousel.jpg": {
-"sha": "b0969fd62c1885c92bd66927826f40eb7353d2a738dcfb07371c0c31d9953fa3",
+"sha": "208e0b22a9b1f358535537839396eb73ba293ec236b5cb407b8add601adb8927",
 "type": "image/jpeg"
 },
 "img/castle.jpg": {
@@ -89,6 +89,10 @@ const CACHE = 'downtone-soundtrack', FILES = {
 },
 "img/crag.jpg": {
 "sha": "8d4365b5e91b37ee6f46d476b1020c0f4d81e10f1810a9e7584e68f4a1e127e6",
+"type": "image/jpeg"
+},
+"img/crystal.jpg": {
+"sha": "00c1e29fdf9fe46886ae297f01fe94fb71e209882cdd03a2180bec03772a875c",
 "type": "image/jpeg"
 },
 "img/dawn.jpg": {
@@ -156,7 +160,7 @@ const CACHE = 'downtone-soundtrack', FILES = {
 "type": "image/jpeg"
 },
 "img/map.png": {
-"sha": "ed6f9c8ade9f7bc09a946b15926c4bee97660064d49655ac6055db22e8cc1ef9",
+"sha": "5a54cf48ebb46f031db3a5737057719c1a1edb47f1995719e5f2d4d79bbab7f2",
 "type": "image/png"
 },
 "img/march.jpg": {
@@ -165,6 +169,10 @@ const CACHE = 'downtone-soundtrack', FILES = {
 },
 "img/metro.jpg": {
 "sha": "3981c274c29b046170a1b47c25fed53504cb5a30d9f103777650b4e3e07d5209",
+"type": "image/jpeg"
+},
+"img/mine.jpg": {
+"sha": "c8e4e115c6f6664d447081e160ed0b3fa2a58290d6b7271b31879bd06f0d40a5",
 "type": "image/jpeg"
 },
 "img/museum.jpg": {
@@ -176,11 +184,11 @@ const CACHE = 'downtone-soundtrack', FILES = {
 "type": "image/jpeg"
 },
 "img/n_canals.jpg": {
-"sha": "72c166533b2033a078152ed34d246b9c5b94e3c4dc94df08fe023818938cd388",
+"sha": "adfdf900e29d4438c016f403227556037b2c4277e847d6c32e9cf284c779ba67",
 "type": "image/jpeg"
 },
 "img/n_docks.jpg": {
-"sha": "14a79314e60f738e5d9afa3eba081ab46f7840aeb6ba3c88fd34dba5446fa6a3",
+"sha": "2bbd0731397b2a1ab3d01626e319cf4fb44314a112dd3ae3872f4c2c94b8e886",
 "type": "image/jpeg"
 },
 "img/n_isle.jpg": {
@@ -220,11 +228,11 @@ const CACHE = 'downtone-soundtrack', FILES = {
 "type": "image/jpeg"
 },
 "img/p_canals.jpg": {
-"sha": "5e67211150ab6acfa65f8b14b3fe3fd8902afb4c0cf20056bca2235723753edd",
+"sha": "e0b32ef23e97ad7dd8363ff7b23074eec537a989d0cf361115e57815321088e5",
 "type": "image/jpeg"
 },
 "img/p_docks.jpg": {
-"sha": "3242bacf8a07e10d682c13e01eae37463512acaa4d529c34137f3c08d5393a18",
+"sha": "e882c78366832d85fa9b17afa217759f7c8839af1d20b5b4d3bcc4ef599e38ed",
 "type": "image/jpeg"
 },
 "img/p_isle.jpg": {
@@ -232,7 +240,7 @@ const CACHE = 'downtone-soundtrack', FILES = {
 "type": "image/jpeg"
 },
 "img/p_lake.jpg": {
-"sha": "d239fbf6a6ce0b73840317dd4926cc5119d0bc4f67deb9d62696eac720935c6b",
+"sha": "d0c9888eb2a6c6931752074d746c71bed3ac2a5cee3b9c6b14150bc0a8b1c8cc",
 "type": "image/jpeg"
 },
 "img/p_lido.jpg": {
@@ -257,6 +265,10 @@ const CACHE = 'downtone-soundtrack', FILES = {
 },
 "img/pond.jpg": {
 "sha": "d7c851243ab5a55c62e1256e1e6caaa84d17de03938d6c5ccbfcc65ecd592a6c",
+"type": "image/jpeg"
+},
+"img/quarry.jpg": {
+"sha": "92d77e39575e53b9824373c2e71a244dedcee2195009993c7f40497f44a77d4c",
 "type": "image/jpeg"
 },
 "img/rain.jpg": {
@@ -292,7 +304,7 @@ const CACHE = 'downtone-soundtrack', FILES = {
 "type": "image/jpeg"
 },
 "img/st_can.jpg": {
-"sha": "5d08a1b57391b1f3240df883731782cbd8c37d9b714010421d91d2d54addc1a1",
+"sha": "f072d5cace644fa3bbed15ed5a000330fddb09e2343b66594f55cc5ce0bc0429",
 "type": "image/jpeg"
 },
 "img/st_lake.jpg": {
@@ -308,7 +320,7 @@ const CACHE = 'downtone-soundtrack', FILES = {
 "type": "image/jpeg"
 },
 "img/stacks.jpg": {
-"sha": "e55b9b368a21cd41ad2785a2139990dc0f05f6b0743ba3ae68fdd3719c980f65",
+"sha": "0694178f53ff5b68c722896943a662c3892784506517143fd6b26b15c24665de",
 "type": "image/jpeg"
 },
 "img/steamer.jpg": {
@@ -320,7 +332,7 @@ const CACHE = 'downtone-soundtrack', FILES = {
 "type": "image/jpeg"
 },
 "img/tower.jpg": {
-"sha": "19056768db1427d0ae68ac81acc66dabb269f3236ab47324afb5de9fc478493f",
+"sha": "db5bfc19104106b2b0bf2e13b29f1b21a0ee66200d28f84d315a2081be634e9d",
 "type": "image/jpeg"
 },
 "img/under.jpg": {

@@ -91,6 +91,9 @@ const PLACES = [
     { img: 'wood', name: 'Deep in the wood', say: 'The same band in a darker scale.', zone: 'deepwood' },
     { img: 'glass', name: 'Glasshouse', say: 'Slow, warm air: a kalimba, and what the glass gives back.', spot: 'glasshouse', zone: 'deepwood' },
     { img: 'crag', name: 'The crag', say: 'Wind on the rock, an alphorn’s call and the rock’s answer, a cowbell. Grinds here play a flute.', spot: 'crag' },
+    { img: 'quarry', name: 'The quarry', say: 'A work song: one calls, out of breath, the others answer in three parts, and the hammers fall between.', spot: 'quarry' },
+    { img: 'mine', name: 'In the mine', say: 'Drips in time, a thumb piano whose notes come back from the tunnels, a cart clacking somewhere ahead.', spot: 'mine' },
+    { img: 'crystal', name: 'The crystal cave', say: 'Glass: bells counting in fives, a music box in eights, over voices that hardly move.', spot: 'crystal' },
     { img: 'pond', name: 'The pond', say: 'Frogs in the reeds. They sing up at night.', spot: 'frogs', zone: 'pond' },
     { img: 'rink', name: 'The frozen pond', say: 'In winter: the city’s tune on a music box, for the skaters.', spot: 'rink', zone: 'pond', set: { season: 'Winter' } },
     { img: 'busk_flute', name: 'Flute player', say: 'By the pond: a country air, five beats to the bar.', spot: 'busk_flute', zone: 'pond' }] },
@@ -119,8 +122,8 @@ const PLACES = [
     { img: 'busk_oud', name: 'Oud player', say: 'On his carpet in the great square: quick turns over an open string.', spot: 'busk_oud' }] },
   { k: 'canals', name: 'Canals', at: [-330, 345], say: 'Dub, with a bass line that sings.', a: 'A melodica theme, then the trumpet joins. Now and then all falls away into echo.', b: 'A long trumpet line, strings under it.', n: 'Deeper: bass, echo, rare piano.', m: 'Grinds on a vibraphone, tricks on a guitar full of echo, landings on the off-beat chord.', spots: [
     { img: 'arch', name: 'Under the stone bridge', say: 'A tango in the echo: violin, accordion, piano.', spot: 'arch' },
-    { img: 'st_can', name: 'Flower market', say: 'By the water, on the days between flea markets: a valse musette.', spot: 'stalls' },
-    { img: 'busk_accordion', name: 'Accordion player', say: 'On the quay: a slow song in two voices.', spot: 'busk_accordion' }] },
+    { img: 'st_can', name: 'Flower market', say: 'Beside the minster, on the days between flea markets: a valse musette.', spot: 'stalls' },
+    { img: 'busk_accordion', name: 'Accordion player', say: 'Down on the wharf, by the café tables: a slow song in two voices.', spot: 'busk_accordion' }] },
   { k: 'docks', name: 'Docks', at: [560, 330], say: 'Electro with a long arc.', a: 'A groove, an arpeggio in threes, a breakdown, then the drop.', b: 'The lights come up: a wide lead over pulsing chords.', n: 'After the last shift: half the speed, deep bass, a clarinet far off, buoys.', m: 'Grinds on an acid bass line, tricks on struck metal, landings with a chord and a clap.', spots: [
     { img: 'ship', name: 'On the ship', say: 'A shanty: one calls, the crew answers. Then the fiddle has it.', spot: 'ship' },
     { img: 'stacks', name: 'Among the containers', say: 'Drum and bass, a third faster than the electro outside.', spot: 'stacks' },
@@ -138,6 +141,7 @@ const PLACES = [
     { img: 'castle', name: 'The castle’s court', say: 'A slow pavan for two recorders, viol and lute.', spot: 'castle' },
     { img: 'busk_lute', name: 'Lute player', say: 'By the landing: a medieval dance, each half with an open and a closed ending.', spot: 'busk_oud' }] },
 ];
+const ALONE = new Set(['museum', 'castle', 'library', 'baths', 'diner', 'cinema', 'arcade', 'underground', 'salon', 'quarry', 'mine', 'crystal']);      // (as OWN in music.js)
 const SKY = [
   { img: 'summer', name: 'Summer', say: 'How the places were written.', set: { season: '' } }, { img: 'autumn', name: 'Autumn', say: 'A clarinet that sighs downwards, a low string line.', set: { season: 'Autumn' } },
   { img: 'winter', name: 'Winter', say: 'A music box high up, a choir, faint sleigh bells. A little slower.', set: { season: 'Winter' } }, { img: 'spring', name: 'Spring', say: 'A flute, a harp running up. A little brisker.', set: { season: 'Spring' } },
@@ -216,7 +220,7 @@ $('stop').onclick = () => cur ? stop() : play(last);
 for (const k of ['hour', 'season', 'weather']) $(k).onchange = () => { look(); mark(); };
 const NOTE = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'], MODE = { harmonic: 'harmonic minor', aeolian: 'minor' };
 setInterval(() => { if (!cur || !Sound.ready || !Sound.clk.playing) return; Sound.setPlace(cur.mix || { [cur.place]: 1 }, .1); Sound.update(.1, state());
-  const m = Sound.modeName, s = SONGS.TH.on ? 'the city’s tune' : Sound.REC[Sound.place].st.sec || ''; const own = cur.spot && PIECES.has(cur.spot) && PIECES.B[PIECES.idOf(cur.spot, Sound.place)]; $('sub').textContent = own ? own.style[0].toUpperCase() + own.style.slice(1) : `${Math.round(Sound.bpm / (Sound.REC[Sound.place].f || 1))} bpm, ${NOTE[Sound.H.root % 12]} ${MODE[m] || m}${s ? ', ' + s : ''}`; mark(); }, 100);
+  const m = Sound.modeName, s = SONGS.TH.on ? 'the city’s tune' : Sound.REC[Sound.place].st.sec || ''; const own = cur.spot && PIECES.has(cur.spot) && PIECES.B[PIECES.idOf(cur.spot, Sound.place)]; $('sub').textContent = own ? own.style[0].toUpperCase() + own.style.slice(1) : ALONE.has(cur.spot) ? 'A piece of its own, while the band is silent' : `${Math.round(Sound.bpm / (Sound.REC[Sound.place].f || 1))} bpm, ${NOTE[Sound.H.root % 12]} ${MODE[m] || m}${s ? ', ' + s : ''}`; mark(); }, 100);
 look(); mark(); window.PAGE = { play, stop, ITEMS, get cur() { return cur; } };
 }
 </script>

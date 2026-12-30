@@ -36,7 +36,7 @@ const MIX = {
     '@baths': { _: 0, sub: -11, vibes: 4, pad: 2, drops: 11, waves: 12 },
     '@library': { _: 3, woodblock: 8, rim: 14, brush: 0 },
     '@underground': { _: 0, glow: -9.5, kick: -7, sub: -15, dub: -3, seq: 9, hat: 5, clap: 8, shaker: 10, rim: 5, glock: 6 },
-    '@quarry': { _: 0, melodica: 4, choir: 2, vox: 4, upright: -8, frame: -3, metal: 4, woodblock: 8, shaker: 9 },
+    '@quarry': { _: 0, melodica: 2.5, choir: 5, vox: 9, upright: -8, frame: -3, metal: 4, woodblock: 7, shaker: 12 },
     '@mine': { _: 0, sub: -13, pad: 0, kalimba: 7, clack: 6, metal: 4, glow: -8, drops: 11 },
     '@crystal': { _: 0, sub: -13, choir: 1, glock: 8, musicbox: 7, bell: 4, drops: 10 },
     '@arcade': { _: 0, chip: 2, kick: -5, snare: 5, hat: 10 },

@@ -230,6 +230,9 @@ const MIX = {
     '@baths': { _: 0, sub: -11, vibes: 4, pad: 2, drops: 11, waves: 12 },
     '@library': { _: 3, woodblock: 8, rim: 14, brush: 0 },
     '@underground': { _: 0, glow: -9.5, kick: -7, sub: -15, dub: -3, seq: 9, hat: 5, clap: 8, shaker: 10, rim: 5, glock: 6 },
+    '@quarry': { _: 0, melodica: 2.5, choir: 5, vox: 9, upright: -8, frame: -3, metal: 4, woodblock: 7, shaker: 12 },
+    '@mine': { _: 0, sub: -13, pad: 0, kalimba: 7, clack: 6, metal: 4, glow: -8, drops: 11 },
+    '@crystal': { _: 0, sub: -13, choir: 1, glock: 8, musicbox: 7, bell: 4, drops: 10 },
     '@arcade': { _: 0, chip: 2, kick: -5, snare: 5, hat: 10 },
     '@cinema': { _: 0, rag: 4.5, shaker: 14, woodblock: 0 },
     '@salon': { _: 2, ebass: -3 },
@@ -246,7 +249,7 @@ const MIX = {
     '>isle': { psalt: 16, pluck: 14, recorder: 6, frame: 0, _: 4 },
   },
   // how far the band steps back for a spot, when you stand right in it (1: silent)
-  ROOM: { castle: 0.95, diner: 0.93, museum: 0.93, baths: 0.94, library: 0.96, opera: 0.96, underground: 0.97, arcade: 0.92, cinema: 0.93, busk_trumpet: 0.5, busk_oud: 0.5, busk_accordion: 0.5, busk_pan: 0.5, busk_flute: 0.5, busk_sax: 0.5, rooftop: 0.5, bandstand: 0.96, carousel: 0.96, march: 0.45, rink: 0.4, fair: 0.4, ferrisride: 0.96, stalls: 0.96, belltower: 0.96, crag: 0.5, glasshouse: 0.96, ship: 0.96, stacks: 0.96, watertower: 0.96, arch: 0.96, lighthouse: 0.96, skydeck: 0.96, site: 0.96, cellar: 0.96, roman: 0.96 },
+  ROOM: { quarry: 0.93, mine: 0.97, crystal: 0.97, castle: 0.95, diner: 0.93, museum: 0.93, baths: 0.94, library: 0.96, opera: 0.96, underground: 0.97, arcade: 0.92, cinema: 0.93, busk_trumpet: 0.5, busk_oud: 0.5, busk_accordion: 0.5, busk_pan: 0.5, busk_flute: 0.5, busk_sax: 0.5, rooftop: 0.5, bandstand: 0.96, carousel: 0.96, march: 0.45, rink: 0.4, fair: 0.4, ferrisride: 0.96, stalls: 0.96, belltower: 0.96, crag: 0.5, glasshouse: 0.96, ship: 0.96, stacks: 0.96, watertower: 0.96, arch: 0.96, lighthouse: 0.96, skydeck: 0.96, site: 0.96, cellar: 0.96, roman: 0.96 },
   GRIND: 0.7,      // … and while you grind (3 dB)
   db(who, k) { const T = MIX.T[who]; return T ? T[k] ?? T._ ?? 0 : 0; },
   gain: (who, k) => Math.pow(10, MIX.db(who, k) / 20),
@@ -817,7 +820,7 @@ const SONGS = (() => {
   function lean(m, i) { const S = E.R.seas; if (!S || i % 2 === 0) return m; for (let k = 0; k < 3; k++) if (S[k] > 0.6) return LEAN[k][m] || m; return m; }
   function step(c, bar) {
     if (E.R.sky > 0.04) air(c, bar, E.R.sky * 1.5);
-    season(c, bar, 0.9 * (1 - (E.R.sky || 0)) * (1 - 0.35 * (E.R.night || 0)) * (1 - 0.95 * Math.min(1, ['opera', 'underground', 'arcade', 'cinema', 'museum', 'baths', 'diner', 'library', 'castle'].reduce((a, k) => Math.max(a, (E.R.spots && E.R.spots[k]) || 0), 0))));
+    season(c, bar, 0.9 * (1 - (E.R.sky || 0)) * (1 - 0.35 * (E.R.night || 0)) * (1 - 0.95 * Math.min(1, ['opera', 'underground', 'arcade', 'cinema', 'museum', 'baths', 'diner', 'library', 'castle', 'quarry', 'mine', 'crystal'].reduce((a, k) => Math.max(a, (E.R.spots && E.R.spots[k]) || 0), 0))));
     const d = E.dom, beats = d.beats;
     if (c.di % (4 * beats) === 0) {
       if (TH.on && bar - TH.bar0 >= 8) { TH.on = false; TH.cd = bar + 8; }
@@ -1617,7 +1620,7 @@ const Sound = (() => {
     rink: (c, w) => EV.rink(c, w),
     salon: (c, w) => EV.salon(c, w),
     fair: (c, w) => EV.fair(c, w),
-    underground: (c, w) => EV.underground(c, w), arcade: (c, w) => EV.arcade(c, w), cinema: (c, w) => EV.cinema(c, w), museum: (c, w) => EV.museum(c, w), baths: (c, w) => EV.baths(c, w), diner: (c, w) => EV.diner(c, w), library: (c, w) => EV.library(c, w), castle: (c, w) => EV.castle(c, w),
+    underground: (c, w) => EV.underground(c, w), arcade: (c, w) => EV.arcade(c, w), cinema: (c, w) => EV.cinema(c, w), museum: (c, w) => EV.museum(c, w), baths: (c, w) => EV.baths(c, w), diner: (c, w) => EV.diner(c, w), library: (c, w) => EV.library(c, w), castle: (c, w) => EV.castle(c, w), quarry: (c, w) => EV.quarry(c, w), mine: (c, w) => EV.mine(c, w), crystal: (c, w) => EV.crystal(c, w),
     // the trumpet in the roof garden, over the band; the crag: wind on the rock, an alphorn's call and the rock's answer, a cowbell
     rooftop: (c, w) => busk(c, w, 'roof'),
     crag: (c, w) => { if (c.ds === 0 && c.idx % 16 === 0) I.waves(c.t, c.dsd * 18, w * 0.55); busk(c, w, 'alphorn'); if (c.ds % 2 === 1 && Math.random() < 0.07) I.cowbell(c.t, w * (0.15 + Math.random() * 0.25)); },
@@ -1857,7 +1860,7 @@ const Sound = (() => {
     pond: { key: 'park', mode: 'lydian' }, deepwood: { key: 'park', mode: 'phrygian' }, plaza: { key: 'business', mode: 'mixolydian' },
     square: { key: 'oldtown', mode: 'major' }, cellar: { key: 'market', mode: 'harmonic' }, pier: { key: 'lake', mode: 'major' }, yard: { key: 'docks', mode: 'aeolian' },
   };
-  const OWN = new Set(['museum', 'castle', 'library', 'baths', 'diner', 'cinema', 'arcade', 'underground', 'salon']); let floor = null, floorW = 0, ownKey = false;
+  const OWN = new Set(['museum', 'castle', 'library', 'baths', 'diner', 'cinema', 'arcade', 'underground', 'salon', 'quarry', 'mine', 'crystal']); let floor = null, floorW = 0, ownKey = false;
   function moodOf(rc) {
     if (floorW > 0.6 && PIECES.has(floor)) { const m = PIECES.B[PIECES.idOf(floor, rc.key)].mode; if (MODES[m]) return m; }      // (your moves stay in the piece's scale)
     const nm = SONGS.nightMode(rc); if (nm) return nm;
@@ -1897,7 +1900,7 @@ const Sound = (() => {
     let rev = 0, dl = 0, tw = 0; for (const k in REC) { const w = REC[k].w; rev += REC[k].rev * w; dl += REC[k].dly * w; tw += w; }
     if (tw > 0) { rev /= tw; dl /= tw; }
     const sp = R.spots;
-    rev = Math.min(1, rev + (sp.arch || 0) * 0.35 + (sp.glasshouse || 0) * 0.3 + (sp.crag || 0) * 0.3 + (sp.skydeck || 0) * 0.35 + R.night * 0.12 + R.under * 0.25);
+    rev = Math.min(1, rev + (sp.arch || 0) * 0.35 + (sp.glasshouse || 0) * 0.3 + (sp.crag || 0) * 0.3 + (sp.mine || 0) * 0.32 + (sp.crystal || 0) * 0.45 + (sp.skydeck || 0) * 0.35 + R.night * 0.12 + R.under * 0.25);
     revIn.gain.setTargetAtTime(rev * 0.7, now, 0.5);
     dlyIn.gain.setTargetAtTime(dl * 0.6 * (1 - 0.7 * floorW) + (sp.arch || 0) * 0.12 + (sp.crag || 0) * 0.3, now, 0.5);
     dlyFb.gain.setTargetAtTime(0.32 + (sp.arch || 0) * 0.12, now, 0.5);
@@ -1950,7 +1953,7 @@ const Sound = (() => {
       for (const k in R.spots) { let w = R.spots[k]; const own = OWN.has(k) || PIECES.has(k); if (own && k !== top) continue; if (!own) w *= 1 - tw; if (w <= 0.03) continue; _E.who = '@' + k; if (PIECES.has(k)) PIECES.play(k, c, w, _E, dom.key); if (SPOTS[k]) SPOTS[k](c, w); } _E.who = '~';
       if (R.train > 0.5 && ds % 2 === 0) I.clack(t, (ds === 0 ? 0.5 : 0.3) * R.train);
       const gc = { t, ds, di, dsd: dstep * td };
-      if (!_E.moves) { grindStep(gc); comboStep(gc); } if (!((R.spots.underground || 0) > 0.5)) birdsong(gc);
+      if (!_E.moves) { grindStep(gc); comboStep(gc); } if (!(Math.max(R.spots.underground || 0, R.spots.mine || 0, R.spots.crystal || 0) > 0.5)) birdsong(gc);
       try { SONGS.step(gc, dbar); _E.who = '~'; if (_E.weather) _E.weather.step(gc, dbar); if (typeof Ambience !== 'undefined') Ambience.crickets(gc); } catch (e) { console.warn('songs', e); }
       // night: a soft pad under the places that have no bed of their own
       if (ds === 0 && di % (4 * dom.beats * 2) === 0 && R.night > 0.3 && !(R.sky > 0.5) && !['lake', 'obs', 'park'].includes(dom.key) && !dom.isNight) I.pad(t, chord(3, 0), dstep * td * 4 * dom.beats * 2, R.night * 0.5, musicOut, 0.7);
@@ -2663,6 +2666,41 @@ const EV = (() => { const S = { fire: 0, aurora: 0 };
     for (const [p, m, l] of BT.tune[bar]) if (p === q) for (let k = 0; k < 4; k++) I.vibes(c.t + k * sx * 3, m + (k === 3 ? 12 : 0), w * Math.pow(0.5, k), undefined, 2.4);      // (three echoes, a dotted quaver apart)
     if (q % 4 === 2 && (q + n * 3) % 5 < 2) I.vibes(c.t, C[1 + (q + n) % 3] + 12, w * 0.22, undefined, 1.6); if (I.drops && Math.random() < 0.16) I.drops(c.t + Math.random() * sx, w * (0.6 + Math.random()), undefined, C[Math.floor(Math.random() * 4)] + 36); if (q === 0 && bar === 0) I.waves(c.t, sx * 30, w * 0.4);
   }
+  // THE QUARRY: a work song. One calls (a reed, out of breath), the others answer in three parts, and the hammers fall between
+  const QY = {
+    call: line(`D4:4 F4:4 G4:6 A4:2 | G4:4 F4:4 D4:6 r:2 | r:16 | r:16 | A4:4 C5:4 D5:6 C5:2 | A4:4 G4:4 A4:6 r:2 | r:16 | r:16
+      | D5:6 C5:2 A4:4 G4:4 | F4:4 G4:4 A4:6 r:2 | r:16 | r:16 | D4:4 F4:4 A4:4 G4:4 | F4:2 E4:2 C4:4 D4:6 r:2 | r:16 | r:16`),
+    all: { 2: [[0, 4, [50, 57, 62]], [4, 4, [53, 57, 60]], [8, 6, [55, 59, 62]]], 3: [[0, 4, [48, 55, 60]], [4, 4, [48, 52, 57]], [8, 6, [50, 57, 62]]], 6: [[0, 4, [53, 60, 65]], [4, 4, [55, 59, 62]], [8, 6, [57, 60, 64]]], 7: [[0, 4, [55, 59, 62]], [4, 4, [53, 57, 60]], [8, 6, [50, 57, 62]]], 10: [[0, 4, [50, 57, 65]], [4, 4, [48, 55, 64]], [8, 6, [53, 57, 62]]], 11: [[0, 4, [55, 59, 62]], [4, 4, [57, 60, 64]], [8, 6, [50, 57, 62]]], 14: [[0, 4, [50, 57, 62]], [4, 4, [53, 57, 60]], [8, 6, [55, 59, 62]]], 15: [[0, 4, [48, 52, 60]], [4, 4, [48, 55, 60]], [8, 7, [50, 57, 62]]] },
+    root: [38, 38, 38, 36, 38, 41, 41, 38, 38, 41, 38, 38, 38, 36, 38, 38],
+  };
+  function quarry(c, w) {
+    const E = Sound._E, I = E.I, q = c.idx % 16, n = Math.floor(c.idx / 16), bar = n % 16, sx = c.dsd, again = n % 32 > 15, ans = QY.all[bar], t = c.t; if (!I.melodica) return;
+    for (const [p, m, l] of QY.call[bar]) if (p === q) { I.melodica(t, m + (again ? 12 : 0), l * sx * 0.95, w); if (again && l > 3) I.melodica(t, m, l * sx * 0.9, w * 0.4); }
+    if (ans) for (const [p, l, C] of ans) if (p === q) { I.choir(t, C, l * sx, w); I.vox(t, C[0], w * 0.5, 'o', undefined, l * sx * 0.7); }
+    if (q === 0 || q === 8) { I.upright(t, q && ans ? ans[2][2][0] - 12 : QY.root[bar] + (q ? 7 : 0) - (q && QY.root[bar] > 38 ? 12 : 0), sx * 5, w * 0.9); I.frame(t, w * (q ? 0.5 : 0.7)); }
+    if (q === 4 || q === 12) { I.metal(t, 74, w * 0.8, undefined, 0.32); I.metal(t, 81, w * 0.35, undefined, 0.2); I.woodblock(t, 62, w * 0.5); } if (q === 14 && bar % 2) I.metal(t, 74, w * 0.3, undefined, 0.16);
+    if (q % 2 === 0) I.shaker(t, w * (q % 4 === 2 ? 0.4 : 0.2)); if (bar % 4 === 3 && q > 9 && q % 2 === 0) I.woodblock(t, 74 + (q - 10), w * 0.3);
+  }
+  // THE MINE: water drips in time, a thumb piano sends its notes down the tunnels and they come back, a cart somewhere ahead,
+  // picks far off; every other round a soft voice glides over it
+  const MN = { ch: [[50, 57, 60, 65], [50, 57, 60, 64], [46, 53, 57, 62], [46, 53, 58, 62], [41, 53, 57, 60], [41, 53, 55, 60], [48, 55, 60, 64], [45, 52, 57, 60]], lead: line(`A4:8 C5:4 D5:4 | E5:12 r:4 | D5:6 C5:2 A4:8 | G4:4 F4:8 r:4 | F4:8 A4:4 C5:4 | D5:12 r:4 | E5:6 C5:2 G4:4 E4:4 | A4:14 r:2`) };
+  function mine(c, w) {
+    const E = Sound._E, I = E.I, q = c.idx % 16, n = Math.floor(c.idx / 16), bar = n % 8, sx = c.dsd, C = MN.ch[bar], t = c.t, two = n % 16 > 7; if (!I.kalimba) return;
+    if (q === 0) { I.sub(t, C[0] - 12, sx * 11, w * 0.6); if (bar % 2 === 0) I.pad(t, C, sx * 31, w * 0.55, undefined, 0.45); }
+    { const k = [0, 3, 6, 10, 13].indexOf(q); if (k >= 0 && !(two && k % 2)) { const m = C[1 + (k * 2 + n) % 3] + 12 + (k === 3 ? 12 : 0); for (let j = 0; j < 4; j++) I.kalimba(t + j * sx * 3, m, w * Math.pow(0.52, j) * (k ? 0.75 : 1)); } }
+    if (q % 8 === 0 || q % 8 === 2) I.clack(t, w * (q % 8 ? 0.22 : 0.34)); if ((q === 4 || q === 7) && bar % 4 !== 3) for (let j = 0; j < 3; j++) I.metal(t + j * sx * 2, 81, w * 0.24 * Math.pow(0.45, j), undefined, 0.12);
+    if (two) for (const [p, m, l] of MN.lead[bar]) if (p === q && I.glow) I.glow(t, m, l * sx, w * 0.75);
+    if (I.drops && Math.random() < 0.13) I.drops(t + Math.random() * sx, w * (0.5 + Math.random()), undefined, C[Math.floor(Math.random() * 4)] + 36);
+  }
+  // THE CRYSTAL CAVE: glass. Two music boxes in different counts of notes, one in fives and one in eights, over voices that hardly move
+  const CY = { ch: [[50, 57, 62, 66, 69, 76], [52, 56, 59, 64, 68, 71], [47, 54, 61, 66, 69, 73], [45, 52, 57, 61, 66, 68]], tune: line(`F#5:6 A5:2 C#6:8 | r:8 E6:4 C#6:4 | B5:6 G#5:2 E5:8 | r:16 | D5:4 F#5:4 A5:4 C#6:4 | E6:12 r:4 | C#6:6 B5:2 A5:4 G#5:4 | F#5:14 r:2`) };
+  function crystal(c, w) {
+    const E = Sound._E, I = E.I, q = c.idx % 16, n = Math.floor(c.idx / 16), bar = n % 8, sx = c.dsd, C = CY.ch[bar >> 1], t = c.t; if (!I.musicbox) return;
+    if (q === 0 && bar % 2 === 0) { I.choir(t, C.slice(1, 4), sx * 31, w * 0.55); I.sub(t, C[0] - 12, sx * 24, w * 0.45); }
+    if (c.idx % 2 === 0) { const k = (c.idx / 2) % 5; I.glock(t, C[1 + k] + 12, w * (k ? 0.3 : 0.5)); } if (c.idx % 3 === 0) { const k = (c.idx / 3) % 8; I.musicbox(t, C[[1, 3, 5, 4, 2, 4, 3, 5][k]] + 24, w * 0.22); }
+    for (const [p, m, l] of CY.tune[bar]) if (p === q) { I.bell(t, m, w * 0.6, undefined, 2.6); I.musicbox(t, m, w * 0.8); if (l > 5) I.musicbox(t + sx * 3, m + 12, w * 0.3); }
+    if (I.drops && Math.random() < 0.1) I.drops(t + Math.random() * sx, w * (0.5 + Math.random()), undefined, C[Math.floor(Math.random() * 6)] + 24);
+  }
   // THE LIBRARY: hush. A celesta that thinks between its phrases, a clock, a page
   const LB = line(`A5:4 F5:4 D6:8 | r:16 | C6:4 A5:4 E5:8 | r:16 | Bb5:3 A5:3 G5:2 D5:8 | r:16 | E5:4 G5:4 C#6:8 | D6:16`), LC = [[62, 69], [58, 65], [60, 67], [57, 64], [55, 62], [58, 65], [57, 64], [50, 62]];
   function library(c, w) {
@@ -2671,5 +2709,5 @@ const EV = (() => { const S = { fire: 0, aurora: 0 };
     if (q % 8 === 0) I.woodblock(c.t, q ? 88 : 92, w * 0.22);
     if (q === 4 && n % 3 === 1) { I.brush(c.t, w * 0.8, undefined, true); I.rim(c.t + 0.22, w * 0.10); }      // (a page turned)
   }
-  return { S, step, march, rink, salon, fair, underground, arcade, cinema, museum, baths, diner, library, castle };
+  return { S, step, march, rink, salon, fair, underground, arcade, cinema, museum, baths, diner, library, castle, quarry, mine, crystal };
 })();

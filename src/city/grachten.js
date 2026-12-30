@@ -398,6 +398,7 @@ const CREAM = ['#f1e8d4', '#ece0c4', '#efe4cc', '#e9dcc2', '#f3ecdd'], PLASTER =
       }
     };
     wharf(-626, -472, 3.4, false); wharf(-424, -198, 4.2, true); wharf(-146, -24, 3.6, true);
+    { const c = sAt(-258.6), A = at(c), [bx, bz] = off(c, -(HALF - 3.45)); H.busker('accordion', bx, bz, Math.atan2(-A.nx, -A.nz), true, 1.07); }      // (an accordion on the wharf, by the tables, his back to the water: the way along the wall stays free)
 
     // ---- along the water: elms, lanterns, bollards, bicycles, benches ----
     for (const sd of [-1, 1]) { let n = 0; for (let s = sAt(-632); s < sAt(188); s += 4.4, n++) { const [x, z] = off(s, sd * (HALF + 2.7)), A = at(s), k = n % 6, yaw = Math.atan2(A.nx, A.nz); if (sd > 0 && (x > W0 - 9 && x < W1 + 9 || x > E0 - 9 && x < E1 + 9)) continue; if (taken(x, z, k === 0 || k === 3 ? 3.4 : 1.8)) continue;
@@ -494,7 +495,7 @@ const CREAM = ['#f1e8d4', '#ece0c4', '#efe4cc', '#e9dcc2', '#f3ecdd'], PLASTER =
     // ---- the west court: a quiet garden with clipped hedges round a well, fruit trees along the walls ----
     function court() {
       const G = [-296.4, 343, -254, 397.2], cx = -275, hedge = { h: 0.75, w: 0.8, color: '#4f7f42', kind: 'vine', shrub: '#5a8f4a' };
-      for (const [zc, k] of [[354.5, 0], [385.5, 1]]) { const w = 13, d = k ? 7.5 : 7; H.patch([cx - w - 1.6, zc - d - 1.6, cx + w + 1.6, zc + d + 1.6], '#d8c9a6', 'gravel', 0.05); for (const ex of [-1, 1]) for (const ez of [-1, 1]) { const a = cx + ex * 1.6, b = cx + ex * w, c = zc + ez * 1.6, e = zc + ez * d; if (!H.clearOf(Math.min(a, b), Math.min(c, e), Math.max(a, b), Math.max(c, e), 0)) continue; H.ledge([[a, c], [b, c], [b, e], [a, e], [a, c]], hedge); H.flowerBed((a + b) / 2, (c + e) / 2, 1.7, r); if (k) H.tree((a + b) / 2, (c + e) / 2, { s: 0.6, h: 3.2, color: '#7aa858', color2: '#8fbb66' }); }
+      for (const [zc, k] of [[354.5, 0], [385.5, 1]]) { const w = 13, d = k ? 7.5 : 7; H.patch([cx - w - 1.6, zc - d - 1.6, cx + w + 1.6, zc + d + 1.6], '#d8c9a6', 'gravel', 0.05); for (const ex of [-1, 1]) for (const ez of [-1, 1]) { const a = cx + ex * 1.6, b = cx + ex * w, c = zc + ez * 1.6, e = zc + ez * d; if (!H.clearOf(Math.min(a, b), Math.min(c, e), Math.max(a, b), Math.max(c, e), 0)) continue; H.ledge([[a, c], [b, c], [b, e], [a, e], [a, c]], hedge); H.reserve([Math.min(a, b) - 0.4, Math.min(c, e) - 0.4, Math.max(a, b) + 0.4, Math.max(c, e) + 0.4]); H.flowerBed((a + b) / 2, (c + e) / 2, 1.7, r); if (k) H.tree((a + b) / 2, (c + e) / 2, { s: 0.6, h: 3.2, color: '#7aa858', color2: '#8fbb66' }); }
         if (k === 0) pump(cx, zc); else H.statue(cx, zc, '#6f8f80'); for (const ex of [-1, 1]) H.bench(cx + ex * (w + 0.7), zc, false, { color: '#3f5a4a', yaw: -ex * Math.PI / 2 }); }
       for (let i = 0; i < 26; i++) { const x = U.lerp(G[0], G[2], r()), z = U.lerp(G[1], G[3], r()); if (!H.clearOf(x - 1.4, z - 1.4, x + 1.4, z + 1.4, 0.3)) continue; H.tree(x, z, { s: 0.6 + r() * 0.2, h: 3.4, color: pick(r, ['#6f9f4e', '#7fae5a', '#8ab868']) }); H.reserve([x - 1.6, z - 1.6, x + 1.6, z + 1.6]); }
       H.standers([[cx + 3, 354, -1.4], [cx - 9, 366.5, 0.4]], 'canals');
@@ -543,11 +544,13 @@ const CREAM = ['#f1e8d4', '#ece0c4', '#efe4cc', '#e9dcc2', '#f3ecdd'], PLASTER =
 
     // ---- everything that is left between: back gardens with hedges, sheds and fruit trees; trees along the railway ----
     function strips() {
+      H.reserve([-50, 448, -26, 473]);      // (the bandstand, which comes later: see broughtBack)
+      const walls = W.boxes.filter(b => b.tag === 'house' && b.z0 > 210), atWall = (x, z) => walls.some(b => x > b.x0 - 1.6 && x < b.x1 + 1.6 && z > b.z0 - 1.6 && z < b.z1 + 1.6);
       const plots = (x0, z0, x1, z1, o = {}) => { for (let x = x0; x < x1 - 6; x += 8.4) for (let z = z0; z < z1 - 5; z += 8) { const a = x + 0.5, b = x + 7.6, c = z + 0.4, d = z + 7.2; if (!H.clearOf(a, c, b, d, 0.2) || inCanal(a, c) || inCanal(b, d)) continue; const k = Math.floor(r() * 7); H.ledge([[a, c], [b, c]], { h: 0.7, w: 0.6, color: '#4f7f42', kind: 'vine', shrub: '#5f944c' }); if (r() < 0.6) H.ledge([[a, c + 0.6], [a, d]], { h: 0.7, w: 0.6, color: '#4f7f42', kind: 'vine', shrub: '#5f944c' }); const cx = (a + b) / 2, cz = (c + d) / 2;
           if (k === 0) { H.shed(cx + 1.6, cz - 1, 1, Math.floor(x * 3 + z)); H.tree(cx - 2, cz + 1.4, { s: 0.6, h: 3.2, color: '#7fae5a' }); } else if (k === 1) { H.vegBed(cx, cz - 0.6, Math.floor(x + z), false); } else if (k === 2) { for (const e of [-1, 1]) H.tree(cx + e * 1.8, cz + e, { s: 0.6, h: 3.3, color: pick(r, ['#7aa858', '#6f9f4e']) }); } else if (k === 3) { H.flowerBed(cx - 1.4, cz, 1.2, r); H.tree(cx + 2, cz + 1, { s: 0.6, h: 3.2, color: '#8ab868' }); } else if (k === 4) { H.flowerBed(cx, cz + 1, 1.4, r); H.bench(cx, cz - 1.8, true, { color: '#7a5a3a' }); } else { H.tree(cx, cz, { s: 0.85, h: 3.8, color: '#6f9f4e', color2: '#88b260' }); }
           H.reserve([a, c, b, d]); } };
       plots(-362, 404, -346, 432); plots(-72, 392, 1, 431); plots(7, 416, 66, 430); plots(-70, 452, -54, 474); plots(-436, 455, -350, 492); plots(-540, 379, -446, 402); plots(86, 420, 160, 452);
-      const wood = (x0, z0, x1, z1, n, s2 = 1) => { for (let i = 0; i < n; i++) { const x = U.lerp(x0, x1, r()), z = U.lerp(z0, z1, r()), m = 2.6 * s2; if (!H.clearOf(x - m, z - m, x + m, z + m, 0.2) || inCanal(x, z)) continue; H.tree(x, z, { s: (0.85 + r() * 0.4) * s2, h: 4.4, color: pick(r, ['#5f9350', '#6a9f52', '#74a95a', '#558a48']) }); H.reserve([x - 1.6, z - 1.6, x + 1.6, z + 1.6]); } };
+      const wood = (x0, z0, x1, z1, n, s2 = 1) => { for (let i = 0; i < n; i++) { const x = U.lerp(x0, x1, r()), z = U.lerp(z0, z1, r()), m = 2.6 * s2; if (!H.clearOf(x - m, z - m, x + m, z + m, 0.2) || inCanal(x, z) || atWall(x, z)) continue; H.tree(x, z, { s: (0.85 + r() * 0.4) * s2, h: 4.4, color: pick(r, ['#5f9350', '#6a9f52', '#74a95a', '#558a48']) }); H.reserve([x - 1.6, z - 1.6, x + 1.6, z + 1.6]); } };
       wood(-650, 228, -350, 286, 150); wood(-345, 262, -200, 282, 26, 0.8); wood(-190, 216, 180, 246, 110); wood(-650, 360, -556, 500, 90); wood(-196, 256, 60, 276, 40, 0.8); wood(84, 256, 205, 340, 60); wood(-440, 484, -350, 500, 24, 0.8); wood(-90, 446, 70, 478, 60, 0.9); wood(86, 400, 190, 456, 40, 0.9);
     }
   }

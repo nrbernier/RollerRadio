@@ -275,7 +275,7 @@ function districtKit(K, S, F) {
     if (!o.bare) B.add(new THREE.BoxGeometry(w + 0.3, h + 0.3, 0.12), new THREE.Matrix4().makeRotationY(yaw).setPosition(x, y, z), '#2a2838', 'plain', { outlineT: 0.04, edges: false });
   };
   // walking people (and standing ones); stored for the life system
-  H.walkers = (paths, n, style) => W.npcs.push({ kind: 'walk', paths, n, style });
+  H.walkers = (paths, n, style) => W.npcs.push({ kind: 'walk', paths: paths.map(P => P.map(p => p.slice())), n, style });      // (their own copies: a frame moves what it is given, and a line shared with something else was moved twice)
   H.standers = (pts, style) => W.npcs.push({ kind: 'stand', pts, style });
   return H;
 }

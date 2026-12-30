@@ -61,6 +61,9 @@ const inPlace = (x0, z0, x1, z1) => placeRects().some(r => x1 > r[0] && x0 < r[2
 function prepRelief() {
   const { nx, nz, x0, z0, cell, H } = TER, W1 = nx + 1, V = VALLEY;
   const each = (r, fn) => { for (let j = Math.max(0, Math.floor((r[1] - z0) / cell)); j <= Math.min(nz, Math.ceil((r[3] - z0) / cell)); j++) for (let i = Math.max(0, Math.floor((r[0] - x0) / cell)); i <= Math.min(nx, Math.ceil((r[2] - x0) / cell)); i++) fn(x0 + i * cell, z0 + j * cell, j * W1 + i); };
+  // where a street strides over the sunken one, the ground at each end of the bridge is level from kerb to kerb: the deck is (on the slope
+  // as it was, one side of it stood a metre in the air and the other lay a metre under the paving)
+  for (const bz of V.bridges) each([V.x - 56, bz - 11.5, V.x + 56, bz + 11.5], (x, z, idx) => { if (Math.abs(z - bz) > 11.5) return; H[idx] = U.lerp(H[idx], cityHeight(x, bz), U.smooth(U.clamp((56 - Math.abs(x - V.x)) / 16, 0, 1))); });
   // the sunken street, and above it the green hollow its stream came down: the road climbs in it to the main street
   each([V.x - V.floorHalf, V.z0, V.x + V.floorHalf, V.z3], (x, z, idx) => { if (Math.abs(x - V.x) <= V.floorHalf + 0.1 && z < V.z3) H[idx] = Math.min(valleyFloor(z), H[idx] + 0.3); });
   { const P = PLAN_REAL.roads.combe.path, L = P.len, e = P.pts[P.pts.length - 1], yE = cityHeight(e[0], e[1]), y0 = valleyFloor(V.z0), fy = (s) => { const t = U.clamp(s / (L - 8), 0, 1); return U.lerp(y0, yE, t * 0.8 + U.smooth(t) * 0.2); };
@@ -173,9 +176,9 @@ function buildValley(H) {
       const d = Math.min(r0 - f0, r1 - f1);
       if (Math.max(r0 - f0, r1 - f1) < 0.4) { flush(); flushC(); flushW(); continue; }
       // the walk along the rim: a slab from the wall's top back to the ground behind it
-      S.add((xe + xr) / 2, r0 + 0.02, z, (xe + xr) / 2, r1 + 0.02, z1, 4);
+      const onDeck = V.bridges.some(b => Math.abs(b - z - 4) < 9.5); if (!onDeck) S.add((xe + xr) / 2, r0 + 0.02, z, (xe + xr) / 2, r1 + 0.02, z1, 4);      // (across a bridge the bridge is the floor)
       const pitch = Math.atan2(r1 - r0, 8), SL = Math.hypot(8, r1 - r0), ym = (r0 + r1) / 2;
-      if (!walk.length) walk.push([z, r0 + 0.03]); walk.push([z1, r1 + 0.03]); void pitch; void SL; void ym;
+      if (onDeck) flushW(); else { if (!walk.length) walk.push([z, r0 + 0.03]); walk.push([z1, r1 + 0.03]); } void pitch; void SL; void ym;
       // the wall itself, and its coping
       const top = Math.min(r0, r1);
       { const a = [xe, f0 - 1, z], b = [xe, f1 - 1, z1], c = [xe, r1 + 0.1, z1], e = [xe, r0 + 0.1, z]; if (sd > 0) wallV.push(...a, ...b, ...c, ...a, ...c, ...e); else wallV.push(...a, ...c, ...b, ...a, ...e, ...c); }      // (one skin: box by box, the hidden ends drew a dashed line at every joint)
@@ -201,12 +204,15 @@ function buildValley(H) {
   }
   // the ring street up to its bridge, and paving between the walks along the rims and the houses
   { const dx = XF.g ? XF.dx : 0, dz = XF.g ? XF.dz : 0, bz = V.bridges[0], P = PLAN_REAL.roads.downtown.path.pts.map(p => [p[0] - dx, p[1] - dz]).filter(p => p[1] < V.z0 + 60); groundRibbon.inCut = groundRibbon.noLog = true; for (const sd of [-1, 1]) { const Q = [[V.x + sd * (V.rimHalf - 0.2), bz]].concat(P.filter(p => { const d = (p[0] - V.x) * sd; return d > V.rimHalf + 6 && d < V.rimHalf + 20; }).sort((a, b) => (a[0] - b[0]) * sd)); if (Q.length < 2) continue; groundRibbon(B, Q, 21.6, '#c8c1b4', 'walk', 0.075, 2); groundRibbon(B, Q, 13, '#5a5868', 'road', 0.115, 2); } groundRibbon.inCut = groundRibbon.noLog = false;
+    for (const sd of [-1, 1]) { const a = V.x + sd * (V.rimHalf - 0.1), b = V.x + sd * (V.rimHalf + 13); H.patch([Math.min(a, b), bz - 10.8, Math.max(a, b), bz + 11], '#c8c1b4', 'walk', 0.045); }
     for (const sd of [-1, 1]) { const a = V.x + sd * (V.rimHalf - 0.1), b = V.x + sd * (V.rimHalf + 6.5); H.patch([Math.min(a, b), bz + 11, Math.max(a, b), V.z3 + 2], '#cfc8bb', 'walk', 0.045); } }
   // where the walls end, against the green hollow: a pier and a wing wall falling back into the slope on each side
   for (const sd of [-1, 1]) { const xe = V.x + sd * V.floorHalf, f = terrainAt(V.x, V.z0) - 1.5, h = terrainAt(V.x + sd * V.rimHalf, V.z0) + 0.9; K.box(xe - 0.7, f, V.z0 - 1.6, xe + 0.7, h + 0.7, V.z0 + 0.4, cope, 'paving', { outlineT: 0.05, tag: 'retain' }); for (let k = 0; k < 5; k++) { const a = xe + sd * (0.7 + k * 3.4), b = a + sd * 3.4; K.box(Math.min(a, b), f, V.z0 - 1.1, Math.max(a, b), h, V.z0 - 0.1, stone, 'brick', { outlineT: 0.04, tag: 'retain' }); } B.box(Math.min(xe, xe + sd * 17.7), h, V.z0 - 1.25, Math.max(xe, xe + sd * 17.7), h + 0.2, V.z0 + 0.05, cope, 'plain', { outlineT: 0.03, edges: false }); K.rail([[xe + sd * 0.8, h + 0.24, V.z0 - 0.6], [xe + sd * 17.6, h + 0.24, V.z0 - 0.6]], { hidden: true, voice: 'stone' }); }
   // the bridges: each cross street strides over on two piers
   for (const bz of V.bridges) {
     deckBridge(H, V.x - V.rimHalf, bz, V.x + V.rimHalf, bz, 22, { piers: [0.2, 0.8] });
+    // (the asphalt goes on past the walk along the rim, which used to lie across the street like a carpet)
+    groundRibbon.inCut = groundRibbon.noLog = true; if (bz !== V.bridges[0]) for (const sd of [-1, 1]) groundRibbon(B, [[V.x + sd * (V.rimHalf - 0.1), bz], [V.x + sd * (V.rimHalf + 4), bz], [V.x + sd * (V.rimHalf + 8.5), bz]], 12, '#5a5868', 'road', 0.12, 3); groundRibbon.inCut = groundRibbon.noLog = false;
     // from each bridge a long steel rail slides down to the street below (south, downhill)
     for (const sd of [-1, 1]) {
       const x = V.x + sd * (V.floorHalf - 2.2), top = terrainAt(V.x + sd * V.rimHalf, bz + 12) + 1.0, pts = [[V.x + sd * (V.floorHalf + 0.35), top, bz + 12], [x, top - 0.6, bz + 17]];

@@ -324,7 +324,8 @@ function fillBusiness(H) {
   const pal = ['#d8cfbf', '#c9c2b4'];
   // sidewalk furniture along every street, between the trees and lamps
   let k = 0;
-  for (const sg of (W.bizStreets || [])) for (const sd of [-1, 1]) for (let z = sg.z0 + 12; z < sg.z1 - 12; z += 9) {
+  // (the streets were noted in real coordinates by the time this runs in the district's frame: back into it, or all this stands a street off)
+  for (const sg of (W.bizStreets || []).map(q => ({ x: q.x - XF.dx, z0: q.z0 - XF.dz, z1: q.z1 - XF.dz }))) for (const sd of [-1, 1]) for (let z = sg.z0 + 12; z < sg.z1 - 12; z += 9) {
     const x = sg.x;
     if (zs.some(zz => Math.abs(zz - z) < 14)) continue;
     const fx = x + sd * 7;
@@ -334,8 +335,8 @@ function fillBusiness(H) {
     else if (what === 1) H.bench(fx, z, false, { color: '#5a4a3a' });
     else if (what === 2) H.bikes(fx, z, false, 4, r);
     else if (what === 3) H.bin(fx, z);
-    else if (what === 4 && r() < 0.3) H.shelter(fx + sd * 0.25, z, -sd * Math.PI / 2, 'business', r);            // at the kerb, its front to the street
-    else if (what === 5 && r() < 0.35) H.kiosk(fx + sd * 3.6, z, sd > 0 ? -Math.PI / 2 : Math.PI / 2, pick(r, ['#2f5f8a', '#3e8f86', '#7a2f3a']), r, 'business');
+    else if (what === 4 && r() < 0.3) H.shelter(fx, z, -sd * Math.PI / 2, 'business', r);            // at the kerb, its front to the street
+    else if (what === 5 && r() < 0.35) H.kiosk(fx + sd * 4.1, z, sd > 0 ? -Math.PI / 2 : Math.PI / 2, pick(r, ['#2f5f8a', '#3e8f86', '#7a2f3a']), r, 'business');
   }
   // the plaza: tree squares in planters, a café terrace, chess tables, food carts, people chatting,
   // a ribbon sculpture to ride (the plaza was reserved whole, so only the viaduct and roads are avoided)
@@ -356,7 +357,7 @@ function fillBusiness(H) {
   // the car park and the garden on its roof
   { const sp = PLAN.spots.find(s => s.key === 'rooftop').at; CarPark.build(H, sp[0] - 22, sp[1] - 16, sp[0] + 22, sp[1] + 16); }
   // more people in the streets
-  H.walkers(W.walkLines, 120, 'business');
+  H.walkers(W.walkLines.map(P => P.map(p => [p[0] - XF.dx, p[1] - XF.dz])), 120, 'business');      // (they are in real coordinates by now; this runs in the district's frame)
 }
 
 function fillCanalQuarter(H) {

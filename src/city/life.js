@@ -367,7 +367,8 @@ const Life = (() => {
     // the people who stopped in front of the opera
     for (const sp of W.spots) for (const { x, z, a, y } of sp.crowd || []) { if (blocked(x, z, y ?? terrainAt(x, z))) continue; const s = person(pickStyle(x, z), r, { x, z, y: y ?? terrainAt(x, z), yaw0: a, nearBusk: true }); s.yaw = a; standers.push(s); }
     // a few extra listeners round each busker
-    for (const b of busks) for (let i = 0; i < 5; i++) { const a = r() * 6.28, d = 4 + r() * 4, x = b.x + Math.cos(a) * d, z = b.z + Math.sin(a) * d; if (blocked(x, z, terrainAt(x, z))) continue; const s = person(pickStyle(x, z), r, { x, z, y: terrainAt(x, z), yaw0: Math.atan2(b.x - x, b.z - z), nearBusk: true }); s.yaw = s.yaw0; standers.push(s); }
+    // (on the floor the busker stands on: beside a canal some of them stood on the air over the water)
+    for (const b of busks) for (let i = 0, k = 0; i < 5 && k < 18; k++) { const a = r() * 6.28, d = 4 + r() * 4, x = b.x + Math.cos(a) * d, z = b.z + Math.sin(a) * d, fy = W.groundAt ? W.groundAt(x, z, b.y + 1.3).y : terrainAt(x, z); if (Math.abs(fy - b.y) > 0.9 || (inCanal(x, z) && fy < b.y - 0.3)) continue; if (blocked(x, z, fy)) { i++; continue; } i++; const s = person(pickStyle(x, z), r, { x, z, y: fy, yaw0: Math.atan2(b.x - x, b.z - z), nearBusk: true }); s.yaw = s.yaw0; standers.push(s); }
     // ---- little scenes ----
     // a tour group following a flag up and down the old town's main lane
     // (the longest stretch of it that doesn't run through the bell tower or a wall)
