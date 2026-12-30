@@ -18,7 +18,7 @@ const Paint = (() => {
     uSh: V(null), uSh2: V(null), uShM: V(new THREE.Matrix4()), uSh2M: V(new THREE.Matrix4()), uShPx: V(1 / 2048),
     uLamps: V(Array.from({ length: 8 }, () => new THREE.Vector4(0, -999, 0, 1))), uLampO: V(null),
     uRef: V(null), uRes: V(new THREE.Vector2(1, 1)), uRefY: V(-999), uTop: V(new THREE.Color()), uHor: V(new THREE.Color()),
-    uWet: V(0), uSnow: V(0), uRain: V(0), uOver: V(0), uMist: V(0), uBow: V(0), uFlash: V(0), uAurora: V(0), uStars: V(0), uSkyT: V(null), uSkyM: V(new THREE.Matrix4()), uTrail: V(null), uSeas: V(new THREE.Vector4(0, 0, 0, 0)), uIce: V(new THREE.Vector4(0, 0, 1, 0))      // (weather.js; uIce: the frozen pond's middle, radius, how frozen)
+    uWet: V(0), uSnow: V(0), uRain: V(0), uOver: V(0), uMist: V(0), uBow: V(0), uFlash: V(0), uAurora: V(0), uStars: V(0), uSkyT: V(null), uSkyM: V(new THREE.Matrix4()), uTrail: V(null), uWood: V(null), uWoodR: V(new THREE.Vector4(0, 0, 0, 0)), uSeas: V(new THREE.Vector4(0, 0, 0, 0)), uIce: V(new THREE.Vector4(0, 0, 1, 0))      // (weather.js; uIce: the frozen pond's middle, radius, how frozen)
   };
   // what each material is, for the patterns below
   const KIND = { ground: 1, hills: 1, walk: 2, paving: 2, cobble: 3, road: 4, brick: 5, far: 6, house: 8, oldhouse: 8, office: 9, hedge: 10, tile: 11, concrete: 12, wild: 13, bark: 14, mover: 15, crown: 7, fir: 16, mosaic: 17, cut: 18, water: 20 };
@@ -26,19 +26,25 @@ const Paint = (() => {
   const LIGHT = `
 uniform vec3 uSunD, uSunC, uShadeC, uTop, uHor; uniform float uSunK, uNight, uLampK, uT, uShPx, uCellR, uRefY; uniform vec2 uRes;
 uniform highp sampler2D uSh, uSh2, uLampO; uniform sampler2D uRef; uniform mat4 uShM, uSh2M; uniform vec4 uLamps[8];
-uniform float uWet, uSnow, uRain, uFlash, uOver; uniform highp sampler2D uSkyT; uniform mat4 uSkyM; uniform sampler2D uTrail; uniform vec4 uIce, uSeas;
+uniform float uWet, uSnow, uRain, uFlash, uOver; uniform highp sampler2D uSkyT; uniform mat4 uSkyM; uniform sampler2D uTrail, uWood; uniform vec4 uIce, uSeas, uWoodR;
 float h1(vec2 p){ p = fract(p*vec2(.1031,.1030)); p += dot(p, p.yx+33.33); return fract((p.x+p.y)*p.x); }
 float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y); }
+// deep in the woods, where the crowns close overhead, hardly any of the sky is left (trees.js: how closed they are, how high up, how many keep their needles)
+float gWd = 0.;
+float wooded(vec3 w){ vec2 q = (w.xz-uWoodR.xy)*uWoodR.zw; if (uWoodR.z <= 0. || min(q.x,q.y) < 0. || max(q.x,q.y) > 1.) return 0.; vec4 t = texture2D(uWood, q); return t.r*mix(1.,.25+.75*t.b,uSeas.z)*(1.-smoothstep(-7.,0.,w.y-t.g*128.)); }
 float shadow(vec3 w, vec3 n){
   float gz = 1.-clamp(dot(n,uSunD),0.,1.);               // (further off the surface where the sun only grazes it: those faces shaded themselves in stripes)
-  vec4 q = uShM*vec4(w + n*(.10+.26*gz*gz), 1.); vec3 c = q.xyz*.5+.5; float s = 1., e = max(abs(q.x),abs(q.y));
+  vec4 q = uShM*vec4(w + n*(.10+.26*gz*gz), 1.); vec3 c = q.xyz*.5+.5; float far = 1.-.92*gWd, s = far, e = max(abs(q.x),abs(q.y));      // (gWd: beyond the shadow map the woods stay dark all the same)
   if (e < .99 && c.z < 1.) { s = 0.;                       // bilinear over a 3x3 block: a clean, slightly soft edge
     vec2 g = c.xy/uShPx, f = fract(g-.5), b = (floor(g-.5)+.5)*uShPx; float t[9];
     for (int j=0;j<3;j++) for (int i=0;i<3;i++) t[j*3+i] = step(c.z-.0005, texture2D(uSh, b+vec2(float(i),float(j))*uShPx).r);
     float a0=mix(mix(t[0],t[1],f.x),mix(t[3],t[4],f.x),f.y), a1=mix(mix(t[1],t[2],f.x),mix(t[4],t[5],f.x),f.y), a2=mix(mix(t[3],t[4],f.x),mix(t[6],t[7],f.x),f.y), a3=mix(mix(t[4],t[5],f.x),mix(t[7],t[8],f.x),f.y);
-    s = mix(smoothstep(.2,.8,(a0+a1+a2+a3)*.25), 1., smoothstep(.82,.98,e)); }
+    s = mix(smoothstep(.2,.8,(a0+a1+a2+a3)*.25), far, smoothstep(.82,.98,e)); }
   q = uSh2M*vec4(w + n*.04, 1.); c = q.xyz*.5+.5; e = max(abs(q.x),abs(q.y));       // things that move, near you
   if (e < .99 && c.z < 1.) { float k = 0.; for (int j=-1;j<=1;j++) for (int i=-1;i<=1;i++) k += step(c.z-.0008, texture2D(uSh2, c.xy+vec2(float(i),float(j))/1024.).r); s *= mix(smoothstep(.25,.75,k/9.), 1., smoothstep(.8,.98,e)); }
+  // the small gaps between the leaves up there, which no shadow map is fine enough for: followed down along the light, so a fleck
+  // lies where it would, over ground, trunk and whoever comes through it, and moves with the sun
+  if (gWd > .05 && s < .99) { vec2 p = w.xz-uSunD.xz/max(uSunD.y,.22)*w.y; float o = vn(p*.13+3.), k = vn(p*.52)*.62+vn(p*1.45+vec2(vn(p*.9)*1.2))*.38; s = max(s, smoothstep(.735-.09*o,.775-.09*o,k)*smoothstep(.10,.30,uSunD.y)*min(1.,gWd*1.6)); }
   return s;
 }
 // is this spot open to the sky? (a map from straight above; soft at the edges)
@@ -55,8 +61,8 @@ float lamSeen(int i, vec3 w){
   return 1.-mix(a,b,smoothstep(.2,.8,f));
 }
 vec3 light(vec3 alb, vec3 n, vec3 w){
-  float nl = dot(n,uSunD), s = smoothstep(-.02,.07,nl); if (s > 0. && uSunK > 0.) s *= shadow(w,n); s = mix(.5, s, uSunK);        // (uSunK: how much the sun or the moon picks a side. None once it is behind the mountains)
-  vec3 shade = uShadeC*(.86+.26*n.y+.52*max(0.,-n.y)) + vec3(.09,.045,.0)*(1.-uNight)*(1.-.4*abs(n.y))*step(-1.1,n.y)*(1.-max(0.,n.y));      // (and from the ground on undersides: they were all but black)
+  gWd = wooded(w); float nl = dot(n,uSunD), s = smoothstep(-.02,.07,nl); if (s > 0. && uSunK > 0.) s *= shadow(w,n); s = mix(.5, s, uSunK);        // (uSunK: how much the sun or the moon picks a side. None once it is behind the mountains)
+  vec3 shade = uShadeC*(.86+.26*n.y+.52*max(0.,-n.y)) + vec3(.09,.045,.0)*(1.-uNight)*(1.-.4*abs(n.y))*step(-1.1,n.y)*(1.-max(0.,n.y)); shade *= mix(vec3(1.), vec3(.70,.80,.76)+.12*uNight, gWd);      // (and from the ground on undersides: they were all but black)
            // sky from above, a warm bounce on walls
   vec3 sun = uSunC*(.94+.10*smoothstep(.45,.5,nl)*uSunK);
   vec3 c = alb*mix(shade, sun, s);
@@ -91,6 +97,7 @@ vec3 year(vec3 a, float s, float tone, float sm){                    // spring, 
   a = mix(a, f*mix(.84,1.10,tone)*mix(.74,1.02,clamp(l*2.2,0.,1.)), smoothstep(s*.5,s*.5+.5,uSeas.y));
   return mix(a, mix(vec3(.40,.32,.30),vec3(.55,.37,.22),step(.93,s))*mix(.9,1.1,tone), smoothstep(s*.5,s*.5+.5,uSeas.z)); }
 vec3 crown(vec3 a, vec3 n, vec3 w, float sn){
+  gWd = wooded(w);
   vec3 v = w-uCam; float d = length(v), near = 1.-smoothstep(20.,58.,d), tone = .5, gap = 0.; v /= d; vec3 b = abs(n);
 #if KIND==16
   float az = atan(n.x,n.z)*2.4; if (near > 0.) gap = smoothstep(.40,.60,cell(vec2(az*3.6,(vLoc.y+length(vLoc.xz)*.55)*2.3), tone))*near;      // (needles hang down the branch)
@@ -111,11 +118,12 @@ vec3 crown(vec3 a, vec3 n, vec3 w, float sn){
     TW(9.,.040,1.) TW(17.,.022,5.) TW(31.,.012,3.) if (br > mix(.5,0.,wi)) discard; }
 #endif
 #else
+  { float la = smoothstep(.10,.16,a.r-a.b); a = mix(a, vec3(.80,.52,.14)*mix(.85,1.1,tone), la*smoothstep(vTree.x*.4,vTree.x*.4+.6,uSeas.y)); a = mix(a, vec3(.36,.28,.22), la*uSeas.z*.85*(1.-sn)); }      // (a larch)
   a *= mix(vec3(.90,.96,1.), vec3(1.10,1.05,.92), vTree.x);
 #endif
   float s = 1.-.62*(1.-smoothstep(34.,72.,d))*uSunK*(1.-(uSunK > 0. && d < 72. ? shadow(w, n*4.) : 1.)), nl = mix(n.y*.55+.10, dot(n,uSunD), uSunK)+(cl-.5)*.62+(tone-.5)*.42-(1.-ao)*.55, hi = mix(smoothstep(.02,.95,nl)*.62, smoothstep(.36,.42,nl), near)*s, mid = mix(smoothstep(-.30,.13,nl), smoothstep(-.12,-.05,nl), near)*s;      // (far off: what the lit and the dark leaves come to on average, so nothing changes as you come up)
   vec3 c = mix(a*uShadeC*vec3(.90,1.02,1.02), a*uSunC*vec3(.93,.97,.86), mid); c = mix(c, a*uSunC*mix(vec3(1.27,1.20,.92),vec3(1.05),sn)+vec3(.03,.03,0.)*(1.-uNight), hi);
-  c *= mix(vec3(.64,.68,.78), vec3(1.), smoothstep(.12,.55,ao+(cl-.5)*.3)); c *= 1.-mix(.12,gap*.34,near);
+  c *= mix(vec3(.64,.68,.78), vec3(1.), smoothstep(.12,.55,ao+(cl-.5)*.3)); c *= 1.-mix(.12,gap*.34,near); c *= mix(vec3(1.), vec3(.62,.70,.66), gWd);
   c += a*uSunC*vec3(.70,.66,.12)*pow(max(dot(v,uSunD),0.),4.)*(1.-mid*.5)*.7*(1.-uNight)*uSunK*(1.-sn);                 // light coming through against the sun
   if (uLampK > .02) { vec3 L = vec3(0.); for (int i=0;i<8;i++){ vec3 q = uLamps[i].xyz-w; float r = length(q), k = max(0.,1.-r/uLamps[i].w); if (k > .05) k *= lamSeen(i,w); L += k*k*(.45+.55*max(0.,dot(n,q/r))); }
 #ifdef FAIR
@@ -135,7 +143,8 @@ vec3 crown(vec3 a, vec3 n, vec3 w, float sn){
       float fr = fine(vec2(w.x+w.z,y)/bd); vec3 c = a*mix(.84,1.13,mix(.5,tn,.35+.65*fr))*mix(.88,1.08,r0); c = mix(c, c*vec3(1.05,.98,.88), step(.68,r0));
       c = mix(c, c*vec3(.52,.48,.56), max(k*.6, ln(min(fy,1.-fy)*bd,.05+.07*vn(vec2(w.x+w.z,y)*.6))*mix(.25,.9,smoothstep(.3,.6,vn(vec2((w.x+w.z)*.16,row*3.1)))))*fr); c *= 1.+.10*smoothstep(.72,.9,fy)*fr; c *= 1.-.16*smoothstep(.55,.7,vn(vec2((w.x+w.z)*.42,w.y*.05)));
       c = mix(c, mix(vec3(.36,.46,.20), vec3(.46,.55,.24), tn), smoothstep(.62,.70,vn(w.xz*.2+w.y*.06)*.6+vn(vec2(w.x+w.z,w.y)*.55)*.4)*smoothstep(.12,.45,n.y)*.8*(1.-uSeas.z*.5)); a = mix(a, c, rk); }
-    if (gr > .3 && n.y > .7) { float bl = meadow(w.xz)*(1.-uSeas.z)*(1.-.75*uSeas.y)*(1.-min(1.,uSnow*3.)), f = fine(w.xz/.30); if (bl > .01) { float hue = vn(w.xz*.021+41.); vec3 fc = hue < .42 ? vec3(.97,.95,.88) : hue < .55 ? vec3(.97,.82,.30) : hue < .68 ? vec3(.86,.50,.66) : vec3(.62,.56,.88); a = mix(a, fc, bl*.13*(1.-f)); vec4 d = dab(w.xz, .30, .42*bl); a = mix(a, mix(fc, vec3(.98,.93,.80), step(.75,d.z)), d.x*d.w*f); }
+    { float wd = wooded(w-vec3(0.,1.,0.)); if (wd > .02) { float m1 = vn(w.xz*.55), m2 = vn(w.xz*2.7+4.); vec3 fl = mix(vec3(.50,.37,.24), vec3(.36,.43,.20), smoothstep(.45,.62,m1))*mix(.86,1.12,m2); vec4 d = dab(w.xz, .30, .5); fl = mix(fl, mix(vec3(.66,.47,.28),vec3(.34,.25,.17),d.y), d.x*d.w*fine(w.xz/.30)*.8); a = mix(a, fl, smoothstep(.15,.65,wd+(m1-.5)*.35)*gr*.9); } }      // (no grass grows down there: needles, dead leaves, moss)
+    if (gr > .3 && n.y > .7) { float bl = meadow(w.xz)*(1.-min(1.,wooded(w)*2.))*(1.-uSeas.z)*(1.-.75*uSeas.y)*(1.-min(1.,uSnow*3.)), f = fine(w.xz/.30); if (bl > .01) { float hue = vn(w.xz*.021+41.); vec3 fc = hue < .42 ? vec3(.97,.95,.88) : hue < .55 ? vec3(.97,.82,.30) : hue < .68 ? vec3(.86,.50,.66) : vec3(.62,.56,.88); a = mix(a, fc, bl*.13*(1.-f)); vec4 d = dab(w.xz, .30, .42*bl); a = mix(a, mix(fc, vec3(.98,.93,.80), step(.75,d.z)), d.x*d.w*f); }
       a = fallen(a, w.xz, uSeas.y*(.10+.55*smoothstep(.45,.7,vn(w.xz*.06)*.6+vn(w.xz*.4)*.4))); } }
 #elif KIND==2                                                     // paving: flags in running bond, seen from any side but below
   if (n.y>-.5) { vec2 p = abs(n.y)>.5 ? w.xz : vec2(abs(n.x)>abs(n.z)?w.z:w.x, w.y); vec2 z = vec2(1.02,.56); float row = floor(p.y/z.y); vec2 q = vec2(p.x/z.x+.5*mod(row,2.)+h1(vec2(row,3.))*.25, p.y/z.y), c = floor(q), f = q-c;
@@ -294,11 +303,20 @@ vec3 crown(vec3 a, vec3 n, vec3 w, float sn){
     if (b.y < .5) { float bed = (w.y+wv)/2.05, k = floor(bed), far = fine(vec2(u,w.y)/1.6); a *= mix(.93,1.06,h1(vec2(k,3.))); a = mix(a, a*vec3(.80,.76,.70), ln(fract(bed)*2.05,.035)*mix(.35,.8,far)); vec2 c = vec2(u/3.7+h1(vec2(floor(w.y/4.),1.)), w.y/4.); a *= mix(.965,1.03,h1(floor(c))); a = mix(a, a*vec3(.74,.71,.66), max(ln(abs(fract(c.x)-.5)*3.7,.03),0.)*far*step(.35,h1(floor(c+vec2(.5,0.))+7.))*.8);
       float g = abs(fract(u/.42)-.5)*.42; a = mix(a, a*.84, (1.-smoothstep(.02,.05,g))*fine(vec2(u/.42,0.))*step(.45,h1(floor(c)+2.))*smoothstep(.0,.25,fract(c.y))*.75); a = mix(a, a*vec3(1.04,.90,.70), smoothstep(.62,.80,vn(vec2(u*.55,w.y*.12)))*.5); a = mix(a, a*vec3(.78,.82,.76), smoothstep(.70,.82,vn(vec2(u*.9+5.,w.y*.2)))*.4); }
     else { a *= .97+.06*smoothstep(.44,.56,vn(w.xz*.31)); float s = abs(fract((w.x*.32+w.z)*.7)-.5); a = mix(a, a*.93, (1.-smoothstep(.02,.06,s))*fine(w.xz*1.2)*.6); a = mix(a, a*vec3(.90,.86,.78), smoothstep(.62,.74,vn(w.xz*.12+9.))*.6); } }
+#elif KIND==19                                                    // the brook: clear over its stones, streaks that run with it, foam at the banks and white where it falls
+  { float l = vUv.x, s = vUv.y, st = smoothstep(.93,.70,n.y), far = 1.-smoothstep(30.,120.,distance(w,uCam)); vec2 q = vec2(l*2.6, s*.42-uT*1.15*(1.+st)); q.x += .5*sin(s*.35+uT*.4); float f1 = vn(q*vec2(2.3,1.)), f2 = vn(vec2(l*7.+3., s*.9-uT*2.6));
+    vec3 deep = vec3(.115,.300,.330), lit = vec3(.250,.500,.500); a = mix(lit, deep, smoothstep(1.02,.35,abs(l)+(vn(vec2(s*.8,l*2.))-.5)*.4)); a = mix(a, a*vec3(1.35,1.18,.86), smoothstep(.55,.72,vn(w.xz*1.7))*.45*far);      // (stones on the bed)
+    a = mix(a, vec3(.42,.66,.68), smoothstep(.60,.66,f1)*.75); a = mix(a, vec3(.90,.97,.97), smoothstep(.74,.78,f1*.6+f2*.45)*.9); float ed = abs(l)+(vn(vec2(s*1.6-uT*.9, sign(l)*4.+2.))-.5)*.34; a = mix(a, vec3(.86,.94,.94), smoothstep(.90,.97,ed)*.85);
+    a = mix(a, mix(vec3(.55,.78,.80), vec3(.97,1.,1.), smoothstep(.34,.52,vn(vec2(l*9., s*1.4+w.y*1.1+uT*5.)))), st);
+    if (uSnow > .01) { float ic = abs(l)+(vn(vec2(s*.9, sign(l)*4.+2.))-.5)*.42+(vn(vec2(s*3.1,sign(l)*9.))-.5)*.12; a = mix(a, mix(vec3(.70,.84,.90), vec3(.93,.97,.985), smoothstep(.70,.84,ic)), smoothstep(.52,.58,ic)*(1.-st)*min(1.,uSnow*1.3)); } }      // (in the snow it runs on, between shelves of ice)
 #elif KIND==14                                                    // bark: long cracks running up, a few pale flecks, darker and mossy at the foot
   { vec2 tn = normalize(n.xz+1e-5); float u = atan(tn.x,tn.y)*.5 + (vn(vec2(w.y*.9, 3.7))-.5)*.3;      // (round the trunk by angle)
-    float far = 1.-smoothstep(.25,.8,fwidth(w.y)*9.);
+    float far = 1.-smoothstep(.25,.8,fwidth(w.y)*9.), wh = smoothstep(.66,.80,min(a.r,a.b)), gy = smoothstep(.72,.86,a.b/max(a.r,.01))*(1.-wh); vec3 a0 = a;
     float c = abs(vn(vec2(u*7.5+40., w.y*.42+9.))-.5); a = mix(a, a*.55, smoothstep(.15,.09,c)*far); c = vn(vec2(u*10.+31., w.y*.9)); a = mix(a, a*vec3(1.34,1.28,1.14), smoothstep(.66,.70,c)*far);
-    a = mix(a, a*vec3(.86,.92,.80), smoothstep(.5,.66,vn(vec2(u*1.4,w.y*.5)))); }
+    a = mix(a, a*vec3(.86,.92,.80), smoothstep(.5,.66,vn(vec2(u*1.4,w.y*.5)))); 
+    // a birch is white, with dark dashes across and black at the foot; a beech grey and smooth
+    if (wh > .01) { vec2 q = vec2(u*3.2+h1(vec2(floor(w.y*2.6),1.))*7., w.y*2.6); float da = step(.52,h1(floor(q)+5.))*(1.-smoothstep(.10,.16,abs(fract(q.y)-.5)))*(1.-smoothstep(.26,.36,abs(fract(q.x)-.5))); vec3 b2 = mix(a0*.97, vec3(.10,.09,.09), da*max(far,.35)); b2 *= .92+.10*smoothstep(.4,.6,vn(vec2(u*2.,w.y*.7))); a = mix(a, b2, wh); }
+    a = mix(a, a0*(.93+.12*smoothstep(.42,.58,vn(vec2(u*1.6,w.y*.35)))), gy*.85); }
 #elif KIND==10                                                    // clipped green: small leaves in three tones, dark between them
   { vec3 b = abs(n); vec2 p = b.y > b.x && b.y > b.z ? w.xz : b.x > b.z ? w.zy : w.xy; float far = fine(p/.30); vec2 q = p/.30; q.x += .5*mod(floor(q.y),2.); vec2 c = floor(q); float best = 9., tone = .5;
     for (int j=-1;j<=1;j++) for (int i=-1;i<=1;i++) { vec2 g = c+vec2(float(i),float(j)); float r = h1(g), r2 = h1(g+7.3); vec2 d = q-g-.5-(vec2(r,r2)-.5)*.7; float an = r*6.3; d = vec2(cos(an)*d.x+sin(an)*d.y, cos(an)*d.y-sin(an)*d.x); float l = length(d*vec2(1.,1.65))+r2*.06; if (l < best) { best = l; tone = r2; } }
@@ -349,7 +367,7 @@ void main() {
 #if KIND==2 || KIND==3 || KIND==17 || KIND==4 || KIND==12 || KIND==18 || KIND==0
     wxF = uWet*wxO*smoothstep(.9,.97,n.y); wxP = wxF*smoothstep(.545,.565, d1*.35+vn(w.xz*.17+21.)*.65+uWet*.03)*(1.-smoothstep(.02,.2,uSnow));
 #endif
-#if KIND!=15
+#if KIND!=15 && KIND!=19
     { float ex = 0.;
 #if KIND==4
       ex = .28;

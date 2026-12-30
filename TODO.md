@@ -283,6 +283,14 @@ Not yet used:
   walkers cross on the decks (the tool does not know that yet)
 
 ## Done
+- Forest (forest.js): a brook from the mountain past the glasshouse and along the crag's foot into the pond, in a bed of its own
+  (`TER.fine`: finer ground in the cells it crosses), 20-odd falls, three humpback bridges, stepping stones, trunks to grind; it is
+  slippery and takes you along. Nine kinds of tree by height, damp and light; ten clearings (a ring of stones round an old oak, a
+  forester's hut, two log circles); four deep woods (`DEEP`) of tall trees whose crowns meet. `Trees.closed` is a map of how closed
+  the crowns are: the light, the ground (needles, no grass) and the music (`deepwood`) follow it. The sheets of light in the air are
+  gone: flecks of sun now come through the shadow itself (`wooded`, `shadow` in paint.js)
+- Boats (boats.js) and roofs (grachten.js `ridgeWay`, `skyways`) in the canal quarter: 52 boats going round and 73 moored to hop
+  along, take you with them; 26 stairs and four hoists up to one ridge line per row, ropes across the water
 - Quarry and mine (quarry.js): a stone quarry cut into the mountain above the forest (four steps, haul ramps, a gallery on
   pillars, a pool, derrick, cables, crusher, lorries), an old mine railway under the forest and through the crag with three
   junctions, a crystal cave with a lake and a shaft open to the sky, four mouths at the crag's foot. Rails follow on from one

@@ -31,6 +31,11 @@ const Trees = (() => {
   const PUFFS = {
     oak: [[0, 0.5, 0, 0.72], ...ring(6, 0.66, 0.34, 0.42, 0.54, 0.3), ...ring(4, 0.50, 0.86, 0.38, 0.48, 0.9), [0.08, 1.10, -0.05, 0.40]],
     round: [[0, 0.5, 0, 0.74], ...ring(5, 0.56, 0.24, 0.40, 0.48, 0), ...ring(5, 0.52, 0.66, 0.40, 0.48, 0.6), ...ring(3, 0.30, 1.02, 0.36, 0.42, 1.2)],
+    // (the forest's own: forest.js. Slender birches, high beeches, weeping willows, the flat clumps of an old pine)
+    birch: [[0, 0.45, 0, 0.40], ...ring(4, 0.27, 0.05, 0.24, 0.30, 0.2), ...ring(4, 0.26, 0.60, 0.26, 0.32, 0.8), ...ring(3, 0.17, 1.10, 0.24, 0.28, 0.3), [0.03, 1.48, 0, 0.23], [0, 1.78, 0.02, 0.14]],
+    beech: [[0, 0.55, 0, 0.66], ...ring(5, 0.48, 0.10, 0.30, 0.38, 0.7), ...ring(7, 0.60, 0.52, 0.34, 0.42, 0.1), ...ring(6, 0.50, 0.98, 0.32, 0.40, 0.5), ...ring(4, 0.30, 1.36, 0.28, 0.36, 0.9), [0, 1.62, 0, 0.26]],
+    willow: [[0, 0.5, 0, 0.70], ...ring(7, 0.66, 0.02, 0.30, 0.38, 0.1), ...ring(9, 0.80, -0.52, 0.17, 0.24, 0.4), ...ring(5, 0.44, 0.84, 0.34, 0.42, 0.7)],
+    scots: [[0, 0.5, 0, 0.50], ...ring(6, 0.64, 0.50, 0.26, 0.38, 0.3), ...ring(3, 0.42, 0.90, 0.24, 0.32, 1.0), [0.72, 0.18, 0.25, 0.20]],
     tall: [[0, 0.62, 0, 0.66], ...ring(5, 0.50, 0.22, 0.40, 0.48, 0.2), ...ring(4, 0.46, 0.68, 0.38, 0.46, 0.8), ...ring(3, 0.32, 1.12, 0.34, 0.42, 0.1), [-0.04, 1.42, 0.03, 0.32]],
   };
   // a fir: skirts of branches, each a ragged star that hangs at its tips
@@ -56,7 +61,7 @@ const Trees = (() => {
     return geo(pos, nor, null, idx);
   }
   // what the planters hand to the cell batch: markers, caught there with their real place (Trees.add)
-  const none = { pos: [], nor: [], solid: null }, SH = {}; for (const k of ['oak', 'round', 'tall', 'fir', 'trunk', 'hill']) SH[k] = Object.assign({}, none, { tree: k });
+  const none = { pos: [], nor: [], solid: null }, SH = {}; for (const k of ['oak', 'round', 'tall', 'birch', 'beech', 'willow', 'scots', 'fir', 'trunk', 'hill']) SH[k] = Object.assign({}, none, { tree: k });
   const _c = new THREE.Color();
   function add(kind, m, color) {
     const e = m.elements, big = kind === 'hill'; _c.set(color);
@@ -78,12 +83,23 @@ const Trees = (() => {
     for (const g of gone) for (let i = list.length - 1; i >= 0; i--) if (Math.abs(list[i].x - g.x) < 0.1 && Math.abs(list[i].z - g.z) < 0.1) list.splice(i, 1);
     return n;
   }
+  // how closed the roof of leaves is, seen from above, in cells of 4 m over the forest: smoothed, so only where many tall crowns
+  // meet does it count. [how closed, how high up (the middle of the crowns), how much of it is evergreen]
+  function roof() {
+    const x0 = -668, z0 = -788, c = 4, w = 112, h = 262, n = w * h; let A = new Float32Array(n), Y = new Float32Array(n), E = new Float32Array(n);
+    for (const t of list) { if (t.big || t.kind === 'trunk' || t.x < x0 - 8 || t.x > x0 + w * c + 8 || t.z > z0 + h * c + 8) continue; const m = t.m, s = Math.hypot(m[0], m[1], m[2]), sy = Math.hypot(m[4], m[5], m[6]), fir = t.kind === 'fir', R = fir ? s * 1.9 : s * 1.08, y = t.y + sy * (fir ? 3.4 : 0.5); if (y - terrainAt(t.x, t.z) < 8) continue;
+      const i0 = Math.max(0, Math.floor((t.x - R - x0) / c)), i1 = Math.min(w - 1, Math.floor((t.x + R - x0) / c)), j0 = Math.max(0, Math.floor((t.z - R - z0) / c)), j1 = Math.min(h - 1, Math.floor((t.z + R - z0) / c));
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const k = U.clamp((R - Math.hypot(x0 + (i + 0.5) * c - t.x, z0 + (j + 0.5) * c - t.z)) / 2 + 0.5, 0, 1), q = j * w + i; if (k <= 0) continue; const a = Math.min(k, 1 - A[q]); A[q] += a; Y[q] += a * y; if (fir || t.kind === 'scots') E[q] += a; } }
+    const blur = (F) => { for (const [dx, dz] of [[1, 0], [0, 1]]) { const O = new Float32Array(n); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { let s = 0; for (let k = -2; k <= 2; k++) { const a = i + dx * k, b = j + dz * k; if (a >= 0 && b >= 0 && a < w && b < h) s += F[b * w + a]; } O[j * w + i] = s / 5; } F = O; } return F; };
+    A = blur(A); Y = blur(Y); E = blur(E); const D = new Uint8Array(n * 4); for (let q = 0; q < n; q++) { D[q * 4] = 255 * U.smooth(U.clamp((A[q] - 0.62) / 0.26, 0, 1)); D[q * 4 + 1] = A[q] > 0.02 ? U.clamp(Y[q] / A[q] * 2, 0, 255) : 0; D[q * 4 + 2] = A[q] > 0.02 ? 255 * E[q] / A[q] : 0; D[q * 4 + 3] = 255; }
+    const t = new THREE.DataTexture(D, w, h, THREE.RGBAFormat, THREE.UnsignedByteType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; Paint.X.uWood.value = t; Paint.X.uWoodR.value.set(x0, z0, 1 / (w * c), 1 / (h * c)); return { D, w, h, x0, z0, c };
+  }
   function build(group, M) {
-    trim(); const t0 = performance.now(), mat = (kind, near) => { const m = new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: G.grad }); m.userData.paint = kind; if (near) m.defines = Object.assign({}, m.defines, { RIM: 1 }); return m; };
+    trim(); Trees.closed = roof(); const t0 = performance.now(), mat = (kind, near) => { const m = new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: G.grad }); m.userData.paint = kind; if (near) m.defines = Object.assign({}, m.defines, { RIM: 1 }); return m; };
     const L = mat(7), LN = mat(7, true), LW = mat(7, true), P = mat(16), PN = mat(16, true), T = mat(14); LW.side = PN.side = THREE.DoubleSide;
     const count = {}; for (const t of list) count[t.kind] = (count[t.kind] || 0) + 1;
     const mesh = (g, m, n, layer) => { const o = new THREE.InstancedMesh(g, m, Math.max(1, n)); o.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, n) * 3), 3); o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); o.instanceColor.setUsage(THREE.DynamicDrawUsage); o.frustumCulled = false; o.raycast = () => {}; o.count = 0; o.visible = false; o.userData.layer = layer; group.add(o); return o; };
-    for (const k in PUFFS) { const n = count[k] || 0; if (!n) continue; const g = [shell(PUFFS[k], 6), shell(PUFFS[k], 4), shell(PUFFS[k], 1), shell(PUFFS[k], 0)]; sets.push({ kind: k, far: [16, 55, 120, 1e9], lod: [mesh(g[0], LN, Math.min(n, 700), 0), mesh(g[1], L, n, 0), mesh(g[2], L, n, 0), mesh(g[3], L, n, 0)], sh: mesh(g[1], L, n, 1), mats: [LN, L, L], bare: [LW, LW, LW] }); }
+    for (const k in PUFFS) { const n = count[k] || 0; if (!n) continue; const g = [shell(PUFFS[k], 6), shell(PUFFS[k], 4), shell(PUFFS[k], 1), shell(PUFFS[k], 0)]; const ever = k === 'scots', a = ever ? PN : LN, b = ever ? P : L; sets.push({ kind: k, far: [16, 55, 120, 1e9], lod: [mesh(g[0], a, Math.min(n, 700), 0), mesh(g[1], b, n, 0), mesh(g[2], b, n, 0), mesh(g[3], b, n, 0)], sh: mesh(g[1], b, n, 1) }, ); if (!ever) Object.assign(sets[sets.length - 1], { mats: [LN, L, L], bare: [LW, LW, LW] }); }
     if (count.fir) { const n = count.fir, g = [fir(7, 11), fir(6, 7), fir(4, 5)]; sets.push({ kind: 'fir', far: [14, 45, 1e9], lod: [mesh(g[0], PN, n, 0), mesh(g[1], P, n, 0), mesh(g[2], P, n, 0)], sh: mesh(g[1], P, n, 1) }); }
     if (count.trunk) { const n = count.trunk, g = [trunk(8, true), trunk(4, false)]; sets.push({ kind: 'trunk', far: [40, 1e9], lod: [mesh(g[0], T, n, 0), mesh(g[1], T, n, 0)], sh: mesh(g[1], T, n, 1) }); }
     for (const s of sets) { s.t = list.filter(t => t.kind === s.kind); s.sh.layers.set(1); for (const o of s.lod) o.layers.set(0); s.lod[0].renderOrder = s.kind === 'trunk' ? -2 : -1.5; if (s.lod.length > 2) s.lod[1].renderOrder = -1; }

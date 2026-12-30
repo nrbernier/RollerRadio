@@ -77,9 +77,11 @@ function terrainAt(x, z, slopeOut) {
   if (fx < 0 || fz < 0 || fx >= nx || fz >= nz) { if (slopeOut) { slopeOut[0] = slopeOut[1] = 0; } return cityHeight(x, z); }
   const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, W1 = nx + 1;
   const h00 = H[j * W1 + i], h10 = H[j * W1 + i + 1], h01 = H[(j + 1) * W1 + i], h11 = H[(j + 1) * W1 + i + 1];
-  let y, sx, sz;
+  let y, sx, sz; const fine = TER.fine && TER.fine.get(j * nx + i);
   if (u + v <= 1) { sx = h10 - h00; sz = h01 - h00; y = h00 + sx * u + sz * v; }
   else { sx = h11 - h01; sz = h11 - h10; y = h11 + sx * (u - 1) + sz * (v - 1); }
+  // (along the brook the ground is finer than the grid: forest.js)
+  if (fine) { if (slopeOut) { const d = 0.35; slopeOut[0] = (terrainAt(x + d, z) - terrainAt(x - d, z)) / (2 * d); slopeOut[1] = (terrainAt(x, z + d) - terrainAt(x, z - d)) / (2 * d); } return Forest.cut(fine, x, z, y); }
   if (slopeOut) { slopeOut[0] = sx / cell; slopeOut[1] = sz / cell; }
   return y;
 }
@@ -93,7 +95,7 @@ function terrainMeshes(paint, mat) {
   const C = PLAN.canal;
   const hole = (i, j) => {   // a cell that lies inside the canal (or a dug-out hole) is not drawn
     const cx = x0 + (i + 0.5) * cell, cz = z0 + (j + 0.5) * cell;
-    if (inHole(cx, cz)) return true;
+    if (inHole(cx, cz) || TER.fine && TER.fine.has(j * nx + i)) return true;
     return canalCell(cx, cz);
   };
   for (let tj = 0; tj < nz; tj += TILE) for (let ti = 0; ti < nx; ti += TILE) {

@@ -261,7 +261,7 @@ async function buildCity(step = async () => {}) {
   buildHeights();
   const P = PLAN.pond; P.y = landH(P.x, P.z) + 6;
   pondBowl(P.x, P.z, P.r, P.y);
-  prepRelief();
+  prepRelief(); Forest.prep();
   const M = planMetro();
   // the gallery: dig the line into the ridge
   // (downtown is bored, not dug: only the approaches where the deck runs at or just below the ground are cut)
@@ -301,7 +301,7 @@ async function buildCity(step = async () => {}) {
   W.spawn = V3(PLAN.places.summit[0], 0, PLAN.places.summit[1] + 20); W.spawnYaw = 0;
   W.spawn.y = terrainAt(W.spawn.x, W.spawn.z);
   // ground
-  const terrain = terrainMeshes(paintGround, mats.ground); W.group.add(terrain);
+  const terrain = terrainMeshes(paintGround, mats.ground); W.group.add(terrain); W.group.add(Forest.meshes(paintGround, mats.ground));
   W.group.add(outerHills(mats.hills)); hillTrees(F);
   lap('terrain'); await step('filling the lake', 0.12);
   // lake: a huge sheet of water, and a dark floor far below so you never see through it
@@ -338,7 +338,7 @@ async function buildCity(step = async () => {}) {
   // ground = terrain (with canals open), slabs, train roofs, plus kit boxes
   W.groundExtra = (x, z, yMax, r) => {
     let y = inCanal(x, z) ? PLAN.canal.bedY : inHole(x, z) ? -1e9 : terrainAt(x, z), hit = TERRAIN_HIT;
-    if (y > yMax) { y = -1e9; hit = null; }
+    if (y > yMax) { y = -1e9; hit = null; } else if (x < -340 && z < 70 && hit === TERRAIN_HIT) hit = Forest.floorHit(x, z, y) || hit;      // (in the brook)
     const s = S.query(x, z, yMax, Math.min(r, 0.2)); if (s && s.y > y) { y = s.y; hit = s.hit; }
     if (W.ice && W.ice.solid && W.ice.y <= yMax && W.ice.y > y && WX.onIce(x, z)) { y = W.ice.y; hit = W.ice.hit; }
     if (W.trainsys) { const t = W.trainsys.ground(x, z, yMax); if (t && t.y > y) { y = t.y; hit = t.hit; } }

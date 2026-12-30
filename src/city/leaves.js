@@ -47,6 +47,7 @@ void main(){ vec2 g = iP.xy + uL*floor((uPatch.xz-iP.xy)/uL+.5); float r = h1(g*
     if (!paved) paved = pavedMap(); { const C = PLAN.canal, M = paved, m = 0.32;
       for (const b of W.boxes) { if (b.dyn) continue; const t = terrainAt((b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2); if (b.y1 < t + 0.12 || b.y0 > t + 0.6) continue; M.rect(b.x0 - m, b.z0 - m, b.x1 + m, b.z1 + m); }
       const hw = C.half + 1.5; for (let k = 0; k < C.path.pts.length - 1; k += 6) { const Q = C.path.pts.slice(k, k + 7), xs = Q.map(q => q[0]), zs = Q.map(q => q[1]); M.where(Math.min(...xs) - hw, Math.min(...zs) - hw, Math.max(...xs) + hw, Math.max(...zs) + hw, (x, z) => pathDist(C.path, x, z, hw + 1).d < hw); }
+      M.where(-600, -786, -340, 72, (x, z) => Forest.by(x, z) < 4.6); M.where(-666, -786, -226, 240, (x, z) => { const d = Forest.deep(x, z); return d > 0 && d > 5 * Math.abs(Math.sin(x * 0.31) * Math.sin(z * 0.27 + 1)); });
       if (W.pond) { const P = W.pond, r = P.r * 0.74; M.where(P.x - r, P.z - r, P.x + r, P.z + r, (x, z) => (x - P.x) * (x - P.x) + (z - P.z) * (z - P.z) < r * r); }
       for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) if (inHole(x0 + (i + 0.5) * TER.cell, z0 + (j + 0.5) * TER.cell)) M.rect(x0 + i * TER.cell, z0 + j * TER.cell, x0 + (i + 1) * TER.cell, z0 + (j + 1) * TER.cell); }
     const cv = { width: paved.w, height: paved.h }, tex = new THREE.DataTexture(paved.D, paved.w, paved.h, THREE.RedFormat, THREE.UnsignedByteType); tex.unpackAlignment = 1; tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.needsUpdate = true;

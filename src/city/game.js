@@ -82,12 +82,13 @@ function zoneAt(x, z) {
   if (!ZONE_LIST) {
     const W = Game.W, cs = (PLAN.stations.find(s => s.key === 'central') || PLAN.stations.find(s => s.key === 'canal')).at, cel = PLAN.spots.find(s => s.key === 'cellar').at;
     ZONE_LIST = [
-      ['pond', PLAN.pond.x, PLAN.pond.z, PLAN.pond.r + 25], ['deepwood', -470, -560, 90], ['plaza', cs[0], cs[1], 75],
+      ['pond', PLAN.pond.x, PLAN.pond.z, PLAN.pond.r + 25], ['deepwood', ...PLAN_REAL.places.glasshouse.slice(0, 2), 42], ['plaza', cs[0], cs[1], 75],
       ['cellar', cel[0], cel[1], 22], ['pier', -360, 640, 50], ['yard', 430, 400, 90],
     ];
     if (W.bell) ZONE_LIST.push(['square', W.bell.x, W.bell.z, 45]);
   }
   for (const [k, zx, zz, r] of ZONE_LIST) if ((x - zx) * (x - zx) + (z - zz) * (z - zz) < r * r) return k;
+  if (x < -440 && z < -140 && Forest.deep(x, z) > 1) return 'deepwood';      // (under the closed crowns)
   return null;
 }
 // a knock: the record scratches, you tumble, and the music waits for you
@@ -254,6 +255,8 @@ function drawMap(cv) {
   { const C = PLAN.canal; c.strokeStyle = '#8fbcd0'; c.lineWidth = Math.max(2, C.half * 2 * k); c.lineJoin = 'round'; c.beginPath(); C.path.pts.forEach(([x, z], i) => i ? c.lineTo(X(x), Z(z)) : c.moveTo(X(x), Z(z))); c.stroke(); }
   c.fillStyle = '#8fbcd0'; for (const [a, b, d, e] of Object.values(SIDE)) c.fillRect(X(a), Z(b), Math.max(2, (d - a) * k), Math.max(2, (e - b) * k));
   if (far) drawIsle(c, X, Z, S); c.fillStyle = '#8fbcd0';
+  c.fillStyle = '#93b67c'; for (const [x, z, a, b] of Forest.DEEP) { c.beginPath(); c.ellipse(X(x), Z(z), a * k, b * k, 0, 0, 7); c.fill(); }      // (where the wood is thick)
+  if (Forest.path) { c.strokeStyle = '#8fbcd0'; c.lineWidth = Math.max(1.5, 5 * k); c.lineJoin = 'round'; c.beginPath(); Forest.path.forEach(([x, z], i) => i ? i % 4 || c.lineTo(X(x), Z(z)) : c.moveTo(X(x), Z(z))); c.stroke(); c.fillStyle = '#8fbcd0'; }
   if (PLAN.pond) { c.beginPath(); c.arc(X(PLAN.pond.x), Z(PLAN.pond.z), PLAN.pond.r * k, 0, 7); c.fill(); }
   // the crag in the forest: a slab of rock, short strokes down its cliffs
   { const q = [0, 0], N = 26, side = (s, more) => Array.from({ length: N + 1 }, (_, i) => { const t = i / N, [ax, az] = cragAt(Math.max(0, t - 0.02), q).slice(), [bx, bz] = cragAt(Math.min(1, t + 0.02), q), L = Math.hypot(bx - ax, bz - az), w = (U.lerp(CRAG.w0, CRAG.w1, t) + more * (0.35 + 0.65 * t)) * s, [x, z] = cragAt(t, q); return [X(x - (bz - az) / L * w), Z(z + (bx - ax) / L * w)]; });
@@ -444,7 +447,6 @@ function updateWorld(dt, bi) {
   // along a float line: a spray on both sides
   if (p.mode === 'grind' && Game.railVoice === 'float' && Math.random() < 0.75) { const s = Math.random() < 0.5 ? 1 : -1, a = Math.atan2(p.vel.x, p.vel.z); Game.fx.emit(_wv2.set(pos.x, pos.y - 0.05, pos.z), _wv.set(Math.cos(a) * s * (1 + Math.random() * 1.8) + p.vel.x * 0.4, 1.6 + Math.random() * 2, -Math.sin(a) * s * (1 + Math.random() * 1.8) + p.vel.z * 0.4), '#d8f0ff', 0.55, 12); }
   Game.inWater = !!wet;
-  // light shafts in the park sway a little
 }
 const _wv = V3(), _wv2 = V3();
 
@@ -501,7 +503,7 @@ function loop(now) {
       if (Game.down <= 0) getUp();
     } else {
       if (Game.waitResume && moving) { Game.waitResume = false; Sound.resume(); }
-      p.update(dt, Game.cam.yaw, now); Fleet.push(p, dt);
+      p.update(dt, Game.cam.yaw, now); Fleet.push(p, dt); Forest.update(dt, p);
       // trains
       const T = W.trainsys.hits(p.pos);
       if (T && Game.hazardCD <= 0) { Game.hitByTrain = true; const b = T.boxes[0]; knockDown({ vx: b.vx, vz: b.vz }); }

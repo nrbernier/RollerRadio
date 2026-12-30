@@ -124,9 +124,9 @@ function districtKit(K, S, F) {
       for (const st of (W.stations || [])) for (const t of (st.stairs || [])) { const dx = t.bottom[0] - t.top[0], dz = t.bottom[1] - t.top[1], L2 = dx * dx + dz * dz || 1, u = U.clamp(((rx - t.top[0]) * dx + (rz - t.top[1]) * dz) / L2, 0, 1); if (Math.hypot(rx - t.top[0] - dx * u, rz - t.top[1] - dz * u) < reach - 1) return; } }      // (nor over a station's stairs)
     const blobs = [[x, y + h + r * 0.55, z, r, col]]; if (!o.single) blobs.push([x + r * 0.55, y + h + r * 0.15, z + r * 0.25, r * 0.66, o.color2 || col], [x - r * 0.45, y + h + r * 0.25, z - r * 0.35, r * 0.62, o.color2 || col]);
     if (Paint.on) {      // (trees.js draws it; what you can bump into stays as it was)
-      const v = o.single ? 'round' : ['oak', 'round', 'tall', 'oak'][Math.floor(Math.abs(Math.sin(x * 5.1 + z * 3.7)) * 997) % 4], c = _tc.set(col).lerp(_tc2.set(o.color2 || col), 0.35), k = v === 'tall' ? 0.96 : 1.02;
+      const v = o.shape || (o.single ? 'round' : ['oak', 'round', 'tall', 'oak'][Math.floor(Math.abs(Math.sin(x * 5.1 + z * 3.7)) * 997) % 4]), c = _tc.set(col).lerp(_tc2.set(o.color2 || col), 0.35), k = v === 'tall' ? 0.96 : 1.02;
       _tm.compose(_tv.set(x, y + h, z), _tq.setFromEuler(_te.set(0, rot * 2, 0)), _ts.set(r * k, r * (o.squash ?? 0.85) * 1.12 * k, r * k)); B.addShape(Trees.SH[v], _tm, c, 'plain');
-      if (o.stem) H.put(H.SH.CYL, x, y + 0.6, z, o.stem, 2.4, o.stem, o.trunk || '#6b4a35', 'bark', 0); else { _tm.compose(_tv.set(x, y - 0.3, z), _tq, _ts.set(0.38 * s, h + 0.5, 0.38 * s)); B.addShape(Trees.SH.trunk, _tm, o.trunk || '#6b4a35', 'plain'); }      // (stem: a plain short one, for a crown too slender to hide boughs)
+      if (o.stem) H.put(H.SH.CYL, x, y + 0.6, z, o.stem, 2.4, o.stem, o.trunk || '#6b4a35', 'bark', 0); else { _tm.compose(_tv.set(x, y - 0.3, z), _tq, _ts.set(0.38 * s * (o.girth ?? 1), h + 0.5 + (o.reach ?? 0), 0.38 * s * (o.girth ?? 1))); B.addShape(Trees.SH.trunk, _tm, o.trunk || '#6b4a35', 'plain'); }      // (stem: a plain short one, for a crown too slender to hide boughs)
       _tm.compose(_tv.set(x, y - 0.3 + (h + 0.6) / 2, z), _tq.identity(), _ts.set(0.4 * s, h + 0.6, 0.4 * s)); B.addShape(HID(TRUNK), _tm, col, 'bark');
       if (h - r * 0.45 > 2.05) for (const [bx, by, bz, br] of (_tq.setFromEuler(_te.set(rot, rot * 2, 0)), blobs))      // (a crown too low to stand under would shut you in against the trunk)
         { _tm.compose(_tv.set(bx, by, bz), _tq, _ts.set(br, br * (o.squash ?? 0.85), br)); B.addShape(HID(ICO), _tm, col, 'leafy'); }
@@ -136,19 +136,19 @@ function districtKit(K, S, F) {
       _tq.setFromEuler(_te.set(rot, rot * 2, 0));
       for (const [bx, by, bz, br, c] of blobs) { _tm.compose(_tv.set(bx, by, bz), _tq, _ts.set(br, br * (o.squash ?? 0.85), br)); B.addShape(ICO, _tm, c, 'leafy', 0.14 * s); }
     }
-    W.boxes.push({ x0: x - 0.4 * s, y0: y - 1, z0: z - 0.4 * s, x1: x + 0.4 * s, y1: y + h, z1: z + 0.4 * s, tag: 'tree' });
+    const tk = 0.4 * s * Math.max(0.6, o.girth ?? 1); W.boxes.push({ x0: x - tk, y0: y - 1, z0: z - tk, x1: x + tk, y1: y + h, z1: z + tk, tag: 'tree' });
     (W.treeList || (W.treeList = [])).push([x, y, z, h]);
     { const q = r * (o.tall ? 0.82 : 0.95); W.camBoxes.push({ x0: x - q, y0: y + h - r * 0.16, z0: z - q, x1: x + q, y1: y + h + r * 1.4, z1: z + q }); }
     if (o.far !== false && !Paint.on) { _tm.compose(_tv.set(x, y + h + r * 0.55, z), _tq.identity(), _ts.set(r * 0.9, r * 0.72, r * 0.9)); F.addShape(ICOF, _tm, o.farColor || col); }
   };
-  H.pine = (x, z, o = {}) => {
-    const s = o.s ?? 1, y = o.y ?? terrainAt(x, z), col = o.color || '#2f5a3a';
-    K.cyl(x, y - 0.3, z, 0.25 * s, 2.2 * s, '#5b4030', { outline: 0.04, seg: 5, kind: 'bark' });
+  H.pine = (x, z, o = {}) => {      // (lift: a tall bare trunk, as in a thick wood)
+    const lift = o.lift || 0, s = o.s ?? 1, sx = s * (o.slim ?? 1), y = o.y ?? terrainAt(x, z), col = o.color || '#2f5a3a';
+    K.cyl(x, y - 0.3, z, 0.25 * s * (lift ? 0.8 : 1), 2.2 * s + lift, lift ? '#7d6250' : '#5b4030', { outline: 0.04, seg: 5, kind: 'bark' });
     // (the lowest skirt is soft, as low crowns are)
-    if (Paint.on) { for (let k = (1.0 * s > 2.05 ? 0 : 1); k < 3; k++) { _tm.makeTranslation(x, y + (2.6 + k * 1.7) * s, z); B.addShape(HID(CONES[k] || (CONES[k] = prepShape(new THREE.ConeGeometry(2.4 - k * 0.6, 3.2, 6)))), _tm.scale(_ts.set(s, s, s)), col, 'flat'); }
-      _tm.compose(_tv.set(x, y, z), _tq.setFromEuler(_te.set(0, x * 3.1 + z, 0)), _ts.set(s, s * (0.94 + (Math.abs(x * 7.7) % 1) * 0.16), s)); B.addShape(Trees.SH.fir, _tm, col, 'plain'); }
+    if (Paint.on) { for (let k = (1.0 * s > 2.05 ? 0 : 1); k < 3; k++) { _tm.makeTranslation(x, y + lift + (2.6 + k * 1.7) * s, z); B.addShape(HID(CONES[k] || (CONES[k] = prepShape(new THREE.ConeGeometry(2.4 - k * 0.6, 3.2, 6)))), _tm.scale(_ts.set(sx, s, sx)), col, 'flat'); }
+      _tm.compose(_tv.set(x, y + lift, z), _tq.setFromEuler(_te.set(0, x * 3.1 + z, 0)), _ts.set(sx, s * (0.94 + (Math.abs(x * 7.7) % 1) * 0.16), sx)); B.addShape(Trees.SH.fir, _tm, col, 'plain'); }
     else for (let k = 0; k < 3; k++) B.add(flatGeo(new THREE.ConeGeometry((2.4 - k * 0.6) * s, 3.2 * s, 6)), new THREE.Matrix4().makeTranslation(x, y + (2.6 + k * 1.7) * s, z), col, 'flat', { outlineT: 0.1, edges: false });
-    W.boxes.push({ x0: x - 0.35, y0: y - 1, z0: z - 0.35, x1: x + 0.35, y1: y + 3, z1: z + 0.35, tag: 'tree' });
+    W.boxes.push({ x0: x - 0.35, y0: y - 1, z0: z - 0.35, x1: x + 0.35, y1: y + 3 + lift, z1: z + 0.35, tag: 'tree' });
     if (o.far !== false && !Paint.on) F.add(new THREE.ConeGeometry(2.0 * s, 6 * s, 5), new THREE.Matrix4().makeTranslation(x, y + 4.2 * s, z), col);
   };
   // street lamp (glows at night) — lamps also chime softly as you pass (an instrument)
@@ -309,7 +309,7 @@ async function buildDistricts(K, S, F, step) {
   { const P = PLAN_REAL.pond, m = P.r + 8; H.reserve([P.x - m, P.z - m, P.x + m, P.z + m]); }      // the pond and its banks: nothing else goes there
   const X = (g, ...f) => { xfRun(H, g, ...f); lap(g); };
   X('business', h => H.line([[VALLEY.x, VALLEY.z0], [VALLEY.x, VALLEY.z3]], VALLEY.rimHalf + 1));
-  X('park', prePark); X('site', h => H.reserve(SITE)); X('tower', h => H.reserve(TOWER.block));
+  Forest.reserve(H); X('park', prePark); X('site', h => H.reserve(SITE)); X('tower', h => H.reserve(TOWER.block));
   buildCable(H); lap('cable car');
   // (the old strip south of the park — ball courts, allotments, paths on the straight canal's lines — is gone)
   buildSkatepark(H);          // (real coordinates)
@@ -356,15 +356,16 @@ async function buildDistricts(K, S, F, step) {
   Quarry.build(H); lap('quarry');          // (real coordinates; before the woods, which grow round it)
   // the forest's western strip (out to the map's edge) was bare grass: woods, thinning out by the pond
   { const r = U.rng(5150);
-    for (let i = 0; i < 2600; i++) {
-      const x = U.lerp(-662, -560, r()), z = U.lerp(-780, 150, r());
+    for (let i = 0; i < (Paint.on ? 420 : 2600); i++) {
+      const x = U.lerp(-662, Paint.on ? -647 : -560, r()),      // (the rest of it: forest.js)
+         z = U.lerp(-780, 150, r());
       if (Math.hypot(x - PLAN_REAL.pond.x, z - PLAN_REAL.pond.z) < PLAN_REAL.pond.r + 20) continue;
       if (z > 40 && r() < 0.6) continue;
       if (!H.clearOf(x - 2, z - 2, x + 2, z + 2, 0.5)) continue;
-      H.tree(x, z, { s: 0.8 + r() * 0.6, color: pick(r, ['#3f7a3a', '#4a8a42', '#356a34', '#5a9a4a']) });
+      if (z < -200 && r() < 0.75) H.pine(x, z, { s: 1.4 + r() * 1.4, slim: 0.75, color: '#2c5236' }); else H.tree(x, z, { s: 0.8 + r() * 0.6, color: pick(r, ['#3f7a3a', '#4a8a42', '#356a34', '#5a9a4a']) });
       H.reserve([x - 1.5, z - 1.5, x + 1.5, z + 1.5]);
     } }
-  X('park', buildPark, buildCrag, fillPark, h => wild(h, U.rng(2026)));
+  Forest.build(H); X('park', buildPark, buildCrag, fillPark, h => wild(h, U.rng(2026))); Forest.plant(H);
   X('obs', buildObservatory, fillObservatory);
   X('site', buildSite); X('tower', buildTower);
   vineyards(H, U.rng(2027));          // (laid out on the real outline: no frame)
@@ -758,7 +759,7 @@ function buildPark(H) {
   const trails = [
     [[-330, 160], [-420, 40], [-520, -60], [-610, -220], [-700, -380], [-660, -510], [-560, -700], [-470, -900], [-420, -1100], [-380, -1300]],
     [[-660, -510], [-780, -420], [-880, -330], [-960, -180], [-880, -60], [-760, -100], [-700, -220], [-610, -220]],
-    [[-700, -380], [-850, -560], [-930, -720], [-900, -888], [-836, -938], [-734, -951]],      // (up to the quarry's gate)
+    [[-700, -380], [-806, -531], [-850, -560], [-930, -720], [-900, -888], [-836, -938], [-734, -951]],      // (up to the quarry's gate)
     [[-520, -60], [-640, 60], [-800, 120], [-960, 60], [-1000, -60], [-960, -180]],
   ];
   const trailPts = [];
@@ -837,12 +838,12 @@ function buildPark(H) {
     const glade = Math.sin(tx * 0.013) * Math.sin(tz * 0.011) > 0.55;
     if (glade && r() < 0.85) continue;
     if (!H.clearOf(tx - 1, tz - 1, tx + 1, tz + 1, 1)) continue;
+    if (Paint.on) continue;      // (forest.js plants it)
     const big = r() < 0.7, dark = r();
     const col = dark < 0.33 ? '#2f5f34' : dark < 0.66 ? '#3a6f3a' : '#47803f';
     if (tz < -1000 && r() < 0.5) H.pine(tx, tz, { s: 1.6 + r() * 0.8, color: '#2c5236' });
     else H.tree(tx, tz, { s: big ? 1.9 + r() * 0.9 : 1.1 + r() * 0.4, h: big ? 6.4 : 4.4, r: 3.4, color: col, color2: dark < 0.5 ? '#36693a' : '#4f8a44', tall: big, trunk: '#5a4232' });
   }
-  // (shafts of light through the canopy: see Fauna — they follow the sun)
   H.walkers(trails.map(t => t.slice()), 26, 'park');
   H.busker('flute', -760, -96, 0.6);
 }
