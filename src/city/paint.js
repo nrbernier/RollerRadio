@@ -21,7 +21,7 @@ const Paint = (() => {
     uWet: V(0), uSnow: V(0), uRain: V(0), uOver: V(0), uMist: V(0), uBow: V(0), uFlash: V(0), uAurora: V(0), uStars: V(0), uSkyT: V(null), uSkyM: V(new THREE.Matrix4()), uTrail: V(null), uWood: V(null), uWoodR: V(new THREE.Vector4(0, 0, 0, 0)), uSeas: V(new THREE.Vector4(0, 0, 0, 0)), uIce: V(new THREE.Vector4(0, 0, 1, 0))      // (weather.js; uIce: the frozen pond's middle, radius, how frozen)
   };
   // what each material is, for the patterns below
-  const KIND = { ground: 1, hills: 1, walk: 2, paving: 2, cobble: 3, road: 4, brick: 5, far: 6, house: 8, oldhouse: 8, office: 9, hedge: 10, tile: 11, concrete: 12, wild: 13, bark: 14, mover: 15, crown: 7, fir: 16, mosaic: 17, cut: 18, water: 20 };
+  const KIND = { ground: 1, hills: 1, walk: 2, paving: 2, cobble: 3, road: 4, brick: 5, far: 6, house: 8, oldhouse: 8, office: 9, hedge: 10, tile: 11, concrete: 12, wild: 13, bark: 14, mover: 15, crown: 7, fir: 16, mosaic: 17, cut: 18, rock: 23, water: 20 };
 
   const LIGHT = `
 uniform vec3 uSunD, uSunC, uShadeC, uTop, uHor; uniform float uSunK, uNight, uLampK, uT, uShPx, uCellR, uRefY; uniform vec2 uRes;
@@ -303,6 +303,12 @@ vec3 crown(vec3 a, vec3 n, vec3 w, float sn){
     if (b.y < .5) { float bed = (w.y+wv)/2.05, k = floor(bed), far = fine(vec2(u,w.y)/1.6); a *= mix(.93,1.06,h1(vec2(k,3.))); a = mix(a, a*vec3(.80,.76,.70), ln(fract(bed)*2.05,.035)*mix(.35,.8,far)); vec2 c = vec2(u/3.7+h1(vec2(floor(w.y/4.),1.)), w.y/4.); a *= mix(.965,1.03,h1(floor(c))); a = mix(a, a*vec3(.74,.71,.66), max(ln(abs(fract(c.x)-.5)*3.7,.03),0.)*far*step(.35,h1(floor(c+vec2(.5,0.))+7.))*.8);
       float g = abs(fract(u/.42)-.5)*.42; a = mix(a, a*.84, (1.-smoothstep(.02,.05,g))*fine(vec2(u/.42,0.))*step(.45,h1(floor(c)+2.))*smoothstep(.0,.25,fract(c.y))*.75); a = mix(a, a*vec3(1.04,.90,.70), smoothstep(.62,.80,vn(vec2(u*.55,w.y*.12)))*.5); a = mix(a, a*vec3(.78,.82,.76), smoothstep(.70,.82,vn(vec2(u*.9+5.,w.y*.2)))*.4); }
     else { a *= .97+.06*smoothstep(.44,.56,vn(w.xz*.31)); float s = abs(fract((w.x*.32+w.z)*.7)-.5); a = mix(a, a*.93, (1.-smoothstep(.02,.06,s))*fine(w.xz*1.2)*.6); a = mix(a, a*vec3(.90,.86,.78), smoothstep(.62,.74,vn(w.xz*.12+9.))*.6); } }
+#elif KIND==23                                                    // blasted rock: beds that dip a little, angular cracks, half the drill holes still to be seen, rust and wet where water comes out
+  { vec3 b = abs(n); vec2 q = b.y > .72 ? w.xz : vec2(w.x+w.z,w.y); float nr = fine(q*.8), dip = w.y+.06*w.x-.03*w.z+1.1*vn(q*.09)+.35*vn(q*.5);
+    if (b.y < .72) { float bd = dip/1.55, k = floor(bd); a *= mix(.86,1.09,h1(vec2(k,5.))); a = mix(a, a*vec3(.62,.58,.56), ln(fract(bd)*1.55*(.6+.8*vn(q*.7)),.05)*mix(.35,.8,nr)); float bd2 = dip/.52; a *= mix(.965,1.03,h1(vec2(floor(bd2),8.)));
+      vec2 c = vec2(q.x/2.1+h1(vec2(k,1.))*7.+.35*vn(q*.6), 0.); float cx = abs(fract(c.x)-.5)*2.1; a = mix(a, a*vec3(.62,.58,.58), ln((1.05-cx)*(.7+.6*vn(q*1.3)),.035)*nr*step(.30,h1(vec2(floor(c.x+.5),k)))*.85);
+      a = mix(a, a*vec3(1.06,.86,.62), smoothstep(.60,.78,vn(vec2(q.x*.33,w.y*.10)))*.6); a = mix(a, a*vec3(.66,.70,.70), smoothstep(.72,.80,vn(vec2(q.x*.8+5.,w.y*.09)))*.45); }
+    else { a *= .92+.14*vn(q*.9); a = mix(a, a*vec3(.90,.86,.80), smoothstep(.55,.72,vn(q*.21+4.))*.6); vec2 g = q*2.9, i = floor(g), e = fract(g)-.5; float h = h1(i); a = mix(a, a*mix(.82,1.08,h1(i+3.)), smoothstep(.36,.26,length(e-(vec2(h,h1(i+9.))-.5)*.4))*step(.45,h)*nr); } }
 #elif KIND==19                                                    // the brook: clear over its stones, streaks that run with it, foam at the banks and white where it falls
   { float l = vUv.x, s = vUv.y, st = smoothstep(.93,.70,n.y), far = 1.-smoothstep(30.,120.,distance(w,uCam)); vec2 q = vec2(l*2.6, s*.42-uT*1.15*(1.+st)); q.x += .5*sin(s*.35+uT*.4); float f1 = vn(q*vec2(2.3,1.)), f2 = vn(vec2(l*7.+3., s*.9-uT*2.6));
     vec3 deep = vec3(.115,.300,.330), lit = vec3(.250,.500,.500); a = mix(lit, deep, smoothstep(1.02,.35,abs(l)+(vn(vec2(s*.8,l*2.))-.5)*.4)); a = mix(a, a*vec3(1.35,1.18,.86), smoothstep(.55,.72,vn(w.xz*1.7))*.45*far);      // (stones on the bed)

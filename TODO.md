@@ -5,6 +5,7 @@ In `src/city/paint.js`, on by default; the pause menu's Graphics button (or `cit
 - [x] Opera: the way out clear of its column and two doors at the ground; garlands to the great lamp; a row of clouds to jump to on both sides (she drifts onto them); a comet down from the moon; velvet parapets, newels
 - [x] Minster: wheels of light instead of floating candles, pipes that light with the notes (`PIECES.heard`), a great stair instead of the loose rails
 - [x] Museum: 永 written in the air to ride instead of the loose line; pearls, spoon and recorder instead of the peel; every painting lends its own instruments to grinds, tricks and landings (`PLACE` in moves.js, also opera and minster); the shapes' tune on vibraphone, piano, clarinet and bass
+- [x] Quarry: blasted rock (kind 'rock', `face`, `bank`), a plant after real ones: lorry tipping into the crusher, a 109 m belt that carries you, the great pile with the mine railway in a tunnel under it, a rope shovel loading a giant lorry (`plant`)
 - [x] Mine: vaults hewn smooth and higher, two wagons instead of five, solid (on the rail she hops in), her head and the camera stay under the rock (`hollow`, `W.caveRay`)
 - [x] Soundtrack page: Instruments, each alone, with a mark to revise and a list to copy (`INS`, `demo`; where they are heard: `python3 tools/instruments.py`)
 - [x] The soundtrack page is no longer one long scroll: a bar with places or styles, a search, one place at a time in short lines, the next tune from the player (`FAM`, `GROUPS`, `draw`)
