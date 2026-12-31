@@ -283,6 +283,8 @@ Not yet used:
   walkers cross on the decks (the tool does not know that yet)
 
 ## Done
+- The minster's organ (pieces.js `minster`): a chorale prelude and a four-voice fugue in the manner of Bach, on four new organ stops
+  (instruments.js `plein`, `bourdon`, `cornet`, `pedale`); written without parallel fifths or octaves
 - Forest (forest.js): a brook from the mountain past the glasshouse and along the crag's foot into the pond, in a bed of its own
   (`TER.fine`: finer ground in the cells it crosses), 20-odd falls, three humpback bridges, stepping stones, trunks to grind; it is
   slippery and takes you along. Nine kinds of tree by height, damp and light; ten clearings (a ring of stones round an old oak, a

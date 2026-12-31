@@ -11,7 +11,7 @@ const STAGE = (() => {
     kick: [0], softKick: [0], snare: [0.06], brush: [-0.22], rim: [0.24], hat: [0.3], ride: [-0.4], clap: [0.05], shaker: [-0.48], tamb: [0.42], conga: [0.4], doum: [-0.12], tek: [0.3], woodblock: [0.5], frame: [-0.1], cowbell: [0.35], agogo: [0.5], tom: [-0.25], crash: [0.3],
     upright: [0.04], ebass: [-0.03], sub: [0], acid: [0], ep: [-0.2, 90], piano: [-0.12, 60], vibes: [0.34, 120], marimba: [-0.38], kalimba: [0.42], glock: [0.46], musicbox: [0.3], harp: [-0.3, 90], pluck: [-0.28, 70], twang: [-0.14, 110], chop: [-0.36, 130], steelpan: [0.18, 120], bronze: [0.08, 120], gongag: [0],
     recorder: [0.24, 220], shawm: [0.2, 260], rebec: [-0.2, 190], psalt: [-0.34, 110], hurdy: [0.06, 90], trompette: [0.14, 500], chant: [0, 110], rebow: [0, 150], chip: [0.08, 100], rag: [-0.1, 60], dub: [0, 180], glow: [0.05, 160], soprano: [0.2, 200], tenor: [-0.22, 100], cello: [0.3, 60],
-    flute: [0.26, 200], clar: [0.12, 120], sax: [-0.2, 140], fiddle: [-0.16, 190], trumpet: [0.2, 160], melodica: [0.14, 180], brass: [0.26, 140], accordion: [-0.24, 150], organ: [0.38, 150], skank: [0.36, 200], vox: [-0.1, 120], pad: [0, 160], choir: [0, 160], strings: [0, 150], drone: [0], seq: [0.1, 120], whistle: [0.2, 400],
+    flute: [0.26, 200], clar: [0.12, 120], sax: [-0.2, 140], fiddle: [-0.16, 190], trumpet: [0.2, 160], melodica: [0.14, 180], brass: [0.26, 140], accordion: [-0.24, 150], organ: [0.38, 150], plein: [0, 110], bourdon: [0, 110], cornet: [0.1, 200], pedale: [0], skank: [0.36, 200], vox: [-0.1, 120], pad: [0, 160], choir: [0, 160], strings: [0, 150], drone: [0], seq: [0.1, 120], whistle: [0.2, 400],
   };
   const BEDS = new Set(['pad', 'choir', 'strings', 'drone', 'seq', 'organ', 'hurdy', 'chant', 'rebow', 'dub']), WIDE = new Set(['bell', 'metal', 'crackle', 'bird', 'clank', 'quack', 'croak', 'drops']);
   const LV = { marimba: 0.162, vibes: 0.172, kalimba: 0.19, glock: 0.17, bell: 0.247, musicbox: 0.234, steelpan: 0.168, pluck: 0.21, twang: 0.228, chop: 0.085, ep: 0.132, piano: 0.204, harp: 0.17, upright: 1.054, ebass: 1.25,
@@ -116,6 +116,10 @@ const STAGE = (() => {
     return g;
   }
 
+  function pipes(k, t, notes, dur, v, d, o) {
+    if (!E.voice(dur)) return 1; const n = [].concat(notes), len = Math.max(0.05, dur * 0.95 - 0.02), G = held(k, n, t, len, 0.1 * v, d, { a: o.a || 0.016, rel: 0.045, wide: o.wide }); if (!G) { I.organ(t, n, dur, v); return 1; }
+    if (o.chiff) for (const m of n) { const c = E.gain(d, 0); E.env(c, t, 0.004, 0.012 * v * o.chiff, 0.05); E.noise(t, 0.06, E.filt('bandpass', Math.min(8000, E.midiF(m) * 3), 2.5, c)); } sendAll(G, 0.85); return 1;
+  }
   const VOWEL = { soprano: { a: [850, 1300, 3000], e: [600, 1900, 3000], o: [520, 950, 2900] }, tenor: { a: [680, 1150, 2650], e: [480, 1650, 2650], o: [450, 850, 2550] } };
   function sing(who, t, m, dur, v, d, from, vowel) {
     if (!E.voice(dur)) return 1; const f = E.midiF(m), hi = who === 'soprano', id = who + vowel + m, g = E.gain(d, 0), pk = 0.12 * v, end = t + dur + 0.4;
@@ -212,6 +216,11 @@ const STAGE = (() => {
     glow: (t, m, dur, v = 1, d) => { if (!E.voice(dur)) return 1; const g = wind('square', t, m, dur, v, d, { lv: 0.15, a: 0.03, lp: 2300, det: [-6, 5], vib: 10, vibR: 4.6, scoop: 90, scoopT: 0.08, rel: 0.09, len: 0.95 }); E.sends(g, 0.55, 0.4); return g; },
     // one fiddle, close up
     fiddle: (t, m, dur, v = 1, d) => { if (!E.voice(dur)) return 1; const g = wind('strings', t, m, dur, v, d, { lv: 0.13, a: 0.05, lp: 4200, air: 0.05, vib: 14, vibR: 5.7, scoop: 38, scoopT: 0.07, rel: 0.06, swell: 1.2, len: 0.97 }); E.sends(g, 0.34, 0.08); return g; },
+    // (the minster's organ: each pipe speaks at once, with a little breath, stays the same as long as the key is down, and the stone does the rest)
+    plein: (t, notes, dur, v = 1, d) => pipes('plein', t, notes, dur, v, d, { wide: 0.45, chiff: 0.5 }),
+    bourdon: (t, notes, dur, v = 1, d) => pipes('bourdon', t, notes, dur, v, d, { wide: 0.5, chiff: 1 }),
+    cornet: (t, notes, dur, v = 1, d) => pipes('cornet', t, notes, dur, v, d, { wide: 0.3, chiff: 0.5 }),
+    pedale: (t, notes, dur, v = 1, d) => pipes('pedale', t, notes, dur, v, d, { wide: 0, a: 0.035, chiff: 0 }),
     organ: (t, notes, dur, v = 1, d) => { if (!E.voice(dur)) return 1; const g = held('organ', lead('organ', notes, 64), t, Math.max(0.03, dur * 0.85), 0.12 * v, d, { a: 0.006, rel: 0.03, wide: 0.35 }); if (g) sendAll(g, 0.2, 0.1); return g; },
     skank: (t, notes, v = 1, d) => OLD.skank(t, lead('skank', notes, 64), v * 0.8, d),
     choir: (t, notes, dur, v = 1, d) => { if (!E.voice(dur)) return 1; const g = held('choir', lead('choir', notes, 62), t, dur, 0.17 * v, d, { a: dur * 0.3, fade: 0.4, wide: 0.7 }); if (g) sendAll(g, 0.75); return g; },
@@ -226,9 +235,9 @@ const STAGE = (() => {
   function duck(t, v) { const k = (DIP[E.dom.key] ?? 0.1) * Math.min(1, v); if (k < 0.02) return; bed.gain.setTargetAtTime(1 - k, t, 0.005); bed.gain.setTargetAtTime(1, t + 0.07, 0.1); }
 
   // how loosely they play: melody instruments more than drums, the docks' machines not at all
-  const TIGHT = new Set(['kick', 'softKick', 'sub', 'ebass', 'upright', 'clap', 'pad', 'choir', 'strings', 'drone', 'acid', 'seq', 'crackle', 'waves', 'foghorn']);
+  const TIGHT = new Set(['kick', 'softKick', 'sub', 'ebass', 'upright', 'clap', 'pad', 'choir', 'strings', 'drone', 'acid', 'seq', 'crackle', 'waves', 'foghorn', 'plein', 'bourdon', 'cornet', 'pedale']);
   function install(engine) {
-    E = engine; I = E.I; ctx = E.ctx; if (!ctx || E.stage) return; if (!BANK.on || !ctx.createPeriodicWave) { for (const [k, o] of [['piano', 'ep'], ['harp', 'kalimba'], ['strings', 'pad'], ['fiddle', 'clar'], ['sax', 'clar'], ['recorder', 'flute'], ['shawm', 'clar'], ['rebec', 'clar'], ['psalt', 'kalimba'], ['hurdy', 'accordion'], ['trompette', 'clar'], ['chant', 'choir'], ['rebow', 'pad'], ['chip', 'clar'],  ['glow', 'clar'], ['soprano', 'flute'], ['tenor', 'clar'], ['bronze', 'glock'], ['gongag', 'bell'], ['cello', 'clar'], ['tamb', 'shaker'], ['crash', 'ride']]) I[k] = I[o]; I.dub = (t, n, v) => I.pad(t, n, 0.3, v); I.rag = (t, m, d, v) => I.ep(t, [m], d, v); I.tom = I.conga; I.drops = () => {}; return; } E.stage = true;
+    E = engine; I = E.I; ctx = E.ctx; if (!ctx || E.stage) return; if (!BANK.on || !ctx.createPeriodicWave) { for (const [k, o] of [['piano', 'ep'], ['harp', 'kalimba'], ['strings', 'pad'], ['fiddle', 'clar'], ['sax', 'clar'], ['recorder', 'flute'], ['shawm', 'clar'], ['rebec', 'clar'], ['psalt', 'kalimba'], ['hurdy', 'accordion'], ['trompette', 'clar'], ['chant', 'choir'], ['rebow', 'pad'], ['plein', 'organ'], ['bourdon', 'organ'], ['cornet', 'organ'], ['pedale', 'organ'], ['chip', 'clar'],  ['glow', 'clar'], ['soprano', 'flute'], ['tenor', 'clar'], ['bronze', 'glock'], ['gongag', 'bell'], ['cello', 'clar'], ['tamb', 'shaker'], ['crash', 'ride']]) I[k] = I[o]; I.dub = (t, n, v) => I.pad(t, n, 0.3, v); I.rag = (t, m, d, v) => I.ep(t, [m], d, v); I.tom = I.conga; I.drops = () => {}; return; } E.stage = true;
     bed = ctx.createGain(); bed.connect(E.musicOut); E.route = route; OLD = Object.assign({}, I);
     for (const k of new Set([...Object.keys(I), ...Object.keys(N)])) {
       if (k === 'init' || (!I[k] && !N[k])) continue; const neu = N[k], old = OLD[k], loose = TIGHT.has(k) ? 0.0025 : 0.008;
@@ -245,7 +254,7 @@ const STAGE = (() => {
   // the instruments that carry a place's own tune: near a busker they hold back
   const TUNEFUL = new Set(['flute', 'clar', 'sax', 'fiddle', 'trumpet', 'melodica', 'recorder', 'shawm', 'rebec', 'steelpan', 'brass', 'twang']);
   // which argument (after the time) is the destination
-  const DEST = { kick: 1, snare: 1, brush: 1, rim: 1, hat: 2, ride: 1, clap: 1, shaker: 1, tamb: 1, crash: 1, tom: 2, conga: 2, doum: 1, tek: 1, frame: 1, cowbell: 1, woodblock: 2, agogo: 2, metal: 2, crackle: 1, upright: 3, ebass: 3, ep: 3, piano: 3, harp: 2, vibes: 2, marimba: 2, kalimba: 2, glock: 2, bell: 2, musicbox: 2, steelpan: 2, pluck: 2, twang: 3, chop: 4, flute: 3, clar: 3, sax: 3, recorder: 3, shawm: 3, rebec: 3, psalt: 2, hurdy: 3, trompette: 3, chant: 3, rebow: 3, chip: 3, rag: 3, dub: 2, glow: 3, soprano: 3, tenor: 3, bronze: 2, gongag: 2, cello: 3, trumpet: 3, melodica: 3, brass: 3, accordion: 3, strings: 3, fiddle: 3, organ: 3, skank: 2, choir: 3, pad: 3, drops: 1 };
+  const DEST = { kick: 1, snare: 1, brush: 1, rim: 1, hat: 2, ride: 1, clap: 1, shaker: 1, tamb: 1, crash: 1, tom: 2, conga: 2, doum: 1, tek: 1, frame: 1, cowbell: 1, woodblock: 2, agogo: 2, metal: 2, crackle: 1, upright: 3, ebass: 3, ep: 3, piano: 3, harp: 2, vibes: 2, marimba: 2, kalimba: 2, glock: 2, bell: 2, musicbox: 2, steelpan: 2, pluck: 2, twang: 3, chop: 4, flute: 3, clar: 3, sax: 3, recorder: 3, shawm: 3, rebec: 3, psalt: 2, hurdy: 3, trompette: 3, chant: 3, rebow: 3, chip: 3, rag: 3, dub: 2, glow: 3, soprano: 3, tenor: 3, bronze: 2, gongag: 2, cello: 3, trumpet: 3, melodica: 3, brass: 3, accordion: 3, strings: 3, fiddle: 3, organ: 3, plein: 3, bourdon: 3, cornet: 3, pedale: 3, skank: 2, choir: 3, pad: 3, drops: 1 };
   // a room: early reflections, then a tail whose highs die sooner than its lows, different on each side
   function room(c, T = 2.9) {
     const sr = c.sampleRate, L = Math.floor(sr * 3.1), ir = c.createBuffer(2, L, sr);

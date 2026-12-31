@@ -147,6 +147,11 @@ const BANK = (() => {
     choir: { sr: S2, lo: 42, hi: 84, every: 6, sec: 2.7, make: (sr, f, sec) => ens(sr, f, sec, form([[640, 130, 1], [1080, 160, 0.55], [2650, 300, 0.16], [3300, 400, 0.08], [f, 90, 0.5]]), 15, 5, 0.3) },
     pad: { sr: S3, lo: 42, hi: 90, every: 6, sec: 2.9, make: (sr, f, sec) => ens(sr, f, sec, h => 1 / h, 10, 4, 0.2) },
     organ: { sr: S2, lo: 42, hi: 90, every: 6, sec: 1.6, make(sr, f, sec) { const x = ens(sr, f, sec, [1, 0.62, 0.42, 0.12, 0, 0.1, 0, 0.06], [-2, 3], 2); return x; } },
+    // the pipe organ in the minster: the full principal chorus (8', 4', 2 2/3', 2' and a mixture that folds back as it climbs), two soft flutes, a cornet for a tune, and the pedal with its 16'
+    plein: { sr: S2, lo: 48, hi: 90, every: 6, sec: 2.3, make: (sr, f, sec) => ens(sr, f, sec, (h, F) => ([1, 0.92, 0.36, 0.7, 0.1, 0.34, 0.05, 0.4, 0, 0.07, 0, 0.2, 0, 0, 0, 0.16][h - 1] || 0) / (1 + Math.pow(F / 5200, 3)), [-3, 2], 2) },
+    bourdon: { sr: S2, lo: 48, hi: 84, every: 6, sec: 2.3, make: (sr, f, sec) => ens(sr, f, sec, [1, 0.3, 0.2, 0.05, 0.04, 0.03], [-2, 2], 2) },
+    cornet: { sr: S2, lo: 60, hi: 84, every: 6, sec: 2.3, make: (sr, f, sec) => ens(sr, f, sec, (h, F) => ([1, 0.75, 0.8, 0.5, 0.6, 0.22, 0.1, 0.14][h - 1] || 0) / (1 + Math.pow(F / 4800, 3)), [-3, 3], 2) },
+    pedale: { sr: S2, lo: 36, hi: 54, every: 6, sec: 3.1, make: (sr, f, sec) => ens(sr, f / 2, sec, (h, F) => ([0.5, 1, 0.2, 0.62, 0.14, 0.34, 0.08, 0.26, 0.05, 0.1, 0, 0.12][h - 1] || 0) / (1 + Math.pow(F / 2600, 3)), [-2, 2], 2) },
     accordion: { sr: S2, lo: 45, hi: 93, every: 6, sec: 1.8, make: (sr, f, sec) => ens(sr, f, sec, (h, F) => (SPEC.reed[h - 1] || 0) / (1 + Math.pow(F / 3800, 2)), [-4, 0, 4], 3) },
   };
   // ---------- the store ----------
