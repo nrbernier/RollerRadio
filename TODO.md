@@ -2,6 +2,8 @@
 
 ## Painted look (Dec 2026)
 In `src/city/paint.js`, on by default; the pause menu's Graphics button (or `city.html?look=classic`) goes back to the plain look.
+- [x] Opera: the way out clear of its column and two doors at the ground; garlands to the great lamp; a row of clouds to jump to on both sides (she drifts onto them); a comet down from the moon; velvet parapets, newels
+- [x] Minster: wheels of light instead of floating candles, pipes that light with the notes (`PIECES.heard`), a great stair instead of the loose rails
 - [x] The soundtrack page is no longer one long scroll: a bar with places or styles, a search, one place at a time in short lines, the next tune from the player (`FAM`, `GROUPS`, `draw`)
 - [x] Riding a line she ducks under what is low, leans from what is close, rides over a parapet, and gets off before a wall (`duck.js`; no tricks meanwhile, a jump waits).
   `python3 tools/rails.py`: every line in the city against everything solid (242 of 5350 end in something). The town wall's handrail draws in at the towers' doors
