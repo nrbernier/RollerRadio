@@ -195,6 +195,8 @@ const BANK = (() => {
     sax: [1, 0.8, 0.62, 0.7, 0.42, 0.3, 0.34, 0.2, 0.14, 0.11, 0.08, 0.05, 0.03], reed: [0.8, 0.9, 1, 0.7, 0.75, 0.55, 0.5, 0.42, 0.34, 0.26, 0.2, 0.15, 0.12, 0.09, 0.06],
     // (a shawm: a double reed blown hard, all the strength in the third to the sixth; a rebec: three gut strings on a hollowed pear; a singer's own cords)
     shawm: [0.42, 0.62, 1, 0.95, 0.9, 0.72, 0.5, 0.42, 0.36, 0.28, 0.2, 0.15, 0.11, 0.08, 0.05], rebec: [0.55, 0.9, 1, 0.62, 0.7, 0.42, 0.46, 0.3, 0.26, 0.16, 0.14, 0.1, 0.07, 0.05], recorder: [1, 0.06, 0.24, 0.03, 0.06, 0.012], voice: [1, 0.72, 0.55, 0.44, 0.37, 0.31, 0.27, 0.24, 0.21, 0.19, 0.17, 0.15, 0.14, 0.13, 0.12, 0.11, 0.1, 0.09],
+    // (a valve glowing in the steam: hardly more than the note itself)
+    haze: [1, 0.26, 0.09, 0.05, 0.02, 0.01],
     // (a games console: a pulse wave, a quarter of it up)
     pulse: Array.from({ length: 24 }, (_, i) => Math.abs(Math.sin((i + 1) * Math.PI / 4)) / (i + 1)), square: Array.from({ length: 24 }, (_, i) => i % 2 ? 0 : 1 / (i + 1)),
     melodica: [1, 0.7, 0.8, 0.45, 0.42, 0.26, 0.22, 0.14, 0.1, 0.07, 0.05], horn: [1, 0.95, 0.8, 0.58, 0.4, 0.27, 0.18, 0.12, 0.08, 0.05, 0.03],

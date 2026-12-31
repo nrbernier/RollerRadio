@@ -171,7 +171,7 @@ body.photo #btnPause, body.photo #touch, body.photo #buttons, body.photo #stickb
   </div>
 </div>
 
-<script>window.DOWNTONE = {"version": "0aaa5eddc237", "date": "2026-12-31T09:39Z"};</script>
+<script>window.DOWNTONE = {"version": "69eaffc26c2e", "date": "2026-12-31T10:08Z"};</script>
 <script src="lib/three-0.149.0.min.js"></script>
 <script>
 "use strict";
@@ -5221,6 +5221,7 @@ function cityMaterials() {
   if (Paint.on) M.office = new THREE.MeshToonMaterial({ vertexColors: true, map: houseTex, gradientMap: G.grad, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
   M.cut = M.cut || new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: G.grad });
   M.cave = new THREE.MeshBasicMaterial({ vertexColors: true });      // underground: its light is in its colours (quarry.js)
+  M.cavern = Cavern.rockMat();
   M.lamp = new THREE.MeshBasicMaterial({ vertexColors: true, color: 0xffffff });       // street lamps: colour scaled by the night amount
   // a pane of glass: by day dark, with the sky in it and a hint of the room; after dark the room's own light (the vertex colour)
   M.pane = M.lamp;
@@ -5538,6 +5539,8 @@ const BANK = (() => {
     sax: [1, 0.8, 0.62, 0.7, 0.42, 0.3, 0.34, 0.2, 0.14, 0.11, 0.08, 0.05, 0.03], reed: [0.8, 0.9, 1, 0.7, 0.75, 0.55, 0.5, 0.42, 0.34, 0.26, 0.2, 0.15, 0.12, 0.09, 0.06],
     // (a shawm: a double reed blown hard, all the strength in the third to the sixth; a rebec: three gut strings on a hollowed pear; a singer's own cords)
     shawm: [0.42, 0.62, 1, 0.95, 0.9, 0.72, 0.5, 0.42, 0.36, 0.28, 0.2, 0.15, 0.11, 0.08, 0.05], rebec: [0.55, 0.9, 1, 0.62, 0.7, 0.42, 0.46, 0.3, 0.26, 0.16, 0.14, 0.1, 0.07, 0.05], recorder: [1, 0.06, 0.24, 0.03, 0.06, 0.012], voice: [1, 0.72, 0.55, 0.44, 0.37, 0.31, 0.27, 0.24, 0.21, 0.19, 0.17, 0.15, 0.14, 0.13, 0.12, 0.11, 0.1, 0.09],
+    // (a valve glowing in the steam: hardly more than the note itself)
+    haze: [1, 0.26, 0.09, 0.05, 0.02, 0.01],
     // (a games console: a pulse wave, a quarter of it up)
     pulse: Array.from({ length: 24 }, (_, i) => Math.abs(Math.sin((i + 1) * Math.PI / 4)) / (i + 1)), square: Array.from({ length: 24 }, (_, i) => i % 2 ? 0 : 1 / (i + 1)),
     melodica: [1, 0.7, 0.8, 0.45, 0.42, 0.26, 0.22, 0.14, 0.1, 0.07, 0.05], horn: [1, 0.95, 0.8, 0.58, 0.4, 0.27, 0.18, 0.12, 0.08, 0.05, 0.03],
@@ -5617,7 +5620,7 @@ const STAGE = (() => {
   const AT = {
     kick: [0], softKick: [0], snare: [0.06], brush: [-0.22], rim: [0.24], hat: [0.3], ride: [-0.4], clap: [0.05], shaker: [-0.48], tamb: [0.42], conga: [0.4], doum: [-0.12], tek: [0.3], woodblock: [0.5], frame: [-0.1], cowbell: [0.35], agogo: [0.5], tom: [-0.25], crash: [0.3],
     upright: [0.04], ebass: [-0.03], sub: [0], acid: [0], ep: [-0.2, 90], piano: [-0.12, 60], vibes: [0.34, 120], marimba: [-0.38], kalimba: [0.42], glock: [0.46], musicbox: [0.3], harp: [-0.3, 90], pluck: [-0.28, 70], twang: [-0.14, 110], chop: [-0.36, 130], steelpan: [0.18, 120], bronze: [0.08, 120], gongag: [0],
-    recorder: [0.24, 220], shawm: [0.2, 260], rebec: [-0.2, 190], psalt: [-0.34, 110], hurdy: [0.06, 90], trompette: [0.14, 500], chant: [0, 110], rebow: [0, 150], chip: [0.08, 100], rag: [-0.1, 60], dub: [0, 180], glow: [0.05, 160], soprano: [0.2, 200], tenor: [-0.22, 100], cello: [0.3, 60],
+    recorder: [0.24, 220], shawm: [0.2, 260], rebec: [-0.2, 190], psalt: [-0.34, 110], hurdy: [0.06, 90], trompette: [0.14, 500], chant: [0, 110], rebow: [0, 150], chip: [0.08, 100], rag: [-0.1, 60], dub: [0, 180], glow: [0.05, 160], haze: [0.04, 160], soprano: [0.2, 200], tenor: [-0.22, 100], cello: [0.3, 60],
     grand: [0, 45], banjo: [-0.18, 150], crunch: [0, 90], solo: [0.06, 160], flute: [0.26, 200], clar: [0.12, 120], sax: [-0.2, 140], fiddle: [-0.16, 190], trumpet: [0.2, 160], melodica: [0.14, 180], brass: [0.26, 140], accordion: [-0.24, 150], organ: [0.38, 150], plein: [0, 110], bourdon: [0, 110], cornet: [0.1, 200], pedale: [0], skank: [0.36, 200], vox: [-0.1, 120], pad: [0, 160], choir: [0, 160], strings: [0, 150], drone: [0], seq: [0.1, 120], whistle: [0.2, 400],
   };
   const BEDS = new Set(['pad', 'choir', 'strings', 'drone', 'seq', 'organ', 'hurdy', 'chant', 'rebow', 'dub']), WIDE = new Set(['bell', 'metal', 'crackle', 'bird', 'clank', 'quack', 'croak', 'drops']);
@@ -5826,6 +5829,8 @@ const STAGE = (() => {
     chip: (t, m, dur, v = 1, d, kind = 'pulse') => { if (!E.voice(dur)) return 1; const g = wind(kind, t, m, dur, v, d, { lv: kind === 'square' ? 0.12 : 0.11, a: 0.002, lp: 7500, vib: dur > 0.3 ? 14 : 0, vibR: 6.5, scoop: 0, rel: 0.012, len: 0.86 }); E.sends(g, 0.06, 0.10); return g; },
     dub: (t, notes, v = 1, d, cut = 1500) => { if (!E.voice(0.3)) return 1; const g = held('pad', notes, t, 0.10, 0.2 * v, d, { a: 0.004, rel: 0.05, wide: 0.5, lp: cut }); if (g) sendAll(g, 0.5, 0.85); return g; },
     glow: (t, m, dur, v = 1, d) => { if (!E.voice(dur)) return 1; const g = wind('square', t, m, dur, v, d, { lv: 0.15, a: 0.03, lp: 2300, det: [-6, 5], vib: 10, vibR: 4.6, scoop: 90, scoopT: 0.08, rel: 0.09, len: 0.95 }); E.sends(g, 0.55, 0.4); return g; },
+    // (the baths: a soft round tone that slides into its notes and sways, far back in the steam)
+    haze: (t, m, dur, v = 1, d) => { if (!E.voice(dur)) return 1; const g = wind('haze', t, m, dur, v, d, { lv: 0.17, a: 0.07, lp: 2600, det: [-4, 5], vib: 13, vibR: 4.5, scoop: 70, scoopT: 0.14, rel: 0.16, swell: 1.12, len: 0.98 }); E.sends(g, 0.6, 0.32); return g; },
     // one fiddle, close up
     fiddle: (t, m, dur, v = 1, d) => { if (!E.voice(dur)) return 1; const g = wind('strings', t, m, dur, v, d, { lv: 0.13, a: 0.05, lp: 4200, air: 0.05, vib: 14, vibR: 5.7, scoop: 38, scoopT: 0.07, rel: 0.06, swell: 1.2, len: 0.97 }); E.sends(g, 0.34, 0.08); return g; },
     // (the minster's organ: each pipe speaks at once, with a little breath, stays the same as long as the key is down, and the stone does the rest)
@@ -5849,7 +5854,7 @@ const STAGE = (() => {
   // how loosely they play: melody instruments more than drums, the docks' machines not at all
   const TIGHT = new Set(['kick', 'softKick', 'sub', 'ebass', 'upright', 'clap', 'pad', 'choir', 'strings', 'drone', 'acid', 'seq', 'crackle', 'waves', 'foghorn', 'plein', 'bourdon', 'cornet', 'pedale', 'crunch']);
   function install(engine) {
-    E = engine; I = E.I; ctx = E.ctx; if (!ctx || E.stage) return; if (!BANK.on || !ctx.createPeriodicWave) { for (const [k, o] of [['piano', 'ep'], ['harp', 'kalimba'], ['strings', 'pad'], ['fiddle', 'clar'], ['sax', 'clar'], ['recorder', 'flute'], ['shawm', 'clar'], ['rebec', 'clar'], ['psalt', 'kalimba'], ['hurdy', 'accordion'], ['trompette', 'clar'], ['chant', 'choir'], ['rebow', 'pad'], ['crunch', 'twang'], ['banjo', 'pluck'], ['grand', 'ep'], ['solo', 'twang'], ['plein', 'organ'], ['bourdon', 'organ'], ['cornet', 'organ'], ['pedale', 'organ'], ['chip', 'clar'],  ['glow', 'clar'], ['soprano', 'flute'], ['tenor', 'clar'], ['bronze', 'glock'], ['gongag', 'bell'], ['cello', 'clar'], ['tamb', 'shaker'], ['crash', 'ride']]) I[k] = I[o]; I.dub = (t, n, v) => I.pad(t, n, 0.3, v); I.rag = (t, m, d, v) => I.ep(t, [m], d, v); I.tom = I.conga; I.drops = () => {}; return; } E.stage = true;
+    E = engine; I = E.I; ctx = E.ctx; if (!ctx || E.stage) return; if (!BANK.on || !ctx.createPeriodicWave) { for (const [k, o] of [['piano', 'ep'], ['harp', 'kalimba'], ['strings', 'pad'], ['fiddle', 'clar'], ['sax', 'clar'], ['recorder', 'flute'], ['shawm', 'clar'], ['rebec', 'clar'], ['psalt', 'kalimba'], ['hurdy', 'accordion'], ['trompette', 'clar'], ['chant', 'choir'], ['rebow', 'pad'], ['crunch', 'twang'], ['banjo', 'pluck'], ['grand', 'ep'], ['solo', 'twang'], ['plein', 'organ'], ['bourdon', 'organ'], ['cornet', 'organ'], ['pedale', 'organ'], ['chip', 'clar'],  ['glow', 'clar'], ['haze', 'flute'], ['soprano', 'flute'], ['tenor', 'clar'], ['bronze', 'glock'], ['gongag', 'bell'], ['cello', 'clar'], ['tamb', 'shaker'], ['crash', 'ride']]) I[k] = I[o]; I.dub = (t, n, v) => I.pad(t, n, 0.3, v); I.rag = (t, m, d, v) => I.ep(t, [m], d, v); I.tom = I.conga; I.drops = () => {}; return; } E.stage = true;
     bed = ctx.createGain(); bed.connect(E.musicOut); E.route = route; OLD = Object.assign({}, I);
     for (const k of new Set([...Object.keys(I), ...Object.keys(N)])) {
       if (k === 'init' || (!I[k] && !N[k])) continue; const neu = N[k], old = OLD[k], loose = TIGHT.has(k) ? 0.0025 : 0.008;
@@ -5866,7 +5871,7 @@ const STAGE = (() => {
   // the instruments that carry a place's own tune: near a busker they hold back
   const TUNEFUL = new Set(['flute', 'clar', 'sax', 'fiddle', 'trumpet', 'melodica', 'recorder', 'shawm', 'rebec', 'steelpan', 'brass', 'twang']);
   // which argument (after the time) is the destination
-  const DEST = { kick: 1, snare: 1, brush: 1, rim: 1, hat: 2, ride: 1, clap: 1, shaker: 1, tamb: 1, crash: 1, tom: 2, conga: 2, doum: 1, tek: 1, frame: 1, cowbell: 1, woodblock: 2, agogo: 2, metal: 2, crackle: 1, upright: 3, ebass: 3, ep: 3, piano: 3, harp: 2, vibes: 2, marimba: 2, kalimba: 2, glock: 2, bell: 2, musicbox: 2, steelpan: 2, pluck: 2, twang: 3, chop: 4, flute: 3, clar: 3, sax: 3, recorder: 3, shawm: 3, rebec: 3, psalt: 2, hurdy: 3, trompette: 3, chant: 3, rebow: 3, chip: 3, rag: 3, dub: 2, glow: 3, grand: 3, banjo: 2, crunch: 3, solo: 3, soprano: 3, tenor: 3, bronze: 2, gongag: 2, cello: 3, trumpet: 3, melodica: 3, brass: 3, accordion: 3, strings: 3, fiddle: 3, organ: 3, plein: 3, bourdon: 3, cornet: 3, pedale: 3, skank: 2, choir: 3, pad: 3, drops: 1 };
+  const DEST = { kick: 1, snare: 1, brush: 1, rim: 1, hat: 2, ride: 1, clap: 1, shaker: 1, tamb: 1, crash: 1, tom: 2, conga: 2, doum: 1, tek: 1, frame: 1, cowbell: 1, woodblock: 2, agogo: 2, metal: 2, crackle: 1, upright: 3, ebass: 3, ep: 3, piano: 3, harp: 2, vibes: 2, marimba: 2, kalimba: 2, glock: 2, bell: 2, musicbox: 2, steelpan: 2, pluck: 2, twang: 3, chop: 4, flute: 3, clar: 3, sax: 3, recorder: 3, shawm: 3, rebec: 3, psalt: 2, hurdy: 3, trompette: 3, chant: 3, rebow: 3, chip: 3, rag: 3, dub: 2, glow: 3, haze: 3, grand: 3, banjo: 2, crunch: 3, solo: 3, soprano: 3, tenor: 3, bronze: 2, gongag: 2, cello: 3, trumpet: 3, melodica: 3, brass: 3, accordion: 3, strings: 3, fiddle: 3, organ: 3, plein: 3, bourdon: 3, cornet: 3, pedale: 3, skank: 2, choir: 3, pad: 3, drops: 1 };
   // a room: early reflections, then a tail whose highs die sooner than its lows, different on each side
   function room(c, T = 2.9) {
     const sr = c.sampleRate, L = Math.floor(sr * 3.1), ir = c.createBuffer(2, L, sr);
@@ -6429,7 +6434,7 @@ const PIECES = (() => {
   piece('baths', { style: 'trip-hop, C minor', key: 60, mode: 'aeolian', r: 0.75, sw: 0.2, ch: (() => { const c = 'C3/Eb3,G3,Bb3,D4', a = 'Ab2/Eb3,G3,Bb3,C4', g = 'G2/F3,B3,D4,Eb4', V = `${c} | ${c} | ${a} | ${g}`; return `${V} | ${V} | ${V} | ${V} | ${a} | Bb2/F3,Ab3,C4,D4 | ${c} | ${c} | F2/Eb3,Ab3,C4,G4 | ${a} | ${g} | G2/F3,Ab3,B3,D4 | ${V} | ${V}`; })() }, () => {
     const R = `G3:3 Bb3:3 C4:4 r:2 Eb4:2 D4:2 | C4:6 r:4 Bb3:2 G3:4 | Ab3:3 C4:3 Eb4:4 r:2 D4:2 C4:2 | B3:6 r:4 D4:2 G3:4`, V = `r:4 G4:4 Bb4:2 C5:6 | D5:4 C5:4 Bb4:2 G4:6 | r:2 Ab4:2 C5:4 Eb5:6 D5:2 | B4:10 r:6`;
     const S = [...line(`${V} | r:4 G4:4 C5:2 D5:6 | Eb5:6 D5:2 C5:2 Bb4:6 | C5:4 Eb5:4 D5:2 C5:6 | B4:4 D5:4 G4:6 r:2 | Eb5:8 C5:4 Eb5:4 | F5:8 D5:6 r:2 | G5:6 F5:2 Eb5:4 D5:4 | C5:12 r:4 | Ab5:6 G5:2 F5:4 C5:4 | Eb5:8 G5:4 Eb5:4 | D5:6 F5:2 D5:4 B4:4 | G4:12 r:4 | ${V}`, 8)];
-    add('soprano', 'lead', S); add('twang', 'lead', [...line(R), ...line(R, 4)]); add('twang', 'second', [...line(R, 8), ...line(R, 12), ...line(R, 28)]);
+    add('haze', 'lead', S); add('ep', 'lead', oct([...line(R), ...line(R, 4)], 12)); add('ep', 'second', oct([...line(R, 8), ...line(R, 12), ...line(R, 28)], 12));
     add('ep', 'chord', work(([p, l, b, n]) => [[0, n, 7], [10, n, 4, 0.6]])); add('strings', 'chord', bars(work(([p, l, b, n]) => [[0, n.map(m => m + 12), l * 0.98]]), 16, 28)); add('vibes', 'second', bars(work(([p, l, b, n]) => [[6, n[3] + 12, 3], [9, n[2] + 12, 3, 0.7], [14, n[1] + 12, 2, 0.5]]), 4, 32));
     add('sub', 'bass', work(([p, l, b]) => [[0, up(b, 36), 5], [6, up(b, 36), 1.5, 0.7], [10, up(b, 36) + (b % 12 === 0 ? -2 : 0), 3, 0.85], [14, up(b, 36), 1.6, 0.7]])); add('upright', 'bass', work(([p, l, b]) => [[0, up(b, 36), 4], [6, up(b, 36), 1.5, 0.6], [14, up(b, 36), 1.5, 0.6]]));
     const D = (s, x) => [...beat(s, 0, 24), ...beat(s, 28, 32), ...(x ? beat(x, 24, 28) : [])]; add('kick', 'drum', D('X..x......X.....|X......x..X..x..')); add('snare', 'drum', D('....X..-.-..X..-|....X..-.-..X.x.')); add('hat', 'drum', D('x.o.x.oox.o.x.o-', 'x...o...x...o...')); add('crackle', 'fx', beat('o-.o.-o..-.o-..o|.o-..o.-o..-.o.-')); add('drops', 'fx', beat('................|...........o....', 0, 32));
@@ -13829,6 +13834,155 @@ const Harbour = (() => {
 })();
 
 // ============================================================
+//  THE CRYSTAL CAVE, half way down the mine: a round cavern forty-eight metres across under an old shaft. Giant crystals as
+//  thick as trees lie across it, a gallery climbs along its far side, and a lake lies in the middle. All of it lives: light
+//  wanders through the crystals and wakes where you pass, the lake throws its ripples on the rock, water drips from the roof
+//  into rings, and glow-worms run in waves over the ceiling.
+//  (The rock's own light is painted in like the rest of the mine's: quarry.js.)
+// ============================================================
+const Cavern = (() => {
+  const TAU = Math.PI * 2, R = 24, HT = 14.5, RL = 12.5, RS = 3.42, SHELF = 4.6, RI = 19.4, WY = -0.3;
+  // the cave's section: how far out the rock is (of R) at what height
+  const RINGS = [[1, 0], [1.02, 2.5], [1, 5.05], [0.975, 7.2], [0.89, 9.2], [0.75, 11], [0.55, 12.7], [0.33, 13.9], [RS / R, HT]];
+  // colour goes round the cave: ice blue in the east, violet in the north, deep blue by the track, rose in the south
+  const HUE = [[-Math.PI, 0.62, 0.82, 0.62], [-1.57, 0.745, 0.80, 0.66], [0, 0.525, 0.80, 0.62], [1.57, 0.90, 0.72, 0.68], [Math.PI, 0.62, 0.82, 0.62]];
+  const zone = (a, k = 0) => { while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += TAU; let i = 0; while (i < 3 && a > HUE[i + 1][0]) i++; const p = HUE[i], q = HUE[i + 1], t = (a - p[0]) / (q[0] - p[0]), A = new THREE.Color().setHSL(p[1], p[2], p[3]), B = new THREE.Color().setHSL(q[1], q[2], q[3]); return A.lerp(B, U.smooth(t)).offsetHSL(k * 0.035, 0, k * 0.05); };
+  const hex = (c) => '#' + c.getHexString();
+  // the gallery: how high at angle a (null: none there)
+  const gal = (a) => a < -2.06 || a > 1.70 ? null : a < -1.02 ? SHELF * (a + 2.06) / 1.04 : a < 0.74 ? SHELF : SHELF * (1.70 - a) / 0.96;
+  const roof = (f) => { for (let i = RINGS.length - 1; i > 2; i--) if (f <= RINGS[i - 1][0]) { const p = RINGS[i], q = RINGS[i - 1]; return U.lerp(p[1], q[1], U.clamp((f - p[0]) / (q[0] - p[0]), 0, 1)); } return 5; };
+  let C, gems, big, lit;
+  // ---- where everything stands, and the light it throws (before the rock is laid: it needs the light) ----
+  function plan(c, lampAt, r) {
+    C = c; gems = []; lit = []; const P = (a, d, y) => [C[0] + Math.cos(a) * d, C[1] + y, C[2] + Math.sin(a) * d], up = [0, 1, 0], jit = () => r() * 2 - 1;
+    const g = (a, d, y, n, s, lamp = 14) => { const p = P(a, d, y), k = jit(); gems.push({ p, n, s, a, c: zone(a, k) }); if (lamp) lampAt(p[0] + n[0] * 1.6, p[1] + n[1] * 1.8 + 0.6, p[2] + n[2] * 1.6, hex(zone(a, k)), lamp); return p; };
+    // out of the ground: along the shore, in the lake, on the gallery, against the wall by the track
+    for (const [a, d, s] of [[-1.45, 17.8, 1.5], [-0.72, 17.6, 1.15], [-0.1, 17.9, 1.7], [0.55, 17.4, 1.05], [1.12, 17.8, 1.45], [2.62, 21.4, 1.5], [3.1, 21.8, 1.05], [-2.72, 21.3, 1.35], [2.25, 21.6, 0.9]]) g(a, d, 0, [-Math.cos(a) * 0.25, 0.97, -Math.sin(a) * 0.25], s);
+    for (const [a, d, s] of [[-1.15, 8.8, 1.05], [0.35, 10.0, 1.25], [1.05, 7.6, 0.8]]) g(a, d, -0.9, up, s, 11);
+    for (const [a, s] of [[-0.78, 0.9], [-0.3, 1.25], [0.28, 0.95], [0.62, 1.1]]) g(a, 23.2, SHELF, [-Math.cos(a) * 0.45, 0.89, -Math.sin(a) * 0.45], s, 12);
+    // out of the walls, and down from the roof
+    for (const [a, y, s] of [[-2.75, 8.2, 1.1], [3.05, 8.8, 1.4], [2.5, 8.0, 0.95], [-1.75, 9.0, 1.2], [1.35, 8.8, 1.2]]) { const f = y < 9 ? 0.975 : 0.95; g(a, R * f, y, [-Math.cos(a) * 0.86, -0.5, -Math.sin(a) * 0.86], s, 12); }
+    for (const [a, f, s] of [[0.1, 0.62, 1.3], [-1.0, 0.55, 1.0], [1.9, 0.6, 1.25], [-2.35, 0.6, 1.1], [2.9, 0.5, 0.9]]) g(a, R * f, roof(f) + 0.7, [Math.cos(a) * 0.12, -0.99, Math.sin(a) * 0.12], s, 12);
+    // the giants: from, to, how thick; the first two you can ride down from the gallery into the lake
+    const V = (x, y, z) => [C[0] + x, C[1] + y, C[2] + z];
+    big = [[V(20.2, 4.85, 2.2), V(0.2, -0.75, 5.2), 0.62, 1], [V(14.9, 4.85, -13.6), V(-0.4, -0.75, -4.6), 0.56, 1],
+      [V(-22.2, 0.4, 7.0), V(-5.5, 12.8, -10.5), 0.85], [V(-19.5, 0.2, 13.0), V(-3.5, 13.2, 7.5), 0.6], [V(8.5, -0.4, -21.8), V(19.5, 10.0, -5.0), 0.95], [V(2.0, 0, -22.4), V(7.5, 13.0, -7.0), 0.6],
+      [V(23.2, 4.4, 6.0), V(6.0, 13.0, 9.0), 0.72], [V(10.0, 0, 20.8), V(17.0, 10.6, 5.5), 0.8], [V(3.0, -0.3, 22.0), V(-1.5, 13.2, 8.8), 0.5]];
+    for (const q of big) if (!q[3] && q[1][1] > C[1] + 6) { const [a, b] = q, l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]); q[1] = [0, 1, 2].map(k => b[k] + (b[k] - a[k]) / l * 3.2); }      // (on into the roof)
+    for (const [a, b] of big) for (const t of [0.25, 0.75]) { const p = [0, 1, 2].map(k => U.lerp(a[k], b[k], t)); lampAt(p[0], p[1], p[2], '#9fb8e8', 8); }
+    lampAt(C[0], C[1] + 9.5, C[2], '#dfe9fa', 18); lampAt(C[0], C[1] + 0.6, C[2], '#58c8e8', 15);
+  }
+  // ---- the rock: gallery, floor, dripstone ----
+  function rock(o) {
+    const { tri, facing, S, W, K, H, jit } = o, [cx, cy, cz] = C, P = (a, d, y) => [cx + Math.cos(a) * d, cy + y, cz + Math.sin(a) * d], up = [cx, cy + 12, cz], N = 64, ST = ['#8a88a2', '#7c7a94', '#9290aa', '#74728c'], bd = 0.62;
+    for (let i = 0; i < N; i++) { const a = -Math.PI + i / N * TAU, b = a + TAU / N, m = (a + b) / 2, c = (k) => ST[Math.floor((jit(i * 3 + k, k * 7) + 1) * 1.999) % 4], e = (q, j) => 1 + jit(Math.round(((q + Math.PI + TAU) % TAU) / TAU * N) % N, j) * 0.035, sh = (q) => RL * e(q, 40);
+      facing(P(a, sh(a), 0), P(b, sh(b), 0), P(b, 16, 0), P(a, 16, 0), up, c(1)); facing(P(a, 16, 0), P(b, 16, 0), P(b, R + 0.3, 0), P(a, R + 0.3, 0), up, c(2)); facing(P(a, sh(a), 0), P(b, sh(b), 0), P(b, RL - 2, -bd), P(a, RL - 2, -bd), up, '#6a7a98');
+      for (const [f0, f1] of [[0, 5], [5, RL - 2]]) facing(P(a, f0, -bd), P(b, f0, -bd), P(b, f1, -bd), P(a, f1, -bd), up, i % 2 ? '#38708e' : '#437c9a');
+      S.add(...P(a - 0.02, (RL + R) / 2, 0), ...P(b + 0.02, (RL + R) / 2, 0), (R - RL) / 2 + 0.2); S.add(...P(m, RL - 2, -bd), ...P(m, RL + 0.05, 0), 0.75); }
+    for (const [w, k] of [[0.78, 0], [0.62, 1]]) S.add(cx - (k ? 0 : RL - 1.6), cy - bd, cz - (k ? RL - 1.6 : 0), cx + (k ? 0 : RL - 1.6), cy - bd, cz + (k ? RL - 1.6 : 0), RL * w); W.waters.push({ x0: cx - RL + 0.6, z0: cz - RL + 0.6, x1: cx + RL - 0.6, z1: cz + RL - 0.6, y: cy + WY, cave: true });
+    // the gallery along the far wall: up at one end, level, down at the other
+    const G = 88, A0 = -2.06, A1 = 1.70, lip = [];
+    for (let i = 0; i < G; i++) { const a = U.lerp(A0, A1, i / G), b = U.lerp(A0, A1, (i + 1) / G), ya = Math.max(0.02, gal(a) ?? 0), yb = Math.max(0.02, gal(b) ?? 0), ia = RI + jit(i, 51) * 0.16, ib = RI + jit(i + 1, 51) * 0.16, c = (k) => ST[Math.floor((jit(i + k, k * 5) + 1) * 1.999) % 4], mid = P((a + b) / 2, 10, 2), W2 = (q, y) => R * (y > 5 ? 1 : 1.02) + 0.5;
+      facing(P(a, ia, ya), P(b, ib, yb), P(b, W2(b, yb), yb), P(a, W2(a, ya), ya), up, i % 3 ? '#a09cb4' : '#938fa8');
+      const u = (q, k, y) => RI + 0.35 + (jit(q >> 1, 60 + k) + jit((q + 1) >> 1, 60 + k)) * 0.16 + (k === 1 ? 0.25 : 0); if (Math.max(ya, yb) > 0.1) { const la = Math.max(0, ya - 0.45), lb = Math.max(0, yb - 0.45); facing(P(a, ia, ya), P(b, ib, yb), P(b, ib + 0.05, lb), P(a, ia + 0.05, la), mid, '#b4b0c6'); facing(P(a, ia + 0.05, la), P(b, ib + 0.05, lb), P(b, u(i + 1, 1), lb * 0.5), P(a, u(i, 1), la * 0.5), mid, c(3)); facing(P(a, u(i, 1), la * 0.5), P(b, u(i + 1, 1), lb * 0.5), P(b, u(i + 1, 2) - 0.5, -0.05), P(a, u(i, 2) - 0.5, -0.05), mid, c(4)); }
+      S.add(...P(a - 0.01, (RI + R) / 2, ya), ...P(b + 0.01, (RI + R) / 2, yb), (R - RI) / 2 + 0.05); if (Math.min(ya, yb) > 0.9) { const w = P((a + b) / 2, RI + 0.75, 0); W.boxes.push({ x0: w[0] - 0.5, y0: cy - 1, z0: w[2] - 0.5, x1: w[0] + 0.5, y1: cy + Math.min(ya, yb) - 0.12, z1: w[2] + 0.5, tag: 'rock' }); }
+      if (ya > 0.25) lip.push(P(a, RI + 0.1, ya + 0.05)); }
+    K.rail(lip, { hidden: true, round: 0, voice: 'stone' }); H.line(lip.filter((_, i) => i % 8 === 0).map(p => [p[0], p[2]]), 0);
+    // dripstone: hanging from the roof, standing under the walls, two grown together
+    const cone = (p, q, w, col) => { const n = 7, a0 = p[0] * 3; for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU, b = a0 + (i + 1) / n * TAU, m = 0.42, k = (t, f, s) => [U.lerp(p[0], q[0], f) + Math.cos(t) * w * s, U.lerp(p[1], q[1], f), U.lerp(p[2], q[2], f) + Math.sin(t) * w * s], eye = [p[0] + Math.cos((a + b) / 2) * 9, (p[1] + q[1]) / 2, p[2] + Math.sin((a + b) / 2) * 9]; facing(k(a, 0, 1.25), k(b, 0, 1.25), k(b, m, 0.46), k(a, m, 0.46), eye, col); facing(k(a, m, 0.46), k(b, m, 0.46), q, q, eye, col); } };
+    for (let i = 0; i < 46; i++) { const a = jit(i, 71) * Math.PI, f = 0.24 + 0.66 * (jit(i, 72) * 0.5 + 0.5), l = 0.7 + (jit(i, 73) + 1) * (f > 0.6 ? 1.15 : 0.8), p = P(a, R * f, roof(f) + 0.9); cone(p, [p[0], p[1] - l - 0.6, p[2]], 0.16 + l * 0.13, ST[i % 4]); }
+    for (const [a, d, h, w] of [[2.88, 22.4, 2.2, 0.8], [-2.95, 22.6, 1.5, 0.6], [2.42, 22.7, 1.7, 0.6], [0.2, 18.6, 1.6, 0.5], [-1.1, 18.5, 1.9, 0.6], [0.85, 18.7, 1.3, 0.5]]) { const p = P(a, d, -0.1); cone(p, [p[0], p[1] + h, p[2]], w, ST[1]); W.boxes.push({ x0: p[0] - w * 0.7, y0: p[1], z0: p[2] - w * 0.7, x1: p[0] + w * 0.7, y1: p[1] + h * 0.8, z1: p[2] + w * 0.7, tag: 'rock' }); }
+    void tri;
+  }
+
+  const NOISE = `float h1(vec2 p){ p = fract(p*vec2(.1031,.1030)); p += dot(p, p.yx+33.33); return fract((p.x+p.y)*p.x); }
+float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y); }
+float web(vec2 p, float t){ p += vec2(vn(p*.6+t*.21),vn(p*.6+9.-t*.17))*1.3; float a = abs(vn(p+t*.19)-vn(p*1.13+vec2(5.,3.)-t*.16)); return smoothstep(.13,.0,a); }`;
+  // how far a drop has come: x from the roof (1: it lands), y the rings after it
+  const DROP = `vec2 drop(float s, float t){ float T = 3.2+s*2.6, k = fract(t/T+s*7.3)*T; return vec2(k/1.35, k-1.35); }`;
+  // the rock of this one cave (batch.js asks for it): the painted light, the lake's ripples on it, specks of mica
+  const ADD = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };      // (light only: the alpha there is the ink's)
+  function rockMat() {
+    return new THREE.ShaderMaterial({ vertexColors: true, uniforms: { uT: Paint.X.uT, uC: { value: new THREE.Vector3(-374, 56, -590) }, uCam: Paint.X.uCam },
+      vertexShader: 'varying vec3 vC, vW, vN; void main(){ vC = color; vN = normal; vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }',
+      fragmentShader: `varying vec3 vC, vW, vN; uniform float uT; uniform vec3 uC;\n${NOISE}
+void main(){ vec3 q = vW-uC, n = normalize(vN); float r = length(q.xz), y = max(0., q.y+.3), a = atan(q.z,q.x); vec3 c = vC;
+ c *= .93+.10*sin(uT*.55+a*2.)+.05*sin(uT*.83-a*3.+q.y*.4);                                   // (the light in the crystals comes and goes)
+ float bed = step(q.y,-.35), m = bed > .5 ? .55 : (1.-smoothstep(1.,14.,y))*(n.y > .7 ? .10 : .42)*(1.-smoothstep(.0,.5,-n.y)*.25);
+ vec2 p = bed > .5 ? q.xz*.75 : q.xz*(.62-.018*y)+vec2(y*.42,-y*.31); c += vec3(.30,.85,.95)*web(p,uT)*m*(.35+c*1.3);
+ vec2 g = floor(vec2(dot(vW,vec3(.71,.13,.69)),dot(vW,vec3(-.35,.9,.27)))*5.); float s = h1(g); vec3 v = normalize(cameraPosition-vW); if (s > .982 && bed < .5) { float w = pow(.5+.5*sin(s*900.+dot(v,vec3(31.,17.,23.))+uT*.7),14.); vec2 f = fract(vec2(dot(vW,vec3(.71,.13,.69)),dot(vW,vec3(-.35,.9,.27)))*5.)-.5; c += vec3(.75,.85,1.)*w*smoothstep(.24,.06,length(f)); }
+ gl_FragColor = vec4(c, .36+dot(n,vec3(.13,.09,.20))); }` });
+  }
+
+  // ---- what moves ----
+  function living(W, extra) {
+    const X = Paint.X, [cx, cy, cz] = C, group = new THREE.Group(), uP = { value: new THREE.Vector4(0, -999, 0, 0) }, uK = { value: 1 }, pos = [], nor = [], col = [], dat = [], V = (a) => new THREE.Vector3(a[0], a[1], a[2]);
+    // one crystal: six sides, a slanted point; dat: how far up it, its own number, how bright
+    const e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), ax = new THREE.Vector3(), n = new THREE.Vector3(), ab = new THREE.Vector3(), ac = new THREE.Vector3(); let no = 0;
+    const one = (a, b, w, c, gl = 1, both = false, flat = 1) => {
+      a = V(a); b = V(b); ax.copy(b).sub(a); const L = ax.length(); ax.normalize(); e1.set(0.31, 0.2, 0.93).cross(ax).normalize(); e2.copy(ax).cross(e1); if (both) { e1.set(-ax.z, 0, ax.x).normalize(); e2.copy(e1).cross(ax); if (e2.y < 0) e2.negate(); }
+      const ph = (no++ * 0.6180) % 1, ring = (t, s) => { const o = a.clone().addScaledVector(ax, t * L), q = []; for (let i = 0; i < 6; i++) { const k = i / 6 * TAU + (both ? 0 : ph * 3), f = 1 + 0.16 * Math.sin(i * 2.4 + ph * 20); q.push(o.clone().addScaledVector(e1, Math.cos(k) * w * s * f).addScaledVector(e2, Math.sin(k) * w * s * (both ? flat : f))); } return q; };
+      const tip = a.clone().addScaledVector(ax, L).addScaledVector(e1, w * 0.3), t1 = Math.max(0.55, 1 - w * 1.5 / L), R0 = ring(0, 1), R1 = ring(t1, 0.93), M = [], cc = a.clone().addScaledVector(ax, L / 2);
+      const T = (p, q, r, u, v, x) => { n.copy(ab.copy(q).sub(p)).cross(ac.copy(r).sub(p)).normalize(); const o = p.clone().add(q).add(r).divideScalar(3), h = cc.clone().addScaledVector(ax, o.clone().sub(cc).dot(ax)); if (n.dot(o.sub(h)) < 0) { n.negate();[q, r, v, x] = [r, q, x, v]; } for (const [z, k] of [[p, u], [q, v], [r, x]]) { pos.push(z.x, z.y, z.z); nor.push(n.x, n.y, n.z); col.push(c.r, c.g, c.b); dat.push(k, ph, gl); } }; void M;
+      for (let i = 0; i < 6; i++) { const j = (i + 1) % 6; T(R0[i], R0[j], R1[j], 0, 0, t1); T(R0[i], R1[j], R1[i], 0, t1, t1); T(R1[i], R1[j], tip, t1, t1, 1); }
+    };
+    // a bunch of them, spread about the way it grows
+    const rnd = U.rng(4711), bunch = (p, d, s, c, gl = 1, k = 9) => { const D = V(d).normalize(), u = new THREE.Vector3(0.3, 0.1, 0.9).cross(D).normalize(), v = u.clone().cross(D); for (let i = 0; i < k; i++) { const a = i * 2.4 + s * 5, sp = i ? 0.16 + 0.60 * Math.sqrt(i / k) : 0.04, l = (i ? 1.0 + 2.1 * Math.pow(rnd(), 1.4) * (1.2 - sp) : 3.5) * s, w = (i ? 0.12 + 0.13 * rnd() : 0.36) * s * (0.8 + 0.2 * l / s), q = D.clone().addScaledVector(u, Math.cos(a) * sp).addScaledVector(v, Math.sin(a) * sp).normalize(), b = V(p).addScaledVector(u, Math.cos(a) * sp * 0.9 * s).addScaledVector(v, Math.sin(a) * sp * 0.9 * s).addScaledVector(D, -0.35 * s); one(b.toArray(), b.clone().addScaledVector(q, l + 0.35 * s).toArray(), w, c.clone().offsetHSL((rnd() - 0.5) * 0.05, 0, (rnd() - 0.5) * 0.14), gl); } };
+    for (const g of gems) bunch(g.p, g.n, g.s, g.c);
+    for (const [a, b, w, ride] of big) { const an = Math.atan2((a[2] + b[2]) / 2 - cz, (a[0] + b[0]) / 2 - cx); const c = zone(an).lerp(new THREE.Color('#dce8ff'), 0.34); one(a, b, w, c, 0.7, true, ride ? 0.8 : 0.95);
+      const d = V(b).sub(V(a)).normalize(), s = new THREE.Vector3(-d.z, 0, d.x).normalize(), v = s.clone().cross(d); for (const [x, y, t0, t1, k] of [[0.95, -0.35, 0.02, 0.62, 0.55], [-0.9, -0.5, 0.0, 0.42, 0.62], [0.25, -1.0, 0.1, 0.78, 0.42]]) { const q = (t) => V(a).lerp(V(b), t).addScaledVector(s, x * w).addScaledVector(v, y * w).toArray(); one(q(t0), q(t1), w * k, c.clone().offsetHSL(x * 0.02, 0.05, y * 0.06), 0.8, true, 0.95); } }
+    // studs of crystal all over the walls, close together in veins
+    for (let i = 0; i < 230; i++) { const a = rnd() * TAU - Math.PI, y = 1 + rnd() * 9.5, vein = Math.sin(a * 5 + y * 0.8) + Math.sin(a * 11 - y * 0.5) * 0.6; if (vein < 0.35 || Math.abs(a + 2.3) < 0.25 && y < 6 || Math.abs(a - 1.92) < 0.25 && y < 6) continue; let j = 0; while (RINGS[j + 1][1] < y) j++; const f = U.lerp(RINGS[j][0], RINGS[j + 1][0], (y - RINGS[j][1]) / (RINGS[j + 1][1] - RINGS[j][1])) * 1.012, p = [cx + Math.cos(a) * R * f, cy + y, cz + Math.sin(a) * R * f], d = [-Math.cos(a) + (rnd() - 0.5) * 0.9, (rnd() - 0.5) * 0.9 - (y > 8 ? 0.6 : 0), -Math.sin(a) + (rnd() - 0.5) * 0.9], l = 0.75 + rnd() * 0.7; one(p, [p[0] + d[0] * l, p[1] + d[1] * l, p[2] + d[2] * l], 0.08 + rnd() * 0.08, zone(a, rnd() * 2 - 1), 0.8); }
+    for (const [p, s, a] of extra) bunch(p, [0, 1, 0], s, zone(a), 0.9, 6);      // (the small ones along the ways to it and from it)
+    const g = new THREE.BufferGeometry(); for (const [k, v] of [['position', pos], ['normal', nor], ['color', col], ['aK', dat]]) g.setAttribute(k, new THREE.Float32BufferAttribute(v, 3));
+    const gem = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexColors: true, uniforms: { uT: X.uT, uP, uK }, vertexShader: 'attribute vec3 aK; varying vec3 vC, vW, vN, vK; void main(){ vC = color; vN = normal; vK = aK; vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }',
+      fragmentShader: `varying vec3 vC, vW, vN, vK; uniform float uT, uK; uniform vec4 uP;\n${NOISE}
+void main(){ vec3 n = normalize(vN), v = normalize(cameraPosition-vW), r = refract(-v,n,.72); float nv = max(0.,dot(n,v)), f = pow(clamp(1.-nv,0.,1.),3.);
+ float face = .52+.30*n.y+.22*dot(n,normalize(vec3(.5,.1,-.8)));
+ vec3 s = abs(n.y) > .75 ? vec3(1.,0.,0.) : normalize(vec3(n.z,0.,-n.x)); vec3 in1 = vW+r*.28, in2 = vW+r*.7;                  // veils and cracks inside: they shift as you move
+ float veil = vn(vec2(dot(in1,s)*5.,in1.y*1.3+vK.y*40.))*.6+vn(vec2(dot(in2,s)*9.,in2.y*2.1+vK.y*70.))*.4, crack = smoothstep(.47,.5,veil)*smoothstep(.56,.51,veil);
+ float root = pow(clamp(1.-vK.x,0.,1.),2.2), t = fract(uT*.085+vK.y), run = exp(-pow((vK.x*1.05-t*1.5+.2)*5.5,2.)), beat = .5+.5*sin(uT*(.6+vK.y*.5)+vK.y*44.);
+ vec3 d = vW-uP.xyz; float you = exp(-dot(d,d)/20.)*uP.w;                                                                      // they wake where you pass
+ float k = .34+.62*face*(.75+.5*veil)+root*(.30+.22*beat)+run*.62+crack*.35+you*(1.0+.5*sin(uT*9.+vK.y*30.)*.4);
+ vec3 c = vC*k*mix(.85,1.,vK.z)+mix(vC,vec3(1.),.65)*(f*.42+you*.25*(1.-vK.x*.4)); vec2 q = floor(vec2(dot(vW,s)*6.,vW.y*6.)); float g = h1(q+floor(vK.y*99.)); c += vec3(1.)*step(.93,g)*pow(.5+.5*sin(g*700.+uT*1.6+dot(v,vec3(23.,9.,17.))),26.)*.9*smoothstep(.35,.1,length(fract(vec2(dot(vW,s)*6.,vW.y*6.))-.5));
+ gl_FragColor = vec4(c*uK, .36+dot(n,vec3(.13,.09,.20))+.04); }` })); group.add(gem);
+    // ---- the lake: what stands round it is mirrored (each bunch as a column of its colour), rings where it drips and where you go ----
+    const SP = []; { const r = U.rng(31); for (let i = 0; i < 7; i++) { const a = r() * TAU, d = 3.9 + r() * 6.5; SP.push(new THREE.Vector4(cx + Math.cos(a) * d, cz + Math.sin(a) * d, roof(d / R) - 0.6, (i + 0.5) / 7)); } }
+    const mir = gems.filter(q => q.p[1] < cy + 6 && q.n[1] > 0).slice(0, 16), mP = mir.map(q => new THREE.Vector4(q.p[0], q.p[1] - cy, q.p[2], q.s)), mC = mir.map(q => new THREE.Vector3(q.c.r, q.c.g, q.c.b));
+    const lg = new THREE.CircleGeometry(RL + 0.5, 48); lg.rotateX(-Math.PI / 2); const lake = new THREE.Mesh(lg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: X.uT, uP, uNight: X.uNight, uSp: { value: SP }, uM: { value: mP }, uMC: { value: mC }, uC: { value: new THREE.Vector3(cx, cy, cz) } }, vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }',
+      fragmentShader: `varying vec3 vW; uniform float uT, uNight; uniform vec4 uP, uSp[7], uM[${mP.length}]; uniform vec3 uMC[${mP.length}], uC;\n${NOISE}\n${DROP}
+void main(){ vec2 g = vec2(vn(vW.xz*.9+uT*.22)-.5,vn(vW.xz*.9+7.-uT*.19)-.5)*.05; float line = 0.;
+ for (int i=0;i<7;i++) { vec2 d = vW.xz-uSp[i].xy; float l = length(d), t = drop(uSp[i].w,uT).y; if (t > 0. && l < 4.) for (int k=0;k<2;k++) { float q = t-float(k)*.38; if (q < 0.) continue; float w = exp(-pow((l-q*1.15)*7.,2.))*exp(-q*1.5); g += d/max(l,.05)*w*.35; line += w; } }
+ { vec2 d = vW.xz-uP.xz; float l = length(d), k = uP.w*step(abs(uP.y-vW.y),1.6)*exp(-l*.55); float w = sin(l*7.-uT*9.)*k; g += d/max(l,.05)*w*.10; line += max(0.,w-.35)*.7; }
+ vec3 v = vW-cameraPosition; float D = length(v); v /= D; vec3 n = normalize(vec3(g.x,1.,g.y)), r = reflect(v,n); r.y = max(r.y,.04); float f = .10+.80*pow(1.-max(0.,-v.y),3.);
+ vec3 m = vec3(.17,.17,.29)*(.7+.5*r.y); { float t = 12.5/r.y; vec2 q = (vW.xz+r.xz*t-uC.xz); float o = length(q); m += mix(vec3(.55,.66,.86),vec3(.20,.24,.42),uNight)*smoothstep(4.4,2.6,o); vec2 c = q*.9, i = floor(c); m += vec3(.25,1.,.78)*step(.72,h1(i))*smoothstep(.34,.05,length(fract(c)-.5))*smoothstep(4.,5.5,o)*smoothstep(26.,16.,o)*(.4+.6*sin(uT*1.1-o*.55)); }
+ vec2 rd = normalize(r.xz+1e-4); float hs = length(r.xz); for (int i=0;i<${mP.length};i++) { vec2 q = uM[i].xz-vW.xz; float s = dot(q,rd); if (s < 0.) continue; float x = abs(q.x*rd.y-q.y*rd.x)/uM[i].w, y = (s/hs*r.y-uM[i].y)/uM[i].w; m += uMC[i]*smoothstep(1.35,.15,x+max(0.,y-.6)*.28)*smoothstep(4.0,2.6,y)*smoothstep(-1.2,.1,y)*.8; }
+ vec3 c = mix(vec3(.06,.34,.46), m, clamp(f+.25,0.,1.)); float pool = smoothstep(5.8,2.,length(vW.xz-uC.xz)); c += vec3(.55,.75,.9)*pool*(1.-uNight*.8)*(.10+.35*web(vW.xz*1.1,uT*1.2)); c += vec3(.75,.95,1.)*min(1.,line)*.6; float e = length(vW.xz-uC.xz); c += vec3(.6,.85,.95)*smoothstep(.12,.0,abs(e-${(RL - 0.25).toFixed(2)}-.22*sin(atan(vW.z-uC.z,vW.x-uC.x)*17.)-.06*sin(uT*.9)))*.18;
+ gl_FragColor = vec4(c, clamp(.42+f*.75+line*.4,0.,.96)); }` })); lake.position.set(cx, cy + WY, cz); lake.renderOrder = 3; group.add(lake);
+    // ---- points of light: glow-worms on the roof, motes in the air, the drops ----
+    const pt = (n, make, vs, fs, extra = {}) => { const p = [], k = []; for (let i = 0; i < n; i++) { const [a, b] = make(i); p.push(...a); k.push(...b); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('aK', new THREE.Float32BufferAttribute(k, 3)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, cy + 7, cz), 27); const m = new THREE.Points(g, new THREE.ShaderMaterial(Object.assign({ transparent: true, depthWrite: false, ...ADD, uniforms: { uT: X.uT, uRes: X.uRes, uC: { value: new THREE.Vector3(cx, cy, cz) }, uNight: X.uNight }, vertexShader: `attribute vec3 aK; varying vec3 vK; varying float vA; uniform float uT; uniform vec2 uRes; uniform vec3 uC;\n${DROP}\nvoid main(){ vK = aK; vec3 p = position; float s = 1.; vA = 1.; ${vs} vec4 q = viewMatrix*vec4(p,1.); gl_Position = projectionMatrix*q; gl_PointSize = clamp(s*uRes.y*projectionMatrix[1][1]*.5/max(.3,-q.z),1.5,60.); }`, fragmentShader: `varying vec3 vK; varying float vA; uniform float uT, uNight; void main(){ vec2 u = gl_PointCoord*2.-1.; float d = dot(u,u); if (d > 1.) discard; ${fs} }` }, extra))); m.renderOrder = 5; group.add(m); return m; };
+    const r2 = U.rng(977);
+    pt(330, () => { let a, f; do { a = r2() * TAU; f = 0.2 + 0.72 * Math.sqrt(r2()); } while (Math.sin(a * 3 + f * 9) + Math.sin(a * 5 - f * 14) * 0.7 < -0.2); return [[cx + Math.cos(a) * R * f, cy + roof(f) - 0.35 - r2() * 0.3, cz + Math.sin(a) * R * f], [r2(), f, a]]; }, 's = .34+.18*aK.x; vA = (.30+.70*pow(.5+.5*sin(uT*.8-aK.y*8.+aK.z*2.),2.))*(.7+.3*sin(uT*3.+aK.x*60.));', 'gl_FragColor = vec4(mix(vec3(.18,.95,.75),vec3(.35,.75,1.),vK.x)*vA*(pow(1.-d,3.)*.55+smoothstep(.16,.02,d)*1.3), 0.);');
+    pt(110, () => { const a = r2() * TAU, d = R * 0.9 * Math.sqrt(r2()); return [[cx + Math.cos(a) * d, cy + 0.8 + r2() * 9, cz + Math.sin(a) * d], [r2(), r2(), r2()]]; }, 'p += vec3(sin(uT*.23+aK.x*40.),sin(uT*.31+aK.y*40.)*.6,cos(uT*.19+aK.z*40.))*1.3; s = .07+.06*aK.x; vA = .35+.65*pow(.5+.5*sin(uT*.9+aK.y*50.),2.); vA *= smoothstep(.6,2.5,distance(p,cameraPosition));', 'gl_FragColor = vec4(mix(vec3(.75,.85,1.),vec3(.95,.70,1.),vK.z)*vA*pow(1.-d,2.)*.75, 0.);');
+    pt(7, (i) => [[SP[i].x, cy + WY, SP[i].y], [SP[i].z, SP[i].w, 0]], 'vec2 d = drop(aK.y,uT); p.y += (aK.x+.3)*(1.-d.x*d.x); s = .16; vA = step(d.x,1.);', 'gl_FragColor = vec4(vec3(.75,.92,1.)*vA*smoothstep(.9,.0,u.x*u.x*7.+u.y*u.y), 0.);');
+    // ---- daylight down the shaft: soft at its edges, dust in it; by night the moon's ----
+    const bg = new THREE.CylinderGeometry(RS * 0.92, 5.6, HT + 0.6, 40, 1, true), beam = new THREE.Mesh(bg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.BackSide, ...ADD, uniforms: { uT: X.uT, uNight: X.uNight, uC: { value: new THREE.Vector3(cx, cy, cz) } }, vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }',
+      // (its far side is drawn: how much air of the shaft your eye goes through there, from the line of sight's distance to its middle)
+      fragmentShader: `varying vec3 vW; uniform float uT, uNight; uniform vec3 uC;\n${NOISE}\nvoid main(){ vec2 a = cameraPosition.xz-uC.xz, v = normalize(vW.xz-cameraPosition.xz); float h = (vW.y-uC.y)/${HT.toFixed(1)}, R = mix(5.6,${(RS * 0.92).toFixed(2)},clamp(h,0.,1.)), x = abs(a.x*v.y-a.y*v.x)/R; float t = pow(max(0.,1.-x*x),1.6); float dust = .8+.4*vn(vec2(vW.y*.35-uT*.10,x*2.+uT*.05)); gl_FragColor = vec4(mix(vec3(.62,.72,.88),vec3(.20,.26,.46),uNight)*t*dust*(.10+.20*smoothstep(0.,1.,h)), 0.); }` })); beam.position.set(cx, cy + HT / 2 - 0.3, cz); beam.renderOrder = 6; group.add(beam);
+    group.traverse(o => { o.raycast = () => {}; o.userData.nomirror = undefined; }); W.group.add(group); W.cavern = { group, big, uP };
+    let glow = 0; W.dyn.push({ update: (dt) => { const p = Game.player.pos, near = Math.abs(p.x - cx) < 95 && Math.abs(p.z - cz) < 95; group.visible = near || !!window.CAVESHOW; if (!near) return; const v = Game.player.vel, sp = Math.hypot(v.x, v.z); glow = U.damp(glow, U.clamp(0.45 + sp * 0.07, 0, 1.25), 2.5, dt); uP.value.set(p.x, p.y + 0.8, p.z, glow); } });
+  }
+  function build(o) {
+    const { W, H, K, extra } = o, [cx, cy, cz] = C; rock(o); living(W, extra);
+    for (const g of gems) if (g.n[1] > 0.5) { const s = g.s, p = g.p; W.boxes.push({ x0: p[0] - 0.62 * s, y0: p[1] - 0.5, z0: p[2] - 0.62 * s, x1: p[0] + 0.62 * s, y1: p[1] + 2.6 * s, z1: p[2] + 0.62 * s, tag: 'crystal' }); H.sound(p[0], cy, p[2], 3.2, 'chime'); }
+    // the giants: two to ride, the others solid as far up as you reach
+    for (const [a, b, w, ride] of big) { const at = (t, dy = 0) => V3(U.lerp(a[0], b[0], t), U.lerp(a[1], b[1], t) + dy, U.lerp(a[2], b[2], t)); if (ride) { const P = []; for (let i = 0; i <= 12; i++) { const q = at(0.03 + 0.80 * i / 12, w * 0.68); P.push([q.x, q.y, q.z]); } K.rail(P, { hidden: true, round: 0, voice: 'crystal' }); H.line(P.filter((_, i) => i % 4 === 0).map(q => [q[0], q[2]]), 0); continue; }
+      const L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), n = Math.ceil(L / 0.8); for (let i = 0; i < n; i++) { const q = at((i + 0.5) / n), f = Math.hypot(q.x - cx, q.z - cz) > RI ? gal(Math.atan2(q.z - cz, q.x - cx)) || 0 : 0; if (q.y - w > cy + f + 2.4) break; const h = w * 0.8 + 0.1; W.boxes.push({ x0: q.x - h, y0: q.y - w, z0: q.z - h, x1: q.x + h, y1: q.y + w * 0.7, z1: q.z + h, tag: 'crystal' }); } }
+  }
+  return { R, HT, RL, RS, RINGS, plan, build, rockMat, zone, get C() { return C; } };
+})();
+
+// ============================================================
 //  THE QUARRY AND ITS MINE. Above the forest pale stone is cut out of the mountain in steps eight metres high, with a green
 //  pool at the bottom, haul ramps from step to step, a gallery on square pillars, cranes, cables and a crusher. From its floor
 //  an old mine railway runs down under the forest and through the crag: at three places the line divides, and you choose
@@ -13840,7 +13994,7 @@ const Quarry = (() => {
   const TAU = Math.PI * 2, Q = [-402, -746, -202, -666], FL = 72, RIM = 111, LV = [80, 88, 96, 104], AZ = -682, HW = 3.1, HH = 4.8, SHAFT = [-378, -594, -370, -586];
   const N = { outlineT: 0, edges: false }, NS = { outlineT: 0, edges: false, solid: false }, thin = { outlineT: 0.03, edges: false }, I4 = new THREE.Matrix4(), meshOf = (parts, o) => solid(parts, o);
   // underground rooms: middle [x, floor, z], radius, height
-  const ROOMS = { J1: { c: [-424, 68, -640], r: 8.5, h: 8.2 }, C: { c: [-374, 56, -590], r: 19, h: 12.6 }, J2: { c: [-412, 50, -500], r: 9, h: 6.6 }, J3: { c: [-388, 48, -440], r: 8.5, h: 9 }, J4: { c: [-366, 40, -354], r: 8, h: 9 } };
+  const ROOMS = { J1: { c: [-424, 68, -640], r: 8.5, h: 8.2 }, C: { c: [-374, 56, -590], r: Cavern.R, h: Cavern.HT }, J2: { c: [-412, 50, -500], r: 9, h: 6.6 }, J3: { c: [-388, 48, -440], r: 8.5, h: 9 }, J4: { c: [-366, 40, -354], r: 8, h: 9 } };
   // the ways between them, downhill: [from, to, points between, tone of the rock]
   const WAYS = [
     ['IN', 'J1', [[-401.6, 72, -682], [-410, 72, -681], [-419, 70.6, -671], [-424, 69, -656]], 0],
@@ -13895,9 +14049,9 @@ const Quarry = (() => {
   function build(H) {
     const { K, W, B, F, S } = H, r = U.rng(8128), T = Gracht.kit(H, r), { frame, solid, stair, deco, fine } = T, put = H.put, SH = H.SH, V = (a) => V3(a[0], a[1], a[2]);
     // a triangle underground: its colour with the lamps' light in it. glow: shines by itself
-    const _c = new THREE.Color(), tri = (a, b, c, col, glow = 0) => {
+    let bk = 'cave'; const _c = new THREE.Color(), tri = (a, b, c, col, glow = 0) => {
       let ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz); if (l < 1e-6) return; nx /= l; ny /= l; nz /= l; _c.set(col);
-      const b2 = B.bucket('cave', (a[0] + b[0] + c[0]) / 3, (a[2] + b[2] + c[2]) / 3);
+      const b2 = B.bucket(bk, (a[0] + b[0] + c[0]) / 3, (a[2] + b[2] + c[2]) / 3);
       for (const p of [a, b, c]) { let R = 0.23, G = 0.22, L = 0.28; if (glow) { const f = glow * (0.72 + 0.28 * (nx * 0.4 + ny * 0.7 + nz * 0.5)); R = G = L = f; } else for (const q of LG.get(Math.floor(p[0] / 12) + ',' + Math.floor(p[2] / 12)) || []) { const dx = q[0] - p[0], dy = q[1] - p[1], dz = q[2] - p[2], d = Math.hypot(dx, dy, dz); if (d > q[6]) continue; const at = (1 - d / q[6]) * (1 - d / q[6]) * 1.75, nl = Math.max(0.22, (dx * nx + dy * ny + dz * nz) / (d + 0.01) * 0.85 + 0.15); R += q[3] * at * nl; G += q[4] * at * nl; L += q[5] * at * nl; }
         b2.pos.push(p[0], p[1], p[2]); b2.nor.push(nx, ny, nz); b2.col.push(Math.min(1.25, _c.r * R), Math.min(1.25, _c.g * G), Math.min(1.25, _c.b * L)); b2.uv.push(0, 0); } };
     const quad = (a, b, c, d, col, glow) => { tri(a, b, c, col, glow); tri(a, c, d, col, glow); };
@@ -13913,12 +14067,9 @@ const Quarry = (() => {
     const lanterns = [];
     LINES.forEach((L, li) => { const n = L.P.length; for (let i = 3, k = 0; i < n - 1; i += 4, k++) { const p = L.P[i], [ux, uz] = dirAt(L.P, i), s = k % 2 ? 1 : -1, x = p[0] - uz * s * (HW - 0.35), z = p[2] + ux * s * (HW - 0.35); lanterns.push([x, p[1] + 3.0, z, ux, uz]); lampAt(x, p[1] + 3.0, z, WARM, 12.5); } if (!ROOMS[L.a]) lampAt(L.P[0][0], L.P[0][1] + 2.6, L.P[0][2], DAY, 17); if (!ROOMS[L.b]) { const q = L.P[n - 1]; lampAt(q[0], q[1] + 2.6, q[2], DAY, 17); } void li; });
     const hang = []; for (const k in ROOMS) { const R = ROOMS[k]; if (k === 'C') continue; hang.push([R.c[0], R.c[1] + Math.min(5.4, R.h - 2), R.c[2], R.h]); lampAt(R.c[0], R.c[1] + Math.min(5.0, R.h - 2.4), R.c[2], WARM, 15); }
-    // crystals: clusters of six-sided spikes, violet, blue, rose
-    const CC = ROOMS.C.c, GEM = [['#a07cf0', 1.0], ['#5fc4f0', 1.0], ['#e88ac8', 0.95]], clusters = [];
-    for (const [a, d, s, g] of [[0.5, 16.8, 1.5, 0], [1.35, 17.2, 1.0, 1], [2.2, 16.4, 1.7, 1], [3.3, 17.0, 1.3, 0], [4.35, 16.6, 1.6, 2], [5.4, 17.2, 1.1, 0], [0.2, 6.0, 1.25, 1], [2.75, 6.3, 1.5, 0], [1.6, 7.0, 0.8, 2], [4.6, 6.6, 1.0, 1]]) { const p = [CC[0] + Math.cos(a) * d, d < 10 ? CC[1] - 0.5 : CC[1], CC[2] + Math.sin(a) * d]; clusters.push([p, s, g, a, d]); lampAt(p[0] - Math.cos(a) * (d > 10 ? 1.5 : 0), p[1] + 2.2 * s, p[2] - Math.sin(a) * (d > 10 ? 1.5 : 0), GEM[g][0], 13); }
-    lampAt(CC[0], CC[1] + 9.5, CC[2], '#e8f2ff', 16);
+    const CC = ROOMS.C.c; Cavern.plan(CC, lampAt, r);      // (the crystal cave: cavern.js)
     // a few smaller ones along the way there and on
-    const spikes = []; for (const li of [2, 3]) { const L = LINES[li]; for (let i = 4; i < L.P.length - 3; i += 5) { const p = L.P[i], [ux, uz] = dirAt(L.P, i), s = i % 2 ? 1 : -1; const q = [p[0] - uz * s * (HW - 0.2), p[1], p[2] + ux * s * (HW - 0.2)]; spikes.push([q, 0.42 + r() * 0.2, i % 3]); lampAt(q[0], q[1] + 0.9, q[2], GEM[i % 3][0], 7); } }
+    const spikes = []; for (const li of [2, 3]) { const L = LINES[li]; for (let i = 4; i < L.P.length - 3; i += 5) { const p = L.P[i], [ux, uz] = dirAt(L.P, i), s = i % 2 ? 1 : -1; const q = [p[0] - uz * s * (HW - 0.2), p[1], p[2] + ux * s * (HW - 0.2)]; const a = [2.4, -1.4, 0][i % 3]; spikes.push([q, 0.36 + r() * 0.2, a]); lampAt(q[0], q[1] + 0.9, q[2], '#' + Cavern.zone(a).getHexString(), 7); } }
 
     // ---- the ways: floor, walls and roof hewn from the rock, timber sets, the track ----
     const SEC = [[-HW, 0], [-HW - 0.2, 1.7], [-HW, 3.2], [-HW * 0.6, 4.35], [0, HH], [HW * 0.6, 4.35], [HW, 3.2], [HW + 0.2, 1.7], [HW, 0]], inRoom = (x, z, y, m = 0) => { for (const k in ROOMS) { const R = ROOMS[k]; if (Math.abs(y - R.c[1]) < 8 && Math.hypot(x - R.c[0], z - R.c[2]) < R.r + m) return k; } return null; };
@@ -13944,31 +14095,24 @@ const Quarry = (() => {
     // ---- the rooms ----
     for (const k in ROOMS) {
       const R = ROOMS[k], c = R.c, col = TONE[k === 'C' || k === 'J2' ? 2 : k === 'J1' ? 1 : 3], ops = []; for (const L of LINES) { if (L.a === k) ops.push([L, 0]); if (L.b === k) ops.push([L, L.P.length - 1]); }
-      const oa = ops.map(([L, i]) => Math.atan2(L.P[i][2] - c[2], L.P[i][0] - c[0])), al = D[k][1], A = [], near = (a, m) => oa.some(o => { let d = Math.abs(a - o) % TAU; if (d > Math.PI) d = TAU - d; return d < al + m; }), nA = k === 'C' ? 34 : 20;
+      const oa = ops.map(([L, i]) => Math.atan2(L.P[i][2] - c[2], L.P[i][0] - c[0])), al = D[k][1], A = [], near = (a, m) => oa.some(o => { let d = Math.abs(a - o) % TAU; if (d > Math.PI) d = TAU - d; return d < al + m; }), nA = k === 'C' ? 46 : 20; bk = k === 'C' ? 'cavern' : 'cave';
       for (let i = 0; i < nA; i++) { const a = -Math.PI + (i + 0.5) / nA * TAU; if (!near(a, 0.10)) A.push(a); } for (const o of oa) for (const s of [-1, 1]) { let a = o + s * al; if (a > Math.PI) a -= TAU; if (a <= -Math.PI) a += TAU; A.push(a); } A.sort((p, q) => p - q);
-      const rings = k === 'C' ? [[1, 0], [1.02, 2.5], [1, 5.05], [0.9, 7.6], [0.62, 10.2], [0.18, R.h]] : [[1, 0], [1.02, 2.5], [1, 5.05], [0.86, 5.05 + (R.h - 5.05) * 0.55], [0.45, 5.05 + (R.h - 5.05) * 0.92], [0.0, R.h]];
-      const pt = (a, j, i) => { const [f, y] = rings[j], e = j === 0 || j === 2 || (k === 'C' && j === 5) || near(a, 0.02) && j < 3 ? 0 : 1; return [c[0] + Math.cos(a) * R.r * f * (1 + e * jit(i, j * 5) * 0.045), c[1] + y + e * jit(i + 9, j) * 0.25, c[2] + Math.sin(a) * R.r * f * (1 + e * jit(i, j * 5) * 0.045)]; };
+      const rings = k === 'C' ? Cavern.RINGS : [[1, 0], [1.02, 2.5], [1, 5.05], [0.86, 5.05 + (R.h - 5.05) * 0.55], [0.45, 5.05 + (R.h - 5.05) * 0.92], [0.0, R.h]];
+      const pt = (a, j, i) => { const [f, y] = rings[j], e = j === 0 || j === 2 || (k === 'C' && j === rings.length - 1) || near(a, 0.02) && j < 3 ? 0 : 1; return [c[0] + Math.cos(a) * R.r * f * (1 + e * jit(i, j * 5) * (k === 'C' && j > 2 ? 0.03 : 0.045)), c[1] + y + e * jit(i + 9, j) * 0.25, c[2] + Math.sin(a) * R.r * f * (1 + e * jit(i, j * 5) * (k === 'C' && j > 2 ? 0.03 : 0.045))]; };
       const eye = [c[0], c[1] + 3, c[2]]; for (let i = 0; i < A.length; i++) { const a = A[i], b = A[(i + 1) % A.length] + (i === A.length - 1 ? TAU : 0), i2 = (i + 1) % A.length, open = near((a + b) / 2, -0.02);
-        for (let j = 0; j < 5; j++) { if (open && j < 2) continue; facing(pt(a, j, i), pt(b, j, i2), pt(b, j + 1, i2), pt(a, j + 1, i), eye, col[Math.floor((jit(i + j * 11, j + 3) + 1) * 1.999) % 4]); }
-        if (!open) { const L = (b - a) * R.r, m = Math.max(1, Math.ceil(L / 1.0)); for (let q = 0; q < m; q++) { const t = U.lerp(a, b, (q + 0.5) / m); wallBox(c[0] + Math.cos(t) * (R.r + 0.45), c[2] + Math.sin(t) * (R.r + 0.45), c[1] - 4, c[1] + 5.2, 0.55); } } }
+        for (let j = 0; j < rings.length - 1; j++) { if (open && j < 2) continue; facing(pt(a, j, i), pt(b, j, i2), pt(b, j + 1, i2), pt(a, j + 1, i), eye, col[k === 'C' && j > 4 ? j % 2 : Math.floor((jit(i + j * 11, j + 3) + 1) * 1.999) % 4]); }
+        if (!open) { const L = (b - a) * R.r, m = Math.max(1, Math.ceil(L / 1.0)); for (let q = 0; q < m; q++) { const t = U.lerp(a, b, (q + 0.5) / m); wallBox(c[0] + Math.cos(t) * (R.r + 0.45), c[2] + Math.sin(t) * (R.r + 0.45), c[1] - 4, c[1] + (k === 'C' ? 10 : 5.2), 0.55); } } }
       // round each opening: from the vault of the way to the square corner of the room's wall; posts and a beam in front
       ops.forEach(([L, i], q) => { const p = L.P[i], u = L.U[i], ww = HW + 0.3, OUT = [[-ww, 0], [-ww, 1.7], [-ww, 3.2], [-ww, 5.05], [0, 5.05], [ww, 5.05], [ww, 3.2], [ww, 1.7], [ww, 0]]; for (let e = 0; e < 8; e++) facing(L.R[i][e], L.R[i][e + 1], at(p, u, ...OUT[e + 1]), at(p, u, ...OUT[e]), eye, col[e % 4]); void q; const o = oa[q], n2 = [-Math.sin(o), Math.cos(o)], f = [p[0] - Math.cos(o) * 0.22, p[1], p[2] - Math.sin(o) * 0.22]; for (const s of [-1, 1]) cb([f[0] + n2[0] * s * (HW + 0.05), f[1] + 2.2, f[2] + n2[1] * s * (HW + 0.05)], n2, 0.24, 2.2, 0.24, WOOD); cb([f[0], f[1] + 4.55, f[2]], n2, HW + 0.75, 0.26, 0.27, WD2); });
       if (k !== 'C') { for (let i = 0; i < 24; i++) { const a = i / 24 * TAU, b = (i + 1) / 24 * TAU, e = R.r + 0.1; for (const [f0, f1] of [[0, 0.5], [0.5, 1]]) facing([c[0] + Math.cos(a) * e * f0, c[1] - 0.01, c[2] + Math.sin(a) * e * f0], [c[0] + Math.cos(b) * e * f0, c[1] - 0.01, c[2] + Math.sin(b) * e * f0], [c[0] + Math.cos(b) * e * f1, c[1] - 0.01, c[2] + Math.sin(b) * e * f1], [c[0] + Math.cos(a) * e * f1, c[1] - 0.01, c[2] + Math.sin(a) * e * f1], [c[0], c[1] + 9, c[2]], i % 2 ? '#7a6e60' : '#74685c'); } for (let q = 0; q < 4; q++) { const a = q * Math.PI / 4, e = R.r * 0.97; S.add(c[0] - Math.cos(a) * e, c[1], c[2] - Math.sin(a) * e, c[0] + Math.cos(a) * e, c[1], c[2] + Math.sin(a) * e, R.r * 0.42); } }
-      W.camBoxes.push({ x0: c[0] - R.r * 0.8, y0: c[1] + R.h - 1.2, z0: c[2] - R.r * 0.8, x1: c[0] + R.r * 0.8, y1: c[1] + R.h + 0.6, z1: c[2] + R.r * 0.8 }); (W.indoor = W.indoor || []).push([c[0] - R.r, c[2] - R.r, c[0] + R.r, c[2] + R.r, c[1] + R.h]);
+      W.camBoxes.push({ x0: c[0] - R.r * 0.8, y0: c[1] + (k === 'C' ? 10.6 : R.h - 1.2), z0: c[2] - R.r * 0.8, x1: c[0] + R.r * 0.8, y1: c[1] + R.h + 0.6, z1: c[2] + R.r * 0.8 }); (W.indoor = W.indoor || []).push([c[0] - R.r, c[2] - R.r, c[0] + R.r, c[2] + R.r, c[1] + R.h]);
     }
     for (const [x, y, z, h] of hang) { cb([x, y, z], [1, 0], 0.3, 0.3, 0.3, '#fff2cc', 1.25); cb([x, y + 0.36, z], [1, 0], 0.42, 0.06, 0.42, '#33333a'); cb([x, (y + 0.4 + ROOMS.J1.c[1] * 0 + y + 3) / 2, z], [1, 0], 0.03, 1.3, 0.03, '#33333a'); void h; }
 
     // ---- the crystal cave: a path round a lake, the track across it on a trestle, daylight from an old shaft ----
-    { const [cx, cy, cz] = CC, RL = 9.6, R0 = ROOMS.C.r, nR = 30, wy = cy - 0.3, bd = 0.62;      // (shallow: you ride through it)
-      for (let i = 0; i < nR; i++) { const a = i / nR * TAU, b = (i + 1) / nR * TAU, m = (a + b) / 2, p = (q, e, y) => [cx + Math.cos(q) * e, y, cz + Math.sin(q) * e], up = [cx, cy + 9, cz]; facing(p(a, RL, cy), p(b, RL, cy), p(b, 14.5, cy), p(a, 14.5, cy), up, i % 2 ? '#8886a0' : '#7e7c96'); facing(p(a, 14.5, cy), p(b, 14.5, cy), p(b, R0 + 0.2, cy), p(a, R0 + 0.2, cy), up, i % 2 ? '#7a788e' : '#82809a'); facing(p(a, RL, cy), p(b, RL, cy), p(b, RL - 1.5, cy - bd), p(a, RL - 1.5, cy - bd), up, '#6a7a98'); for (const [f0, f1] of [[0, 4], [4, RL - 1.5]]) facing(p(a, f0, cy - bd), p(b, f0, cy - bd), p(b, f1, cy - bd), p(a, f1, cy - bd), up, i % 2 ? '#3f7a9a' : '#4a84a2');
-        S.add(...p(a - 0.02, (RL + R0) / 2, cy), ...p(b + 0.02, (RL + R0) / 2, cy), (R0 - RL) / 2 + 0.2); S.add(...p(m, RL - 1.5, cy - bd), ...p(m, RL + 0.05, cy), 1.1); }
-      S.add(cx - RL + 1, cy - bd, cz, cx + RL - 1, cy - bd, cz, RL * 0.75); S.add(cx, cy - bd, cz - RL + 1, cx, cy - bd, cz + RL - 1, RL * 0.6); W.waters.push({ x0: cx - RL + 0.3, z0: cz - RL + 0.3, x1: cx + RL - 0.3, z1: cz + RL - 0.3, y: wy, cave: true });
-      { const g = new THREE.CircleGeometry(RL, 40); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x3f9fc0, transparent: true, opacity: 0.55, depthWrite: false })); m.position.set(cx, wy, cz); m.renderOrder = 3; const e = { x: cx, z: cz, mesh: m }; (W.cellExtras = W.cellExtras || []).push(e); const g2 = new THREE.CylinderGeometry(3.1, 5.4, 15.5, 20, 1, true), bm = new THREE.MeshBasicMaterial({ color: 0xcfe8ff, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }), beam = new THREE.Mesh(g2, bm); beam.position.set(cx, cy + 7.4, cz); beam.renderOrder = 6; W.cellExtras.push({ x: cx, z: cz, mesh: beam }); W.dyn.push({ update: () => { if (Math.abs(Game.player.pos.x - cx) > 80) return; bm.opacity = 0.13 * (1 - (Paint.on ? Paint.X.uNight.value : 0) * 0.85); } }); }
-      const spike = (p, s, g, lean = 0, dir = 0) => { const n = 6; const one = (x, z, h, w, tx, tz, c, gl) => { const top = [], bot = []; for (let i = 0; i < n; i++) { const a = i / n * TAU + x; bot.push([p[0] + x + Math.cos(a) * w, p[1] - 0.6, p[2] + z + Math.sin(a) * w]); top.push([p[0] + x + Math.cos(a) * w * 0.86 + tx * h, p[1] + h * 0.8, p[2] + z + Math.sin(a) * w * 0.86 + tz * h]); } const tip = [p[0] + x + tx * h * 1.2, p[1] + h, p[2] + z + tz * h * 1.2]; for (let i = 0; i < n; i++) { const j = (i + 1) % n, ax = [p[0] + x + tx * h * 0.5, 0, p[2] + z + tz * h * 0.5], tp = [p[0] + x + tx * h, 0, p[2] + z + tz * h], f = gl * (0.72 + 0.38 * ((i * 5) % n) / n); const sm = [(bot[i][0] + bot[j][0] + top[i][0] + top[j][0]) / 4, (bot[i][1] + top[i][1]) / 2, (bot[i][2] + bot[j][2] + top[i][2] + top[j][2]) / 4]; facing(bot[i], bot[j], top[j], top[i], [ax[0] + (sm[0] - ax[0]) * 9, sm[1], ax[2] + (sm[2] - ax[2]) * 9], c, f); const e = [(top[i][0] + top[j][0]) / 2, top[i][1], (top[i][2] + top[j][2]) / 2]; facing(top[i], top[j], tip, tip, [tp[0] + (e[0] - tp[0]) * 9, tip[1] + 3, tp[2] + (e[2] - tp[2]) * 9], c, f * 1.18); } };
-        const [c, gl] = GEM[g]; one(0, 0, 3.4 * s, 0.46 * s, lean * Math.cos(dir), lean * Math.sin(dir), c, gl); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + s * 3, h = (1.1 + ((i * 7) % 5) * 0.38) * s; one(Math.cos(a) * 0.62 * s, Math.sin(a) * 0.62 * s, h, 0.25 * s, Math.cos(a) * 0.32 + lean * 0.5 * Math.cos(dir), Math.sin(a) * 0.32 + lean * 0.5 * Math.sin(dir), i % 3 === 2 ? GEM[(g + 1) % 3][0] : c, gl * 0.95); } };
-      for (const [p, s, g, a, d] of clusters) { spike(p, s, g, d > 10 ? 0.22 : 0, a + Math.PI); W.boxes.push({ x0: p[0] - 0.7 * s, y0: p[1] - 1, z0: p[2] - 0.7 * s, x1: p[0] + 0.7 * s, y1: p[1] + 2.4 * s, z1: p[2] + 0.7 * s, tag: 'crystal' }); H.sound(p[0], cy, p[2], 3.2, 'chime'); } for (const [p, s, g] of spikes) spike(p, s, g);
+    { const [cx, cy, cz] = CC; bk = 'cavern'; Cavern.build({ H, W, S, K, tri, facing, jit, extra: spikes }); bk = 'cave';
       // the shaft: a round hole up through the ground, a low wall about its mouth, the old winding frame over it
-      { const yt = prep.shaftY, y0 = cy + ROOMS.C.h, rs = ROOMS.C.r * 0.18, n = 34, eye = [cx, (y0 + yt) / 2, cz]; for (let i = 0; i < n; i++) { const a = -Math.PI + (i + 0.5) / n * TAU, b = a + TAU / n, m = 4; for (let j = 0; j < m; j++) { const ya = U.lerp(y0 - 0.1, yt + 0.05, j / m), yb = U.lerp(y0 - 0.1, yt + 0.05, (j + 1) / m), q = (t, y) => [cx + Math.cos(t) * rs, y, cz + Math.sin(t) * rs], g = 0.30 + 0.5 * (j + 0.5) / m; facing(q(a, ya), q(b, ya), q(b, yb), q(a, yb), eye, j % 2 ? '#8f8c9a' : '#9a96a2', g); } }
+      { const yt = prep.shaftY, y0 = cy + ROOMS.C.h, rs = Cavern.RS, n = 34, eye = [cx, (y0 + yt) / 2, cz]; for (let i = 0; i < n; i++) { const a = -Math.PI + (i + 0.5) / n * TAU, b = a + TAU / n, m = 4; for (let j = 0; j < m; j++) { const ya = U.lerp(y0 - 0.1, yt + 0.05, j / m), yb = U.lerp(y0 - 0.1, yt + 0.05, (j + 1) / m), q = (t, y) => [cx + Math.cos(t) * rs, y, cz + Math.sin(t) * rs], g = 0.30 + 0.5 * (j + 0.5) / m; facing(q(a, ya), q(b, ya), q(b, yb), q(a, yb), eye, j % 2 ? '#8f8c9a' : '#9a96a2', g); } }
         const sh = new THREE.Shape(); sh.moveTo(-4, -4); sh.lineTo(4, -4); sh.lineTo(4, 4); sh.lineTo(-4, 4); sh.closePath(); const ho = new THREE.Path(); ho.absarc(0, 0, rs, 0, TAU, true); sh.holes.push(ho); const g = new THREE.ShapeGeometry(sh, 22); g.rotateX(-Math.PI / 2); g.userData.wedge = true; B.add(g, I4.clone().setPosition(cx, yt + 0.02, cz), '#8f9a72', 'gravel', NS);
         for (const [a, b, c2, d2] of [[-4, -4, 4, -2.7], [-4, 2.7, 4, 4], [-4, -2.7, -2.7, 2.7], [2.7, -2.7, 4, 2.7]]) W.boxes.push({ x0: cx + a, y0: yt - 3, z0: cz + b, x1: cx + c2, y1: yt + 0.02, z1: cz + d2, tag: 'ground' }); for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; if (i === 4 || i === 12) continue; const x = cx + Math.cos(a) * (rs + 0.28), z = cz + Math.sin(a) * (rs + 0.28); deco(() => B.add(new THREE.BoxGeometry(0.55, 0.8, 1.42), new THREE.Matrix4().makeRotationY(-a).setPosition(x, yt + 0.4, z), i % 2 ? '#a39a8a' : '#b3aa98', 'brick', thin)); W.boxes.push({ x0: x - 0.5, y0: yt - 0.5, z0: z - 0.5, x1: x + 0.5, y1: yt + 0.8, z1: z + 0.5, tag: 'ledge' }); }
         for (const [i0, i1] of [[4.6, 11.4], [12.6, 19.4]]) { const P = []; for (let k = 0; k <= 8; k++) { const a = U.lerp(i0, i1, k / 8) / 16 * TAU; P.push([cx + Math.cos(a) * (rs + 0.28), yt + 0.84, cz + Math.sin(a) * (rs + 0.28)]); } K.rail(P, { hidden: true, round: 0, voice: 'stone' }); }
@@ -13998,8 +14142,8 @@ const Quarry = (() => {
 
     pit();
     carts();
-    H.standers([[ROOMS.J1.c[0] + 3.5, ROOMS.J1.c[2] + 4.5, 2.4, ROOMS.J1.c[1]], [ROOMS.J3.c[0] + 5, ROOMS.J3.c[2] + 3, -1.8, ROOMS.J3.c[1]], [CC[0] - 13, CC[2] + 4, 1.4, CC[1]]], 'docks');
-    for (const [k, R] of Object.entries(ROOMS)) W.spots.push({ key: k === 'C' ? 'crystal' : 'mine', x: R.c[0], y: R.c[1], z: R.c[2], r: k === 'C' ? 36 : 64, inner: k === 'C' ? 20 : 40, w: 0 });
+    H.standers([[ROOMS.J1.c[0] + 3.5, ROOMS.J1.c[2] + 4.5, 2.4, ROOMS.J1.c[1]], [ROOMS.J3.c[0] + 5, ROOMS.J3.c[2] + 3, -1.8, ROOMS.J3.c[1]], [CC[0] - 16, CC[2] + 4, 1.4, CC[1]]], 'docks');
+    for (const [k, R] of Object.entries(ROOMS)) W.spots.push({ key: k === 'C' ? 'crystal' : 'mine', x: R.c[0], y: R.c[1], z: R.c[2], r: k === 'C' ? 40 : 64, inner: k === 'C' ? 24 : 40, w: 0 });
     { const L = LINES[1].P, p = L[Math.floor(L.length / 2)]; W.spots.push({ key: 'mine', x: p[0], y: p[1], z: p[2], r: 50, inner: 30, w: 0 }); } W.spots.push({ key: 'mine', x: -410, y: 71, z: -676, r: 26, inner: 10, w: 0 });
     W.spots.push({ key: 'quarry', x: -300, y: 84, z: -704, r: 130, inner: 88, w: 0, tall: true });
 
