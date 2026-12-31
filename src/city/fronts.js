@@ -6,7 +6,7 @@
 // ============================================================
 // (block and quarter: 0 north-west, 1 north-east, 2 south-west, 3 south-east; and the side its front is on. They used to wait for a lot
 // at the south edge of their own block: on the compact map only three found one, and the other nine were never built)
-const LOT_LAND = { '1,2,2': ['museum', 's'], '1,2,3': ['radio', 's'], '1,3,3': ['arcade', 'e'], '1,4,0': ['post', 'n'], '2,3,0': ['hotel', 's'], '2,4,0': ['cinema', 'n'], '2,4,1': ['bank', 'n'], '2,4,2': ['opera', 's'], '2,4,3': ['theatre', 's'], '3,4,0': ['library', 'n'], '3,4,2': ['diner', 's'], '3,4,3': ['baths', 's'] };
+const LOT_LAND = { '1,3,1': ['museum', 'e'], '1,3,0': ['radio', 'w'], '1,3,3': ['arcade', 'e'], '1,4,0': ['post', 'n'], '2,3,0': ['hotel', 's'], '2,4,0': ['cinema', 'n'], '2,4,1': ['bank', 'n'], '2,4,2': ['opera', 's'], '2,4,3': ['theatre', 's'], '3,4,0': ['library', 'n'], '3,4,2': ['diner', 's'], '3,4,3': ['baths', 's'] };
 const BIZ_SHOPS = [['BAKERY', '#f2e2c0', '#7a3a2a'], ['CAFÉ', '#2f5f4a', '#f6f1e7'], ['BOOKS', '#3a4a7a', '#f2ead8'], ['FLOWERS', '#d9779a', '#fff6e0'], ['PHARMACY', '#f6f1e7', '#2f8f4a'], ['MUSIC', '#1b1a24', '#f2c14e'], ['TOYS', '#f2c14e', '#c4302b'], ['BIKES', '#2f8f9d', '#f6f1e7'], ['TAILOR', '#5a3a5a', '#f2e2c0'], ['NOODLES', '#c4302b', '#fff1c4']];
 const LAND_STYLE = { museum: 'steps', library: 'arcade', hotel: 'band', cinema: 'band', bank: 'steps', theatre: 'steps', diner: 'band', post: 'band', arcade: 'band', radio: 'lobby', baths: 'steps', opera: 'steps' };
 

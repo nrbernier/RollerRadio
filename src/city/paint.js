@@ -17,7 +17,7 @@ const Paint = (() => {
     uSunK: V(1), uGlowK: V(1), uNight: V(0), uLampK: V(0), uT: V(0), uCellR: V(360), uGold: V(0),
     uSh: V(null), uSh2: V(null), uShM: V(new THREE.Matrix4()), uSh2M: V(new THREE.Matrix4()), uShPx: V(1 / 2048),
     uLamps: V(Array.from({ length: 8 }, () => new THREE.Vector4(0, -999, 0, 1))), uLampO: V(null),
-    uRef: V(null), uRes: V(new THREE.Vector2(1, 1)), uRefY: V(-999), uTop: V(new THREE.Color()), uHor: V(new THREE.Color()),
+    uRef: V(null), uRes: V(new THREE.Vector2(1, 1)), uRefY: V(-999), uMono: V(0), uTop: V(new THREE.Color()), uHor: V(new THREE.Color()),
     uWet: V(0), uSnow: V(0), uRain: V(0), uOver: V(0), uMist: V(0), uBow: V(0), uFlash: V(0), uAurora: V(0), uStars: V(0), uSkyT: V(null), uSkyM: V(new THREE.Matrix4()), uTrail: V(null), uWood: V(null), uWoodR: V(new THREE.Vector4(0, 0, 0, 0)), uSeas: V(new THREE.Vector4(0, 0, 0, 0)), uIce: V(new THREE.Vector4(0, 0, 1, 0))      // (weather.js; uIce: the frozen pond's middle, radius, how frozen)
   };
   // what each material is, for the patterns below
@@ -484,7 +484,7 @@ void main(){ vec3 p=normalize(vP); float h=p.y; vec3 hz=mix(uHor,vec3(1.,.80,.56
  c+=uFlash*vec3(.22,.25,.34)*(.5+uOver*.5);
  gl_FragColor=vec4(c,0.); }`;
   // ink, contact shade, glow, grade
-  const POST = `varying vec2 vUv; uniform sampler2D tC,tB; uniform highp sampler2D tD; uniform vec2 uPx; uniform float uNear,uFarP,uNight,uW,uFr,uAO,uWat,uMist;
+  const POST = `varying vec2 vUv; uniform sampler2D tC,tB; uniform highp sampler2D tD; uniform vec2 uPx; uniform float uMono; uniform float uNear,uFarP,uNight,uW,uFr,uAO,uWat,uMist;
 float iz(vec2 u){ float z=texture2D(tD,u).r; return (uFarP-z*(uFarP-uNear))/(uNear*uFarP); }          // 1/depth: straight across any flat face, so only real edges bend it
 float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
 void main(){ vec4 c=texture2D(tC,vUv); float q=iz(vUv), z=1./q; vec2 o=uPx*uW*mix(1.,.62,smoothstep(12.,90.,z)), ox=vec2(o.x,0.), oy=vec2(0.,o.y);
@@ -494,7 +494,7 @@ void main(){ vec4 c=texture2D(tC,vUv); float q=iz(vUv), z=1./q; vec2 o=uPx*uW*mi
  float zn=1./max(q,max(max(ql,qr),max(qt,qb))); edge*=1.-smoothstep(14.,160.,zn)*.93; if(zn>1500.) edge=0.; edge*=exp(-uMist*max(0.,zn-3.)); vec3 col=c.rgb;
  if(uAO>.5&&z<120.){ float ao=0.,ro=ign(gl_FragCoord.xy+5.588*uFr)*6.283,R=1.1*q; for(int i=0;i<6;i++){ float an=ro+float(i)*2.4; vec2 u=vec2(cos(an),sin(an))*R*sqrt((float(i)+.6)/6.)*vec2(uPx.x/uPx.y,1.); float s=z*(.5*z*(iz(vUv+u)+iz(vUv-u))-1.); ao+=smoothstep(.03,.35,s)*(1.-smoothstep(.5,1.2,s)); } ao=ao/6.*(1.-smoothstep(60.,120.,z)); col*=mix(vec3(1.),vec3(.52,.46,.62),clamp(ao*1.3,0.,.62)*(1.-step(.95,c.a))*(1.-uNight*smoothstep(.55,.95,max(c.r,max(c.g,c.b))))); }
  col=mix(col, col*.22+vec3(.045,.03,.075), edge); col+=texture2D(tB,vUv).rgb*(.5+.5*uNight);
- float L=dot(col,vec3(.3,.59,.11)); col=mix(vec3(L),col,1.08); col=col/(1.+max(0.,L-.85)*.55); vec2 v=vUv-.5; col*=1.-dot(v,v)*.2; gl_FragColor=vec4(col,1.); }`;
+ float L=dot(col,vec3(.3,.59,.11)); col=mix(vec3(L),col,1.08); if(uMono>0.) col=mix(col,vec3(L)*vec3(1.02,1.,.95),uMono*(1.-smoothstep(.10,.28,col.r-max(col.g,col.b)))); col=col/(1.+max(0.,L-.85)*.55); vec2 v=vUv-.5; col*=1.-dot(v,v)*.2; gl_FragColor=vec4(col,1.); }`;
   // each frame is drawn a fraction of a pixel off and blended with the last ones, moved to where the camera now sees them;
   // the past is held inside the colours around the pixel, so nothing smears
   const TAA = `varying vec2 vUv; uniform sampler2D tN,tH; uniform highp sampler2D tD; uniform vec2 uPx; uniform mat4 uInv,uPrev; uniform vec3 uNao,uNaoD; uniform float uKeep;
@@ -544,7 +544,7 @@ void main(){ vec3 cur=texture2D(tN,vUv).rgb, m1=vec3(0.), m2=vec3(0.); float z=1
     const px = V(new THREE.Vector2());
     bright = pm('varying vec2 vUv; uniform sampler2D t; uniform vec2 p; void main(){ vec3 c=vec3(0.); for(int j=0;j<2;j++)for(int i=0;i<2;i++){ vec3 s=min(texture2D(t,vUv+(vec2(float(i),float(j))-.5)*p).rgb,4.); c+=s*smoothstep(1.05,1.8,max(s.r,max(s.g,s.b))); } gl_FragColor=vec4(c*.25,1.); }', { t: V(null), p: V(new THREE.Vector2()) });
     blur = pm('varying vec2 vUv; uniform sampler2D t; uniform vec2 d; void main(){ vec3 c=texture2D(t,vUv).rgb*.2; for(int i=1;i<7;i++){ float f=float(i); float w=exp(-f*f*.07)*.17; c+=w*(texture2D(t,vUv+d*f*1.6).rgb+texture2D(t,vUv-d*f*1.6).rgb); } gl_FragColor=vec4(c*.62,1.); }', { t: V(null), d: V(new THREE.Vector2()) });
-    post = pm(POST, { tC: V(null), tD: V(null), tB: V(null), uPx: px, uNear: V(0.3), uFarP: V(9000), uNight: X.uNight, uW: V(1), uFr: V(0), uAO: V(1), uWat: V(0), uMist: V(0) });
+    post = pm(POST, { tC: V(null), tD: V(null), tB: V(null), uPx: px, uNear: V(0.3), uFarP: V(9000), uNight: X.uNight, uW: V(1), uFr: V(0), uAO: V(1), uWat: V(0), uMist: V(0), uMono: X.uMono });
     taa = pm(TAA, { tN: V(null), tH: V(null), tD: V(null), uPx: px, uInv: V(new THREE.Matrix4()), uPrev: V(new THREE.Matrix4()), uNao: V(V3()), uNaoD: V(V3()), uKeep: V(0.9) });
     show = pm('varying vec2 vUv; uniform sampler2D t; void main(){ gl_FragColor=vec4(texture2D(t,vUv).rgb,1.); }', { t: V(null) });
     dep = new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: 'void main(){ vec4 p=vec4(position,1.);\n#ifdef USE_INSTANCING\n p=instanceMatrix*p;\n#endif\n gl_Position=projectionMatrix*viewMatrix*modelMatrix*p; }', fragmentShader: 'void main(){ gl_FragColor=vec4(1.); }' });

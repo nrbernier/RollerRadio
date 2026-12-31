@@ -212,7 +212,7 @@ void main(){ vec3 p = vW-uO, n = normalize(vN), c = vC, v = normalize(cameraPosi
   }
 
   function build(W, K, S) {
-    minster(W, K, S); opera(W, K, S);
+    minster(W, K, S); opera(W, K, S); Museum.make(W, K, S, { maker, mesh, lights, doorway, finish, NOISE, VERT, ADD });      // (museum.js)
     for (const d of W.doors || []) { const w = worlds[d.key]; if (!w) continue; w.out = d; W.group.add(pane([d.x, d.y, d.z], [d.nx, d.nz], d.hw, d.h, d.arch, d.key === 'minster')); portals.push({ x: d.x + d.nx * 0.9, y: d.y, z: d.z + d.nz * 0.9, r: d.r || 1.5, to: w }); for (const e of w.exits) portals.push({ x: e[0], y: e[1], z: e[2], r: 1.6, from: w }); W.spots.push({ key: d.key, x: w.center[0], y: w.O[1], z: w.center[1], r: 400, inner: 300, tall: true, w: 0 }); }
   }
   // the scene's other children while you are inside: kept, not drawn
@@ -220,7 +220,7 @@ void main(){ vec3 p = vW-uO, n = normalize(vN), c = vC, v = normalize(cameraPosi
   function enter(w) {
     const p = Game.player, W = Game.W, d = now && now.out; for (const o of hidden) o.visible = true; hidden.length = 0; if (now) now.group.visible = false;
     if (w) { if (!w.group.parent) G.scene.add(w.group); w.group.visible = true; W.group.visible = false; p.pos.set(w.at[0], w.at[1] + 0.05, w.at[2]); p.yaw = w.yaw; } else { W.group.visible = true; p.pos.set(d.x + d.nx * 3.4, d.y + 0.1, d.z + d.nz * 3.4); p.yaw = Math.atan2(d.nx, d.nz); }
-    armed = false; now = w; W.inside = w ? w.key : null; W.insideAt = w ? w.out : null; p.vel.set(0, 0, 0); p.mode = 'ground'; p.rail = null; p.lastSafe.copy(p.pos); p.lastSafeYaw = p.yaw; if (Game.dry) Game.dry.copy(p.pos); Game.cam.snap(p); Game.cam.yaw = p.yaw; W.updateCells(p.pos.x, p.pos.z, 360); Sound.sfx.touch('chime');
+    armed = false; Paint.X.uMono.value = 0; now = w; W.inside = w ? w.key : null; W.insideAt = w ? w.out : null; p.vel.set(0, 0, 0); p.mode = 'ground'; p.rail = null; p.lastSafe.copy(p.pos); p.lastSafeYaw = p.yaw; if (Game.dry) Game.dry.copy(p.pos); Game.cam.snap(p); Game.cam.yaw = p.yaw; W.updateCells(p.pos.x, p.pos.z, 360); Sound.sfx.touch('chime');
   }
   function update(dt) {
     const p = Game.player; if (go) { const t0 = go.t; go.t -= dt; if (t0 > 0.45 && go.t <= 0.45) enter(go.to || null); liftFade(go.t > 0.45 ? (0.9 - go.t) / 0.4 : go.t / 0.45); if (go.t <= 0) { liftFade(0); go = null; armed = false; } return; }

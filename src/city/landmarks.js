@@ -211,7 +211,7 @@ const LANDMARKS = (() => {
       { const u = a - 3.2, o = 3.3, [x, z] = frPt(fr, u, o), g = terrainAt(x, z); H.K.box(x - 0.95, g - 0.5, z - 0.95, x + 0.95, g + 0.35, z + 0.95, '#c4bdb0', 'paving', { outlineT: 0.05 }); T.add(ring(1.15, 0.17, 4.6), u, g + 1.65, o, '#9a4a38', 'plain', bold, 0, 0.5, 0.9); T.add(ring(0.7, 0.13, 4.2), u, g + 1.65, o, '#9a4a38', 'plain', thin, 0, 1.7, 2.6); }
       // the saw teeth
       const m = 4, tw = (2 * a - 1.2) / m; for (let i = 0; i < m; i++) { const u = -a + 0.6 + i * tw; T.add(G('saw' + tw.toFixed(2), () => { const q = new THREE.Shape(); q.moveTo(0, 0); q.lineTo(tw, 0); q.lineTo(0, 2.3); return new THREE.ExtrudeGeometry(q, { depth: 5.5, bevelEnabled: false }); }), u, top + (u < a - 5.6 ? 0.6 : 0.1), -5.6, WH, 'plain', bold); }
-      T.lit(du, 2.0, gh + 4.1); const [sx, sz] = frPt(fr, 0, 7); H.spot('museum', sx, sz, 27);
+      T.lit(du, 2.0, gh + 4.1); const [sx, sz] = frPt(fr, 0, 7); H.spot('museum', sx, sz, 27); { const [dx, dz] = frPt(fr, du, 0.34), g = Math.max(gl - 0.2, terrainAt(...frPt(fr, du, 0.8))) + 0.04, w = frYaw(fr); (H.W.doors = H.W.doors || []).push({ key: 'museum', x: dx, y: g, z: dz, nx: Math.sin(w), nz: Math.cos(w), hw: 1.7, h: Math.max(3.4, gh + 3.3 - g), arch: false }); }      // (inside.js)
     },
     // the baths: a bath-house of about 1905. Pale glazed brick with bands of green tile, a horseshoe porch between two turrets,
     // tall windows, the glass vault of the pool hall over the roof, a slim chimney

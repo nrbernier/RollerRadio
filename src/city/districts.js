@@ -443,6 +443,7 @@ function buildBusiness(H) {
   const sp = PLAN.spots.find(s => s.key === 'rooftop').at;
   buildGarage(H, sp[0] - 22, sp[1] - 16, sp[0] + 22, sp[1] + 16);
   // blocks
+  const LOT_NEW = new Set(['museum', 'radio']);
   for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < zs.length - 1; j++) {
     let bx0 = xs[i] + jog[i][j] + street / 2 + 5, bx1 = xs[i + 1] + jog[i + 1][j] - street / 2 - 5; const bz0 = zs[j] + street / 2 + 5, bz1 = zs[j + 1] - street / 2 - 5;
     // (the blocks either side of the sunken street stand back behind the walks along its rims)
@@ -474,7 +475,10 @@ function buildBusiness(H) {
         continue;
       }
       const tall = 14 + r() * 20 + core * (40 + r() * 70);
-      const [lm, front] = LOT_LAND[i + ',' + j + ',' + q] || []; if (lm) { faces.length = 0; faces.push(front); }
+      const [lm, front] = LOT_LAND[i + ',' + j + ',' + q] || [], faces0 = faces.slice(); if (lm) { faces.length = 0; faces.push(front); }
+      if (lm && LOT_NEW.has(lm)) {      // (moved here later: the block that stood here is still built and thrown away, so the dice fall the same for the rest of downtown)
+        const keep = [...XF_TRIM, 'roofsOld', 'kitFronts'].map(k => [k, Array.isArray(W[k]) ? W[k].length : -1]), d0 = XF.drop, f0 = faces0; XF.drop = true; try { bizBuilding(H, x0, z0, x1, z1, tall, r, { faces: f0 }); } finally { XF.drop = d0; for (const [k, n] of keep) if (Array.isArray(W[k])) W[k].length = Math.max(0, n); }
+        bizBuilding(H, x0, z0, x1, z1, 14, U.rng(77 + q), { faces, land: lm }); continue; }
       bizBuilding(H, x0, z0, x1, z1, tall, r, { faces, land: lm });
     }
     // street trees + lamps along the block edges

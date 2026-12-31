@@ -2,6 +2,8 @@
 
 ## Painted look (Dec 2026)
 In `src/city/paint.js`, on by default; the pause menu's Graphics button (or `city.html?look=classic`) goes back to the plain look.
+- [x] The museum (`museum.js`), just north of the arcade (it and the radio building had lost their lots: `LOT_NEW`, districts.js; the post office still has none):
+  a hall with a skeleton to slide down and four paintings to ride into (dots by a river, ink mountains, floating shapes, a giant still life)
 - [x] Two buildings to go into, worlds of their own (`inside.js`): the minster (a 120 m nave under the stars, windows that throw their colours, galleries, bridges, a double
   brass line from the organ to the door) and the opera (five tiers in a zigzag, a chandelier, a stage that runs out to a painted sea, bouncing clouds, a moon, a cable back).
   They stand at x 2600, y 500; the city isn't drawn while you are in one. A new one: a maker() room, `W.doors.push({ key, … })` at its door
