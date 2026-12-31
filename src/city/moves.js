@@ -193,10 +193,24 @@ const MOVES = (() => {
     },
   };
   // places inside a district (R.spots): the district's licks, another voice
+  // quiet lines for quiet rooms: chord tones and their neighbours, long notes, no syncopation
+  const SOFT = [
+    [[0, 0, 4, 0], [4, 2, 4, 0], [8, 4, 4, 0], [12, 7, 6, 0], [18, 6, 2, 1], [20, 4, 4, 0], [24, 2, 4, 0], [28, 4, 4, 0]],
+    [[0, 7, 6, 0], [6, 6, 2, 1], [8, 4, 6, 0], [14, 5, 2, 1], [16, 4, 4, 0], [20, 2, 4, 0], [24, 0, 8, 0]],
+    [[0, 4, 4, 0], [4, 5, 2, 1], [6, 6, 2, 1], [8, 7, 8, 0], [16, 9, 4, 0], [20, 7, 4, 0], [24, 4, 8, 0]],
+  ];
   const PLACE = {
     crag: { lead: (t, m, v, dur) => I.flute(t, m, Math.max(0.15, dur * 0.9), v * 0.6), trick: (t, m, v) => I.kalimba(t, m, v) },
     site: { lead: (t, m, v) => I.metal(t, m, v * 0.45, out(), 0.35), trick: (t, m, v) => I.woodblock(t, m, v * 0.8), stab: (t, v) => { I.clank(t, v); I.skank(t, ch(3, 0), v * 0.7); } },
     roman: { lead: (t, m, v) => I.psalt(t, m, v * 0.9), trick: (t, m, v) => I.harp(t, m, v * 0.9) },
+    // inside: the band there lends you an instrument, and nothing of the street outside comes in
+    museum: { lead: (t, m, v, dur) => I.clar(t, m, Math.max(0.14, dur * 0.9), v * 0.7), trick: (t, m, v) => I.marimba(t, m, v * 0.9), stab: (t, v) => ch(3, 0).forEach((m, j) => I.piano(t + j * 0.02, [m], 0.5, v * 0.6)), bass: (t, m, d, v) => I.upright(t, m, d, v * 0.7), perc: (c, v) => { if (c.s % 8 === 4) I.woodblock(c.t, 76, v * 0.35); }, land: (t, v) => I.marimba(t, E.deg(0, -1), v * 0.8), push: (t, v) => I.woodblock(t, 72, v * 0.3), hiss: 0.6, plain: 1 },
+    river: { lead: (t, m, v, dur) => I.flute(t, m, Math.max(0.2, dur * 0.95), v * 0.6), trick: (t, m, v) => I.harp(t, m, v), stab: (t, v) => ch(4, 0).forEach((m, j) => I.harp(t + j * 0.045, m, v * 0.8)), bass: (t, m, d, v) => I.cello(t, m, Math.max(0.5, d), v * 0.5), perc: () => {}, land: (t, v) => { I.harp(t, E.deg(0, -1), v); I.harp(t + 0.05, E.deg(4, -1), v * 0.8); }, push: (t, v, k) => I.harp(t, pitch(2 * (k % 4), 0), v * 0.35), hiss: 0.3, plain: 1, licks: SOFT },
+    ink: { lead: (t, m, v, dur) => I.zither(t, m, Math.max(0.3, dur), v * 0.95), trick: (t, m, v, dur) => I.xiao(t, m, Math.max(0.2, dur || 0.2), v * 0.7), stab: (t, v) => ch(3, 0).forEach((m, j) => I.zither(t + j * 0.05, m, 0.8, v * 0.8)), bass: (t, m, d, v) => I.zither(t, m + 12, 1.2, v * 0.8), perc: (c, v) => { if (c.s === 0 && c.bar % 2 === 0) I.woodblock(c.t, 74, v * 0.4); }, land: (t, v) => I.tom ? I.tom(t, 62, v * 0.35) : 0, push: (t, v) => I.woodblock(t, 79, v * 0.25), hiss: 0.45, brush: 1, plain: 1, licks: SOFT },
+    shapes: { lead: (t, m, v) => I.marimba(t, m, v), trick: (t, m, v) => I.vibes(t, m, v * 0.9, out(), 0.5), stab: (t, v) => ch(3, 0).forEach((m, j) => I.piano(t + j * 0.015, [m], 0.3, v * 0.7)), bass: (t, m, d, v) => I.upright(t, m, d, v * 0.8), perc: (c, v) => { if (c.s % 4 === 2) I.brush(c.t, v * 0.5); }, land: (t, v) => { I.softKick(t, v * 0.7); I.marimba(t, E.deg(0, -1), v * 0.7); }, push: (t, v) => I.rim(t, v * 0.4), hiss: 0.5, plain: 1 },
+    stilllife: { lead: (t, m, v, dur) => I.harpsi(t, m, Math.max(0.15, dur), v * 0.9), trick: (t, m, v) => I.psalt(t, m, v * 0.8), stab: (t, v) => ch(4, 0).forEach((m, j) => I.harpsi(t + j * 0.035, m, 0.7, v * 0.7)), bass: (t, m, d, v) => I.cello(t, m, Math.max(0.4, d), v * 0.6), perc: () => {}, land: (t, v) => I.cello(t, E.deg(0, -2), 0.5, v * 0.6), push: (t, v, k) => I.psalt(t, pitch(2 * (k % 4), 0), v * 0.3), hiss: 0.3, plain: 1, licks: SOFT },
+    opera: { lead: (t, m, v, dur) => I.fiddle(t, m, Math.max(0.16, dur * 0.95), v * 0.7), trick: (t, m, v) => I.harp(t, m, v), stab: (t, v) => I.brass(t, ch(3, 0), 0.3, v * 0.7), bass: (t, m, d, v) => I.cello(t, m, Math.max(0.3, d), v * 0.6), perc: () => {}, land: (t, v) => { I.harp(t, E.deg(0, -1), v); I.softKick(t, v * 0.6); }, push: (t, v, k) => I.harp(t, pitch(2 * (k % 4), 0), v * 0.3), hiss: 0.6, plain: 1, licks: SOFT },
+    minster: { lead: (t, m, v, dur) => I.cornet(t, [m], Math.max(0.16, dur * 0.95), v * 0.6), trick: (t, m, v, dur) => I.bourdon(t, [m], Math.max(0.14, dur || 0.2), v * 0.7), stab: (t, v) => I.plein(t, ch(3, 0), 0.5, v * 0.5), bass: (t, m, d, v) => I.pedale(t, [m], Math.max(0.3, d), v * 0.6), perc: () => {}, land: (t, v) => I.bell(t, E.deg(0, -1), v * 0.4, out(), 2.5), push: () => {}, hiss: 0.6, plain: 1, licks: SOFT },
     skydeck: { lead: (t, m, v) => I.bell(t, m, v * 0.5, out(), 1.8), trick: (t, m, v) => I.glock(t, m, v * 0.8) },
   };
 
@@ -267,7 +281,7 @@ const MOVES = (() => {
     else if (vc === 'cable') { if (c.s === 0 && c.bar % 2 === 0) I.waves(c.t, c.sd * c.per * 2, 0.45); }
     else if (vc === 'float') { if (c.s % 2 === 0 || Math.random() < 0.4) I.drops(c.t, 0.8 + pv * 2, undefined, c.s % c.S.sub === 0 ? pitch([0, 4, 2, 6][Math.floor(c.s / c.S.sub) % 4], 2, 100) : null); if (c.s % (2 * c.S.sub) === c.S.sub) I.shaker(c.t, pv); }      // (a pool's float line: the water answers)
     else S.perc(c, pv);
-    if (G.scr) { G.scr.bp.frequency.setTargetAtTime(Math.min(5000, E.midiF(pitch(0, 2, 96)) * (1 + sp / 60)), c.t, 0.06); G.scr.g.gain.setTargetAtTime(Math.min(0.09, 0.015 + sp / 260), c.t, 0.08); }
+    if (G.scr) { G.scr.bp.Q.value = S.brush ? 1.2 : S.plain ? 4 : 9; G.scr.bp.frequency.setTargetAtTime(Math.min(5000, E.midiF(pitch(0, 2, 96)) * (1 + sp / 60)), c.t, 0.06); G.scr.g.gain.setTargetAtTime(Math.min(0.09, 0.015 + sp / 260) * (S.hiss ?? 1), c.t, 0.08); }
     if (part >= 1 && c.s === 0 && vc !== 'cable') S.bass(c.t, lowp(0), c.sd * (part === 3 ? 3 : 6), 0.55);
     if (part === 3 && S.comp.includes(c.s) && vc !== 'cable' && vc !== 'balcony') S.stab(c.t, 0.3);
     // the tune
@@ -280,7 +294,7 @@ const MOVES = (() => {
       if (vc === 'cable') { if (len >= 2) { I.pad(c.t, [m - 12, pitch(p + 2, oct - 1)], dur * 1.6, 1.3, out(), 1 + G.h / 30); I.bell(c.t, m + 12, 0.16, out(), 2); } continue; }
       if (vc === 'balcony') { I.musicbox(c.t, E.fold(m + 12, 96), v * 0.7); continue; }
       S.lead(c.t, m, vc === 'ledge' ? v * 0.75 : v, vc === 'ledge' ? dur * 0.5 : dur, strong);
-      if (vc === 'pipe' && strong) I.metal(c.t, m - 12, v * 0.4, out(), 0.35);
+      if (vc === 'pipe' && strong && !S.plain) I.metal(c.t, m - 12, v * 0.4, out(), 0.35);
       if (part >= 1 && lv === 0) S.lead(c.t, pitch(p + S.harm, oct), v * 0.4, dur, false);
     }
   }

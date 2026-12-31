@@ -1246,14 +1246,14 @@ const PIECES = (() => {
   });
 
   // Shapes afloat: machines in seven, all corners: wide leaps, a chord that is never quite one key or another
-  piece('shapes', { style: 'electronic, in seven', key: 60, mode: 'mixolydian', bar: 14, r: 1.25, ch: (() => { const C = 'C2/E3,Bb3,D4,F#4', E = 'Eb2/G3,Db4,F4,Bb4', F = 'F#2/E3,Bb3,C4,F#4', A = 'A2/G3,C#4,E4,B4', G = 'G2/F3,B3,Eb4,G4', V = [C, C, C, C, E, E, C, C, F, F, C, C, A, A, G, G]; return [...V, ...V].join(' | '); })() }, () => {
+  piece('shapes', { style: 'machines in seven, played by hand', key: 60, mode: 'mixolydian', bar: 14, r: 1.25, ch: (() => { const C = 'C2/E3,Bb3,D4,F#4', E = 'Eb2/G3,Db4,F4,Bb4', F = 'F#2/E3,Bb3,C4,F#4', A = 'A2/G3,C#4,E4,B4', G = 'G2/F3,B3,Eb4,G4', V = [C, C, C, C, E, E, C, C, F, F, C, C, A, A, G, G]; return [...V, ...V].join(' | '); })() }, () => {
     const M = line(`G5:2 C5:1 r:1 F#5:2 Bb4:2 r:2 E5:1 F#5:1 G5:2 | r:2 Bb5:2 E5:2 r:2 D5:3 r:1 C5:2 | G5:2 C5:1 r:1 F#5:2 C6:2 r:2 Bb5:1 G5:1 E5:2 | r:2 D5:2 F#5:2 A5:2 G5:4 r:2 | G5:2 Eb5:1 r:1 F5:2 Db5:2 r:2 Bb5:1 G5:1 F5:2 | r:2 Db6:2 G5:2 r:2 F5:3 r:1 Eb5:2 | E5:2 G5:1 r:1 Bb5:2 D6:2 r:2 C6:1 Bb5:1 F#5:2 | G5:4 r:2 E5:2 C5:4 r:2
       | Bb5:2 E5:1 r:1 C6:2 F#5:2 r:2 E5:1 F#5:1 Bb5:2 | r:2 E6:2 Bb5:2 r:2 C6:3 r:1 F#5:2 | G5:2 C5:1 r:1 F#5:2 Bb4:2 r:2 E5:1 F#5:1 G5:2 | D5:4 r:2 E5:2 F#5:4 r:2 | C#5:2 E5:1 r:1 G5:2 B5:2 r:2 A5:1 G5:1 E5:2 | r:2 C#6:2 G5:2 r:2 F#5:3 r:1 E5:2 | D5:2 B4:1 r:1 F5:2 Eb5:2 r:2 F5:1 G5:1 B5:2 | D6:4 B5:2 G5:2 F5:4 r:2`);
     const T = line(`E5:10 F#5:4 | G5:14 | D5:10 E5:4 | C5:14 | G5:10 F5:4 | Db5:14 | E5:8 D5:6 | Bb4:14 | C5:10 E5:4 | F#5:14 | G5:8 E5:6 | D5:14 | E5:10 G5:4 | C#5:14 | D5:8 F5:6 | B4:12 r:2`, 16), S = cur.bar;
-    add('chip', 'lead', M); add('glow', 'lead', T); add('marimba', 'second', [...M.filter(e => e[0] % S >= 10).map(e => [e[0] + 16 * S, e[1] - 12, e[2], e[3]]), ...M.filter(e => e[0] % S < 4).map(e => [e[0] + 16 * S, e[1] - 12, e[2], 0.8])]);
-    add('seq', 'chord', work(([p, l, b, n], k) => k < 4 ? [] : Array.from({ length: 14 }, (_, i) => [i, n[(i * 3 + (i >> 2)) % 4] + 12, 0.8, i % 4 && i !== 10 ? 0.6 : 1]))); add('bell', 'fx', work(([p, l, b, n], k) => k % 4 === 3 ? [[8, n[3] + 12, 4, 1], [11, n[1] + 12, 3, 0.6]] : []));
-    add('saw', 'bass', work(([p, l, b], k) => { const r = up(b, 34); return k % 4 === 3 ? [[0, r, 1.6], [3, r, 0.8, 0.8], [4, r + 7, 1.6], [8, r + 10, 1.6], [10, r + 12, 1.6], [12, r + 6, 1.6, 0.9]] : [[0, r, 1.6], [3, r, 0.8, 0.8], [4, r + 7, 1.6], [8, r + 10, 1.6, 0.9], [10, r + 6, 1.6], [12, r + 7, 1.6, 0.9]]; }));
-    add('kick', 'drum', beat('X...x.....X...|X..x......X..o')); add('snare', 'drum', beat('....X.......X.|....X..-....X.-')); add('hat', 'drum', beat('x.o.x.oxo.x.o.|x.o.x.o.oxx.oo', 2)); add('hammer', 'fx', beat('........x.....|..............|......o.......|..........x..o', 8));
+    add('vibes', 'lead', M); add('clar', 'lead', T); add('marimba', 'second', [...M.filter(e => e[0] % S >= 10).map(e => [e[0] + 16 * S, e[1] - 12, e[2], e[3]]), ...M.filter(e => e[0] % S < 4).map(e => [e[0] + 16 * S, e[1] - 12, e[2], 0.8])]);
+    add('rag', 'chord', work(([p, l, b, n], k) => k < 4 ? [] : Array.from({ length: 14 }, (_, i) => [i, n[(i * 3 + (i >> 2)) % 4] + 12, 0.8, i % 4 && i !== 10 ? 0.6 : 1]))); add('bell', 'fx', work(([p, l, b, n], k) => k % 4 === 3 ? [[8, n[3] + 12, 4, 1], [11, n[1] + 12, 3, 0.6]] : []));
+    add('upright', 'bass', work(([p, l, b], k) => { const r = up(b, 34); return k % 4 === 3 ? [[0, r, 1.6], [3, r, 0.8, 0.8], [4, r + 7, 1.6], [8, r + 10, 1.6], [10, r + 12, 1.6], [12, r + 6, 1.6, 0.9]] : [[0, r, 1.6], [3, r, 0.8, 0.8], [4, r + 7, 1.6], [8, r + 10, 1.6, 0.9], [10, r + 6, 1.6], [12, r + 7, 1.6, 0.9]]; }));
+    add('kick', 'drum', beat('X...x.....X...|X..x......X..o')); add('rim', 'drum', beat('....X.......X.|....X..-....X.-')); add('brush', 'drum', beat('x.o.x.oxo.x.o.|x.o.x.o.oxx.oo', 2)); add('woodblock', 'fx', oct(beat('........x.....|..............|......o.......|..........x..o', 8), 79));
   });
 
   // The still life: a chaconne, thirty-two bars over a bass that walks down four steps and begins again. C minor. The harpsichord states it, breaks it
@@ -1304,12 +1304,12 @@ const PIECES = (() => {
   const HELD = new Set(['plein', 'bourdon', 'cornet', 'pedale', 'rebow', 'strings', 'organ', 'ep', 'accordion']), LEG = new Set(['soprano', 'tenor']);
 
   // how much louder or softer each part is, in dB (tools/pieces.py measures and writes this)
-  const LEVEL = {/*LEVEL*/"opera": [1.3, 3.9, 1.2, -4.2, -7.4, -6.7, -4.1, -3.5, 1.7, -3.7, -11.5, -12.0], "bandstand": [-6.1, -12.3, -14.0, -6.2, -6.3, 1.2, 1.6, 3.6, -15.0], "carousel": [0.6, -2.9, -4.3, -2.7, -4.4, -0.8, 5.1, 7.3], "ferrisride": [3.9, -1.1, -0.3, -2.9, -2.1], "klezmer": [-1.6, -2.6, -0.5, -10.1, -1.1, -2.9, 5.2, -14.4], "flamenco": [8.2, 4.5, -1.7, -10.2, 4.0, 5.7, -5.9], "musette": [6.3, 1.5, -7.9, -2.9, -10.8, 8.7], "cumbia": [-1.5, -7.9, 3.0, -1.6, -13.4, 7.6, -7.6, -13.5, 4.8], "ship": [3.9, 5.7, 0.2, 0.2, 1.6, -4.2, -1.7, -2.4, -10.4, -9.4, 3.0, 7.3, -0.3], "stacks": [-11.1, 9.4, -8.0, -18.0, -17.4, -17.9, -7.9, -0.5, -1.5], "watertower": [4.9, 4.7, -1.0, -2.2, -3.2, -1.1, 0.2, -12.2], "arch": [1.9, 1.4, 3.1, -4.1, -3.2, -10.3, 3.4], "belltower": [2.9, -4.2, -0.2, -3.7], "lighthouse": [-0.8, 0.0, -12.7, -0.8, -9.8, 7.5, 2.9, 21.3, -5.3], "skydeck": [-11.7, -5.2, -0.7, -0.7, -16.2, -16.3, -6.4, 2.4, -16.5], "site": [1.8, -3.4, 7.3, -10.0, -8.0, -0.5, 13.0], "cellar": [4.4, -6.5, -2.3, -9.4, -13.0, -3.5, 4.4, 12], "roman": [9.2, -1.1, 4.6, -7.9, -0.1, 3.9, -2.5, -10.3, -5.1, 7.2, -2.4], "minster": [7.6, 6.9, 7.3, 2.1, 7.0, 4.2, 1.7], "quarry": [2.0, -3.4, -0.2, -0.4, -15.6, -5.0, -16.4, -6.0, 1.9, -1.0, 5.3, -16.2, -0.3], "crystal": [-1.5, 3.5, -1.8, -3.4, -3.9, -2.4, 0.5, -10.3, -11.8, -5.2, 5.1], "glasshouse": [-0.9, 1.3, -4.8, 2.6, -4.8, -2.0, -11.1, -14.1, 4.5, 3.1, -2.1, -1.0, 0.5, -12.0], "mine": [8.8, 3.4, 2.9, -2.7, 8.7, -2.6, 0.8, -10.9], "baths": [-5.6, 10.4, 4.5, -2.3, -3.5, 1.2, -16.2, -9.3, -15.0, -5.5, 5.1, 24, 18.3], "library": [5.0, -9.1, -1.1], "river": [-1.9, -7.9, -2.7, -3.5, -3.4, -4.5, -9.2, -5.9, 8.4], "ink": [-3.5, -3.4, -4.6, -0.8], "shapes": [4.3, -7.1, 2.9, 7.7, -6.4, -13.2, -15.2, -5.2, 1.8, -2.9], "stilllife": [11.5, 6.5, 1.0, 3.0, 11.4, -5.2], "biodome": [1.9, 0.3, -5.4, -9.0, -4.1, -7.5, 1.3, -12.8, -9.6, 0.4, -14.4, 2.2, 7.8], "dome_rain": [-1.0, 3.3, -2.1, -5.6, 1.6, -3.0, -12.2, -10.8, -9.9, 4.1, 0.2, -0.1], "dome_wood": [-2.4, -1.3, -4.2, -2.0, -1.3, -11.7, -0.7, 6.1, 7.4, -9.8], "dome_sea": [9.0, -6.9, -7.0, 7.7, 0.8, 9.1, 0.5, -13.1, -13.2, 2.6, 3.3, 7.2, -6.8], "dome_ice": [-2.4, -3.9, 0.8, -6.8, -0.8, -11.0, 2.4, -12.1, -14.5, 1.9, 2.4, 3.1, -6.7], "dome_sav": [1.4, 5.9, 0.5, -3.1, -3.2, -2.8, -2.0, -14.8, -13.2, -12.0, 4.7, 2.7, 5.4]};
+  const LEVEL = {/*LEVEL*/"opera": [1.3, 3.9, 1.2, -4.2, -7.4, -6.7, -4.1, -3.5, 1.7, -3.7, -11.5, -12.0], "bandstand": [-6.1, -12.3, -14.0, -6.2, -6.3, 1.2, 1.6, 3.6, -15.0], "carousel": [0.6, -2.9, -4.3, -2.7, -4.4, -0.8, 5.1, 7.3], "ferrisride": [3.9, -1.1, -0.3, -2.9, -2.1], "klezmer": [-1.6, -2.6, -0.5, -10.1, -1.1, -2.9, 5.2, -14.4], "flamenco": [8.2, 4.5, -1.7, -10.2, 4.0, 5.7, -5.9], "musette": [6.3, 1.5, -7.9, -2.9, -10.8, 8.7], "cumbia": [-1.5, -7.9, 3.0, -1.6, -13.4, 7.6, -7.6, -13.5, 4.8], "ship": [3.9, 5.7, 0.2, 0.2, 1.6, -4.2, -1.7, -2.4, -10.4, -9.4, 3.0, 7.3, -0.3], "stacks": [-11.1, 9.4, -8.0, -18.0, -17.4, -17.9, -7.9, -0.5, -1.5], "watertower": [4.9, 4.7, -1.0, -2.2, -3.2, -1.1, 0.2, -12.2], "arch": [1.9, 1.4, 3.1, -4.1, -3.2, -10.3, 3.4], "belltower": [2.9, -4.2, -0.2, -3.7], "lighthouse": [-0.8, 0.0, -12.7, -0.8, -9.8, 7.5, 2.9, 21.3, -5.3], "skydeck": [-11.7, -5.2, -0.7, -0.7, -16.2, -16.3, -6.4, 2.4, -16.5], "site": [1.8, -3.4, 7.3, -10.0, -8.0, -0.5, 13.0], "cellar": [4.4, -6.5, -2.3, -9.4, -13.0, -3.5, 4.4, 12], "roman": [9.2, -1.1, 4.6, -7.9, -0.1, 3.9, -2.5, -10.3, -5.1, 7.2, -2.4], "minster": [7.6, 6.9, 7.3, 2.1, 7.0, 4.2, 1.7], "quarry": [2.0, -3.4, -0.2, -0.4, -15.6, -5.0, -16.4, -6.0, 1.9, -1.0, 5.3, -16.2, -0.3], "crystal": [-1.5, 3.5, -1.8, -3.4, -3.9, -2.4, 0.5, -10.3, -11.8, -5.2, 5.1], "glasshouse": [-0.9, 1.3, -4.8, 2.6, -4.8, -2.0, -11.1, -14.1, 4.5, 3.1, -2.1, -1.0, 0.5, -12.0], "mine": [8.8, 3.4, 2.9, -2.7, 8.7, -2.6, 0.8, -10.9], "baths": [-5.6, 10.4, 4.5, -2.3, -3.5, 1.2, -16.2, -9.3, -15.0, -5.5, 5.1, 24, 18.3], "library": [5.0, -9.1, -1.1], "river": [-1.9, -7.9, -2.7, -3.5, -3.4, -4.5, -9.2, -5.9, 8.4], "ink": [-3.5, -3.4, -4.6, -0.8], "shapes": [1.6, -3.2, 3.1, -3.4, -7.2, -13.9, -16.6, 0.7, 2.9, 12.5], "stilllife": [11.5, 6.5, 1.0, 3.0, 11.4, -5.2], "biodome": [1.9, 0.3, -5.4, -9.0, -4.1, -7.5, 1.3, -12.8, -9.6, 0.4, -14.4, 2.2, 7.8], "dome_rain": [-1.0, 3.3, -2.1, -5.6, 1.6, -3.0, -12.2, -10.8, -9.9, 4.1, 0.2, -0.1], "dome_wood": [-2.4, -1.3, -4.2, -2.0, -1.3, -11.7, -0.7, 6.1, 7.4, -9.8], "dome_sea": [9.0, -6.9, -7.0, 7.7, 0.8, 9.1, 0.5, -13.1, -13.2, 2.6, 3.3, 7.2, -6.8], "dome_ice": [-2.4, -3.9, 0.8, -6.8, -0.8, -11.0, 2.4, -12.1, -14.5, 1.9, 2.4, 3.1, -6.7], "dome_sav": [1.4, 5.9, 0.5, -3.1, -3.2, -2.8, -2.0, -14.8, -13.2, -12.0, 4.7, 2.7, 5.4]};
   for (const id in B) B[id].parts.forEach((p, i) => { if (typeof MIX !== 'undefined') MIX.T['@' + id + '.' + i] = { _: LEVEL[id]?.[i] ?? 0 }; if (LEG.has(p.i)) p.ev.forEach((e, k) => { const q = p.ev[k - 1]; e[4] = q && Math.abs(q[0] + q[2] - e[0]) < 0.01 ? q[1] : null; e[5] = 'aoea'[(k * 7 + (k >> 2)) % 4]; }); });
 
   const ID = { stalls: { oldtown: 'klezmer', market: 'flamenco', canals: 'musette', lake: 'cumbia' } };
   const idOf = (key, place) => ID[key] ? ID[key][place] || 'klezmer' : key;
-  const api = { B, st, idOf, skip: 0, only: null, has: (key) => !!(B[key] || ID[key]), play };
+  const api = { B, st, idOf, heard: {}, skip: 0, only: null, has: (key) => !!(B[key] || ID[key]), play };
   // called on every sixteenth of the band's; the piece starts from its beginning when you arrive
   function play(key, c, w, E, place) {
     const id = idOf(key, place), P = B[id], I = E.I; if (!P) return; let s = st[id];
@@ -1323,7 +1323,7 @@ const PIECES = (() => {
       if (api.only !== null && api.only !== i) return;
       for (const e of p.ev) {
         let d = e[0] - a; if (d < -1e-6) d += P.L; if (d >= P.r - 1e-6) continue; if (p.when && !p.when(Math.floor((pos + d + 1e-6) / P.L))) continue;
-        const t = c.t + Math.max(0, d) * u + (P.sw && Math.round(e[0]) % 2 ? P.sw * u : 0), D = e[2] * u, v = w * e[3]; E.who = '@' + id + '.' + i; E.pan = p.pan;
+        const t = c.t + Math.max(0, d) * u + (P.sw && Math.round(e[0]) % 2 ? P.sw * u : 0), D = e[2] * u, v = w * e[3]; E.who = '@' + id + '.' + i; E.pan = p.pan; if (api.heard[id] && p.role !== 'drum') api.heard[id](t, e[1], D * 0.95);
         if (LEG.has(p.i)) I[p.i](t, e[1], D * 0.98, v, undefined, e[4], e[5]); else if (F[p.i]) F[p.i](I, t, e[1], D, v, e); else if (HELD.has(p.i)) I[p.i](t, [].concat(e[1]), D, v); else I[p.i](t, e[1], D * 0.94, v);
       }
     });
@@ -2561,10 +2561,24 @@ const MOVES = (() => {
     },
   };
   // places inside a district (R.spots): the district's licks, another voice
+  // quiet lines for quiet rooms: chord tones and their neighbours, long notes, no syncopation
+  const SOFT = [
+    [[0, 0, 4, 0], [4, 2, 4, 0], [8, 4, 4, 0], [12, 7, 6, 0], [18, 6, 2, 1], [20, 4, 4, 0], [24, 2, 4, 0], [28, 4, 4, 0]],
+    [[0, 7, 6, 0], [6, 6, 2, 1], [8, 4, 6, 0], [14, 5, 2, 1], [16, 4, 4, 0], [20, 2, 4, 0], [24, 0, 8, 0]],
+    [[0, 4, 4, 0], [4, 5, 2, 1], [6, 6, 2, 1], [8, 7, 8, 0], [16, 9, 4, 0], [20, 7, 4, 0], [24, 4, 8, 0]],
+  ];
   const PLACE = {
     crag: { lead: (t, m, v, dur) => I.flute(t, m, Math.max(0.15, dur * 0.9), v * 0.6), trick: (t, m, v) => I.kalimba(t, m, v) },
     site: { lead: (t, m, v) => I.metal(t, m, v * 0.45, out(), 0.35), trick: (t, m, v) => I.woodblock(t, m, v * 0.8), stab: (t, v) => { I.clank(t, v); I.skank(t, ch(3, 0), v * 0.7); } },
     roman: { lead: (t, m, v) => I.psalt(t, m, v * 0.9), trick: (t, m, v) => I.harp(t, m, v * 0.9) },
+    // inside: the band there lends you an instrument, and nothing of the street outside comes in
+    museum: { lead: (t, m, v, dur) => I.clar(t, m, Math.max(0.14, dur * 0.9), v * 0.7), trick: (t, m, v) => I.marimba(t, m, v * 0.9), stab: (t, v) => ch(3, 0).forEach((m, j) => I.piano(t + j * 0.02, [m], 0.5, v * 0.6)), bass: (t, m, d, v) => I.upright(t, m, d, v * 0.7), perc: (c, v) => { if (c.s % 8 === 4) I.woodblock(c.t, 76, v * 0.35); }, land: (t, v) => I.marimba(t, E.deg(0, -1), v * 0.8), push: (t, v) => I.woodblock(t, 72, v * 0.3), hiss: 0.6, plain: 1 },
+    river: { lead: (t, m, v, dur) => I.flute(t, m, Math.max(0.2, dur * 0.95), v * 0.6), trick: (t, m, v) => I.harp(t, m, v), stab: (t, v) => ch(4, 0).forEach((m, j) => I.harp(t + j * 0.045, m, v * 0.8)), bass: (t, m, d, v) => I.cello(t, m, Math.max(0.5, d), v * 0.5), perc: () => {}, land: (t, v) => { I.harp(t, E.deg(0, -1), v); I.harp(t + 0.05, E.deg(4, -1), v * 0.8); }, push: (t, v, k) => I.harp(t, pitch(2 * (k % 4), 0), v * 0.35), hiss: 0.3, plain: 1, licks: SOFT },
+    ink: { lead: (t, m, v, dur) => I.zither(t, m, Math.max(0.3, dur), v * 0.95), trick: (t, m, v, dur) => I.xiao(t, m, Math.max(0.2, dur || 0.2), v * 0.7), stab: (t, v) => ch(3, 0).forEach((m, j) => I.zither(t + j * 0.05, m, 0.8, v * 0.8)), bass: (t, m, d, v) => I.zither(t, m + 12, 1.2, v * 0.8), perc: (c, v) => { if (c.s === 0 && c.bar % 2 === 0) I.woodblock(c.t, 74, v * 0.4); }, land: (t, v) => I.tom ? I.tom(t, 62, v * 0.35) : 0, push: (t, v) => I.woodblock(t, 79, v * 0.25), hiss: 0.45, brush: 1, plain: 1, licks: SOFT },
+    shapes: { lead: (t, m, v) => I.marimba(t, m, v), trick: (t, m, v) => I.vibes(t, m, v * 0.9, out(), 0.5), stab: (t, v) => ch(3, 0).forEach((m, j) => I.piano(t + j * 0.015, [m], 0.3, v * 0.7)), bass: (t, m, d, v) => I.upright(t, m, d, v * 0.8), perc: (c, v) => { if (c.s % 4 === 2) I.brush(c.t, v * 0.5); }, land: (t, v) => { I.softKick(t, v * 0.7); I.marimba(t, E.deg(0, -1), v * 0.7); }, push: (t, v) => I.rim(t, v * 0.4), hiss: 0.5, plain: 1 },
+    stilllife: { lead: (t, m, v, dur) => I.harpsi(t, m, Math.max(0.15, dur), v * 0.9), trick: (t, m, v) => I.psalt(t, m, v * 0.8), stab: (t, v) => ch(4, 0).forEach((m, j) => I.harpsi(t + j * 0.035, m, 0.7, v * 0.7)), bass: (t, m, d, v) => I.cello(t, m, Math.max(0.4, d), v * 0.6), perc: () => {}, land: (t, v) => I.cello(t, E.deg(0, -2), 0.5, v * 0.6), push: (t, v, k) => I.psalt(t, pitch(2 * (k % 4), 0), v * 0.3), hiss: 0.3, plain: 1, licks: SOFT },
+    opera: { lead: (t, m, v, dur) => I.fiddle(t, m, Math.max(0.16, dur * 0.95), v * 0.7), trick: (t, m, v) => I.harp(t, m, v), stab: (t, v) => I.brass(t, ch(3, 0), 0.3, v * 0.7), bass: (t, m, d, v) => I.cello(t, m, Math.max(0.3, d), v * 0.6), perc: () => {}, land: (t, v) => { I.harp(t, E.deg(0, -1), v); I.softKick(t, v * 0.6); }, push: (t, v, k) => I.harp(t, pitch(2 * (k % 4), 0), v * 0.3), hiss: 0.6, plain: 1, licks: SOFT },
+    minster: { lead: (t, m, v, dur) => I.cornet(t, [m], Math.max(0.16, dur * 0.95), v * 0.6), trick: (t, m, v, dur) => I.bourdon(t, [m], Math.max(0.14, dur || 0.2), v * 0.7), stab: (t, v) => I.plein(t, ch(3, 0), 0.5, v * 0.5), bass: (t, m, d, v) => I.pedale(t, [m], Math.max(0.3, d), v * 0.6), perc: () => {}, land: (t, v) => I.bell(t, E.deg(0, -1), v * 0.4, out(), 2.5), push: () => {}, hiss: 0.6, plain: 1, licks: SOFT },
     skydeck: { lead: (t, m, v) => I.bell(t, m, v * 0.5, out(), 1.8), trick: (t, m, v) => I.glock(t, m, v * 0.8) },
   };
 
@@ -2635,7 +2649,7 @@ const MOVES = (() => {
     else if (vc === 'cable') { if (c.s === 0 && c.bar % 2 === 0) I.waves(c.t, c.sd * c.per * 2, 0.45); }
     else if (vc === 'float') { if (c.s % 2 === 0 || Math.random() < 0.4) I.drops(c.t, 0.8 + pv * 2, undefined, c.s % c.S.sub === 0 ? pitch([0, 4, 2, 6][Math.floor(c.s / c.S.sub) % 4], 2, 100) : null); if (c.s % (2 * c.S.sub) === c.S.sub) I.shaker(c.t, pv); }      // (a pool's float line: the water answers)
     else S.perc(c, pv);
-    if (G.scr) { G.scr.bp.frequency.setTargetAtTime(Math.min(5000, E.midiF(pitch(0, 2, 96)) * (1 + sp / 60)), c.t, 0.06); G.scr.g.gain.setTargetAtTime(Math.min(0.09, 0.015 + sp / 260), c.t, 0.08); }
+    if (G.scr) { G.scr.bp.Q.value = S.brush ? 1.2 : S.plain ? 4 : 9; G.scr.bp.frequency.setTargetAtTime(Math.min(5000, E.midiF(pitch(0, 2, 96)) * (1 + sp / 60)), c.t, 0.06); G.scr.g.gain.setTargetAtTime(Math.min(0.09, 0.015 + sp / 260) * (S.hiss ?? 1), c.t, 0.08); }
     if (part >= 1 && c.s === 0 && vc !== 'cable') S.bass(c.t, lowp(0), c.sd * (part === 3 ? 3 : 6), 0.55);
     if (part === 3 && S.comp.includes(c.s) && vc !== 'cable' && vc !== 'balcony') S.stab(c.t, 0.3);
     // the tune
@@ -2648,7 +2662,7 @@ const MOVES = (() => {
       if (vc === 'cable') { if (len >= 2) { I.pad(c.t, [m - 12, pitch(p + 2, oct - 1)], dur * 1.6, 1.3, out(), 1 + G.h / 30); I.bell(c.t, m + 12, 0.16, out(), 2); } continue; }
       if (vc === 'balcony') { I.musicbox(c.t, E.fold(m + 12, 96), v * 0.7); continue; }
       S.lead(c.t, m, vc === 'ledge' ? v * 0.75 : v, vc === 'ledge' ? dur * 0.5 : dur, strong);
-      if (vc === 'pipe' && strong) I.metal(c.t, m - 12, v * 0.4, out(), 0.35);
+      if (vc === 'pipe' && strong && !S.plain) I.metal(c.t, m - 12, v * 0.4, out(), 0.35);
       if (part >= 1 && lv === 0) S.lead(c.t, pitch(p + S.harm, oct), v * 0.4, dur, false);
     }
   }
