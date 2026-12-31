@@ -474,7 +474,7 @@ function cityMaterials() {
   if (Paint.on) for (const k of ['hedge', 'tile', 'concrete', 'cut', 'wild', 'bark', 'wire']) M[k] = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: G.grad });
   if (Paint.on) M.office = new THREE.MeshToonMaterial({ vertexColors: true, map: houseTex, gradientMap: G.grad, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
   M.cut = M.cut || new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: G.grad });
-  M.cave = new THREE.MeshBasicMaterial({ vertexColors: true });      // underground: its light is in its colours (quarry.js)
+  M.cave = Quarry.rockMat();      // underground: its light is in its colours (quarry.js)
   M.cavern = Cavern.rockMat();
   M.lamp = new THREE.MeshBasicMaterial({ vertexColors: true, color: 0xffffff });       // street lamps: colour scaled by the night amount
   // a pane of glass: by day dark, with the sky in it and a hint of the room; after dark the room's own light (the vertex colour)
