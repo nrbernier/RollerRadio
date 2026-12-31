@@ -200,32 +200,5 @@ void main(){ float z = texture2D(tD,gl_FragCoord.xy/uRes).r; if ((uNear*uFarP)/(
       if (v === 'fiddle') I.fiddle(c.t, Math.max(62, m), sx * (2 + r() * 10), g * 0.7); else if (v === 'cello') I.cello(c.t, Math.min(60, m - 12), sx * (3 + r() * 8), g * 0.8); else if (v === 'woodblock') { I.woodblock(c.t, m + 12, g * 0.6); if (r() < 0.5) I.woodblock(c.t + sx * 0.5, m + 13, g * 0.4); } else if (v === 'vibes') I.vibes(c.t, m, g, undefined, 3); else if (v === 'glock') I.glock(c.t, m, g * 0.6); else if (v === 'bell') I.bell(c.t, m - 12, g * 0.6, undefined, 3.4); else I[v](c.t, m, g); }
     if (n % 4 === 3 && q === 8) I.strings(c.t, [50, 61, 68], sx * 12, w * 0.4);
   }
-  // THE BATHS: a vibraphone in a tiled hall, every phrase answered by the walls; drops, warm air
-  const BT = { ch: [[50, 57, 61, 66], [48, 55, 59, 64], [55, 62, 66, 69], [57, 62, 64, 71]], tune: line(`F#5:6 E5:10 | r:4 A5:4 C#6:8 | E5:6 G5:10 | r:4 B5:4 D6:8 | F#5:4 A5:12 | r:4 D6:6 B5:6 | E5:6 D5:10 | r:8 A4:8`) };
-  function baths(c, w) {
-    const E = Sound._E, I = E.I, q = c.idx % 16, n = Math.floor(c.idx / 16), bar = n % 8, sx = c.dsd, C = BT.ch[bar >> 1]; if (!I.vibes) return;
-    if (q === 0 && bar % 2 === 0) { I.pad(c.t, C, sx * 31, w * 0.8, undefined, 0.8); I.sub(c.t, C[0] - 12, sx * 14, w * 0.4); if (n % 16 > 7) I.choir(c.t, C.slice(1).map(x => x + 12), sx * 30, w * 0.35); }
-    for (const [p, m, l] of BT.tune[bar]) if (p === q) for (let k = 0; k < 4; k++) I.vibes(c.t + k * sx * 3, m + (k === 3 ? 12 : 0), w * Math.pow(0.5, k), undefined, 2.4);      // (three echoes, a dotted quaver apart)
-    if (q % 4 === 2 && (q + n * 3) % 5 < 2) I.vibes(c.t, C[1 + (q + n) % 3] + 12, w * 0.22, undefined, 1.6); if (I.drops && Math.random() < 0.16) I.drops(c.t + Math.random() * sx, w * (0.6 + Math.random()), undefined, C[Math.floor(Math.random() * 4)] + 36); if (q === 0 && bar === 0) I.waves(c.t, sx * 30, w * 0.4);
-  }
-  // THE MINE: water drips in time, a thumb piano sends its notes down the tunnels and they come back, a cart somewhere ahead,
-  // picks far off; every other round a soft voice glides over it
-  const MN = { ch: [[50, 57, 60, 65], [50, 57, 60, 64], [46, 53, 57, 62], [46, 53, 58, 62], [41, 53, 57, 60], [41, 53, 55, 60], [48, 55, 60, 64], [45, 52, 57, 60]], lead: line(`A4:8 C5:4 D5:4 | E5:12 r:4 | D5:6 C5:2 A4:8 | G4:4 F4:8 r:4 | F4:8 A4:4 C5:4 | D5:12 r:4 | E5:6 C5:2 G4:4 E4:4 | A4:14 r:2`) };
-  function mine(c, w) {
-    const E = Sound._E, I = E.I, q = c.idx % 16, n = Math.floor(c.idx / 16), bar = n % 8, sx = c.dsd, C = MN.ch[bar], t = c.t, two = n % 16 > 7; if (!I.kalimba) return;
-    if (q === 0) { I.sub(t, C[0] - 12, sx * 11, w * 0.6); if (bar % 2 === 0) I.pad(t, C, sx * 31, w * 0.55, undefined, 0.45); }
-    { const k = [0, 3, 6, 10, 13].indexOf(q); if (k >= 0 && !(two && k % 2)) { const m = C[1 + (k * 2 + n) % 3] + 12 + (k === 3 ? 12 : 0); for (let j = 0; j < 4; j++) I.kalimba(t + j * sx * 3, m, w * Math.pow(0.52, j) * (k ? 0.75 : 1)); } }
-    if (q % 8 === 0 || q % 8 === 2) I.clack(t, w * (q % 8 ? 0.22 : 0.34)); if ((q === 4 || q === 7) && bar % 4 !== 3) for (let j = 0; j < 3; j++) I.metal(t + j * sx * 2, 81, w * 0.24 * Math.pow(0.45, j), undefined, 0.12);
-    if (two) for (const [p, m, l] of MN.lead[bar]) if (p === q && I.glow) I.glow(t, m, l * sx, w * 0.75);
-    if (I.drops && Math.random() < 0.13) I.drops(t + Math.random() * sx, w * (0.5 + Math.random()), undefined, C[Math.floor(Math.random() * 4)] + 36);
-  }
-  // THE LIBRARY: hush. A celesta that thinks between its phrases, a clock, a page
-  const LB = line(`A5:4 F5:4 D6:8 | r:16 | C6:4 A5:4 E5:8 | r:16 | Bb5:3 A5:3 G5:2 D5:8 | r:16 | E5:4 G5:4 C#6:8 | D6:16`), LC = [[62, 69], [58, 65], [60, 67], [57, 64], [55, 62], [58, 65], [57, 64], [50, 62]];
-  function library(c, w) {
-    const E = Sound._E, I = E.I, q = c.idx % 16, n = Math.floor(c.idx / 16), bar = n % 8, sx = c.dsd; if (!I.musicbox) return;
-    for (const [p, m, l] of LB[bar]) if (p === q) { I.glock(c.t, m, w * 0.55); I.musicbox(c.t, m, w * 0.7); } if (q === 8 && bar % 2) for (const m of LC[bar]) I.musicbox(c.t, m + 12, w * 0.35);
-    if (q % 8 === 0) I.woodblock(c.t, q ? 88 : 92, w * 0.22);
-    if (q === 4 && n % 3 === 1) { I.brush(c.t, w * 0.8, undefined, true); I.rim(c.t + 0.22, w * 0.10); }      // (a page turned)
-  }
-  return { S, update, step, draw, march, rink, salon, fair, underground, arcade, cinema, museum, baths, diner, library, castle, mine, shell };
+  return { S, update, step, draw, march, rink, salon, fair, underground, arcade, cinema, museum, diner, castle, shell };
 })();

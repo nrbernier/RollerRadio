@@ -40,7 +40,7 @@ section{padding:44px var(--g);max-width:1240px;margin-inline:auto}
 #list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 18px;margin-top:14px}#list a{color:inherit;text-decoration-color:#ffffff55;text-underline-offset:4px;padding:9px 0;font-size:17px}
 </style>
 <section id="where"><div class="map" id="map"><img src="img/map.png" alt="Map of the city, with a dot for each place that has its own music" width="1000" height="1000"></div>
-<div><h2 style="font-size:32px">Ten places, each with its own band</h2><p style="margin-top:10px;color:var(--soft)">Every place has two tunes, a night version, and its own sounds for your grinds, tricks and landings (tap Moves in the player). The hour, the season and the weather in the player at the bottom change whatever is playing. These aren’t recordings: your device plays every note itself, as the game does, so the local bands vary a little each time. The places with a written piece always play it as written.</p><div id="list"></div></div></section>
+<div><h2 style="font-size:32px">Ten places, each with its own band</h2><p style="margin-top:10px;color:var(--soft)">Every place has two tunes, a night version, and its own sounds for your grinds, tricks and landings (tap Moves in the player; tap its title to come back to what is playing). The hour, the season and the weather in the player at the bottom change whatever is playing. These aren’t recordings: your device plays every note itself, as the game does, so the local bands vary a little each time. The places with a written piece always play it as written.</p><div id="list"></div></div></section>
 <style>
 .place{border-top:1px solid #ffffff1f}
 .main{display:grid;gap:18px}@media(min-width:820px){.main{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;align-items:center}}
@@ -65,15 +65,16 @@ section{padding:44px var(--g);max-width:1240px;margin-inline:auto}
 <style>
 #deck{position:fixed;inset:auto 0 0;z-index:5;background:var(--deep);border-top:1px solid #ffffff26;padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) var(--g)}
 #deck>div{max-width:1208px;margin:auto;display:grid;gap:8px 16px}@media(min-width:820px){#deck>div{grid-template-columns:minmax(0,1fr) auto;align-items:center}}
-.now{display:flex;gap:12px;align-items:center}.now div{flex:1}.now b{display:block;font:400 19px/1.2 Fraunces,Georgia,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.now small{display:block;font-size:13px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.now{display:flex;gap:14px;align-items:center}.now div{flex:1}#here{display:block;width:100%;border:0;background:none;padding:0;border-radius:8px}#here b{display:block;font:400 19px/1.2 Fraunces,Georgia,serif}#here b::after{content:" ↑";color:var(--sun);font-family:inherit}#here.idle b::after{content:none}#here small{display:block;font-size:13px;line-height:1.4;color:var(--sun)}#here span{display:block;font-size:14px;line-height:1.4;color:var(--soft);margin-top:3px;max-width:62ch}#here span:empty,.open #here span{display:none}
+.flash{animation:flash 1.6s ease-out}@keyframes flash{0%,40%{outline:4px solid #fff;outline-offset:3px}100%{outline:4px solid #fff0;outline-offset:3px}}
 #stop{border:0;border-radius:50%;width:48px;height:48px;background:var(--sun);display:grid;place-items:center;flex:none}#stop::before{content:"";width:16px;height:16px;background:#1b1a24;border-radius:3px}#stop.play::before{width:0;height:0;background:none;border-radius:0;border:10px solid #0000;border-left:16px solid #1b1a24;border-right:0;margin-left:4px}
-#mv{border:1px solid #ffffff3a;border-radius:12px;background:var(--up);height:44px;padding:0 16px;flex:none}#mv[aria-expanded=true]{background:#f4f8f6;color:#1b1a24}
+#mv{border:1px solid #ffffff3a;border-radius:12px;background:var(--up);height:44px;padding:0 4px;text-align:center}.sets.four{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,.9fr)}.sets.four select{padding:0 10px}#mv[aria-expanded=true]{background:#f4f8f6;color:#1b1a24}
 #moves{display:grid;gap:8px;grid-column:1/-1}#moves[hidden]{display:none}#moves .r{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-inline:calc(-1*var(--g));padding-inline:var(--g)}#moves .r button{flex:1 0 auto;border:0;border-radius:12px;background:var(--up);height:46px;padding:0 14px;text-align:center;touch-action:manipulation;user-select:none;-webkit-user-select:none}#moves .r button.on{background:var(--sun);color:#1b1a24}#moves .r .go{background:#e4572e}
 #said{font-size:14px;color:var(--soft);display:flex;gap:10px;align-items:center;min-height:21px;line-height:1.3;max-width:none}#beat{width:14px;height:14px;border-radius:50%;background:var(--sun);flex:none;opacity:.2}
 .sets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.sets select{appearance:none;width:100%;height:44px;border-radius:12px;border:1px solid #ffffff3a;background:var(--up);padding:0 12px;font-size:16px}.sets select.set{background:#f4f8f6;color:#1b1a24}
 </style>
-<div id="deck" role="group" aria-label="Player"><div><div class="now"><button id="stop" class="play" aria-label="Play"></button><div aria-live="polite"><b id="title">Observatory</b><small id="sub">Tap play, or any picture</small></div><button id="mv" aria-expanded="false" aria-controls="moves">Moves</button></div>
-<div class="sets"><select id="hour" aria-label="Hour"><option value="0">Day</option><option value="1">Night</option></select><select id="season" aria-label="Season"><option value="">Summer</option><option>Autumn</option><option>Winter</option><option>Spring</option></select><select id="weather" aria-label="Weather"><option value="">Dry</option><option>Rain</option><option>Snow</option><option>Fog</option></select></div>
+<div id="deck" role="group" aria-label="Player"><div><div class="now"><button id="stop" class="play" aria-label="Play"></button><div><button id="here" class="idle" title="Show it on the page"><b id="title" aria-live="polite">Observatory</b><small id="sub">Tap play, or any picture</small><span id="about"></span></button></div></div>
+<div class="sets four"><select id="hour" aria-label="Hour"><option value="0">Day</option><option value="1">Night</option></select><select id="season" aria-label="Season"><option value="">Summer</option><option>Autumn</option><option>Winter</option><option>Spring</option></select><select id="weather" aria-label="Weather"><option value="">Dry</option><option>Rain</option><option>Snow</option><option>Fog</option></select><button id="mv" aria-expanded="false" aria-controls="moves">Moves</button></div>
 <div id="moves" hidden><p id="said"><span id="beat"></span><span id="saidT">Tap with the light. Off the beat, a trick stumbles, as in the game.</span></p>
 <div class="r"><button class="go" data-v="run">Play a whole run</button><button data-v="grind">Grind</button><button data-v="switch">Switch on the rail</button><button data-v="land">Land clean</button><button data-v="bad">Land badly</button></div>
 <div class="r"><button data-v="360 SPIN">360 spin</button><button data-v="BACKFLIP">Backflip</button><button data-v="FRONTFLIP">Frontflip</button><button data-v="FLATSPIN 540">Flatspin 540</button><button data-v="CORKSCREW">Corkscrew</button><button data-v="MISTY 720">Misty 720</button><button data-v="push">Push</button><button data-v="jump">Jump</button></div>
@@ -89,10 +90,10 @@ const PLACES = [
     { img: 'dish3', name: 'Radio dish, tuned to the canals', say: 'The dish on the west side.', mix: { obs: .25, canals: .75 }, place: 'canals', spot: 'radio' }] },
   { k: 'park', name: 'Forest park', at: [-430, -190], say: 'Five beats to the bar, under the trees.', a: 'A clarinet tune over a plucked guitar. A flute answers, a kalimba wanders.', b: 'Out into a clearing: harp, and clarinet and flute in thirds.', n: 'Kalimba and harp, slow strings, a flute far off.', m: 'Grinds on a marimba, in five. Tricks on a kalimba, a clean landing is a strummed guitar.', spots: [
     { img: 'wood', name: 'Deep in the wood', say: 'The same band in a darker scale.', zone: 'deepwood' },
-    { img: 'glass', name: 'Glasshouse', say: 'Slow, warm air: a kalimba, and what the glass gives back.', spot: 'glasshouse', zone: 'deepwood' },
+    { img: 'glass', name: 'Glasshouse', say: 'Samba: a flute, then a saxophone, over a small guitar and the drums of a whole street.', spot: 'glasshouse', zone: 'deepwood' },
     { img: 'crag', name: 'The crag', say: 'Wind on the rock, an alphorn’s call and the rock’s answer, a cowbell. Grinds here play a flute.', spot: 'crag' },
     { img: 'quarry', name: 'The quarry', say: 'Rock: two loud guitars on one riff, a third that sings, twin leads in the chorus, a solo.', spot: 'quarry' },
-    { img: 'mine', name: 'In the mine', say: 'Drips in time, a thumb piano whose notes come back from the tunnels, a cart clacking somewhere ahead.', spot: 'mine' },
+    { img: 'mine', name: 'In the mine', say: 'Bluegrass: a rolling banjo, then a fiddle, then both. A mandolin on the off-beat, no drums.', spot: 'mine' },
     { img: 'crystal', name: 'The crystal cave', say: 'The fairies’ dance: two Celtic jigs for tin whistle, fiddle, harp and a frame drum. They start alone and end all together.', spot: 'crystal' },
     { img: 'pond', name: 'The pond', say: 'Frogs in the reeds. They sing up at night.', spot: 'frogs', zone: 'pond' },
     { img: 'rink', name: 'The frozen pond', say: 'In winter: the city’s tune on a music box, for the skaters.', spot: 'rink', zone: 'pond', set: { season: 'Winter' } },
@@ -104,9 +105,9 @@ const PLACES = [
     { img: 'cinema', name: 'The cinema', say: 'A silent film is on: a slightly out-of-tune piano strides along, and the projector ticks.', spot: 'cinema' },
     { img: 'arcade', name: 'The arcade', say: 'Out of the open doors: a console tune in three voices and a noise.', spot: 'arcade' },
     { img: 'diner', name: 'The diner', say: 'On the jukebox, a slow one: piano triplets, four voices, a tenor saxophone.', spot: 'diner' },
-    { img: 'library', name: 'The library', say: 'Hush: a celesta that thinks between its phrases, a clock, a page turned.', spot: 'library' },
+    { img: 'library', name: 'The library', say: 'A piano by itself, slow, three to the bar, as Satie might have played it.', spot: 'library' },
     { img: 'museum', name: 'The museum', say: 'Modern: twelve notes in a row, plucked, struck and rung one at a time, with white wall between them.', spot: 'museum' },
-    { img: 'baths', name: 'The baths', say: 'A vibraphone in a tiled hall, every phrase answered by the walls. Drops.', spot: 'baths' },
+    { img: 'baths', name: 'The baths', say: 'Trip-hop: a broken beat, a deep bass, a spy’s guitar and a voice without words.', spot: 'baths' },
     { img: 'site', name: 'Building site', say: 'Minimal music: two players on one pattern, one of them slipping a step ahead every few bars. Hammers. Grinds here clang on metal.', spot: 'site' },
     { img: 'busk_sax', name: 'Saxophone player', say: 'At the foot of the tower: a cool tune with room between the phrases.', spot: 'busk_sax' }] },
   { k: 'oldtown', name: 'Old town', at: [300, -310], say: 'Swing for guitars, up in the walled town.', a: 'A clarinet tune, then the accordion and the glockenspiel take it.', b: 'A fiddle has the bridge. The accordion joins it.', n: 'A music box in some window, a harp, the accordion barely breathing.', m: 'Grinds on a solo guitar in triplets, tricks on a glockenspiel, landings with guitar and accordion.', spots: [
@@ -142,7 +143,7 @@ const PLACES = [
     { img: 'castle', name: 'The castle’s court', say: 'A slow pavan for two recorders, viol and lute.', spot: 'castle' },
     { img: 'busk_lute', name: 'Lute player', say: 'By the landing: a medieval dance, each half with an open and a closed ending.', spot: 'busk_oud' }] },
 ];
-const ALONE = new Set(['museum', 'castle', 'library', 'baths', 'diner', 'cinema', 'arcade', 'underground', 'salon', 'mine']);      // (as OWN in music.js)
+const ALONE = new Set(['museum', 'castle', 'diner', 'cinema', 'arcade', 'underground', 'salon']);      // (as OWN in music.js)
 const SKY = [
   { img: 'summer', name: 'Summer', say: 'How the places were written.', set: { season: '' } }, { img: 'autumn', name: 'Autumn', say: 'A clarinet that sighs downwards, a low string line.', set: { season: 'Autumn' } },
   { img: 'winter', name: 'Winter', say: 'A music box high up, a choir, faint sleigh bells. A little slower.', set: { season: 'Winter' } }, { img: 'spring', name: 'Spring', say: 'A flute, a harp running up. A little brisker.', set: { season: 'Spring' } },
@@ -176,7 +177,7 @@ async function play(q) {
   const me = ++seq; still(); if (q.run) panel(true); for (const k in q.set || {}) $(k).value = q.set[k]; look();
   if (q.add) { if (cur) return mark(); q = last; if (!q.home) q = ITEMS.find(x => x.home && x.place === (last.place || 'park')); }
   const first = !Sound.ready; Sound.init(); if (!Sound.ready) { $('sub').textContent = 'This browser can’t play sound here'; return; } if (first) wire(); Sound.suspend(false);
-  cur = last = q; mark(); $('title').textContent = title(q);
+  cur = last = q; mark(); $('title').textContent = title(q); about();
   while (!tuned) { if (me !== seq) return; $('sub').textContent = `Tuning up, ${Math.round(100 - 100 * BANK.left / Math.max(1, BANK.total))} %`; await wait(120); }
   Sound.setVolume(0); Sound.clk.playing = false; await wait(first ? 20 : 220); if (me !== seq) return;
   for (const n of live) try { n.stop(); } catch (e) {} live.clear(); VOICES.length = 0;
@@ -188,8 +189,14 @@ async function play(q) {
   Sound.start(); Sound.clk.tick = bar * 12 * rc.beats; Sound.clk.beatT.length = 0; Sound.setVolume(.85); $('stop').className = ''; $('stop').setAttribute('aria-label', 'Stop');
   if (q.run) setTimeout(() => { if (me === seq) run(); }, 700);
 }
+// the player's title says what is on, with its words from the page, and takes you there
+const partNow = () => Sound.ready && Sound.clk.playing && tuned ? part() : cur.part;
+const spotOf = () => !cur ? null : cur.home ? document.querySelector(cur.run ? `[data-r="${cur.place}"]` : `[data-t="${cur.place}${partNow()}"]`) : document.querySelector(`[data-i="${ITEMS.indexOf(cur)}"]`);
+function about() { const b = spotOf(), t = $('title'), a = $('about'), put = (e, x) => { if (e.textContent !== x) e.textContent = x; }; $('here').classList.toggle('idle', !b); if (!b) return put(a, ''); const w = b.querySelector('i,span:not(:has(b))'); put(a, w ? w.textContent : ''); if (cur.home && !cur.run) put(t, `${PLACES.find(x => x.k === cur.place).name}: ${b.querySelector('b').textContent.replace(/^The /, 'the ').replace(/^(First|Second|Late)/, x => x.toLowerCase())}`); }
+$('here').onclick = () => { const b = spotOf(); if (!b) return; b.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'center' }); b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash'); };
+new ResizeObserver(() => { document.body.style.paddingBottom = $('deck').offsetHeight + 20 + 'px'; document.documentElement.style.scrollPaddingBottom = $('deck').offsetHeight + 'px'; }).observe($('deck'));
 function title(q) { const p = PLACES.find(x => x.k === q.place); return q.home || q.mix || !p ? q.name : `${q.name} · ${p.name}`; }
-async function stop() { seq++; still(); cur = null; mark(); $('stop').className = 'play'; $('stop').setAttribute('aria-label', 'Play'); $('sub').textContent = 'Stopped'; if (!Sound.ready) return; const me = seq; Sound.setVolume(0); Sound.clk.playing = false; await wait(260); if (me !== seq) return; for (const n of live) try { n.stop(); } catch (e) {} live.clear(); Sound.suspend(true); }
+async function stop() { seq++; still(); cur = null; mark(); $('stop').className = 'play'; $('stop').setAttribute('aria-label', 'Play'); $('sub').textContent = 'Stopped'; about(); if (!Sound.ready) return; const me = seq; Sound.setVolume(0); Sound.clk.playing = false; await wait(260); if (me !== seq) return; for (const n of live) try { n.stop(); } catch (e) {} live.clear(); Sound.suspend(true); }
 // ---------- your moves (moves.js): the same calls as in the game ----------
 const tell = () => Sound.update(.02, state()), at = (t) => Sound.judge(t);
 function still() { mv.run++; if (mv.grind) { mv.grind = false; MOVES.grindEnd('good'); } mv.combo = 0; mv.air = 0; mark2(); }
@@ -199,7 +206,7 @@ function land(clean) { grind(false); mv.air = 0; MOVES.land(.8, { combo: mv.comb
 const RUN = [[0, 'four pushes on the beat', () => MOVES.push(true)], [1, 0, () => MOVES.push(true)], [2, 0, () => MOVES.push(true)], [3, 0, () => MOVES.push(true)], [4, 'jump', () => MOVES.jump(true)], [4.5, '360 spin', () => trick('360 SPIN', 'good')], [6.5, 'backflip', () => trick('BACKFLIP', 'good')], [8.5, 'grind', () => grind(true)], ['8.5+2', 'switch on the rail: the tune turns upside down', () => trick('GRIND SWITCH', 'good', 'grind')], ['8.5+4', 'off the rail on the beat', () => { grind(false, 'perfect'); MOVES.jump(true); }], ['9.5+4', 'misty 720, on the beat', () => trick('MISTY 720', 'perfect')], ['12.5+4', 'corkscrew, on the beat', () => trick('CORKSCREW', 'perfect')], ['15+4', 'a clean landing', () => land(true)], ['19+4', 'your go', () => { mv.run++; mark2(); }]];
 function run() { still(); const me = ++mv.run, b = Sound.beat(), B = b.beats || 4, left = (B - (b.b % B)) % B; mv.on = me; mark2(); for (const [w, say, f] of RUN) { const [x, y] = String(w).split('+').map(Number); setTimeout(() => { if (me !== mv.run || !cur) return; if (say) $('saidT').textContent = say[0].toUpperCase() + say.slice(1); f(); }, (left + x + (y || 0) * B) * b.spb * 1000); } }
 function mark2() { document.querySelectorAll('[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === 'grind' ? mv.grind : b.dataset.v === 'run' && mv.on === mv.run)); document.querySelectorAll('[data-r]').forEach(b => b.classList.toggle('on', !!cur && b.dataset.r === cur.place && !$('moves').hidden)); }
-function panel(on) { $('moves').hidden = !on; $('mv').setAttribute('aria-expanded', on); document.body.style.paddingBottom = on ? 'calc(360px + env(safe-area-inset-bottom,0px))' : ''; if (!on) still(); mark2(); }
+function panel(on) { $('moves').hidden = !on; $('mv').setAttribute('aria-expanded', on); $('deck').classList.toggle('open', on); if (!on) still(); mark2(); }
 $('mv').onclick = () => { panel($('moves').hidden); if (!$('moves').hidden && !cur) play(last); };
 $('moves').addEventListener('click', async e => { const b = e.target.closest('[data-v]'); if (!b) return; const v = b.dataset.v, q = Sound.ready ? at(e.timeStamp) : 'good'; if (!cur || !Sound.clk.playing) { if (!cur) await play(last); if (v !== 'run' || !cur) return; }
   if (v === 'run') return mv.on === mv.run ? still() : run(); if (mv.on === mv.run) still();
@@ -221,7 +228,7 @@ $('stop').onclick = () => cur ? stop() : play(last);
 for (const k of ['hour', 'season', 'weather']) $(k).onchange = () => { look(); mark(); };
 const NOTE = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'], MODE = { harmonic: 'harmonic minor', aeolian: 'minor' };
 setInterval(() => { if (!cur || !Sound.ready || !Sound.clk.playing) return; Sound.setPlace(cur.mix || { [cur.place]: 1 }, .1); Sound.update(.1, state());
-  const m = Sound.modeName, s = SONGS.TH.on ? 'the city’s tune' : Sound.REC[Sound.place].st.sec || ''; const own = cur.spot && PIECES.has(cur.spot) && PIECES.B[PIECES.idOf(cur.spot, Sound.place)]; $('sub').textContent = own ? own.style[0].toUpperCase() + own.style.slice(1) : ALONE.has(cur.spot) ? 'A piece of its own, while the band is silent' : `${Math.round(Sound.bpm / (Sound.REC[Sound.place].f || 1))} bpm, ${NOTE[Sound.H.root % 12]} ${MODE[m] || m}${s ? ', ' + s : ''}`; mark(); }, 100);
+  const m = Sound.modeName, s = SONGS.TH.on ? 'the city’s tune' : Sound.REC[Sound.place].st.sec || ''; const own = cur.spot && PIECES.has(cur.spot) && PIECES.B[PIECES.idOf(cur.spot, Sound.place)]; $('sub').textContent = own ? own.style[0].toUpperCase() + own.style.slice(1) : ALONE.has(cur.spot) ? 'A piece of its own, while the band is silent' : `${Math.round(Sound.bpm / (Sound.REC[Sound.place].f || 1))} bpm, ${NOTE[Sound.H.root % 12]} ${MODE[m] || m}${s ? ', ' + s : ''}`; mark(); about(); }, 100);
 look(); mark(); window.PAGE = { play, stop, ITEMS, get cur() { return cur; } };
 }
 </script>

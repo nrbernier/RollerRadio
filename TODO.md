@@ -283,6 +283,8 @@ Not yet used:
   walkers cross on the decks (the tool does not know that yet)
 
 ## Done
+- Pieces in place of the old ambiences: samba in the glasshouse, bluegrass in the mine, trip-hop in the baths, a piano after Satie in the
+  library (pieces.js; new instruments `banjo`, `grand`)
 - Only the people, cars and boats a view can see are drawn in it (`Herd` in paint.js: main picture, shadows and mirror each have their
   own list): less than half the triangles downtown and by the lake. `unseen` in life.js spares the sums for people off to the side
 - Quarry: rock (`quarry` in pieces.js, on two new driven guitars, `crunch` and `solo`); crystal cave: Celtic jigs (`crystal`)
