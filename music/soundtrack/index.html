@@ -91,9 +91,9 @@ const PLACES = [
     { img: 'wood', name: 'Deep in the wood', say: 'The same band in a darker scale.', zone: 'deepwood' },
     { img: 'glass', name: 'Glasshouse', say: 'Slow, warm air: a kalimba, and what the glass gives back.', spot: 'glasshouse', zone: 'deepwood' },
     { img: 'crag', name: 'The crag', say: 'Wind on the rock, an alphorn’s call and the rock’s answer, a cowbell. Grinds here play a flute.', spot: 'crag' },
-    { img: 'quarry', name: 'The quarry', say: 'A work song: one calls, out of breath, the others answer in three parts, and the hammers fall between.', spot: 'quarry' },
+    { img: 'quarry', name: 'The quarry', say: 'Rock: two loud guitars on one riff, a third that sings, twin leads in the chorus, a solo.', spot: 'quarry' },
     { img: 'mine', name: 'In the mine', say: 'Drips in time, a thumb piano whose notes come back from the tunnels, a cart clacking somewhere ahead.', spot: 'mine' },
-    { img: 'crystal', name: 'The crystal cave', say: 'Glass: bells counting in fives, a music box in eights, over voices that hardly move.', spot: 'crystal' },
+    { img: 'crystal', name: 'The crystal cave', say: 'The fairies’ dance: two Celtic jigs for tin whistle, fiddle, harp and a frame drum. They start alone and end all together.', spot: 'crystal' },
     { img: 'pond', name: 'The pond', say: 'Frogs in the reeds. They sing up at night.', spot: 'frogs', zone: 'pond' },
     { img: 'rink', name: 'The frozen pond', say: 'In winter: the city’s tune on a music box, for the skaters.', spot: 'rink', zone: 'pond', set: { season: 'Winter' } },
     { img: 'busk_flute', name: 'Flute player', say: 'By the pond: a country air, five beats to the bar.', spot: 'busk_flute', zone: 'pond' }] },
@@ -142,7 +142,7 @@ const PLACES = [
     { img: 'castle', name: 'The castle’s court', say: 'A slow pavan for two recorders, viol and lute.', spot: 'castle' },
     { img: 'busk_lute', name: 'Lute player', say: 'By the landing: a medieval dance, each half with an open and a closed ending.', spot: 'busk_oud' }] },
 ];
-const ALONE = new Set(['museum', 'castle', 'library', 'baths', 'diner', 'cinema', 'arcade', 'underground', 'salon', 'quarry', 'mine', 'crystal']);      // (as OWN in music.js)
+const ALONE = new Set(['museum', 'castle', 'library', 'baths', 'diner', 'cinema', 'arcade', 'underground', 'salon', 'mine']);      // (as OWN in music.js)
 const SKY = [
   { img: 'summer', name: 'Summer', say: 'How the places were written.', set: { season: '' } }, { img: 'autumn', name: 'Autumn', say: 'A clarinet that sighs downwards, a low string line.', set: { season: 'Autumn' } },
   { img: 'winter', name: 'Winter', say: 'A music box high up, a choir, faint sleigh bells. A little slower.', set: { season: 'Winter' } }, { img: 'spring', name: 'Spring', say: 'A flute, a harp running up. A little brisker.', set: { season: 'Spring' } },

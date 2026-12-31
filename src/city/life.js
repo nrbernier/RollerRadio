@@ -237,8 +237,13 @@ const Life = (() => {
   }
   const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
   const UMB = ['#d9483b', '#2f6f8f', '#e0b03a', '#3b3b46', '#5f8f5a', '#8a5a9a', '#e08a5a', '#efe6d2'], feet = [];
+  // (who stands well off to the side or behind you needs no body: their shadow doesn't reach you either)
+  function unseen(p) {
+    if (Game.state !== 'play' || !Paint.on) return false; const c = G.camera, dx = p.x - c.position.x, dz = p.z - c.position.z, d2 = dx * dx + dz * dz; if (d2 < 1300) return false; const h = Math.hypot(camF.x, camF.z); if (h < 0.6) return false;
+    return (dx * camF.x + dz * camF.z) / h < Math.sqrt(d2) * Math.cos(Math.atan(Math.tan(c.fov * Math.PI / 360) * c.aspect / h) + 0.3);
+  }
   function emit(p, swing, bob, pose) {
-    slot++;
+    if (unseen(p)) return; slot++;
     // out in the rain most people have an umbrella; in the snow everyone leaves tracks
     if (p.umb === undefined) p.umb = !p.flag && !p.inst && !p.jog && !p.bike && p.sc > 0.8 && (p.ph * 37 % 1) < 0.68;
     p.brolly = p.umb && WX.S.rain > 0.22 && pose !== 'ground';

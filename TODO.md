@@ -283,6 +283,9 @@ Not yet used:
   walkers cross on the decks (the tool does not know that yet)
 
 ## Done
+- Only the people, cars and boats a view can see are drawn in it (`Herd` in paint.js: main picture, shadows and mirror each have their
+  own list): less than half the triangles downtown and by the lake. `unseen` in life.js spares the sums for people off to the side
+- Quarry: rock (`quarry` in pieces.js, on two new driven guitars, `crunch` and `solo`); crystal cave: Celtic jigs (`crystal`)
 - The minster's organ (pieces.js `minster`): a chorale prelude and a four-voice fugue in the manner of Bach, on four new organ stops
   (instruments.js `plein`, `bourdon`, `cornet`, `pedale`); written without parallel fifths or octaves
 - Forest (forest.js): a brook from the mountain past the glasshouse and along the crag's foot into the pond, in a bed of its own

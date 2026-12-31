@@ -643,6 +643,33 @@ void main(){ vec3 cur=texture2D(tN,vUv).rgb, m1=vec3(0.), m2=vec3(0.); float z=1
     return null;
   }
   let lampT = 0;
+  // ---------- people, cars, boats, birds: only those this camera can see ----------
+  // They are packed into instanced meshes, which three.js draws whole or not at all: hundreds of people behind your back, drawn
+  // again for their shadows and again in the water. So before each view the ones inside it are copied to the front of a buffer of
+  // that view's own, and only these are drawn; the meshes themselves stay as their makers left them.
+  const Herd = (() => {
+    let L = [], n = 0; const fr = new THREE.Frustum(), pm = new THREE.Matrix4(), I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], st = { all: 0, drawn: 0 };
+    const fits = (o) => o.isInstancedMesh && !o.frustumCulled && o.userData.layer === undefined && o.instanceMatrix.count > 1 && o.geometry.attributes.position && !Object.values(o.geometry.attributes).some(a => a.isInstancedBufferAttribute) && !o.material.isShaderMaterial;
+    const list = (scene) => { L = []; scene.traverse(o => { if (!fits(o)) return; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); o._cut = o._cut || { v: [] }; o._cut.r = g.boundingSphere.radius + g.boundingSphere.center.length() + 0.4; L.push(o); }); };
+    const attr = (a, k) => { const b = new THREE.InstancedBufferAttribute(new Float32Array(a.count * k), k); b.setUsage(THREE.DynamicDrawUsage); return b; };
+    function cut(cam, slot) {
+      cam.updateMatrixWorld(); fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const P = fr.planes; st.all = st.drawn = 0;
+      for (const o of L) {
+        const c = o._cut, N = Math.min(o.count, o.instanceMatrix.count); c.on = false; if (!N || !o.visible) continue; const w = o.matrixWorld.elements; let id = true; for (let i = 0; i < 16; i++) if (Math.abs(w[i] - I[i]) > 1e-6) { id = false; break; } if (!id) continue;
+        const q = c.v[slot] = c.v[slot] || {}, S = o.instanceMatrix, C = o.instanceColor; if (!q.m || q.m.count !== S.count) q.m = attr(S, 16); if (C && (!q.c || q.c.count !== C.count)) q.c = attr(C, 3);
+        const A = S.array, B = q.m.array, D = C && C.array, E = C && q.c.array; let k = 0;
+        for (let i = 0; i < N; i++) {
+          const j = i * 16, x = A[j + 12], y = A[j + 13], z = A[j + 14], r = c.r * Math.sqrt(Math.max(A[j] * A[j] + A[j + 1] * A[j + 1] + A[j + 2] * A[j + 2], A[j + 4] * A[j + 4] + A[j + 5] * A[j + 5] + A[j + 6] * A[j + 6], A[j + 8] * A[j + 8] + A[j + 9] * A[j + 9] + A[j + 10] * A[j + 10])); let inside = r > 0.4001 * 1e-6;
+          for (let p = 0; inside && p < 6; p++) { const h = P[p], a = h.normal; if (a.x * x + a.y * y + a.z * z + h.constant < -r) inside = false; } if (!inside) continue;
+          const t = k * 16; for (let e = 0; e < 16; e++) B[t + e] = A[j + e]; if (D) { E[k * 3] = D[i * 3]; E[k * 3 + 1] = D[i * 3 + 1]; E[k * 3 + 2] = D[i * 3 + 2]; } k++;
+        }
+        q.m.updateRange.offset = 0; q.m.updateRange.count = Math.max(1, k) * 16; q.m.needsUpdate = true; if (C) { q.c.updateRange.offset = 0; q.c.updateRange.count = Math.max(1, k) * 3; q.c.needsUpdate = true; }
+        c.S = S; c.C = C; c.N = o.count; c.on = true; o.instanceMatrix = q.m; if (C) o.instanceColor = q.c; o.count = k; st.all += N; st.drawn += k;
+      }
+    }
+    const back = () => { for (const o of L) { const c = o._cut; if (!c.on) continue; o.instanceMatrix = c.S; o.instanceColor = c.C; o.count = c.N; c.on = false; } };
+    return { on: true, st, draw(scene, cam, slot) { if (!Herd.on) return R.render(scene, cam); if (n++ % 240 === 0) list(scene); cut(cam, slot); try { R.render(scene, cam); } finally { back(); } } };
+  })();
   function render(scene, cam, o = {}) {
     size(); const T = taa.uniforms, wide = !!cam.isOrthographicCamera; frame++;
     if (wide) { X.uCam.value.setFromMatrixPosition(cam.matrixWorld); Trees.view(cam, true); R.setRenderTarget(null); R.clear(); R.render(scene, cam); return; }
@@ -660,15 +687,15 @@ void main(){ vec3 cur=texture2D(tN,vUv).rgb, m1=vec3(0.), m2=vec3(0.); float z=1
       _v.copy(at); _v.y = terrainAt(at.x, at.z); lc.position.copy(_v).addScaledVector(sd, 450); lc.lookAt(_v); lc.updateMatrixWorld(); Trees.cast(lc); scene.overrideMaterial = dep; R.setRenderTarget(sh1); R.clear(); R.render(scene, lc); scene.overrideMaterial = null; project(lc, X.uShM);
       if (skyOn) { lc3.position.set(at.x, _v.y + 220, at.z); lc3.lookAt(at.x, _v.y, at.z); lc3.updateMatrixWorld(); Trees.cast(lc3, true); scene.overrideMaterial = dep; R.setRenderTarget(sh3); R.clear(); R.render(scene, lc3); scene.overrideMaterial = null; project(lc3, X.uSkyM); }      // (what lies under what, for rain and snow)
     }
-    if (probe.movers !== 0) { lc2.position.copy(focus).addScaledVector(sd, 70); lc2.lookAt(focus); lc2.updateMatrixWorld(); scene.overrideMaterial = dep; R.setRenderTarget(sh2); R.clear(); R.render(scene, lc2); scene.overrideMaterial = null; project(lc2, X.uSh2M); }
+    if (probe.movers !== 0) { lc2.position.copy(focus).addScaledVector(sd, 70); lc2.lookAt(focus); lc2.updateMatrixWorld(); scene.overrideMaterial = dep; R.setRenderTarget(sh2); R.clear(); Herd.draw(scene, lc2, 1); scene.overrideMaterial = null; project(lc2, X.uSh2M); }
     P0.copy(cam.projectionMatrix); const j = frame % 8 + 1; cam.projectionMatrix.elements[8] += HAL(j, 2) * 2 / vw; cam.projectionMatrix.elements[9] += HAL(j, 3) * 2 / vh; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
     // water: the city seen from under it
     const wy = high ? null : waterNear(X.uCam.value), under = wy !== null && X.uCam.value.y < wy; X.uRefY.value = wy === null || under ? -999 : wy;
     if (wy !== null && !under && (lvl < 1 || frame % 2 || fresh)) {
       FLIP.set(1, 0, 0, 0, 0, -1, 0, 2 * wy, 0, 0, 1, 0, 0, 0, 0, 1); refC.projectionMatrix.copy(cam.projectionMatrix); refC.projectionMatrixInverse.copy(cam.projectionMatrixInverse); refC.matrix.multiplyMatrices(FLIP, cam.matrixWorld); refC.updateMatrixWorld(true);
-      for (const w of waters) w.visible = false; waterline(refC, wy + 0.02); const gl = R.getContext(), ff = gl.frontFace; gl.frontFace = (d) => ff.call(gl, d === gl.CW ? gl.CCW : gl.CW); R.state.reset(); R.setRenderTarget(refl); R.clear(); R.render(scene, refC); delete gl.frontFace; R.state.reset(); for (const w of waters) w.visible = true;
+      for (const w of waters) w.visible = false; waterline(refC, wy + 0.02); const gl = R.getContext(), ff = gl.frontFace; gl.frontFace = (d) => ff.call(gl, d === gl.CW ? gl.CCW : gl.CW); R.state.reset(); R.setRenderTarget(refl); R.clear(); Herd.draw(scene, refC, 2); delete gl.frontFace; R.state.reset(); for (const w of waters) w.visible = true;
     }
-    R.setRenderTarget(main); R.clear(); if (probe.paint === 0) scene.overrideMaterial = dep; if (probe.city !== 0) R.render(scene, cam); scene.overrideMaterial = null; scene.matrixWorldAutoUpdate = mwa;
+    R.setRenderTarget(main); R.clear(); if (probe.paint === 0) scene.overrideMaterial = dep; if (probe.city !== 0) Herd.draw(scene, cam, 0); scene.overrideMaterial = null; scene.matrixWorldAutoUpdate = mwa;
     if (probe.ink === 0) ; else { bright.uniforms.t.value = main.texture; bright.uniforms.p.value.set(2 / vw, 2 / vh); pass(bright, bA); blur.uniforms.t.value = bA.texture; blur.uniforms.d.value.set(1 / bA.width, 0); pass(blur, bB); blur.uniforms.t.value = bB.texture; blur.uniforms.d.value.set(0, 1 / bA.height); pass(blur, bA);
     const u = post.uniforms; u.tC.value = main.texture; u.tD.value = main.depthTexture; u.tB.value = bA.texture; u.uNear.value = cam.near; u.uFarP.value = cam.far; u.uFr.value = frame % 8; u.uAO.value = lvl > 1 ? 0 : 1; u.uWat.value = waterNear(X.uCam.value) === null ? 0 : 1; u.uMist.value = X.uMist.value * Math.exp(-Math.max(0, X.uCam.value.y) / 17); pass(post, ldr); }
     cam.projectionMatrix.copy(P0); cam.projectionMatrixInverse.copy(P0).invert(); T.uInv.value.multiplyMatrices(cam.matrixWorld, cam.projectionMatrixInverse);
@@ -680,6 +707,6 @@ void main(){ vec3 cur=texture2D(tN,vUv).rgb, m1=vec3(0.), m2=vec3(0.); float z=1
   // a finished still picture (tests, debug views): several frames from one place
   function still(scene, cam) { for (let i = 0; i < 9; i++) render(scene, cam, { still: true, first: i === 0 }); fresh = true; at.x = 1e9; }
   function set(name) { try { localStorage.setItem('downtone_look', name); } catch (e) {} location.reload(); }
-  return { shaded, get on() { return on; }, set skyOn(v) { skyOn = v; }, install, init, own, materials, water, world, dome, sky, render, still, set, X, lampSees, set level(v) { lvl = v; }, set probe(p) { probe = p || {}; vw = 0; } };
+  return { Herd, shaded, get on() { return on; }, set skyOn(v) { skyOn = v; }, install, init, own, materials, water, world, dome, sky, render, still, set, X, lampSees, set level(v) { lvl = v; }, set probe(p) { probe = p || {}; vw = 0; } };
 })();
 if (Paint.on) Paint.install();

@@ -171,7 +171,7 @@ body.photo #btnPause, body.photo #touch, body.photo #buttons, body.photo #stickb
   </div>
 </div>
 
-<script>window.DOWNTONE = {"version": "fe90d4fe04c0", "date": "2026-12-31T06:34Z"};</script>
+<script>window.DOWNTONE = {"version": "349893ae880d", "date": "2026-12-31T08:38Z"};</script>
 <script src="lib/three-0.149.0.min.js"></script>
 <script>
 "use strict";
@@ -4461,6 +4461,33 @@ void main(){ vec3 cur=texture2D(tN,vUv).rgb, m1=vec3(0.), m2=vec3(0.); float z=1
     return null;
   }
   let lampT = 0;
+  // ---------- people, cars, boats, birds: only those this camera can see ----------
+  // They are packed into instanced meshes, which three.js draws whole or not at all: hundreds of people behind your back, drawn
+  // again for their shadows and again in the water. So before each view the ones inside it are copied to the front of a buffer of
+  // that view's own, and only these are drawn; the meshes themselves stay as their makers left them.
+  const Herd = (() => {
+    let L = [], n = 0; const fr = new THREE.Frustum(), pm = new THREE.Matrix4(), I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], st = { all: 0, drawn: 0 };
+    const fits = (o) => o.isInstancedMesh && !o.frustumCulled && o.userData.layer === undefined && o.instanceMatrix.count > 1 && o.geometry.attributes.position && !Object.values(o.geometry.attributes).some(a => a.isInstancedBufferAttribute) && !o.material.isShaderMaterial;
+    const list = (scene) => { L = []; scene.traverse(o => { if (!fits(o)) return; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); o._cut = o._cut || { v: [] }; o._cut.r = g.boundingSphere.radius + g.boundingSphere.center.length() + 0.4; L.push(o); }); };
+    const attr = (a, k) => { const b = new THREE.InstancedBufferAttribute(new Float32Array(a.count * k), k); b.setUsage(THREE.DynamicDrawUsage); return b; };
+    function cut(cam, slot) {
+      cam.updateMatrixWorld(); fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const P = fr.planes; st.all = st.drawn = 0;
+      for (const o of L) {
+        const c = o._cut, N = Math.min(o.count, o.instanceMatrix.count); c.on = false; if (!N || !o.visible) continue; const w = o.matrixWorld.elements; let id = true; for (let i = 0; i < 16; i++) if (Math.abs(w[i] - I[i]) > 1e-6) { id = false; break; } if (!id) continue;
+        const q = c.v[slot] = c.v[slot] || {}, S = o.instanceMatrix, C = o.instanceColor; if (!q.m || q.m.count !== S.count) q.m = attr(S, 16); if (C && (!q.c || q.c.count !== C.count)) q.c = attr(C, 3);
+        const A = S.array, B = q.m.array, D = C && C.array, E = C && q.c.array; let k = 0;
+        for (let i = 0; i < N; i++) {
+          const j = i * 16, x = A[j + 12], y = A[j + 13], z = A[j + 14], r = c.r * Math.sqrt(Math.max(A[j] * A[j] + A[j + 1] * A[j + 1] + A[j + 2] * A[j + 2], A[j + 4] * A[j + 4] + A[j + 5] * A[j + 5] + A[j + 6] * A[j + 6], A[j + 8] * A[j + 8] + A[j + 9] * A[j + 9] + A[j + 10] * A[j + 10])); let inside = r > 0.4001 * 1e-6;
+          for (let p = 0; inside && p < 6; p++) { const h = P[p], a = h.normal; if (a.x * x + a.y * y + a.z * z + h.constant < -r) inside = false; } if (!inside) continue;
+          const t = k * 16; for (let e = 0; e < 16; e++) B[t + e] = A[j + e]; if (D) { E[k * 3] = D[i * 3]; E[k * 3 + 1] = D[i * 3 + 1]; E[k * 3 + 2] = D[i * 3 + 2]; } k++;
+        }
+        q.m.updateRange.offset = 0; q.m.updateRange.count = Math.max(1, k) * 16; q.m.needsUpdate = true; if (C) { q.c.updateRange.offset = 0; q.c.updateRange.count = Math.max(1, k) * 3; q.c.needsUpdate = true; }
+        c.S = S; c.C = C; c.N = o.count; c.on = true; o.instanceMatrix = q.m; if (C) o.instanceColor = q.c; o.count = k; st.all += N; st.drawn += k;
+      }
+    }
+    const back = () => { for (const o of L) { const c = o._cut; if (!c.on) continue; o.instanceMatrix = c.S; o.instanceColor = c.C; o.count = c.N; c.on = false; } };
+    return { on: true, st, draw(scene, cam, slot) { if (!Herd.on) return R.render(scene, cam); if (n++ % 240 === 0) list(scene); cut(cam, slot); try { R.render(scene, cam); } finally { back(); } } };
+  })();
   function render(scene, cam, o = {}) {
     size(); const T = taa.uniforms, wide = !!cam.isOrthographicCamera; frame++;
     if (wide) { X.uCam.value.setFromMatrixPosition(cam.matrixWorld); Trees.view(cam, true); R.setRenderTarget(null); R.clear(); R.render(scene, cam); return; }
@@ -4478,15 +4505,15 @@ void main(){ vec3 cur=texture2D(tN,vUv).rgb, m1=vec3(0.), m2=vec3(0.); float z=1
       _v.copy(at); _v.y = terrainAt(at.x, at.z); lc.position.copy(_v).addScaledVector(sd, 450); lc.lookAt(_v); lc.updateMatrixWorld(); Trees.cast(lc); scene.overrideMaterial = dep; R.setRenderTarget(sh1); R.clear(); R.render(scene, lc); scene.overrideMaterial = null; project(lc, X.uShM);
       if (skyOn) { lc3.position.set(at.x, _v.y + 220, at.z); lc3.lookAt(at.x, _v.y, at.z); lc3.updateMatrixWorld(); Trees.cast(lc3, true); scene.overrideMaterial = dep; R.setRenderTarget(sh3); R.clear(); R.render(scene, lc3); scene.overrideMaterial = null; project(lc3, X.uSkyM); }      // (what lies under what, for rain and snow)
     }
-    if (probe.movers !== 0) { lc2.position.copy(focus).addScaledVector(sd, 70); lc2.lookAt(focus); lc2.updateMatrixWorld(); scene.overrideMaterial = dep; R.setRenderTarget(sh2); R.clear(); R.render(scene, lc2); scene.overrideMaterial = null; project(lc2, X.uSh2M); }
+    if (probe.movers !== 0) { lc2.position.copy(focus).addScaledVector(sd, 70); lc2.lookAt(focus); lc2.updateMatrixWorld(); scene.overrideMaterial = dep; R.setRenderTarget(sh2); R.clear(); Herd.draw(scene, lc2, 1); scene.overrideMaterial = null; project(lc2, X.uSh2M); }
     P0.copy(cam.projectionMatrix); const j = frame % 8 + 1; cam.projectionMatrix.elements[8] += HAL(j, 2) * 2 / vw; cam.projectionMatrix.elements[9] += HAL(j, 3) * 2 / vh; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
     // water: the city seen from under it
     const wy = high ? null : waterNear(X.uCam.value), under = wy !== null && X.uCam.value.y < wy; X.uRefY.value = wy === null || under ? -999 : wy;
     if (wy !== null && !under && (lvl < 1 || frame % 2 || fresh)) {
       FLIP.set(1, 0, 0, 0, 0, -1, 0, 2 * wy, 0, 0, 1, 0, 0, 0, 0, 1); refC.projectionMatrix.copy(cam.projectionMatrix); refC.projectionMatrixInverse.copy(cam.projectionMatrixInverse); refC.matrix.multiplyMatrices(FLIP, cam.matrixWorld); refC.updateMatrixWorld(true);
-      for (const w of waters) w.visible = false; waterline(refC, wy + 0.02); const gl = R.getContext(), ff = gl.frontFace; gl.frontFace = (d) => ff.call(gl, d === gl.CW ? gl.CCW : gl.CW); R.state.reset(); R.setRenderTarget(refl); R.clear(); R.render(scene, refC); delete gl.frontFace; R.state.reset(); for (const w of waters) w.visible = true;
+      for (const w of waters) w.visible = false; waterline(refC, wy + 0.02); const gl = R.getContext(), ff = gl.frontFace; gl.frontFace = (d) => ff.call(gl, d === gl.CW ? gl.CCW : gl.CW); R.state.reset(); R.setRenderTarget(refl); R.clear(); Herd.draw(scene, refC, 2); delete gl.frontFace; R.state.reset(); for (const w of waters) w.visible = true;
     }
-    R.setRenderTarget(main); R.clear(); if (probe.paint === 0) scene.overrideMaterial = dep; if (probe.city !== 0) R.render(scene, cam); scene.overrideMaterial = null; scene.matrixWorldAutoUpdate = mwa;
+    R.setRenderTarget(main); R.clear(); if (probe.paint === 0) scene.overrideMaterial = dep; if (probe.city !== 0) Herd.draw(scene, cam, 0); scene.overrideMaterial = null; scene.matrixWorldAutoUpdate = mwa;
     if (probe.ink === 0) ; else { bright.uniforms.t.value = main.texture; bright.uniforms.p.value.set(2 / vw, 2 / vh); pass(bright, bA); blur.uniforms.t.value = bA.texture; blur.uniforms.d.value.set(1 / bA.width, 0); pass(blur, bB); blur.uniforms.t.value = bB.texture; blur.uniforms.d.value.set(0, 1 / bA.height); pass(blur, bA);
     const u = post.uniforms; u.tC.value = main.texture; u.tD.value = main.depthTexture; u.tB.value = bA.texture; u.uNear.value = cam.near; u.uFarP.value = cam.far; u.uFr.value = frame % 8; u.uAO.value = lvl > 1 ? 0 : 1; u.uWat.value = waterNear(X.uCam.value) === null ? 0 : 1; u.uMist.value = X.uMist.value * Math.exp(-Math.max(0, X.uCam.value.y) / 17); pass(post, ldr); }
     cam.projectionMatrix.copy(P0); cam.projectionMatrixInverse.copy(P0).invert(); T.uInv.value.multiplyMatrices(cam.matrixWorld, cam.projectionMatrixInverse);
@@ -4498,7 +4525,7 @@ void main(){ vec3 cur=texture2D(tN,vUv).rgb, m1=vec3(0.), m2=vec3(0.); float z=1
   // a finished still picture (tests, debug views): several frames from one place
   function still(scene, cam) { for (let i = 0; i < 9; i++) render(scene, cam, { still: true, first: i === 0 }); fresh = true; at.x = 1e9; }
   function set(name) { try { localStorage.setItem('downtone_look', name); } catch (e) {} location.reload(); }
-  return { shaded, get on() { return on; }, set skyOn(v) { skyOn = v; }, install, init, own, materials, water, world, dome, sky, render, still, set, X, lampSees, set level(v) { lvl = v; }, set probe(p) { probe = p || {}; vw = 0; } };
+  return { Herd, shaded, get on() { return on; }, set skyOn(v) { skyOn = v; }, install, init, own, materials, water, world, dome, sky, render, still, set, X, lampSees, set level(v) { lvl = v; }, set probe(p) { probe = p || {}; vw = 0; } };
 })();
 if (Paint.on) Paint.install();
 
@@ -5353,6 +5380,10 @@ const BANK = (() => {
     harp: { sr: S2, lo: 43, hi: 96, every: 5, dur: m => 2.4 - (m - 43) * 0.02, make(sr, m, dur) { const f = fq(m), x = string(sr, f, dur, { t60: 4.4 * Math.pow(0.97, m - 43), damp: 0.3, pick: 0.42, soft: 0.0012, noise: 0.03, tone: 0.5 }); return body(x, sr, [[160, 3, 0.4], [320, 3, 0.4]]); } },
     // basses (the double bass thumps a little; harmonics stay in, so it carries on a phone)
     upright: { sr: S3, lo: 28, hi: 60, every: 4, dur: () => 1.7, make(sr, m, dur) { const f = fq(m), x = string(sr, f, dur, { t60: 1.9, damp: 0.42, pick: 0.17, soft: 0.0022, noise: 0.04, tone: 0.34 }); body(x, sr, [[98, 4, 0.7], [190, 5, 0.6], [430, 3, 0.5]]); mix(x, modes(sr, dur, [[f, 0.35, 0.9, 0.012], [f * 2, 0.18, 0.5, 0.01]])); const k = hiss(sr, dur, 0.16, 0.002, 0.05); biq(k, sr, 'lp', 900, 0.7); return mix(x, k); } },
+    // an electric guitar through a valve amplifier turned up: a root, fifth and octave struck together and driven as one (their sums and
+    // differences are what makes it growl), and one string alone, driven till it sings; both through a loudspeaker, which has no top
+    crunch: { sr: S2, lo: 38, hi: 62, every: 4, dur: () => 2.6, make(sr, m, dur) { let x = buf(sr, dur); [[0, 1], [7, 0.8], [12, 0.6]].forEach(([k, a], i) => { const f = fq(m + k), s = string(sr, f, dur, { t60: 5, damp: 0.12, pick: 0.13, soft: 0.0006, noise: 0.25, tone: 0.8 }), d = Math.floor(i * 0.004 * sr); let p = 1e-9; for (const v of s) p = Math.max(p, Math.abs(v)); for (let j = d; j < x.length; j++) x[j] += s[j - d] / p * a; }); biq(x, sr, 'hp', 110, 0.7); drive(x, 7); for (let i = 0; i < x.length; i++) x[i] += 0.12 * x[i] * x[i]; biq(x, sr, 'hp', 75, 0.7); biq(x, sr, 'pk', 420, 0.8, -4); biq(x, sr, 'pk', 2100, 0.9, 6); biq(x, sr, 'lp', 4300, 0.8); biq(x, sr, 'lp', 5200, 0.7); return x; } },
+    solo: { sr: S2, lo: 52, hi: 92, every: 4, dur: () => 3, make(sr, m, dur) { const f = fq(m), x = string(sr, f, dur, { t60: 7, damp: 0.1, pick: 0.2, soft: 0.0007, noise: 0.15, tone: 0.7 }); done(x, sr); biq(x, sr, 'hp', 140, 0.7); drive(x, 14); biq(x, sr, 'pk', 1100, 0.8, 5); biq(x, sr, 'lp', 3600, 0.8); biq(x, sr, 'lp', 4600, 0.7); return x; } },
     ebass: { sr: S3, lo: 28, hi: 67, every: 4, dur: () => 1.8, make(sr, m, dur) { const f = fq(m), x = string(sr, f, dur, { t60: 3.2, damp: 0.3, pick: 0.14, soft: 0.0013, noise: 0.05, tone: 0.5 }); mix(x, modes(sr, dur, [[f, 0.5, 1.8, 0.006]])); biq(x, sr, 'pk', 750, 0.9, 4); done(x, sr); return drive(x, 1.4); } },
     slap: { sr: S3, lo: 34, hi: 67, every: 5, dur: () => 0.8, make(sr, m, dur) { const f = fq(m), x = string(sr, f, dur, { t60: 1.6, damp: 0.12, pick: 0.06, soft: 0.0005, noise: 0.25, tone: 0.95 }); const k = hiss(sr, dur, 0.5, 0.0005, 0.018); biq(k, sr, 'hp', 2200, 0.8); mix(x, k); mix(x, modes(sr, dur, [[f, 0.4, 0.8, 0.004]])); done(x, sr); return drive(x, 1.8); } },
     // Rhodes: a tine, its tone bar, and a pickup that barks (the asymmetric bend adds the octave)
@@ -5502,9 +5533,7 @@ const MIX = {
     '@baths': { _: 0, sub: -11, vibes: 4, pad: 2, drops: 11, waves: 12 },
     '@library': { _: 3, woodblock: 8, rim: 14, brush: 0 },
     '@underground': { _: 0, glow: -9.5, kick: -7, sub: -15, dub: -3, seq: 9, hat: 5, clap: 8, shaker: 10, rim: 5, glock: 6 },
-    '@quarry': { _: 0, melodica: 2.5, choir: 5, vox: 9, upright: -8, frame: -3, metal: 4, woodblock: 7, shaker: 12 },
     '@mine': { _: 0, sub: -13, pad: 0, kalimba: 7, clack: 6, metal: 4, glow: -8, drops: 11 },
-    '@crystal': { _: 0, sub: -13, choir: 1, glock: 8, musicbox: 7, bell: 4, drops: 10 },
     '@arcade': { _: 0, chip: 2, kick: -5, snare: 5, hat: 10 },
     '@cinema': { _: 0, rag: 4.5, shaker: 14, woodblock: 0 },
     '@salon': { _: 2, ebass: -3 },
@@ -5521,7 +5550,7 @@ const MIX = {
     '>isle': { psalt: 16, pluck: 14, recorder: 6, frame: 0, _: 4 },
   },
   // how far the band steps back for a spot, when you stand right in it (1: silent)
-  ROOM: { quarry: 0.93, mine: 0.97, crystal: 0.97, castle: 0.95, diner: 0.93, museum: 0.93, baths: 0.94, library: 0.96, opera: 0.96, underground: 0.97, arcade: 0.92, cinema: 0.93, busk_trumpet: 0.5, busk_oud: 0.5, busk_accordion: 0.5, busk_pan: 0.5, busk_flute: 0.5, busk_sax: 0.5, rooftop: 0.5, bandstand: 0.96, carousel: 0.96, march: 0.45, rink: 0.4, fair: 0.4, ferrisride: 0.96, stalls: 0.96, belltower: 0.96, crag: 0.5, glasshouse: 0.96, ship: 0.96, stacks: 0.96, watertower: 0.96, arch: 0.96, lighthouse: 0.96, skydeck: 0.96, site: 0.96, cellar: 0.96, roman: 0.96, minster: 0.97 },
+  ROOM: { quarry: 0.97, mine: 0.97, crystal: 0.97, castle: 0.95, diner: 0.93, museum: 0.93, baths: 0.94, library: 0.96, opera: 0.96, underground: 0.97, arcade: 0.92, cinema: 0.93, busk_trumpet: 0.5, busk_oud: 0.5, busk_accordion: 0.5, busk_pan: 0.5, busk_flute: 0.5, busk_sax: 0.5, rooftop: 0.5, bandstand: 0.96, carousel: 0.96, march: 0.45, rink: 0.4, fair: 0.4, ferrisride: 0.96, stalls: 0.96, belltower: 0.96, crag: 0.5, glasshouse: 0.96, ship: 0.96, stacks: 0.96, watertower: 0.96, arch: 0.96, lighthouse: 0.96, skydeck: 0.96, site: 0.96, cellar: 0.96, roman: 0.96, minster: 0.97 },
   GRIND: 0.7,      // … and while you grind (3 dB)
   db(who, k) { const T = MIX.T[who]; return T ? T[k] ?? T._ ?? 0 : 0; },
   gain: (who, k) => Math.pow(10, MIX.db(who, k) / 20),
@@ -5541,7 +5570,7 @@ const STAGE = (() => {
     kick: [0], softKick: [0], snare: [0.06], brush: [-0.22], rim: [0.24], hat: [0.3], ride: [-0.4], clap: [0.05], shaker: [-0.48], tamb: [0.42], conga: [0.4], doum: [-0.12], tek: [0.3], woodblock: [0.5], frame: [-0.1], cowbell: [0.35], agogo: [0.5], tom: [-0.25], crash: [0.3],
     upright: [0.04], ebass: [-0.03], sub: [0], acid: [0], ep: [-0.2, 90], piano: [-0.12, 60], vibes: [0.34, 120], marimba: [-0.38], kalimba: [0.42], glock: [0.46], musicbox: [0.3], harp: [-0.3, 90], pluck: [-0.28, 70], twang: [-0.14, 110], chop: [-0.36, 130], steelpan: [0.18, 120], bronze: [0.08, 120], gongag: [0],
     recorder: [0.24, 220], shawm: [0.2, 260], rebec: [-0.2, 190], psalt: [-0.34, 110], hurdy: [0.06, 90], trompette: [0.14, 500], chant: [0, 110], rebow: [0, 150], chip: [0.08, 100], rag: [-0.1, 60], dub: [0, 180], glow: [0.05, 160], soprano: [0.2, 200], tenor: [-0.22, 100], cello: [0.3, 60],
-    flute: [0.26, 200], clar: [0.12, 120], sax: [-0.2, 140], fiddle: [-0.16, 190], trumpet: [0.2, 160], melodica: [0.14, 180], brass: [0.26, 140], accordion: [-0.24, 150], organ: [0.38, 150], plein: [0, 110], bourdon: [0, 110], cornet: [0.1, 200], pedale: [0], skank: [0.36, 200], vox: [-0.1, 120], pad: [0, 160], choir: [0, 160], strings: [0, 150], drone: [0], seq: [0.1, 120], whistle: [0.2, 400],
+    crunch: [0, 90], solo: [0.06, 160], flute: [0.26, 200], clar: [0.12, 120], sax: [-0.2, 140], fiddle: [-0.16, 190], trumpet: [0.2, 160], melodica: [0.14, 180], brass: [0.26, 140], accordion: [-0.24, 150], organ: [0.38, 150], plein: [0, 110], bourdon: [0, 110], cornet: [0.1, 200], pedale: [0], skank: [0.36, 200], vox: [-0.1, 120], pad: [0, 160], choir: [0, 160], strings: [0, 150], drone: [0], seq: [0.1, 120], whistle: [0.2, 400],
   };
   const BEDS = new Set(['pad', 'choir', 'strings', 'drone', 'seq', 'organ', 'hurdy', 'chant', 'rebow', 'dub']), WIDE = new Set(['bell', 'metal', 'crackle', 'bird', 'clank', 'quack', 'croak', 'drops']);
   const LV = { marimba: 0.162, vibes: 0.172, kalimba: 0.19, glock: 0.17, bell: 0.247, musicbox: 0.234, steelpan: 0.168, pluck: 0.21, twang: 0.228, chop: 0.085, ep: 0.132, piano: 0.204, harp: 0.17, upright: 1.054, ebass: 1.25,
@@ -5705,6 +5734,9 @@ const STAGE = (() => {
     // (dull: a nylon-string guitar in the park; bright: the market's oud)
     pluck: (t, m, v = 1, d, bright = 1) => { if (!E.voice(0.8)) return 1; const ny = bright < 0.85, g = note(ny ? 'nylon' : 'oud', m, t, LV.pluck * v * (ny ? 0.6 : 1), d, { lp: soft(v, 1700, 7500) * (ny ? 1 : bright) }); if (g) E.sends(g, 0.25, 0.12); return g; },
     // (bright 1: by the bridge; less: the tone rolled off, and the arm rocking on long notes)
+    // the loud guitars: chords (short ones damped with the heel of the hand), and the one that takes the tune
+    crunch: (t, m, dur, v = 1, d) => { if (!E.voice(dur)) return 1; const mute = dur < 0.13, g = note('crunch', m, t, 0.13 * v, d, { dur: Math.max(0.06, dur), rel: 0.03, lp: mute ? 1500 : 6500 }); if (g) E.sends(g, 0.16); return g || I.twang(t, m, dur, v); },
+    solo: (t, m, dur, v = 1, d) => { if (!E.voice(dur)) return 1; const g = note('solo', m, t, 0.12 * v, d, { dur: Math.max(0.07, dur), rel: 0.05, lp: 7000, bend: -70, bendT: 0.05, vib: dur > 0.35 ? 22 : 0 }); if (g) E.sends(g, 0.34, 0.25); return g || I.twang(t, m, dur, v); },
     twang: (t, m, dur, v = 1, d, bright = 1) => { if (!E.voice(dur)) return 1; const g = note('surf', m, t, LV.twang * v, d, { dur: Math.max(0.06, dur), rel: bright < 1 ? 0.14 : 0.05, lp: 5200 * bright, bend: -28, bendT: bright < 1 ? 0.07 : 0.04, vib: bright < 1 && dur > 0.45 ? 15 : 0 }); if (g) E.sends(g, 0.7, bright < 1 ? 0.2 : 0.28); return g; },
     // guitars: a short bright chop on the archtop, a longer dull one on nylon; strummed down, then up
     chop: (t, notes, v = 1, dec = 0.14, bright = 1, d, dl = 0.1) => {
@@ -5765,9 +5797,9 @@ const STAGE = (() => {
   function duck(t, v) { const k = (DIP[E.dom.key] ?? 0.1) * Math.min(1, v); if (k < 0.02) return; bed.gain.setTargetAtTime(1 - k, t, 0.005); bed.gain.setTargetAtTime(1, t + 0.07, 0.1); }
 
   // how loosely they play: melody instruments more than drums, the docks' machines not at all
-  const TIGHT = new Set(['kick', 'softKick', 'sub', 'ebass', 'upright', 'clap', 'pad', 'choir', 'strings', 'drone', 'acid', 'seq', 'crackle', 'waves', 'foghorn', 'plein', 'bourdon', 'cornet', 'pedale']);
+  const TIGHT = new Set(['kick', 'softKick', 'sub', 'ebass', 'upright', 'clap', 'pad', 'choir', 'strings', 'drone', 'acid', 'seq', 'crackle', 'waves', 'foghorn', 'plein', 'bourdon', 'cornet', 'pedale', 'crunch']);
   function install(engine) {
-    E = engine; I = E.I; ctx = E.ctx; if (!ctx || E.stage) return; if (!BANK.on || !ctx.createPeriodicWave) { for (const [k, o] of [['piano', 'ep'], ['harp', 'kalimba'], ['strings', 'pad'], ['fiddle', 'clar'], ['sax', 'clar'], ['recorder', 'flute'], ['shawm', 'clar'], ['rebec', 'clar'], ['psalt', 'kalimba'], ['hurdy', 'accordion'], ['trompette', 'clar'], ['chant', 'choir'], ['rebow', 'pad'], ['plein', 'organ'], ['bourdon', 'organ'], ['cornet', 'organ'], ['pedale', 'organ'], ['chip', 'clar'],  ['glow', 'clar'], ['soprano', 'flute'], ['tenor', 'clar'], ['bronze', 'glock'], ['gongag', 'bell'], ['cello', 'clar'], ['tamb', 'shaker'], ['crash', 'ride']]) I[k] = I[o]; I.dub = (t, n, v) => I.pad(t, n, 0.3, v); I.rag = (t, m, d, v) => I.ep(t, [m], d, v); I.tom = I.conga; I.drops = () => {}; return; } E.stage = true;
+    E = engine; I = E.I; ctx = E.ctx; if (!ctx || E.stage) return; if (!BANK.on || !ctx.createPeriodicWave) { for (const [k, o] of [['piano', 'ep'], ['harp', 'kalimba'], ['strings', 'pad'], ['fiddle', 'clar'], ['sax', 'clar'], ['recorder', 'flute'], ['shawm', 'clar'], ['rebec', 'clar'], ['psalt', 'kalimba'], ['hurdy', 'accordion'], ['trompette', 'clar'], ['chant', 'choir'], ['rebow', 'pad'], ['crunch', 'twang'], ['solo', 'twang'], ['plein', 'organ'], ['bourdon', 'organ'], ['cornet', 'organ'], ['pedale', 'organ'], ['chip', 'clar'],  ['glow', 'clar'], ['soprano', 'flute'], ['tenor', 'clar'], ['bronze', 'glock'], ['gongag', 'bell'], ['cello', 'clar'], ['tamb', 'shaker'], ['crash', 'ride']]) I[k] = I[o]; I.dub = (t, n, v) => I.pad(t, n, 0.3, v); I.rag = (t, m, d, v) => I.ep(t, [m], d, v); I.tom = I.conga; I.drops = () => {}; return; } E.stage = true;
     bed = ctx.createGain(); bed.connect(E.musicOut); E.route = route; OLD = Object.assign({}, I);
     for (const k of new Set([...Object.keys(I), ...Object.keys(N)])) {
       if (k === 'init' || (!I[k] && !N[k])) continue; const neu = N[k], old = OLD[k], loose = TIGHT.has(k) ? 0.0025 : 0.008;
@@ -5784,7 +5816,7 @@ const STAGE = (() => {
   // the instruments that carry a place's own tune: near a busker they hold back
   const TUNEFUL = new Set(['flute', 'clar', 'sax', 'fiddle', 'trumpet', 'melodica', 'recorder', 'shawm', 'rebec', 'steelpan', 'brass', 'twang']);
   // which argument (after the time) is the destination
-  const DEST = { kick: 1, snare: 1, brush: 1, rim: 1, hat: 2, ride: 1, clap: 1, shaker: 1, tamb: 1, crash: 1, tom: 2, conga: 2, doum: 1, tek: 1, frame: 1, cowbell: 1, woodblock: 2, agogo: 2, metal: 2, crackle: 1, upright: 3, ebass: 3, ep: 3, piano: 3, harp: 2, vibes: 2, marimba: 2, kalimba: 2, glock: 2, bell: 2, musicbox: 2, steelpan: 2, pluck: 2, twang: 3, chop: 4, flute: 3, clar: 3, sax: 3, recorder: 3, shawm: 3, rebec: 3, psalt: 2, hurdy: 3, trompette: 3, chant: 3, rebow: 3, chip: 3, rag: 3, dub: 2, glow: 3, soprano: 3, tenor: 3, bronze: 2, gongag: 2, cello: 3, trumpet: 3, melodica: 3, brass: 3, accordion: 3, strings: 3, fiddle: 3, organ: 3, plein: 3, bourdon: 3, cornet: 3, pedale: 3, skank: 2, choir: 3, pad: 3, drops: 1 };
+  const DEST = { kick: 1, snare: 1, brush: 1, rim: 1, hat: 2, ride: 1, clap: 1, shaker: 1, tamb: 1, crash: 1, tom: 2, conga: 2, doum: 1, tek: 1, frame: 1, cowbell: 1, woodblock: 2, agogo: 2, metal: 2, crackle: 1, upright: 3, ebass: 3, ep: 3, piano: 3, harp: 2, vibes: 2, marimba: 2, kalimba: 2, glock: 2, bell: 2, musicbox: 2, steelpan: 2, pluck: 2, twang: 3, chop: 4, flute: 3, clar: 3, sax: 3, recorder: 3, shawm: 3, rebec: 3, psalt: 2, hurdy: 3, trompette: 3, chant: 3, rebow: 3, chip: 3, rag: 3, dub: 2, glow: 3, crunch: 3, solo: 3, soprano: 3, tenor: 3, bronze: 2, gongag: 2, cello: 3, trumpet: 3, melodica: 3, brass: 3, accordion: 3, strings: 3, fiddle: 3, organ: 3, plein: 3, bourdon: 3, cornet: 3, pedale: 3, skank: 2, choir: 3, pad: 3, drops: 1 };
   // a room: early reflections, then a tail whose highs die sooner than its lows, different on each side
   function room(c, T = 2.9) {
     const sr = c.sampleRate, L = Math.floor(sr * 3.1), ir = c.createBuffer(2, L, sr);
@@ -6346,6 +6378,36 @@ const PIECES = (() => {
     add('cornet', 'lead', hymn); add('bourdon', 'second', [...flutes, [176, 55, 16, 1], [176, 58, 16, 1], [176, 62, 16, 1]]); add('pedale', 'bass', bars(work(([p, l, b]) => [[0, b, l]]), 0, 12));
   });
 
+  // ---------- THE QUARRY: rock. Two guitars on one riff, a third that sings, then twin leads in the chorus and a solo. E minor, 144 to the minute ----------
+  piece('quarry', { style: 'rock, E minor', key: 52, mode: 'aeolian', r: 4 / 3, ch: `E2/E3,G3,B3 | E2/E3,G3,B3 | E2/E3,G3,B3 | E2/E3,G3,B3 | E2/E3,G3,B3 | E2/E3,G3,B3 | E2/E3,G3,B3 | E2/E3,G3,B3 | A2/E3,A3,C4 | G2/D3,G3,B3 | D2/D3,F#3,A3 | E2/E3,G3,B3
+    | G2/D3,G3,B3 | D2/D3,F#3,A3 | A2/E3,A3,C4 | E2/E3,G3,B3 | C2/E3,G3,C4 | G2/D3,G3,B3 | D2/D3,F#3,A3 | D2/D3,F#3,A3
+    | C2/E3,G3,C4 | D2/D3,F#3,A3 | E2/E3,G3,B3 | E2/E3,G3,B3 | C2/E3,G3,C4 | D2/D3,F#3,A3 | E2/E3,G3,B3 | B2/D#3,F#3,B3 | E2/E3,G3,B3 | E2/E3,G3,B3 | E2/E3,G3,B3 | B2/D#3,F#3,B3` }, () => {
+    const two = `E2:2 E2:1 E2:1 G2:2 A2:3 r:1 E2:2 Bb2:2 A2:2 | G2:3 r:1 E2:4 r:2 D2:2 D2:1 E2:3`, bar = (n, o = '') => `${n}:2 ${n}:1 ${n}:1 ${n}:2 ${n}:4 ${o || n}:2 ${n}:4`;
+    const G = [...line([two, two, two, two, bar('A2', 'C3'), bar('G2', 'A2'), bar('D3', 'C3')].join(' | ') + ` | E2:2 E2:1 E2:1 G2:2 A2:2 B2:4 D3:4`), ...line(`G2:6 G2:6 G2:4 | D2:6 D2:6 E2:4 | A2:6 A2:6 G2:4 | E2:6 E2:4 G2:2 B2:4 | C3:6 C3:6 B2:4 | G2:6 G2:6 A2:4 | D3:6 D3:6 C3:4 | D3:4 D3:4 D3:2 D3:2 D3:4`, 12),
+      ...line(`C3:8 C3:2 C3:2 C3:4 | D3:8 D3:2 D3:2 D3:4 | ${two} | C3:8 C3:2 C3:2 C3:4 | D3:8 D3:2 D3:2 D3:4 | E2:8 E2:2 E2:2 G2:4 | B2:8 B2:4 B2:4`, 20), ...line(`E2:2 r:14 | E2:2 r:4 G2:2 A2:2 r:6 | E2:2 r:14 | B2:2 r:2 B2:2 r:2 B2:2 B2:2 B2:4`, 28)];
+    const M = [...line(`r:2 B4:2 D5:2 E5:4 D5:2 B4:4 | A4:2 B4:8 r:6 | r:2 B4:2 D5:2 E5:4 G5:2 E5:4 | D5:2 E5:8 r:6 | r:2 E5:2 G5:2 A5:4 G5:2 E5:4 | D5:4 B4:6 A4:2 G4:4 | A4:2 B4:2 D5:4 B4:2 A4:2 F#4:4 | E4:14 r:2`, 4),
+      ...line(`B4:6 D5:6 G5:4 | F#5:8 D5:6 r:2 | E5:6 C5:6 A4:4 | B4:14 r:2 | C5:6 E5:6 G5:4 | B5:8 G5:6 r:2 | A5:6 F#5:6 D5:4 | A5:4 F#5:4 A5:4 B5:4`, 12),
+      ...line(`E5:2 G5:2 E5:1 D5:1 C5:2 G4:2 C5:2 E5:4 | F#5:2 A5:2 F#5:1 E5:1 D5:2 A4:2 D5:2 F#5:4 | G5:1 E5:1 B4:2 G5:1 E5:1 B4:2 A5:1 E5:1 B4:2 B5:4 | D6:4 B5:2 A5:2 G5:2 E5:6 | E5:1 G5:1 C6:2 B5:2 G5:2 E5:1 G5:1 C6:2 D6:4 | D6:2 C6:2 A5:2 F#5:2 D5:1 F#5:1 A5:2 D6:4 | E6:6 D6:2 B5:4 A5:2 G5:2 | B5:4 A5:2 G5:2 F#5:2 D#5:2 B4:4`, 20)];
+    add('solo', 'lead', M); add('solo', 'second', under(bars(M, 12, 20), -1), { pan: -0.35 }); add('crunch', 'second', G, { pan: -0.75 }); add('crunch', 'second', bars(G, 2, 32), { pan: 0.75 });
+    add('ebass', 'bass', [...oct(bars(G, 2, 28), 0), ...line(`E2:2 E2:2 E2:2 G2:2 A2:2 G2:2 E2:4 | E2:2 E2:2 E2:2 G2:2 A2:2 B2:2 D3:4 | E2:2 E2:2 E2:2 G2:2 A2:2 G2:2 E2:4 | B2:2 B2:2 B2:2 B2:2 B2:2 B2:2 B2:4`, 28)].map(e => [e[0], e[1], Math.min(e[2], 5), e[3]]));
+    add('organ', 'chord', bars(work(([p, l, b, n]) => [[0, n.map(m => m + 12), l * 0.97]]), 12, 20));
+    add('kick', 'drum', [...beat('X..x..x.X.x...x.|X.....x.X.x..x..', 2, 12), ...beat('X.....x.X.....x.|X.....x.X.x.....', 12, 28), ...beat('X...x...X...x...', 28, 31), ...beat('X.x.X.x.X.X.X.X.', 31, 32)]); add('snare', 'drum', [...beat('....X.......X...|....X.......X..-', 2, 28), ...beat('............X...', 29, 31), ...beat('....x...x.x.xxXX', 31, 32), ...beat('........X.x.xxXX', 19, 20)]);
+    add('hat', 'drum', [...beat('x.o.x.o.x.o.x.o.', 2, 12), ...beat('x.o.x.o.x.o.x.o.', 28, 32)]); add('ride', 'drum', beat('X.o.x.o.X.o.x.o.', 12, 28)); add('crash', 'drum', [32, 64, 128, 192, 256, 320, 384].map((p, i) => [p, 60, 1, i ? 1 : 0.8])); add('tom', 'drum', [[184, 74], [186, 74], [188, 68], [190, 62], [440, 74], [442, 70], [444, 66], [446, 62]].map(([p, m]) => [p, m, 1, 1])); add('cowbell', 'drum', beat('x...x...x...x...', 4, 12));
+  });
+
+  // ---------- THE CRYSTAL CAVE: the fairies' dance, two jigs. E dorian, then G, and the first again with everybody. Each half twice ----------
+  piece('crystal', { style: 'Celtic jigs, E dorian and G', key: 52, mode: 'dorian', bar: 12, r: 0.75, ch: (() => { const e = 'E2/E3,G3,B3', d = 'D2/D3,F#3,A3', g = 'G2/D3,G3,B3', c = 'C2/E3,G3,C4', A = `${e} ${d} | ${g} ${e} | ${e} ${d} | ${d} ${e}`, B = `${e} ${d} | ${c} ${g} | ${e} ${d} | ${g} ${e}`, C = `${g} ${g} | ${c} ${d} | ${g} ${g} | ${c} ${g} ${d} ${g}`, D = `${g} ${d} | ${c} ${g} | ${g} ${d} | ${c} ${g} ${d} ${g}`; return [A, A, B, B, C, C, D, D, A, A, B, B].join(' | '); })() }, () => {
+    const a1 = 'B4:1 E5:1 F#5:1 G5:2 E5:1 F#5:1 E5:1 D5:1 B4:2 A4:1', A = `${a1} | G4:1 A4:1 B4:1 D5:1 B4:1 A4:1 G4:1 E4:1 F#4:1 G4:2 A4:1 | ${a1} | F#4:1 G4:1 A4:1 D5:1 A4:1 F#4:1 E4:3 E4:2 r:1`;
+    const b1 = 'E5:1 G5:1 B5:1 B5:1 A5:1 G5:1 F#5:1 D5:1 F#5:1 A5:1 F#5:1 D5:1', B = `${b1} | E5:1 G5:1 F#5:1 E5:1 D5:1 C5:1 D5:1 B4:1 A4:1 B4:3 | ${b1} | G5:1 F#5:1 E5:1 D5:1 B4:1 A4:1 G4:1 A4:1 F#4:1 E4:3`;
+    const c1 = 'D5:1 G5:1 G5:1 G5:1 F#5:1 G5:1 B5:1 G5:1 E5:1 D5:2 B4:1', C = `${c1} | C5:1 E5:1 G5:1 E5:1 D5:1 C5:1 A4:1 D5:1 B4:1 A4:3 | ${c1} | C5:1 D5:1 E5:1 D5:1 B4:1 G4:1 A4:1 F#4:1 A4:1 G4:3`;
+    const d1 = 'B5:2 G5:1 D5:1 G5:1 B5:1 A5:1 F#5:1 D5:1 D5:1 F#5:1 A5:1', D = `${d1} | G5:1 E5:1 C5:1 E5:1 G5:1 E5:1 D5:1 B4:1 G4:1 B4:2 D5:1 | ${d1} | G5:1 E5:1 C5:1 D5:1 B4:1 G4:1 A4:1 B4:1 A4:1 G4:3`;
+    const M = line([A, A, B, B, C, C, D, D, A, A, B, B].join(' | ')).map(e => [e[0], e[1], e[2], e[0] % 3 ? (e[0] % 3 === 1 ? 0.72 : 0.85) : 1.1]);
+    add('tinw', 'lead', [...bars(M, 0, 16), ...bars(M, 24, 48)]); add('jigf', 'lead', bars(M, 16, 32)); add('jigf', 'second', [...bars(M, 8, 16), ...bars(M, 32, 48)]); add('harp', 'second', [...bars(M, 4, 8), ...bars(M, 20, 24), ...under(bars(M, 24, 32), -1), ...bars(M, 36, 48)]);
+    add('harp', 'chord', work(([p, l, b, n]) => l > 3 ? [[0, b + 12, 3], [1, n[1], 2, 0.5], [2, n[2], 2, 0.6], [3, n[0] + 12, 3, 0.8], [4, n[2], 2, 0.5], [5, n[1], 2, 0.5]] : [[0, b + 12, 3], [1, n[1], 2, 0.5], [2, n[2], 2, 0.6]]), { pan: -0.4 });
+    add('strum', 'chord', bars(work(([p, l, b, n]) => l > 3 ? [[0, n, 2], [2, n, 1, 0.5], [3, n, 2, 0.8], [5, n, 1, 0.5]] : [[0, n, 2], [2, n, 1, 0.5]]), 16, 48)); add('hurdy', 'chord', [...bars(work(([p, l, b, n]) => p % 12 ? [] : [[0, [52, 59], 12]]), 8, 16), ...bars(work(([p, l, b, n]) => p % 12 ? [] : [[0, [52, 59], 12]]), 32, 48)]);
+    add('upright', 'bass', bars(work(([p, l, b]) => [[0, up(b, 38), 2.6], [3, up(b + 7, 38), 2.4, 0.7]]), 16, 48)); add('frame', 'drum', [...beat('X.ox.oX.ox.o', 8, 32), ...beat('X-ox-oX-oxxo', 32, 48)]); add('glock', 'fx', bars(M, 0, 48).filter(e => e[0] % 12 === 9 || e[0] % 24 === 3).map(e => [e[0], e[1] + 12, 1, 1])); add('tamb', 'drum', beat('o..x..o..x..', 32, 48));
+  });
+
   // ---------- THE ROMAN THEATRE: the Seikilos song (Asia Minor, first or second century: the oldest whole tune there is), its four
   // lines as they are read today: the lyre alone, then the double pipe; and a dance of our own in the same scale. A Mixolydian, no
   // harmony, only open fifths and a drone, as far as anyone knows ----------
@@ -6362,6 +6424,8 @@ const PIECES = (() => {
 
   // ---------- who plays what ----------
   const F = {
+    // (a tin whistle and a fiddle at a dance: long notes are cut from above by a quick one)
+    tinw: (I, t, m, d, v) => { const g = d > 0.3 ? 0.035 : 0; if (g) I.flute(t, m + 15, g, v * 0.6); I.flute(t + g, m + 12, (d - g) * 0.9, v); }, jigf: (I, t, m, d, v) => { const g = d > 0.3 ? 0.04 : 0; if (g) I.fiddle(t, m + 3, g, v * 0.6); I.fiddle(t + g, m, (d - g) * 0.92, v); }, crash: (I, t, m, d, v) => I.crash(t, v),
     clap: (I, t, m, d, v) => I.clap(t, v), snare: (I, t, m, d, v) => I.snare(t, v), kick: (I, t, m, d, v) => I.kick(t, v), hat: (I, t, m, d, v, e) => I.hat(t, v), ride: (I, t, m, d, v) => I.ride(t, v), rim: (I, t, m, d, v) => I.rim(t, v), brush: (I, t, m, d, v) => I.brush(t, v), tamb: (I, t, m, d, v) => I.tamb(t, v), shaker: (I, t, m, d, v) => I.shaker(t, v), cowbell: (I, t, m, d, v) => I.cowbell(t, v), crackle: (I, t, m, d, v) => { if (Math.random() < 0.7) I.crackle(t + Math.random() * 0.1, v); },
     guiro: (I, t, m, d, v) => { const n = v > 0.8 ? 5 : 2; for (let k = 0; k < n; k++) I.shaker(t + k * 0.028, v * (0.5 + k / n * 0.5)); }, conga: (I, t, m, d, v) => I.conga(t, m, v), tom: (I, t, m, d, v) => I.tom(t, m, v), woodblock: (I, t, m, d, v) => I.woodblock(t, m, v), stomp: (I, t, m, d, v) => { I.frame(t, v); I.kick(t, v * 0.5, undefined, 95, 42, 0.2); },
     gated: (I, t, m, d, v) => { I.snare(t, v); I.clap(t + 0.004, v * 0.7); I.snare(t + 0.09, v * 0.35); }, hammer: (I, t, m, d, v) => I.metal(t, v > 0.8 ? 62 : 69, v, undefined, 0.16), drops: (I, t, m, d, v) => I.drops(t, v, undefined, 88 + [0, 4, 7, 11][Math.floor(Math.random() * 4)]), waves: (I, t, m, d, v) => I.waves(t, d, v), fog: (I, t, m, d, v) => { I.brass(t, [m + 12], d, v); I.brass(t, [m], d, v); },
@@ -6375,7 +6439,7 @@ const PIECES = (() => {
   const HELD = new Set(['plein', 'bourdon', 'cornet', 'pedale', 'rebow', 'strings', 'organ', 'ep', 'accordion']), LEG = new Set(['soprano', 'tenor']);
 
   // how much louder or softer each part is, in dB (tools/pieces.py measures and writes this)
-  const LEVEL = {/*LEVEL*/"opera": [1.3, 3.9, 1.2, -4.2, -7.4, -6.7, -4.1, -3.5, 1.7, -3.7, -11.5, -12.0], "bandstand": [-6.1, -12.3, -14.0, -6.2, -6.3, 1.2, 1.6, 3.6, -15.0], "carousel": [0.6, -2.9, -4.3, -2.7, -4.4, -0.8, 5.1, 7.3], "ferrisride": [3.9, -1.1, -0.3, -2.9, -2.1], "klezmer": [-1.6, -2.6, -0.5, -10.1, -1.1, -2.9, 5.2, -14.4], "flamenco": [8.2, 4.5, -1.7, -10.2, 4.0, 5.7, -5.9], "musette": [6.3, 1.5, -7.9, -2.9, -10.8, 8.7], "cumbia": [-1.5, -7.9, 3.0, -1.6, -13.4, 7.6, -7.6, -13.5, 4.8], "ship": [3.9, 5.7, 0.2, 0.2, 1.6, -4.2, -1.7, -2.4, -10.4, -9.4, 3.0, 7.3, -0.3], "stacks": [-11.1, 9.4, -8.0, -18.0, -17.4, -17.9, -7.9, -0.5, -1.5], "watertower": [4.9, 4.7, -1.0, -2.2, -3.2, -1.1, 0.2, -12.2], "arch": [1.9, 1.4, 3.1, -4.1, -3.2, -10.3, 3.4], "belltower": [2.9, -4.2, -0.2, -3.7], "lighthouse": [-0.8, 0.0, -12.7, -0.8, -9.8, 7.5, 2.9, 21.3, -5.3], "skydeck": [-11.7, -5.2, -0.7, -0.7, -16.2, -16.3, -6.4, 2.4, -16.5], "site": [1.8, -3.4, 7.3, -10.0, -8.0, -0.5, 13.0], "glasshouse": [7.0, -0.8, 0.7, 3.9, -8.6, 18.7], "cellar": [4.4, -6.5, -2.3, -9.4, -13.0, -3.5, 4.4, 12], "roman": [9.2, -1.1, 4.6, -7.9, -0.1, 3.9, -2.5, -10.3, -5.1, 7.2, -2.4], "minster": [7.6, 6.9, 7.3, 2.1, 7.0, 4.2, 1.7]};
+  const LEVEL = {/*LEVEL*/"opera": [1.3, 3.9, 1.2, -4.2, -7.4, -6.7, -4.1, -3.5, 1.7, -3.7, -11.5, -12.0], "bandstand": [-6.1, -12.3, -14.0, -6.2, -6.3, 1.2, 1.6, 3.6, -15.0], "carousel": [0.6, -2.9, -4.3, -2.7, -4.4, -0.8, 5.1, 7.3], "ferrisride": [3.9, -1.1, -0.3, -2.9, -2.1], "klezmer": [-1.6, -2.6, -0.5, -10.1, -1.1, -2.9, 5.2, -14.4], "flamenco": [8.2, 4.5, -1.7, -10.2, 4.0, 5.7, -5.9], "musette": [6.3, 1.5, -7.9, -2.9, -10.8, 8.7], "cumbia": [-1.5, -7.9, 3.0, -1.6, -13.4, 7.6, -7.6, -13.5, 4.8], "ship": [3.9, 5.7, 0.2, 0.2, 1.6, -4.2, -1.7, -2.4, -10.4, -9.4, 3.0, 7.3, -0.3], "stacks": [-11.1, 9.4, -8.0, -18.0, -17.4, -17.9, -7.9, -0.5, -1.5], "watertower": [4.9, 4.7, -1.0, -2.2, -3.2, -1.1, 0.2, -12.2], "arch": [1.9, 1.4, 3.1, -4.1, -3.2, -10.3, 3.4], "belltower": [2.9, -4.2, -0.2, -3.7], "lighthouse": [-0.8, 0.0, -12.7, -0.8, -9.8, 7.5, 2.9, 21.3, -5.3], "skydeck": [-11.7, -5.2, -0.7, -0.7, -16.2, -16.3, -6.4, 2.4, -16.5], "site": [1.8, -3.4, 7.3, -10.0, -8.0, -0.5, 13.0], "glasshouse": [7.0, -0.8, 0.7, 3.9, -8.6, 18.7], "cellar": [4.4, -6.5, -2.3, -9.4, -13.0, -3.5, 4.4, 12], "roman": [9.2, -1.1, 4.6, -7.9, -0.1, 3.9, -2.5, -10.3, -5.1, 7.2, -2.4], "minster": [7.6, 6.9, 7.3, 2.1, 7.0, 4.2, 1.7], "quarry": [2.0, -3.4, -0.2, -0.4, -15.6, -5.0, -16.4, -6.0, 1.9, -1.0, 5.3, -16.2, -0.3], "crystal": [-1.5, 3.5, -1.8, -3.4, -3.9, -2.4, 0.5, -10.3, -11.8, -5.2, 5.1]};
   for (const id in B) B[id].parts.forEach((p, i) => { if (typeof MIX !== 'undefined') MIX.T['@' + id + '.' + i] = { _: LEVEL[id]?.[i] ?? 0 }; if (LEG.has(p.i)) p.ev.forEach((e, k) => { const q = p.ev[k - 1]; e[4] = q && Math.abs(q[0] + q[2] - e[0]) < 0.01 ? q[1] : null; e[5] = 'aoea'[(k * 7 + (k >> 2)) % 4]; }); });
 
   const ID = { stalls: { oldtown: 'klezmer', market: 'flamenco', canals: 'musette', lake: 'cumbia' } };
@@ -6916,7 +6980,7 @@ const Sound = (() => {
     rink: (c, w) => EV.rink(c, w),
     salon: (c, w) => EV.salon(c, w),
     fair: (c, w) => EV.fair(c, w),
-    underground: (c, w) => EV.underground(c, w), arcade: (c, w) => EV.arcade(c, w), cinema: (c, w) => EV.cinema(c, w), museum: (c, w) => EV.museum(c, w), baths: (c, w) => EV.baths(c, w), diner: (c, w) => EV.diner(c, w), library: (c, w) => EV.library(c, w), castle: (c, w) => EV.castle(c, w), quarry: (c, w) => EV.quarry(c, w), mine: (c, w) => EV.mine(c, w), crystal: (c, w) => EV.crystal(c, w),
+    underground: (c, w) => EV.underground(c, w), arcade: (c, w) => EV.arcade(c, w), cinema: (c, w) => EV.cinema(c, w), museum: (c, w) => EV.museum(c, w), baths: (c, w) => EV.baths(c, w), diner: (c, w) => EV.diner(c, w), library: (c, w) => EV.library(c, w), castle: (c, w) => EV.castle(c, w), mine: (c, w) => EV.mine(c, w),
     // the trumpet in the roof garden, over the band; the crag: wind on the rock, an alphorn's call and the rock's answer, a cowbell
     rooftop: (c, w) => busk(c, w, 'roof'),
     crag: (c, w) => { if (c.ds === 0 && c.idx % 16 === 0) I.waves(c.t, c.dsd * 18, w * 0.55); busk(c, w, 'alphorn'); if (c.ds % 2 === 1 && Math.random() < 0.07) I.cowbell(c.t, w * (0.15 + Math.random() * 0.25)); },
@@ -7156,7 +7220,7 @@ const Sound = (() => {
     pond: { key: 'park', mode: 'lydian' }, deepwood: { key: 'park', mode: 'phrygian' }, plaza: { key: 'business', mode: 'mixolydian' },
     square: { key: 'oldtown', mode: 'major' }, cellar: { key: 'market', mode: 'harmonic' }, pier: { key: 'lake', mode: 'major' }, yard: { key: 'docks', mode: 'aeolian' },
   };
-  const OWN = new Set(['museum', 'castle', 'library', 'baths', 'diner', 'cinema', 'arcade', 'underground', 'salon', 'quarry', 'mine', 'crystal']); let floor = null, floorW = 0, ownKey = false;
+  const OWN = new Set(['museum', 'castle', 'library', 'baths', 'diner', 'cinema', 'arcade', 'underground', 'salon', 'mine']); let floor = null, floorW = 0, ownKey = false;
   function moodOf(rc) {
     if (floorW > 0.6 && PIECES.has(floor)) { const m = PIECES.B[PIECES.idOf(floor, rc.key)].mode; if (MODES[m]) return m; }      // (your moves stay in the piece's scale)
     const nm = SONGS.nightMode(rc); if (nm) return nm;
@@ -7196,7 +7260,7 @@ const Sound = (() => {
     let rev = 0, dl = 0, tw = 0; for (const k in REC) { const w = REC[k].w; rev += REC[k].rev * w; dl += REC[k].dly * w; tw += w; }
     if (tw > 0) { rev /= tw; dl /= tw; }
     const sp = R.spots;
-    rev = Math.min(1, rev + (sp.arch || 0) * 0.35 + (sp.glasshouse || 0) * 0.3 + (sp.minster || 0) * 0.5 + (sp.crag || 0) * 0.3 + (sp.mine || 0) * 0.32 + (sp.crystal || 0) * 0.45 + (sp.skydeck || 0) * 0.35 + R.night * 0.12 + R.under * 0.25);
+    rev = Math.min(1, rev + (sp.arch || 0) * 0.35 + (sp.glasshouse || 0) * 0.3 + (sp.minster || 0) * 0.5 + (sp.crag || 0) * 0.3 + (sp.mine || 0) * 0.32 + (sp.crystal || 0) * 0.22 + (sp.skydeck || 0) * 0.35 + R.night * 0.12 + R.under * 0.25);
     revIn.gain.setTargetAtTime(rev * 0.7, now, 0.5);
     dlyIn.gain.setTargetAtTime(dl * 0.6 * (1 - 0.7 * floorW) + (sp.arch || 0) * 0.12 + (sp.crag || 0) * 0.3, now, 0.5);
     dlyFb.gain.setTargetAtTime(0.32 + (sp.arch || 0) * 0.12, now, 0.5);
@@ -18234,21 +18298,6 @@ void main(){ float z = texture2D(tD,gl_FragCoord.xy/uRes).r; if ((uNear*uFarP)/(
     for (const [p, m, l] of BT.tune[bar]) if (p === q) for (let k = 0; k < 4; k++) I.vibes(c.t + k * sx * 3, m + (k === 3 ? 12 : 0), w * Math.pow(0.5, k), undefined, 2.4);      // (three echoes, a dotted quaver apart)
     if (q % 4 === 2 && (q + n * 3) % 5 < 2) I.vibes(c.t, C[1 + (q + n) % 3] + 12, w * 0.22, undefined, 1.6); if (I.drops && Math.random() < 0.16) I.drops(c.t + Math.random() * sx, w * (0.6 + Math.random()), undefined, C[Math.floor(Math.random() * 4)] + 36); if (q === 0 && bar === 0) I.waves(c.t, sx * 30, w * 0.4);
   }
-  // THE QUARRY: a work song. One calls (a reed, out of breath), the others answer in three parts, and the hammers fall between
-  const QY = {
-    call: line(`D4:4 F4:4 G4:6 A4:2 | G4:4 F4:4 D4:6 r:2 | r:16 | r:16 | A4:4 C5:4 D5:6 C5:2 | A4:4 G4:4 A4:6 r:2 | r:16 | r:16
-      | D5:6 C5:2 A4:4 G4:4 | F4:4 G4:4 A4:6 r:2 | r:16 | r:16 | D4:4 F4:4 A4:4 G4:4 | F4:2 E4:2 C4:4 D4:6 r:2 | r:16 | r:16`),
-    all: { 2: [[0, 4, [50, 57, 62]], [4, 4, [53, 57, 60]], [8, 6, [55, 59, 62]]], 3: [[0, 4, [48, 55, 60]], [4, 4, [48, 52, 57]], [8, 6, [50, 57, 62]]], 6: [[0, 4, [53, 60, 65]], [4, 4, [55, 59, 62]], [8, 6, [57, 60, 64]]], 7: [[0, 4, [55, 59, 62]], [4, 4, [53, 57, 60]], [8, 6, [50, 57, 62]]], 10: [[0, 4, [50, 57, 65]], [4, 4, [48, 55, 64]], [8, 6, [53, 57, 62]]], 11: [[0, 4, [55, 59, 62]], [4, 4, [57, 60, 64]], [8, 6, [50, 57, 62]]], 14: [[0, 4, [50, 57, 62]], [4, 4, [53, 57, 60]], [8, 6, [55, 59, 62]]], 15: [[0, 4, [48, 52, 60]], [4, 4, [48, 55, 60]], [8, 7, [50, 57, 62]]] },
-    root: [38, 38, 38, 36, 38, 41, 41, 38, 38, 41, 38, 38, 38, 36, 38, 38],
-  };
-  function quarry(c, w) {
-    const E = Sound._E, I = E.I, q = c.idx % 16, n = Math.floor(c.idx / 16), bar = n % 16, sx = c.dsd, again = n % 32 > 15, ans = QY.all[bar], t = c.t; if (!I.melodica) return;
-    for (const [p, m, l] of QY.call[bar]) if (p === q) { I.melodica(t, m + (again ? 12 : 0), l * sx * 0.95, w); if (again && l > 3) I.melodica(t, m, l * sx * 0.9, w * 0.4); }
-    if (ans) for (const [p, l, C] of ans) if (p === q) { I.choir(t, C, l * sx, w); I.vox(t, C[0], w * 0.5, 'o', undefined, l * sx * 0.7); }
-    if (q === 0 || q === 8) { I.upright(t, q && ans ? ans[2][2][0] - 12 : QY.root[bar] + (q ? 7 : 0) - (q && QY.root[bar] > 38 ? 12 : 0), sx * 5, w * 0.9); I.frame(t, w * (q ? 0.5 : 0.7)); }
-    if (q === 4 || q === 12) { I.metal(t, 74, w * 0.8, undefined, 0.32); I.metal(t, 81, w * 0.35, undefined, 0.2); I.woodblock(t, 62, w * 0.5); } if (q === 14 && bar % 2) I.metal(t, 74, w * 0.3, undefined, 0.16);
-    if (q % 2 === 0) I.shaker(t, w * (q % 4 === 2 ? 0.4 : 0.2)); if (bar % 4 === 3 && q > 9 && q % 2 === 0) I.woodblock(t, 74 + (q - 10), w * 0.3);
-  }
   // THE MINE: water drips in time, a thumb piano sends its notes down the tunnels and they come back, a cart somewhere ahead,
   // picks far off; every other round a soft voice glides over it
   const MN = { ch: [[50, 57, 60, 65], [50, 57, 60, 64], [46, 53, 57, 62], [46, 53, 58, 62], [41, 53, 57, 60], [41, 53, 55, 60], [48, 55, 60, 64], [45, 52, 57, 60]], lead: line(`A4:8 C5:4 D5:4 | E5:12 r:4 | D5:6 C5:2 A4:8 | G4:4 F4:8 r:4 | F4:8 A4:4 C5:4 | D5:12 r:4 | E5:6 C5:2 G4:4 E4:4 | A4:14 r:2`) };
@@ -18260,15 +18309,6 @@ void main(){ float z = texture2D(tD,gl_FragCoord.xy/uRes).r; if ((uNear*uFarP)/(
     if (two) for (const [p, m, l] of MN.lead[bar]) if (p === q && I.glow) I.glow(t, m, l * sx, w * 0.75);
     if (I.drops && Math.random() < 0.13) I.drops(t + Math.random() * sx, w * (0.5 + Math.random()), undefined, C[Math.floor(Math.random() * 4)] + 36);
   }
-  // THE CRYSTAL CAVE: glass. Two music boxes in different counts of notes, one in fives and one in eights, over voices that hardly move
-  const CY = { ch: [[50, 57, 62, 66, 69, 76], [52, 56, 59, 64, 68, 71], [47, 54, 61, 66, 69, 73], [45, 52, 57, 61, 66, 68]], tune: line(`F#5:6 A5:2 C#6:8 | r:8 E6:4 C#6:4 | B5:6 G#5:2 E5:8 | r:16 | D5:4 F#5:4 A5:4 C#6:4 | E6:12 r:4 | C#6:6 B5:2 A5:4 G#5:4 | F#5:14 r:2`) };
-  function crystal(c, w) {
-    const E = Sound._E, I = E.I, q = c.idx % 16, n = Math.floor(c.idx / 16), bar = n % 8, sx = c.dsd, C = CY.ch[bar >> 1], t = c.t; if (!I.musicbox) return;
-    if (q === 0 && bar % 2 === 0) { I.choir(t, C.slice(1, 4), sx * 31, w * 0.55); I.sub(t, C[0] - 12, sx * 24, w * 0.45); }
-    if (c.idx % 2 === 0) { const k = (c.idx / 2) % 5; I.glock(t, C[1 + k] + 12, w * (k ? 0.3 : 0.5)); } if (c.idx % 3 === 0) { const k = (c.idx / 3) % 8; I.musicbox(t, C[[1, 3, 5, 4, 2, 4, 3, 5][k]] + 24, w * 0.22); }
-    for (const [p, m, l] of CY.tune[bar]) if (p === q) { I.bell(t, m, w * 0.6, undefined, 2.6); I.musicbox(t, m, w * 0.8); if (l > 5) I.musicbox(t + sx * 3, m + 12, w * 0.3); }
-    if (I.drops && Math.random() < 0.1) I.drops(t + Math.random() * sx, w * (0.5 + Math.random()), undefined, C[Math.floor(Math.random() * 6)] + 24);
-  }
   // THE LIBRARY: hush. A celesta that thinks between its phrases, a clock, a page
   const LB = line(`A5:4 F5:4 D6:8 | r:16 | C6:4 A5:4 E5:8 | r:16 | Bb5:3 A5:3 G5:2 D5:8 | r:16 | E5:4 G5:4 C#6:8 | D6:16`), LC = [[62, 69], [58, 65], [60, 67], [57, 64], [55, 62], [58, 65], [57, 64], [50, 62]];
   function library(c, w) {
@@ -18277,7 +18317,7 @@ void main(){ float z = texture2D(tD,gl_FragCoord.xy/uRes).r; if ((uNear*uFarP)/(
     if (q % 8 === 0) I.woodblock(c.t, q ? 88 : 92, w * 0.22);
     if (q === 4 && n % 3 === 1) { I.brush(c.t, w * 0.8, undefined, true); I.rim(c.t + 0.22, w * 0.10); }      // (a page turned)
   }
-  return { S, update, step, draw, march, rink, salon, fair, underground, arcade, cinema, museum, baths, diner, library, castle, quarry, mine, crystal, shell };
+  return { S, update, step, draw, march, rink, salon, fair, underground, arcade, cinema, museum, baths, diner, library, castle, mine, shell };
 })();
 
 // ============================================================
@@ -19191,8 +19231,13 @@ const Life = (() => {
   }
   const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
   const UMB = ['#d9483b', '#2f6f8f', '#e0b03a', '#3b3b46', '#5f8f5a', '#8a5a9a', '#e08a5a', '#efe6d2'], feet = [];
+  // (who stands well off to the side or behind you needs no body: their shadow doesn't reach you either)
+  function unseen(p) {
+    if (Game.state !== 'play' || !Paint.on) return false; const c = G.camera, dx = p.x - c.position.x, dz = p.z - c.position.z, d2 = dx * dx + dz * dz; if (d2 < 1300) return false; const h = Math.hypot(camF.x, camF.z); if (h < 0.6) return false;
+    return (dx * camF.x + dz * camF.z) / h < Math.sqrt(d2) * Math.cos(Math.atan(Math.tan(c.fov * Math.PI / 360) * c.aspect / h) + 0.3);
+  }
   function emit(p, swing, bob, pose) {
-    slot++;
+    if (unseen(p)) return; slot++;
     // out in the rain most people have an umbrella; in the snow everyone leaves tracks
     if (p.umb === undefined) p.umb = !p.flag && !p.inst && !p.jog && !p.bike && p.sc > 0.8 && (p.ph * 37 % 1) < 0.68;
     p.brolly = p.umb && WX.S.rain > 0.22 && pose !== 'ground';
