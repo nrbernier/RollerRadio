@@ -213,6 +213,7 @@ void main(){ vec3 p = vW-uO, n = normalize(vN), c = vC, v = normalize(cameraPosi
 
   function build(W, K, S) {
     minster(W, K, S); opera(W, K, S); Museum.make(W, K, S, { maker, mesh, lights, doorway, finish, NOISE, VERT, ADD });      // (museum.js)
+    Biodome.make(W, K, S, { maker, mesh, lights, doorway, finish, NOISE, VERT, ADD });      // (biodome.js)
     for (const d of W.doors || []) { const w = worlds[d.key]; if (!w) continue; w.out = d; W.group.add(pane([d.x, d.y, d.z], [d.nx, d.nz], d.hw, d.h, d.arch, d.key === 'minster')); portals.push({ x: d.x + d.nx * 0.9, y: d.y, z: d.z + d.nz * 0.9, r: d.r || 1.5, to: w }); for (const e of w.exits) portals.push({ x: e[0], y: e[1], z: e[2], r: 1.6, from: w }); W.spots.push({ key: d.key, x: w.center[0], y: w.O[1], z: w.center[1], r: 400, inner: 300, tall: true, w: 0, f: w.hears }); }
   }
   // the scene's other children while you are inside: kept, not drawn

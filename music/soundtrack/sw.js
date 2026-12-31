@@ -4,11 +4,11 @@
 // until the page is closed, or until you ask for it with the button at the foot of the page: it never cuts a tune short.
 const CACHE = 'downtone-soundtrack', FILES = {
 "index.html": {
-"sha": "d24fb912d251ea418a694db7f0b88765e5664ea9f4a2ec96152783dc17a30f91",
+"sha": "0e8fd348e49c8b7bf4b313c64e6c6ec946682b0221c110570eb9aaec5b3c0d5e",
 "type": "text/html; charset=utf-8"
 },
 "engine.js": {
-"sha": "895f719d4d9ce924992ff7dcb971ef5536c0a9b412e4379ba44886c1f7e2e944",
+"sha": "748bcecb3c279135142440c80f69b62648f5006a150ebf3b8083eceb0ae71b1a",
 "type": "text/javascript"
 },
 "soundtrack.webmanifest": {
@@ -41,6 +41,10 @@ const CACHE = 'downtone-soundtrack', FILES = {
 },
 "img/bell.jpg": {
 "sha": "ebc0011496c9ca90adf4eee74b2889cb265d154ef833ef00ae628d5d313939e9",
+"type": "image/jpeg"
+},
+"img/biodome.jpg": {
+"sha": "cc136038686776481ee894ba5187effe47baf59df232913b5f881e0d77820110",
 "type": "image/jpeg"
 },
 "img/busk_accordion.jpg": {

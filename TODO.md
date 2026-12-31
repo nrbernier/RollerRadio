@@ -2,6 +2,9 @@
 
 ## Painted look (Dec 2026)
 In `src/city/paint.js`, on by default; the pause menu's Graphics button (or `city.html?look=classic`) goes back to the plain look.
+- [x] The biodome (`biodome.js`, `zoo.js`), on the lawn between downtown and the market: a ribbed glass dome; inside, a hall of 236 by 168 m with five climates round a rock
+  (rainforest, northern woods, sea with a glass tunnel, ice, savanna), a winding way up the rock, bridges between the trees, five long lines down, some sixty kinds of animals and plants.
+  The ground in there is a height field (`W.innerLand`, world.js); who is drawn is chosen every picture (`cull`). Music: Ethio-jazz (`biodome`, pieces.js)
 - [x] The museum (`museum.js`), just north of the arcade (it and the radio building had lost their lots: `LOT_NEW`, districts.js; the post office still has none):
   a hall with a skeleton to slide down and four paintings to ride into (dots by a river, ink mountains, floating shapes, a giant still life)
 - [x] Each painting in the museum has its own music (`river`, `ink`, `shapes`, `stilllife` in pieces.js; a spot may say how near you are itself: `f`). New instruments: harpsi, zither, xiao

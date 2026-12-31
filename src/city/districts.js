@@ -309,7 +309,7 @@ async function buildDistricts(K, S, F, step) {
   { const P = PLAN_REAL.pond, m = P.r + 8; H.reserve([P.x - m, P.z - m, P.x + m, P.z + m]); }      // the pond and its banks: nothing else goes there
   const X = (g, ...f) => { xfRun(H, g, ...f); lap(g); };
   X('business', h => H.line([[VALLEY.x, VALLEY.z0], [VALLEY.x, VALLEY.z3]], VALLEY.rimHalf + 1));
-  Forest.reserve(H); X('park', prePark); X('site', h => H.reserve(SITE)); X('tower', h => H.reserve(TOWER.block));
+  H.reserve([Biodome.SITE[0] - 26, Biodome.SITE[1] - 26, Biodome.SITE[0] + 26, Biodome.SITE[1] + 26]); Forest.reserve(H); X('park', prePark); X('site', h => H.reserve(SITE)); X('tower', h => H.reserve(TOWER.block));
   buildCable(H); lap('cable car');
   // (the old strip south of the park — ball courts, allotments, paths on the straight canal's lines — is gone)
   buildSkatepark(H);          // (real coordinates)
@@ -365,7 +365,7 @@ async function buildDistricts(K, S, F, step) {
       if (z < -200 && r() < 0.75) H.pine(x, z, { s: 1.4 + r() * 1.4, slim: 0.75, color: '#2c5236' }); else H.tree(x, z, { s: 0.8 + r() * 0.6, color: pick(r, ['#3f7a3a', '#4a8a42', '#356a34', '#5a9a4a']) });
       H.reserve([x - 1.5, z - 1.5, x + 1.5, z + 1.5]);
     } }
-  Forest.build(H); X('park', buildPark, buildCrag, fillPark, h => wild(h, U.rng(2026))); Forest.plant(H);
+  Forest.build(H); X('park', buildPark, buildCrag, fillPark, h => wild(h, U.rng(2026))); Forest.plant(H); Biodome.build(H);      // (its panes are the glasshouse's glass)
   X('obs', buildObservatory, fillObservatory);
   X('site', buildSite); X('tower', buildTower);
   vineyards(H, U.rng(2027));          // (laid out on the real outline: no frame)

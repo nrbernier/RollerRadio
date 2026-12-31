@@ -340,6 +340,7 @@ async function buildCity(step = async () => {}) {
   W.groundExtra = (x, z, yMax, r) => {
     let y = inCanal(x, z) ? PLAN.canal.bedY : inHole(x, z) ? -1e9 : terrainAt(x, z), hit = TERRAIN_HIT;
     if (y > yMax) { y = -1e9; hit = null; } else if (x < -340 && z < 70 && hit === TERRAIN_HIT) hit = Forest.floorHit(x, z, y) || hit;      // (in the brook)
+    if (W.innerLand && x > 2400) { const q = W.innerLand(x, z); if (q !== null && q <= yMax && q > y) { y = q; hit = W.innerHit; } }      // (the biodome has ground of its own)
     const s = S.query(x, z, yMax, Math.min(r, 0.2)); if (s && s.y > y) { y = s.y; hit = s.hit; }
     if (W.ice && W.ice.solid && W.ice.y <= yMax && W.ice.y > y && WX.onIce(x, z)) { y = W.ice.y; hit = W.ice.hit; }
     if (W.trainsys) { const t = W.trainsys.ground(x, z, yMax); if (t && t.y > y) { y = t.y; hit = t.hit; } }
@@ -360,12 +361,14 @@ async function buildCity(step = async () => {}) {
   W.rise = (x, z, ox, oz, y) => {
     const t = terrainAt(x, z), d = Math.hypot(x - ox, z - oz); let up = -1e9;
     if (!(t <= y || y < terrainAt(ox, oz) - 0.35 || inHole(x, z) || inCanal(x, z) || t - y > Math.max(1.0, (cragShape(x, z, -1e9) ? 5 : 1.7) * d))) up = t + 0.02;      // (the crag's cliffs are three times as steep as any hill)
+    if (W.innerLand && x > 2400) { const q = W.innerLand(x, z), o = W.innerLand(ox, oz); if (q !== null && q > y && o !== null && y > o - 0.6) up = q + 0.02; }
     for (const rp of W.rampGrid.query(x, z, x, z, _rr)) { if (x < rp.x0 || x > rp.x1 || z < rp.z0 || z > rp.z1) continue; const h = rampH(rp, x, z); if (h > y && h - y < 1.3 * d + 0.05 && h > up && rampH(rp, U.clamp(ox, rp.x0, rp.x1), U.clamp(oz, rp.z0, rp.z1)) <= y + 0.05) up = h + 0.02; }
     const s = S.query(x, z, y + 1.0 * d + 0.05); if (s && s.y > y && s.y > up) { const q = S.query(ox, oz, y + 0.05); if (q && s.y - q.y < 1.0 * d + 0.05) up = s.y + 0.02; }
     return up;
   };
   // how far a line of sight goes before it meets the hillside (not in tunnels, cuttings and the canal, where the ground overhead isn't there)
   W.hillRay = (o, d, len) => {
+    if (o.x > 2400) { if (W.innerLand && W.innerLand(o.x, o.z) !== null) for (let t = 0.7; t < len + 0.6; t += 0.7) { const q = W.innerLand(o.x + d.x * t, o.z + d.z * t); if (q !== null && q > o.y + d.y * t - 0.3) return t; } return null; }
     if (o.y < terrainAt(o.x, o.z)) return null;
     for (let t = 0.7; t < len + 0.6; t += 0.7) { const x = o.x + d.x * t, z = o.z + d.z * t; if (terrainAt(x, z) > o.y + d.y * t - 0.3) return inHole(x, z) || inCanal(x, z) ? null : t; }
     return null;

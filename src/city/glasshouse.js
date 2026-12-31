@@ -93,7 +93,7 @@ const Glasshouse = (() => {
   };
 
   // ---------- the house ----------
-  let site = null;
+  let site = null, GLASS = null;
   function build(H, x, z) {
     const { K, W, B, F } = H, y = terrainAt(x, z) + 0.05, r = U.rng(5150), plain = { outlineT: 0, edges: false }, at = (u, v) => [x + u, z + v], thin = { outlineT: 0.02, edges: false };
     const add = (g, c, kind = 'plain', o = plain) => { g.translate(x, y, z); B.add(g, null, c, kind, o); }, solid = (u0, v0, h0, u1, v1, h1, tag = 'glass') => W.boxes.push({ x0: x + Math.min(u0, u1), y0: y + h0, z0: z + Math.min(v0, v1), x1: x + Math.max(u0, u1), y1: y + h1, z1: z + Math.max(v0, v1), nocam: true, tag });
@@ -187,7 +187,7 @@ const Glasshouse = (() => {
       fragmentShader: `varying vec3 vN, vP; uniform vec3 uTop, uHor, uSunC, uSunD, uFogC; uniform float uNight, uMist;
 void main(){ vec3 n = normalize(vN), v = vP-cameraPosition; float d = length(v); v /= d; bool ins = dot(v,n) > 0.; float f = pow(1.-abs(dot(v,n)),3.), y = reflect(v,n).y; vec3 c = mix(uHor,uTop,smoothstep(-.1,.8,y))*1.08; float u = dot(vP.xz,vec2(-n.z,n.x)), g = step(abs(fract((u*.6+vP.y*.5)*.16)-.5),.045)+step(abs(fract((u*.6+vP.y*.5)*.16+.13)-.5),.016); float a = (ins ? .05 : .13)+(ins ? .22 : .55)*f+g*.10*(1.-uNight);
  float s = pow(max(dot(reflect(v,n),uSunD),0.),60.)*(ins ? 0. : 1.); c += uSunC*s*.9; a = min(1.,a+s*.6); if (!ins) { c = mix(c, vec3(1.,.80,.48), uNight*.55); a += uNight*.05; } c = mix(uFogC, c, exp(-uMist*.6*d)); gl_FragColor = vec4(c, a); }` }) : new THREE.MeshBasicMaterial({ color: 0xcff5f0, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide }));
-    glass.position.set(x, y, z); glass.renderOrder = 3; glass.raycast = () => {}; W.group.add(glass);
+    GLASS = glass.material; glass.position.set(x, y, z); glass.renderOrder = 3; glass.raycast = () => {}; W.group.add(glass);
     // (the rain and the snow know the roof: a sheet only the sky's map sees)
     { const lid = new THREE.Mesh(gg, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); lid.layers.set(5); lid.position.set(x, y, z); W.group.add(lid); }
     // far off: the wall's foot and a pale shape
@@ -213,5 +213,5 @@ void main(){ vec3 n = normalize(vN), v = vP-cameraPosition; float d = length(v);
   // (the same sheets of leaves, for another garden: the car park's roof)
   const leaves = (H, S, x, y, z) => { const m = new THREE.Mesh(S.geo(), leafMat || (leafMat = leafMaterial())); m.position.set(x, y, z); H.W.group.add(m); m.geometry.computeBoundingSphere(); m.userData.reach = m.geometry.boundingSphere.radius + 190; sheets.push(m); return m; };
   const sheets = [];      // (not drawn from far off: nobody sees a leaf from there)
-  return { build, init, sheet, col, oval, sword, leaves, lily: (...a) => P.lily(...a) };
+  return { build, init, get glass() { return GLASS; }, sheet, col, oval, sword, leaves, lily: (...a) => P.lily(...a) };
 })();

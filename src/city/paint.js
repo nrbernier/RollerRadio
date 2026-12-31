@@ -674,7 +674,7 @@ void main(){ vec3 cur=texture2D(tN,vUv).rgb, m1=vec3(0.), m2=vec3(0.); float z=1
     return { on: true, st, draw(scene, cam, slot, reach) { R.autoClear = true; try { if (!Herd.on) return R.render(scene, cam); if (n++ % 240 === 0) list(scene); cut(cam, slot, reach); R.render(scene, cam); } finally { back(); R.autoClear = false; } } };
   })();
   function render(scene, cam, o = {}) {
-    size(); const T = taa.uniforms, wide = !!cam.isOrthographicCamera; frame++;
+    size(); const T = taa.uniforms, wide = !!cam.isOrthographicCamera; frame++; if (typeof Inside !== 'undefined' && Inside.now && Inside.now.cull) Inside.now.cull(cam, wide || o.still);
     if (wide) { X.uCam.value.setFromMatrixPosition(cam.matrixWorld); Trees.view(cam, true); R.setRenderTarget(null); R.clear(); R.render(scene, cam); return; }
     scene.updateMatrixWorld(); cam.updateMatrixWorld(); const mwa = scene.matrixWorldAutoUpdate; scene.matrixWorldAutoUpdate = false;
     if (Game.rig) nao.copy(Game.rig.root.position); const focus = o.still || Game.state !== 'play' ? _t.set(0, 0, -45).applyMatrix4(cam.matrixWorld) : nao;
