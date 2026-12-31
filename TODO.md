@@ -2,6 +2,7 @@
 
 ## Painted look (Dec 2026)
 In `src/city/paint.js`, on by default; the pause menu's Graphics button (or `city.html?look=classic`) goes back to the plain look.
+- [x] The soundtrack page is no longer one long scroll: a bar with places or styles, a search, one place at a time in short lines, the next tune from the player (`FAM`, `GROUPS`, `draw`)
 - [x] Riding a line she ducks under what is low, leans from what is close, rides over a parapet, and gets off before a wall (`duck.js`; no tricks meanwhile, a jump waits).
   `python3 tools/rails.py`: every line in the city against everything solid (242 of 5350 end in something). The town wall's handrail draws in at the towers' doors
 - [x] The biodome is solid (`W.innerWall`: rounds, decks from below, beasts, the tunnel's walls), its lines cross nothing (`python3 tools/rails.py biodome`), its tunnel has a floor, low walls and

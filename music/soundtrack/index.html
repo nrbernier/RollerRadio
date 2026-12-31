@@ -21,42 +21,43 @@ h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:400;line-height:1.08;mar
 p{margin:0;max-width:62ch}img{display:block;width:100%;height:auto}
 button,select{font:inherit;color:inherit}button{cursor:pointer;text-align:left}
 :focus-visible{outline:3px solid var(--sun);outline-offset:2px}
-html{scroll-padding-top:16px}
+html{scroll-padding-top:calc(124px + env(safe-area-inset-top,0px))}
 section{padding:44px var(--g);max-width:1240px;margin-inline:auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <style>
-.top{position:relative;background:#6f7f9a}.top img{height:min(56vh,520px);object-fit:cover;object-position:50% 60%}
-.top div{position:absolute;inset:auto 0 0;padding:90px var(--g) 22px;background:linear-gradient(#0f3a4800,#0f3a48e6 70%,var(--bg))}
-.top h1{font-size:clamp(38px,8vw,60px)}.top p{margin-top:8px;font-size:17px}
-</style>
-<header class="top"><img src="img/gold.jpg" alt="The city from the observatory as the light turns gold" width="1200" height="750"><div><h1>Downtone soundtrack</h1><p>Tap a place or a picture to hear what plays there.</p></div></header>
-<style>
-#where{display:grid;gap:24px;padding-top:20px}@media(min-width:820px){#where{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}}
-.map{position:relative;max-width:560px;width:100%;margin-inline:auto}.map img{border-radius:18px}
+body{padding-top:env(safe-area-inset-top,0px)}
+#bar{position:sticky;top:0;z-index:4;background:var(--bg);border-bottom:1px solid #ffffff1f;padding:calc(8px + env(safe-area-inset-top,0px)) var(--g) 0;margin-top:calc(-1*env(safe-area-inset-top,0px))}
+#bar>div{max-width:1208px;margin:auto}
+.line{display:flex;gap:10px;align-items:center;min-height:48px}.line h1{font-size:23px;flex:1;white-space:nowrap}
+.seg{display:flex;background:var(--deep);border-radius:14px;padding:3px;flex:none}.seg button{border:0;background:none;border-radius:11px;height:40px;padding:0 13px;font-size:15px}.seg button[aria-selected=true]{background:var(--up)}
+#find{border:0;background:var(--deep);width:46px;height:46px;border-radius:14px;flex:none;display:grid;place-items:center}#find svg{width:20px;height:20px}
+#q{flex:1;height:44px;border-radius:14px;border:1px solid #ffffff3a;background:var(--deep);color:var(--ink);font:inherit;font-size:17px;padding:0 14px;appearance:none}
+.looking .line h1,.looking .seg,.line #q[hidden]{display:none}
+#chips{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;margin-inline:calc(-1*var(--g));padding:6px var(--g) 10px}#chips::-webkit-scrollbar{display:none}
+#chips button{flex:none;border:0;border-radius:20px;height:40px;padding:0 15px;background:var(--up);font-size:15px;white-space:nowrap}#chips button.sel{background:var(--ink);color:#12303a}#chips button.on:not(.sel){box-shadow:inset 0 0 0 2px var(--sun)}
+main{max-width:1240px;margin:auto;padding:16px var(--g) 24px;min-height:60vh}
+main h2{font-size:30px}main h3{font-size:20px;margin:24px 0 6px}main .say{color:var(--soft)}
+.home{display:grid;gap:22px}@media(min-width:820px){.home{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:start}}
+.map{position:relative;max-width:520px;width:100%;margin-inline:auto}.map img{border-radius:18px}
 .map button{position:absolute;width:44px;height:44px;margin:-22px;border:0;background:none;padding:0;display:grid;place-items:center}
 .map button::before{content:"";width:20px;height:20px;border-radius:50%;background:#e4572e;border:3px solid #fff;box-shadow:0 2px 5px #0006}
 .map button.on::before{background:var(--sun);width:28px;height:28px;border-color:#1b1a24}
-#list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 18px;margin-top:14px}#list a{color:inherit;text-decoration-color:#ffffff55;text-underline-offset:4px;padding:9px 0;font-size:17px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}@media(min-width:560px){.cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.cards button{border:0;padding:0;border-radius:14px;overflow:hidden;background:var(--up);display:block}.cards img{aspect-ratio:16/9;object-fit:cover}.cards span{display:block;padding:7px 11px 10px}.cards b{display:block;font-weight:500;font-size:16px;line-height:1.25}.cards i{font-style:normal;display:block;font-size:13px;line-height:1.3;color:var(--soft)}.cards button.on{background:var(--sun);color:#1b1a24}.cards button.on i{color:#4a3f1c}
+.pic{position:relative;border-radius:18px;overflow:hidden;background:var(--deep);height:min(27vh,230px);margin-bottom:14px}.pic img{position:absolute;inset:0;height:100%;object-fit:cover;object-position:50% 58%;transition:opacity .8s}.pic img+img{opacity:0}.pic.night img+img{opacity:1}
+@media(min-width:900px){.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:32px;align-items:start}.two>div:first-child{position:sticky;top:130px}.pic{height:300px}.two h3:first-child{margin-top:0}}
+.rows{display:grid;gap:2px;margin:8px calc(-1*min(10px,var(--g))) 0}
+.row{border:0;background:none;border-radius:14px;padding:7px 10px;display:grid;grid-template-columns:72px minmax(0,1fr) 26px;gap:12px;align-items:center;width:100%;min-height:62px}.rows.plain .row{grid-template-columns:minmax(0,1fr) 26px;min-height:54px}
+.row img{width:72px;height:50px;object-fit:cover;border-radius:9px}.row b{display:block;font-weight:500;font-size:17px;line-height:1.25}.row i{font-style:normal;display:block;font-size:14px;line-height:1.35;color:var(--soft)}.row em{font-style:normal;color:var(--sun)}
+.row .more{display:none;margin-top:3px}.row.on .more{display:block}.row.on{background:var(--sun);color:#1b1a24}.row.on i,.row.on em{color:#4a3f1c}
+.row::after{content:"";justify-self:center;border:7px solid #0000;border-left:11px solid var(--soft);border-right:0}.row.on::after{border:0;width:13px;height:13px;background:#1b1a24;border-radius:3px}
+@media(hover:hover){.row:not(.on):hover,.cards button:not(.on):hover{background:#1d5c6c}}
+.step{display:flex;gap:10px;margin-top:28px}.step button{flex:1;border:1px solid #ffffff30;border-radius:14px;background:none;min-height:52px;padding:6px 14px;font-size:15px}.step button:last-child{text-align:right}.step small{display:block;color:var(--soft);font-size:13px;line-height:1.2}
+.none{padding:30px 0;color:var(--soft)}
 </style>
-<section id="where"><div class="map" id="map"><img src="img/map.png" alt="Map of the city, with a dot for each place that has its own music" width="1000" height="1000"></div>
-<div><h2 style="font-size:32px">Ten places, each with its own band</h2><p style="margin-top:10px;color:var(--soft)">Every place has two tunes, a night version, and its own sounds for your grinds, tricks and landings (tap Moves in the player; tap its title to come back to what is playing). The hour, the season and the weather in the player at the bottom change whatever is playing. These aren’t recordings: your device plays every note itself, as the game does, so the local bands vary a little each time. The places with a written piece always play it as written.</p><div id="list"></div></div></section>
-<style>
-.place{border-top:1px solid #ffffff1f}
-.main{display:grid;gap:18px}@media(min-width:820px){.main{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;align-items:center}}
-.pic{position:relative;border-radius:18px;overflow:hidden;background:var(--deep);aspect-ratio:8/5}.pic img{position:absolute;inset:0;height:100%;object-fit:cover;transition:opacity .8s}.pic img+img{opacity:0}.pic.night img+img{opacity:1}
-.place h2{font-size:36px}.place .say{color:var(--soft);margin:6px 0 14px}
-.tunes{display:grid;gap:8px}.tunes button{border:0;border-radius:14px;background:var(--up);padding:10px 14px;min-height:52px;display:block;width:100%}.tunes b{display:block;font-weight:500;font-size:17px}.tunes span{display:block;font-size:14px;color:var(--soft);line-height:1.35}
-.tunes button.on{background:var(--sun);color:#1b1a24}.tunes button.on span{color:#4a3f1c}
-.near{font-size:22px;margin:26px 0 12px}
-.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:14px}
-.tile{border:0;padding:0;border-radius:16px;overflow:hidden;background:var(--up);display:flex;flex-direction:column}.tile img{aspect-ratio:8/5;object-fit:cover}.tile>span{padding:10px 14px 14px;display:block}.tile b{display:block;font-weight:500;font-size:17px}.tile i{font-style:normal;display:block;font-size:14px;line-height:1.4;color:var(--soft)}
-.tile.on{background:var(--sun);color:#1b1a24}.tile.on i{color:#4a3f1c}
-@media(max-width:560px){.tiles{grid-template-columns:minmax(0,1fr)}.tile{flex-direction:row}.tile img{width:42%;flex:none;aspect-ratio:auto;height:auto;min-height:100%}}
-</style>
-<div id="places"></div>
-<section class="place"><h2>The year and the weather</h2><p class="say">These join whatever is playing. In the game a season lasts a day.</p><div class="tiles" id="sky"></div></section>
-<section class="place"><h2>Moments and rides</h2><p class="say">Music that comes to you when something happens, or when you climb aboard.</p><div class="tiles" id="moments"></div></section>
+<header id="bar"><div><div class="line"><h1>Downtone</h1><div class="seg" role="tablist"><button id="byPlace" role="tab">Places</button><button id="byStyle" role="tab">Styles</button></div><input id="q" type="search" hidden placeholder="A place, a style, an instrument" aria-label="Search the music" autocomplete="off"><button id="find" aria-label="Search"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path id="findP" d="M13 13l5 5M14.5 8.5a6 6 0 1 1-12 0 6 6 0 0 1 12 0z"/></svg></button></div><div id="chips"></div></div></header>
+<main id="view"></main>
 <style>
 #offline{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding-top:8px}#offline[hidden]{display:none}#offline p{color:var(--soft)}
 #offline button{min-height:44px;padding:8px 18px;border:2px solid #ffffff40;border-radius:22px;background:var(--up)}#offline button:disabled{opacity:.55;cursor:default}
@@ -65,15 +66,16 @@ section{padding:44px var(--g);max-width:1240px;margin-inline:auto}
 <style>
 #deck{position:fixed;inset:auto 0 0;z-index:5;background:var(--deep);border-top:1px solid #ffffff26;padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) var(--g)}
 #deck>div{max-width:1208px;margin:auto;display:grid;gap:8px 16px}@media(min-width:820px){#deck>div{grid-template-columns:minmax(0,1fr) auto;align-items:center}}
-.now{display:flex;gap:14px;align-items:center}.now div{flex:1}#here{display:block;width:100%;border:0;background:none;padding:0;border-radius:8px}#here b{display:block;font:400 19px/1.2 Fraunces,Georgia,serif}#here b::after{content:" ↑";color:var(--sun);font-family:inherit}#here.idle b::after{content:none}#here small{display:block;font-size:13px;line-height:1.4;color:var(--sun)}#here span{display:block;font-size:14px;line-height:1.4;color:var(--soft);margin-top:3px;max-width:62ch}#here span:empty,.open #here span{display:none}
+.now{display:flex;gap:14px;align-items:center}.now div{flex:1}#here{display:block;width:100%;border:0;background:none;padding:0;border-radius:8px}#here b{display:block;font:400 19px/1.2 Fraunces,Georgia,serif}#here b::after{content:" ›";color:var(--sun);font-family:inherit}#here.idle b::after{content:none}#here small{display:block;font-size:13px;line-height:1.4;color:var(--sun)}#here span{display:block;font-size:14px;line-height:1.4;color:var(--soft);margin-top:3px;max-width:62ch}#here span:empty,.open #here span{display:none}
 .flash{animation:flash 1.6s ease-out}@keyframes flash{0%,40%{outline:4px solid #fff;outline-offset:3px}100%{outline:4px solid #fff0;outline-offset:3px}}
 #stop{border:0;border-radius:50%;width:48px;height:48px;background:var(--sun);display:grid;place-items:center;flex:none}#stop::before{content:"";width:16px;height:16px;background:#1b1a24;border-radius:3px}#stop.play::before{width:0;height:0;background:none;border-radius:0;border:10px solid #0000;border-left:16px solid #1b1a24;border-right:0;margin-left:4px}
+#next{border:0;border-radius:50%;width:48px;height:48px;background:var(--up);flex:none;display:flex;align-items:center;justify-content:center;gap:1px}#next::before{content:"";border:8px solid #0000;border-left:12px solid var(--ink);border-right:0}#next::after{content:"";width:3px;height:16px;background:var(--ink);border-radius:2px}
 #mv{border:1px solid #ffffff3a;border-radius:12px;background:var(--up);height:44px;padding:0 4px;text-align:center}.sets.four{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,.9fr)}.sets.four select{padding:0 10px}#mv[aria-expanded=true]{background:#f4f8f6;color:#1b1a24}
 #moves{display:grid;gap:8px;grid-column:1/-1}#moves[hidden]{display:none}#moves .r{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-inline:calc(-1*var(--g));padding-inline:var(--g)}#moves .r button{flex:1 0 auto;border:0;border-radius:12px;background:var(--up);height:46px;padding:0 14px;text-align:center;touch-action:manipulation;user-select:none;-webkit-user-select:none}#moves .r button.on{background:var(--sun);color:#1b1a24}#moves .r .go{background:#e4572e}
 #said{font-size:14px;color:var(--soft);display:flex;gap:10px;align-items:center;min-height:21px;line-height:1.3;max-width:none}#beat{width:14px;height:14px;border-radius:50%;background:var(--sun);flex:none;opacity:.2}
 .sets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.sets select{appearance:none;width:100%;height:44px;border-radius:12px;border:1px solid #ffffff3a;background:var(--up);padding:0 12px;font-size:16px}.sets select.set{background:#f4f8f6;color:#1b1a24}
 </style>
-<div id="deck" role="group" aria-label="Player"><div><div class="now"><button id="stop" class="play" aria-label="Play"></button><div><button id="here" class="idle" title="Show it on the page"><b id="title" aria-live="polite">Observatory</b><small id="sub">Tap play, or any picture</small><span id="about"></span></button></div></div>
+<div id="deck" role="group" aria-label="Player"><div><div class="now"><button id="stop" class="play" aria-label="Play"></button><div><button id="here" class="idle" title="Show it on the page"><b id="title" aria-live="polite">Nothing playing yet</b><small id="sub">Tap a dot on the map, or any line</small><span id="about"></span></button></div><button id="next" aria-label="Next tune"></button></div>
 <div class="sets four"><select id="hour" aria-label="Hour"><option value="0">Day</option><option value="1">Night</option></select><select id="season" aria-label="Season"><option value="">Summer</option><option>Autumn</option><option>Winter</option><option>Spring</option></select><select id="weather" aria-label="Weather"><option value="">Dry</option><option>Rain</option><option>Snow</option><option>Fog</option></select><button id="mv" aria-expanded="false" aria-controls="moves">Moves</button></div>
 <div id="moves" hidden><p id="said"><span id="beat"></span><span id="saidT">Tap with the light. Off the beat, a trick stumbles, as in the game.</span></p>
 <div class="r"><button class="go" data-v="run">Play a whole run</button><button data-v="grind">Grind</button><button data-v="switch">Switch on the rail</button><button data-v="land">Land clean</button><button data-v="bad">Land badly</button></div>
@@ -167,13 +169,45 @@ const MOMENTS = [
   { img: 'glide', name: 'Paraglider', say: 'The band stays on the ground: strings, harp and a flute on the chords of the place below.', place: 'park', sky: 1 },
   { img: 'gondola', name: 'Cable car', say: 'A pad that opens up as you climb.', place: 'park', spot: 'gondolaride' },
   { img: 'metro', name: 'On the metro’s roof', say: 'The rail joints keep the beat.', place: 'business', train: 1 } ];
-const $ = i => document.getElementById(i), pic = (n, alt) => `<img src="img/${n}.jpg" alt="${alt}" loading="lazy" width="1200" height="750">`, ITEMS = [];
-const tile = q => (ITEMS.push(q), `<button class="tile" data-i="${ITEMS.length - 1}">${pic(q.img, '')}<span><b>${q.name}</b><i>${q.say}</i></span></button>`);
-$('places').innerHTML = PLACES.map(p => { const tune = (part, name, say, set) => (ITEMS.push({ place: p.k, part, name: `${p.name}: ${name.toLowerCase()}`, set, home: 1 }), `<button data-i="${ITEMS.length - 1}" data-t="${p.k}${part}"><b>${name}</b><span>${say}</span></button>`);
-  return `<section class="place" id="${p.k}"><div class="main"><div class="pic" id="pic-${p.k}">${pic('p_' + p.k, p.name + ' by day')}${pic('n_' + p.k, p.name + ' at night')}</div><div><h2>${p.name}</h2><p class="say">${p.say}</p><div class="tunes">${tune('A', 'First tune', p.a, { hour: '0' })}${tune('B', 'Second tune', p.b, { hour: '0' })}${tune('N', 'Late at night', p.n, { hour: '1' })}${tune('T', 'The city’s tune', 'One melody the whole city knows, played this place’s way. You hear it soon after you first arrive.')}${(ITEMS.push({ place: p.k, part: 'A', name: `${p.name}: your moves`, home: 1, run: 1 }), `<button data-i="${ITEMS.length - 1}" data-r="${p.k}"><b>Your moves</b><span>${p.m}</span></button>`)}</div></div></div>${p.spots.length ? `<h3 class="near">Around here</h3><div class="tiles">${p.spots.map(q => tile({ place: p.k, ...q })).join('')}</div>` : ''}</section>`; }).join('');
-$('sky').innerHTML = SKY.map(q => tile({ ...q, add: 1 })).join(''); $('moments').innerHTML = MOMENTS.map(tile).join('');
-$('list').innerHTML = PLACES.map(p => `<a href="#${p.k}">${p.name}</a>`).join('');
-for (const p of PLACES) { const b = document.createElement('button'); b.dataset.m = p.k; b.setAttribute('aria-label', 'Play ' + p.name); b.style.left = (p.at[0] + 720) / 14.4 + '%'; b.style.top = (p.at[1] + 760) / 14.4 + '%'; $('map').append(b); }
+// the style of each, and the family it is filed under. (Keys: a place's tune, place.A/B/N, or the picture's name)
+const FAM = [
+  { k: 'jazz', name: 'Jazz and blues', of: { 'business.A': 'Jazz-funk', 'business.B': 'Jazz-funk, the bridge', 'business.N': 'Piano trio, after hours', 'oldtown.A': 'Swing for guitars', 'oldtown.B': 'Swing for guitars', roof: 'Solo trumpet', busk_sax: 'Cool jazz', busk_trumpet: 'Swing', cinema: 'Stride piano', band: 'Gospel for brass', light: 'Twelve-bar blues', biodome: 'Ethio-jazz', dome_wood: 'Jazz waltz', dome_sav: 'Desert blues', cellar: 'Lo-fi hip-hop' } },
+  { k: 'latin', name: 'Latin and Caribbean', of: { 'lake.A': 'Bossa and calypso', 'lake.B': 'Bossa', glass: 'Samba', dome_rain: 'Cha-cha-cha', st_lake: 'Cumbia', arch: 'Tango', busk_pan: 'Calypso' } },
+  { k: 'elec', name: 'Electronic', of: { 'docks.A': 'Electro', 'docks.B': 'Electro, lights up', 'docks.N': 'Slow electro', stacks: 'Drum and bass', deck: 'Synthwave', under: 'Deep house', dome_sea: 'Balearic house', baths: 'Trip-hop', shapes: 'Machines in seven', arcade: 'Console tune' } },
+  { k: 'band', name: 'Rock, ska and grooves', of: { 'market.A': 'Highlife', 'market.B': 'Highlife with oud', 'canals.A': 'Dub', 'canals.B': 'Dub', 'canals.N': 'Deep dub', 'lido.A': 'Surf ballad', 'lido.B': 'Surf ballad', 'lido.N': 'Slow dance', quarry: 'Rock', dome_ice: 'Ska', mine: 'Bluegrass', diner: 'Doo-wop', metro: 'On the rails' } },
+  { k: 'folk', name: 'Folk and far places', of: { 'park.A': 'Chamber folk in five', 'park.B': 'Chamber folk in five', 'market.N': 'Oud and drone', st_old: 'Klezmer', st_mkt: 'Flamenco', st_can: 'Valse musette', ship: 'Sea shanty', crystal: 'Celtic jigs', tower: 'Gamelan', ink: 'Bamboo flute and zither', crag: 'Alphorn', busk_flute: 'Country air', busk_oud: 'Oud', busk_accordion: 'Slow song', roman: 'Ancient Greek song' } },
+  { k: 'class', name: 'Classical and early', of: { opera: 'Opera duet', minster: 'Organ, after Bach', library: 'Piano, after Satie', river: 'Valse lente, about 1900', stilllife: 'Chaconne for harpsichord', museum: 'Twelve-tone', site: 'Minimal music', bell: 'Carillon', steamer: 'Tea dance', carousel: 'Fairground waltz', ferris: 'Music-box waltz', 'isle.A': 'Estampie', 'isle.B': 'Pilgrims’ song', 'isle.N': 'Plainchant', castle: 'Pavan', busk_lute: 'Medieval dance' } },
+  { k: 'quiet', name: 'Quiet', of: { 'obs.A': 'Two mallet players', 'obs.B': 'Piano and strings', 'obs.N': 'Starlight', 'park.N': 'Kalimba and harp', 'oldtown.N': 'Music box and harp', 'lake.N': 'Piano by moonlight', wood: 'Darker forest band', pond: 'Frogs', glide: 'Strings on the wind', gondola: 'A rising pad', aurora: 'High choir', dish: 'Through the static', dish2: 'Through the static', dish3: 'Through the static' } },
+  { k: 'city', name: 'The city’s tune', of: { dawn: 'With full strings', gold: 'As the light turns', fire: 'With fireworks', march: 'Marching band', rink: 'Music box, for skaters', fair: 'As a carol' } } ];
+const TAG = {}; for (const f of FAM) for (const k in f.of) TAG[k] = [f.of[k], f.k];
+// the big places have their pictures in groups
+const GROUPS = { business: [['Inside the biodome', ['biodome', 'dome_rain', 'dome_wood', 'dome_sea', 'dome_ice', 'dome_sav']], ['Inside the museum', ['museum', 'river', 'ink', 'shapes', 'stilllife']], ['Other buildings', ['opera', 'cinema', 'library', 'baths', 'arcade', 'diner']], ['Up high and in the street', null]], park: [['Rock and caves', ['crag', 'quarry', 'mine', 'crystal']], ['Among the trees', null]] };
+const $ = i => document.getElementById(i), pic = (n, alt, w = 1200) => `<img src="img/${n}.jpg" alt="${alt}" loading="lazy" width="${w}" height="${w * .625}">`, ITEMS = [], add = q => (q.i = ITEMS.length, ITEMS.push(q), q);
+for (const p of PLACES) { const day = { hour: '0' }; p.tunes = [['A', 'First tune', p.a, day], ['B', 'Second tune', p.b, day], ['N', 'Late at night', p.n, { hour: '1' }], ['T', 'The city’s tune', 'One melody the whole city knows, played this place’s way. You hear it soon after you first arrive.', day]].map(([part, short, say, set]) => { const g = TAG[p.k + '.' + part]; return add({ place: p.k, part, short, say, set, home: 1, name: `${p.name}: ${short[0] === 'T' ? 'the city’s tune' : short.toLowerCase()}`, tag: g ? g[0] : part === 'T' ? 'Played this place’s way' : '', fam: g ? g[1] : part === 'T' ? 'city' : '', thumb: (part === 'N' ? 'n_' : 'p_') + p.k }); });
+  p.moves = add({ place: p.k, part: 'A', short: 'Your moves', say: p.m, name: `${p.name}: your moves`, home: 1, run: 1 }); p.items = p.spots.map(q => add({ place: p.k, ...q })); }
+const SKYS = SKY.map(q => add({ ...q, add: 1 })), MOMS = MOMENTS.map(add); for (const q of ITEMS) if (q.img) { const g = TAG[q.img]; q.tag = g ? g[0] : ''; q.fam = g ? g[1] : ''; q.thumb = q.img; }
+
+// ---------- what is shown: #map, a place, #sky, #moments, a style, or what was looked for ----------
+let list = [], here0 = ''; const TABS = { place: [['map', 'Map'], ...PLACES.map(p => [p.k, p.name.replace(/^The /, '').replace(/^./, c => c.toUpperCase())]), ['moments', 'Moments and rides'], ['sky', 'Seasons, weather']], style: FAM.map(f => ['s-' + f.k, f.name]) };
+const where = q => { const p = PLACES.find(x => x.k === q.place); return p ? p.name : ''; };
+const row = (q, o = {}) => (list.push(q), `<button class="row" data-i="${q.i}"${q.home ? q.run ? ` data-r="${q.place}"` : ` data-t="${q.place}${q.part}"` : ''}>${o.plain ? '' : pic(q.thumb || 'p_' + q.place, '', 144)}<span><b>${o.far && q.home ? where(q) + ': ' + (q.part === 'T' ? 'the city’s tune' : q.short.toLowerCase()) : o.plain ? q.short : q.name}</b><i>${q.tag ? `<em>${q.tag}</em>` : ''}${o.far && !q.home && q.place ? (q.tag ? ' · ' : '') + where(q) : ''}${o.plain && q.tag ? '' : ''}</i><i class="${q.tag ? 'more' : ''}">${q.say}</i></span></button>`);
+const rows = (L, o) => `<div class="rows${o && o.plain ? ' plain' : ''}">${L.map(q => row(q, o)).join('')}</div>`;
+const sideways = (T, k) => { const n = T.findIndex(t => t[0] === k), a = T[n - 1], b = T[n + 1]; return `<div class="step">${a ? `<button data-go="${a[0]}"><small>Before</small>${a[1]}</button>` : ''}${b ? `<button data-go="${b[0]}"><small>Next</small>${b[1]}</button>` : ''}</div>`; };
+function placeView(p) { const G = GROUPS[p.k], used = new Set((G || []).flatMap(g => g[1] || [])); const spots = !p.items.length ? '' : (G || [['Around here', null]]).map(([t, ks]) => `<h3>${t}</h3>${rows(ks ? ks.map(k => p.items.find(q => q.img === k)).filter(Boolean) : p.items.filter(q => !used.has(q.img)))}`).join('');
+  return `<div class="two"><div><div class="pic" id="pic-${p.k}">${pic('p_' + p.k, p.name + ' by day')}${pic('n_' + p.k, p.name + ' at night')}</div><h2>${p.name}</h2><p class="say">${p.say}</p>${rows([...p.tunes, p.moves], { plain: 1 })}</div><div>${spots}</div></div>${sideways(TABS.place, p.k)}`; }
+function draw(k, keep) {
+  const f = FAM.find(x => 's-' + x.k === k), p = PLACES.find(x => x.k === k), V = $('view'); list = []; here0 = k;
+  if (k.startsWith('find:')) { const w = k.slice(5).toLowerCase().split(/\s+/).filter(Boolean), L = !w.length ? [] : ITEMS.filter(q => !q.run && w.every(x => `${q.name} ${q.tag || ''} ${q.say} ${where(q)} ${(FAM.find(f => f.k === q.fam) || {}).name || ''}`.toLowerCase().includes(x))); V.innerHTML = w.length ? L.length ? rows(L, { far: 1 }) : '<p class="none">Nothing by that name. Try an instrument, a style or a place.</p>' : '<p class="none">Type a style, an instrument or a place: tango, organ, harbour…</p>'; }
+  else if (p) V.innerHTML = placeView(p);
+  else if (f) V.innerHTML = `<h2>${f.name}</h2>${rows(ITEMS.filter(q => q.fam === f.k), { far: 1 })}${sideways(TABS.style, k)}`;
+  else if (k === 'sky') V.innerHTML = `<h2>Seasons and weather</h2><p class="say">These join whatever is playing. In the game a season lasts a day.</p>${rows(SKYS)}${sideways(TABS.place, k)}`;
+  else if (k === 'moments') V.innerHTML = `<h2>Moments and rides</h2><p class="say">Music that comes to you when something happens, or when you climb aboard.</p>${rows(MOMS)}${sideways(TABS.place, k)}`;
+  else { here0 = k = 'map'; V.innerHTML = `<div class="home"><div class="map" id="map"><img src="img/map.png" alt="Map of the city, with a dot for each place that has its own music" width="1000" height="1000">${PLACES.map(p => `<button data-m="${p.k}" aria-label="Play ${p.name}" style="left:${(p.at[0] + 720) / 14.4}%;top:${(p.at[1] + 760) / 14.4}%"></button>`).join('')}</div><div><p class="say" style="margin-bottom:12px">Ten places, each with its own band, by day and by night. Tap a dot to hear one, or open a place.</p><div class="cards">${PLACES.map(p => `<button data-go="${p.k}" data-p="${p.k}">${pic('p_' + p.k, '', 400)}<span><b>${p.name}</b><i>${TAG[p.k + '.A'][0]}${p.items.length ? ', ' + p.items.length + ' more' : ''}</i></span></button>`).join('')}</div></div></div>`; }
+  const T = f ? 'style' : 'place'; if (!k.startsWith('find:')) { $('byPlace').setAttribute('aria-selected', T === 'place'); $('byStyle').setAttribute('aria-selected', T === 'style'); $('chips').innerHTML = TABS[T].map(([a, n]) => `<button data-go="${a}" data-c="${a}" class="${a === k ? 'sel' : ''}">${n}</button>`).join(''); const c = $('chips').querySelector('.sel'); if (c) $('chips').scrollLeft = c.offsetLeft - ($('chips').clientWidth - c.offsetWidth) / 2; }
+  look(); mark(); if (!keep) scrollTo(0, 0);
+}
+const go = (k) => { if ($('bar').classList.contains('looking')) search(false); if (location.hash.slice(1) === k) return draw(k); try { location.hash = k; } catch (e) {} if (here0 !== k) draw(k); }, now0 = () => decodeURIComponent(location.hash.slice(1)) || 'map';
+function search(on) { $('bar').classList.toggle('looking', on); $('q').hidden = !on; $('findP').setAttribute('d', on ? 'M4 4l12 12M16 4L4 16' : 'M13 13l5 5M14.5 8.5a6 6 0 1 1-12 0 6 6 0 0 1 12 0z'); $('find').setAttribute('aria-label', on ? 'Close the search' : 'Search'); $('chips').hidden = on; $('chips').style.display = on ? 'none' : ''; if (on) { $('q').value = ''; draw('find:'); $('q').focus(); } }
 
 // ---------- the band ----------
 let cur = null, last = ITEMS[0], tuned = false, seq = 0; const LV = {}, mv = { grind: false, combo: 0, run: 0, air: 0, seed: 1 }, live = new Set(), wait = ms => new Promise(r => setTimeout(r, ms));
@@ -201,11 +235,14 @@ async function play(q) {
 }
 // the player's title says what is on, with its words from the page, and takes you there
 const partNow = () => Sound.ready && Sound.clk.playing && tuned ? part() : cur.part;
-const spotOf = () => !cur ? null : cur.home ? document.querySelector(cur.run ? `[data-r="${cur.place}"]` : `[data-t="${cur.place}${partNow()}"]`) : document.querySelector(`[data-i="${ITEMS.indexOf(cur)}"]`);
-function about() { const b = spotOf(), t = $('title'), a = $('about'), put = (e, x) => { if (e.textContent !== x) e.textContent = x; }; $('here').classList.toggle('idle', !b); if (!b) return put(a, ''); const w = b.querySelector('i,span:not(:has(b))'); put(a, w ? w.textContent : ''); if (cur.home && !cur.run) put(t, `${PLACES.find(x => x.k === cur.place).name}: ${b.querySelector('b').textContent.replace(/^The /, 'the ').replace(/^(First|Second|Late)/, x => x.toLowerCase())}`); }
-$('here').onclick = () => { const b = spotOf(); if (!b) return; b.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'center' }); b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash'); };
+const nowItem = () => !cur ? null : cur.home && !cur.run ? ITEMS.find(q => q.home && !q.run && q.place === cur.place && q.part === partNow()) || cur : cur;
+function about() { const q = nowItem(), t = $('title'), a = $('about'), put = (e, x) => { if (e.textContent !== x) e.textContent = x; }; $('here').classList.toggle('idle', !q); if (!q) return put(a, ''); put(a, q.say || ''); if (q.home && !q.run) put(t, q.name); }
+// its line on the page: open where it is filed, and show it
+$('here').onclick = () => { const q = nowItem(); if (!q) return; const find = () => document.querySelector(`#view [data-i="${q.i}"]`); if (!find()) { if ($('bar').classList.contains('looking')) search(false); const k = SKYS.includes(q) ? 'sky' : MOMS.includes(q) ? 'moments' : q.place; try { history.pushState(null, '', '#' + k); } catch (e) {} draw(k); } const b = find(); if (!b) return; b.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'center' }); b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash'); };
+// on to the next one in what is shown (or in the place it belongs to)
+$('next').onclick = () => { const q = nowItem(); let L = list.filter(x => !x.run && !x.add); if (!L.length) { const p = PLACES.find(x => x.k === ((q || last).place || 'park')); L = [...p.tunes, ...p.items]; } const n = q ? L.indexOf(q) : -1, x = L[(n + 1) % L.length]; play(x).then(() => { const b = document.querySelector(`#view [data-i="${x.i}"]`); if (b) b.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }); };
 new ResizeObserver(() => { document.body.style.paddingBottom = $('deck').offsetHeight + 20 + 'px'; document.documentElement.style.scrollPaddingBottom = $('deck').offsetHeight + 'px'; }).observe($('deck'));
-function title(q) { const p = PLACES.find(x => x.k === q.place); return q.home || q.mix || !p ? q.name : `${q.name} · ${p.name}`; }
+function title(q) { const p = PLACES.find(x => x.k === q.place); return q.home || q.mix || !p || q.name.startsWith("Biodome") ? q.name : `${q.name} · ${p.name}`; }
 async function stop() { seq++; still(); cur = null; mark(); $('stop').className = 'play'; $('stop').setAttribute('aria-label', 'Play'); $('sub').textContent = 'Stopped'; about(); if (!Sound.ready) return; const me = seq; Sound.setVolume(0); Sound.clk.playing = false; await wait(260); if (me !== seq) return; for (const n of live) try { n.stop(); } catch (e) {} live.clear(); Sound.suspend(true); }
 // ---------- your moves (moves.js): the same calls as in the game ----------
 const tell = () => Sound.update(.02, state()), at = (t) => Sound.judge(t);
@@ -230,16 +267,17 @@ $('level').onchange = $('pace').onchange = () => { if (Sound.ready) tell(); }; $
 // which tune is on now (it moves on by itself: first tune, second tune, and round again)
 const part = () => { const rc = Sound.REC[cur.place]; if (SONGS.TH.on) return 'T'; if (rc.isNight) return 'N'; return rc.st.sec && rc.st.sec.startsWith('second') ? 'B' : 'A'; };
 function mark() { const t = cur && cur.home && !cur.run && Sound.ready && Sound.clk.playing && tuned ? cur.place + part() : cur && cur.home ? cur.place + cur.part : '';
+  document.querySelectorAll('[data-c]').forEach(b => b.classList.toggle('on', !!cur && (b.dataset.c === cur.place || b.dataset.c === 's-' + (nowItem() || {}).fam))); document.querySelectorAll('[data-p]').forEach(b => b.classList.toggle('on', !!cur && b.dataset.p === cur.place));
   document.querySelectorAll('[data-i]').forEach(b => { const q = ITEMS[b.dataset.i], on = q.run ? !$('moves').hidden && !!cur && cur.place === q.place : q.add ? Object.entries(q.set).every(([k, v]) => $(k).value === v) : b.dataset.t ? b.dataset.t === t : q === cur; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   document.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('on', !!cur && b.dataset.m === (cur.mix ? 'obs' : cur.place))); }
 function look() { for (const k of ['hour', 'season', 'weather']) $(k).classList.toggle('set', !!+($(k).value ? k === 'hour' ? $(k).value : 1 : 0)); document.querySelectorAll('.pic').forEach(p => p.classList.toggle('night', night() > .5)); }
-document.addEventListener('click', e => { const b = e.target.closest('[data-i],[data-m]'); if (!b) return; if (b.dataset.m) return play(ITEMS.find(q => q.home && q.place === b.dataset.m && q.part === (night() ? 'N' : 'A'))); const q = ITEMS[b.dataset.i]; if (q.run && cur && cur.place === q.place && !cur.spot && !cur.mix && Sound.clk.playing) { panel(true); return run(); } if (q === cur && !q.home) return stop(); play(q); });
+document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) return go(g.dataset.go); const b = e.target.closest('[data-i],[data-m]'); if (!b) return; if (b.dataset.m) return play(ITEMS.find(q => q.home && q.place === b.dataset.m && q.part === (night() ? 'N' : 'A'))); const q = ITEMS[b.dataset.i]; if (q.run && cur && cur.place === q.place && !cur.spot && !cur.mix && Sound.clk.playing) { panel(true); return run(); } if (q === cur && !q.home) return stop(); play(q); });
 $('stop').onclick = () => cur ? stop() : play(last);
 for (const k of ['hour', 'season', 'weather']) $(k).onchange = () => { look(); mark(); };
 const NOTE = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'], MODE = { harmonic: 'harmonic minor', aeolian: 'minor' };
 setInterval(() => { if (!cur || !Sound.ready || !Sound.clk.playing) return; Sound.setPlace(cur.mix || { [cur.place]: 1 }, .1); Sound.update(.1, state());
   const m = Sound.modeName, s = SONGS.TH.on ? 'the city’s tune' : Sound.REC[Sound.place].st.sec || ''; const own = cur.spot && PIECES.has(cur.spot) && PIECES.B[PIECES.idOf(cur.spot, Sound.place)]; $('sub').textContent = own ? own.style[0].toUpperCase() + own.style.slice(1) : ALONE.has(cur.spot) ? 'A piece of its own, while the band is silent' : `${Math.round(Sound.bpm / (Sound.REC[Sound.place].f || 1))} bpm, ${NOTE[Sound.H.root % 12]} ${MODE[m] || m}${s ? ', ' + s : ''}`; mark(); about(); }, 100);
-look(); mark(); window.PAGE = { play, stop, ITEMS, get cur() { return cur; } };
+$('byPlace').onclick = () => go(cur && cur.place && here0.startsWith('s-') ? cur.place : 'map'); $('byStyle').onclick = () => go('s-' + ((nowItem() || {}).fam || 'jazz')); $('find').onclick = () => { const on = !$('bar').classList.contains('looking'); search(on); if (!on) draw(now0()); }; $('q').oninput = () => draw('find:' + $('q').value); addEventListener('hashchange', () => { if (here0 !== now0()) draw(now0()); }); addEventListener('popstate', () => { if (here0 !== now0()) draw(now0()); }); draw(now0(), true); window.PAGE = { play, stop, ITEMS, get cur() { return cur; } };
 }
 </script>
 <script>
