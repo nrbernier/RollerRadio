@@ -283,6 +283,7 @@ Not yet used:
   walkers cross on the decks (the tool does not know that yet)
 
 ## Done
+- She wears a skate helmet, in each outfit's own colours (`helmetOn` in skater.js); her hair looks out from under it
 - Pieces in place of the old ambiences: samba in the glasshouse, bluegrass in the mine, trip-hop in the baths, a piano after Satie in the
   library (pieces.js; new instruments `banjo`, `grand`)
 - Only the people, cars and boats a view can see are drawn in it (`Herd` in paint.js: main picture, shadows and mirror each have their
