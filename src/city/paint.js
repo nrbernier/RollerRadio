@@ -679,7 +679,7 @@ void main(){ vec3 cur=texture2D(tN,vUv).rgb, m1=vec3(0.), m2=vec3(0.); float z=1
     scene.updateMatrixWorld(); cam.updateMatrixWorld(); const mwa = scene.matrixWorldAutoUpdate; scene.matrixWorldAutoUpdate = false;
     if (Game.rig) nao.copy(Game.rig.root.position); const focus = o.still || Game.state !== 'play' ? _t.set(0, 0, -45).applyMatrix4(cam.matrixWorld) : nao;
     if (--lampT <= 0 || o.still) { lampT = 12; if (X.uLampK.value > 0.02) lamps(focus); }
-    inK = o.still ? 0 : U.damp(inK, Game.cam && Game.cam.indoor && Game.state === 'play' ? 1 : 0, 3, 0.016); X.uShadeC.value.copy(shade0).lerp(WARM, inK * 0.8);
+    inK = o.still ? 0 : U.damp(inK, Game.cam && (Game.cam.indoor || W.inside) && Game.state === 'play' ? 1 : 0, 3, 0.016); X.uShadeC.value.copy(shade0).lerp(WARM, inK * 0.8);
     X.uLampK.value = U.damp(X.uLampK.value, Math.max(X.uNight.value, inK * 0.6), 3, 0.016); if (o.still) X.uLampK.value = X.uNight.value;
     X.uCam.value.setFromMatrixPosition(cam.matrixWorld); cam.layers.enable(3); Trees.view(cam); Leaves.update(cam, nao, lvl, inK > 0.9);
     // still things: only when you've moved on, or the sun has (it is slow)

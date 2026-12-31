@@ -2,6 +2,11 @@
 
 ## Painted look (Dec 2026)
 In `src/city/paint.js`, on by default; the pause menu's Graphics button (or `city.html?look=classic`) goes back to the plain look.
+- [x] Two buildings to go into, worlds of their own (`inside.js`): the minster (a 120 m nave under the stars, windows that throw their colours, galleries, bridges, a double
+  brass line from the organ to the door) and the opera (five tiers in a zigzag, a chandelier, a stage that runs out to a painted sea, bouncing clouds, a moon, a cable back).
+  They stand at x 2600, y 500; the city isn't drawn while you are in one. A new one: a maker() room, `W.doors.push({ key, … })` at its door
+- [x] The crystal cave (`cavern.js`): 48 m across, giant crystals (two to slide), a gallery, a lake that mirrors, glow-worms, drops, light that wakes where you pass
+- [x] The baths' leads: `haze` (a soft gliding tone) and the electric piano, in place of the soprano and the twang guitar
 - [x] Speed: neighbouring triangles share their corners (`shared`, batch.js: under half the corners a picture, a third less memory), crowded blocks are cut in
   quarters and sorted by size (`bySize`: what is under a dot stays out, `W.updateCells`), and the water mirrors a simpler city (`W.mirrored`: plain far copies past 45 m, no
   small things, nobody past 70 m)

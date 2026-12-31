@@ -36,7 +36,7 @@ const WX = (() => {
     // lightning, then thunder after a while
     S.flash = Math.max(0, S.flash - dt * 4.5); if (S.rain > 1.2 && Game.state === 'play') { S.next -= dt; if (S.next < 0) { S.next = 9 + rr() * 16; S.flash = 1; S.boom = 0.6 + rr() * 2.6; setTimeout(() => { S.flash = Math.max(S.flash, 0.7); }, 110); } }
     if (S.boom > 0 && (S.boom -= dt) <= 0) Ambience.thunder(0.6 + rr() * 0.6);
-    const W = Game.W; if (W && pos && ((S.ct = (S.ct || 0) - dt) < 0)) { S.ct = 0.3; const g = W.groundAt(pos.x, pos.z, pos.y + 70); S.under = g.y > pos.y + 2 ? 1 : 0; } S.cover = ease(S.cover, S.under || (Game.cam && Game.cam.indoor) ? 1 : 0, 0.4, dt);
+    const W = Game.W; if (W && pos && ((S.ct = (S.ct || 0) - dt) < 0)) { S.ct = 0.3; const g = W.groundAt(pos.x, pos.z, pos.y + 70); S.under = g.y > pos.y + 2 ? 1 : 0; } S.cover = ease(S.cover, S.under || W.inside || (Game.cam && Game.cam.indoor) ? 1 : 0, 0.4, dt);
     freeze(dt, pos);
     if (!Paint.on) return; turn(dt); drifting(dt, pos); const X = Paint.X; X.uWet.value = S.wet; X.uSnow.value = S.white; X.uRain.value = S.rain * (1 - 0) ; X.uOver.value = S.cloud; X.uMist.value = 0.075 * S.fog * S.fog + 0.0012 * S.rain + 0.0016 * S.snow; X.uBow.value = S.bow * 0.5; X.uFlash.value = S.flash;
     Paint.skyOn = S.wet > 0.01 || S.white > 0.01 || S.rain > 0.02 || S.snow > 0.02;

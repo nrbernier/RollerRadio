@@ -267,7 +267,7 @@ function bizLandmark(H, kind, pod, faces, sr) {
       const [g0] = frGround(fr, o1), ns = Math.max(3, Math.ceil((py - g0) / 0.24)), sw = hw + 0.6;
       for (let k = 0; k < ns; k++) fb(-sw, sw, 1.3, U.lerp(o1, 1.3, k / ns), g0 - 1, U.lerp(g0, py, (k + 1) / ns), k % 2 ? '#d8cfbf' : '#cfc6b4', 'paving', { ol: 0.02 });
       const A = frPt(fr, 0, o1 + 0.1), Z = frPt(fr, 0, 1.3); H.S.add(A[0], g0 + 0.03, A[1], Z[0], py + 0.02, Z[1], sw);
-      for (const u of [-sw + 0.3, 0, sw - 0.3]) { const a = frPt(fr, u, o1 + 0.5), b = frPt(fr, u, 1.5), c = frPt(fr, u, 0.7); K.rail([[a[0], g0 + 0.95, a[1]], [b[0], py + 0.95, b[1]], [c[0], py + 0.95, c[1]]], { color: '#c9a24a', postColor: '#7a7468', postMax: 1.3, round: 0, radius: 0.05 }); }
+      for (const u of kind === 'opera' ? [-sw + 0.3, sw - 0.3] : [-sw + 0.3, 0, sw - 0.3]) { const a = frPt(fr, u, o1 + 0.5), b = frPt(fr, u, 1.5), c = frPt(fr, u, 0.7); K.rail([[a[0], g0 + 0.95, a[1]], [b[0], py + 0.95, b[1]], [c[0], py + 0.95, c[1]]], { color: '#c9a24a', postColor: '#7a7468', postMax: 1.3, round: 0, radius: 0.05 }); }
       const rr = frBox(fr, -sw - 0.5, sw + 0.5, 0, o1 + 1); H.reserve(rr);
     }
     for (let k = 0; k < n; k++) { const u = U.lerp(-hw + 1, hw - 1, k / (n - 1)); if (kind === 'bank') { const b = frBox(fr, u - 0.6, u + 0.6, co - 0.6, co + 0.6); K.box(b[0], gl - 1, b[1], b[2], gh + ch, b[3], stone, 'paving', { outlineT: 0.06 }); } else if (kind === 'opera') operaColumn(H, frPt(fr, u, co), py ?? gl, gh + ch, 0.5); else col(u, co, 0.55, gh + ch, stone); }
@@ -276,6 +276,7 @@ function bizLandmark(H, kind, pod, faces, sr) {
     doors(py ? py + 0.02 : gh + 0.65); lit(0, 2, gh + ch - 0.3);
     const [bg, fg, name] = { theatre: ['#7a1f2a', '#f2c14e', 'THEATRE'], opera: ['#8a1f33', '#f2c14e', 'OPERA'], museum: ['#2a2838', '#f6f1e7', 'MUSEUM'], bank: ['#2f3a34', '#e8c87a', 'BANK'], baths: ['#2f8f9d', '#f6f1e7', 'BATHS'] }[kind];
     if (kind === 'theatre' || kind === 'opera') for (let k = 0; k < n - 1; k++) { const u = U.lerp(-hw + 1, hw - 1, (k + 0.5) / (n - 1)); if (Math.abs(u) > 3) fb(u - 0.5, u + 0.5, 0.05, 0.12, gh + 3.2, gh + ch - 0.4, bg); }
+    if (kind === 'opera') { const [dx, dz] = frPt(fr, 0, 0.62), yw = frYaw(fr); (W.doors = W.doors || []).push({ key: 'opera', x: dx, y: py ? py + 0.03 : gh + 0.65, z: dz, nx: Math.sin(yw), nz: Math.cos(yw), hw: 1.5, h: 3.7, arch: false }); }      // (inside.js)
     if (kind === 'opera') operaFronts(H, pod, fr, py ?? gh, gh + ch + 1.1, hw, eo);
     // the opera's own music, and those who sing and play for the people on the pavement
     if (kind === 'opera') { const [sx, sz] = frPt(fr, hw - 2, 7), mid = frPt(fr, hw + 4.9, 3.2); H.spot('opera', sx, sz, 48, { crowd: [[0.4, 5.9], [2.6, 6.6], [4.6, 6.3], [6.1, 6.9], [8.4, 6.2], [10.3, 5.2]].map(([u, o]) => { const [x, z] = frPt(fr, hw + u, o); return { x, z, a: Math.atan2(mid[0] - x, mid[1] - z) }; }) }); const yaw = frYaw(fr); for (const [w, u, a] of [['voice', hw + 2.8, 0.16], ['tenor', hw + 5.1, -0.12], ['violin', hw + 7.7, -0.3]]) { const [x, z] = frPt(fr, u, 3.2); H.busker(w, x, z, yaw + a, false); } }

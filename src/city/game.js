@@ -45,7 +45,7 @@ const hooks = {
       // keep steering (or jumping) to keep it going; let go and the bounces die down
       const driving = Math.hypot(Input.move.x, Input.move.y) > 0.15 || Input.kbActive || Input.jumpHeld;
       // (the shades set out as steps up a wall always throw you high enough to reach the next one)
-      const vy = driving || g.kick ? U.clamp(impact * 0.82 + 2, g.kick || 9, 15.5) : impact * 0.55;
+      const vy = driving || g.kick ? U.clamp(impact * 0.82 + 2, g.kick || 9, Math.max(15.5, g.kick || 0)) : impact * 0.55;
       if (vy < 3) { Sound.sfx.land(0.3); return; }
       p.mode = 'air'; p.vel.y = vy; p.pos.y += 0.05; p.airTime = 0; p.ground = null;
       // a shade set out as a step: thrown up and across onto the next one, or the roof (unless you're heading away from the wall: then it's an ordinary bounce)
@@ -289,7 +289,7 @@ function drawMap(cv) {
     if (Fair.k > 0.5) { const fx = X(Fair.x), fz = Z(Fair.z), t = S / 50; c.fillStyle = '#2f6a42'; c.beginPath(); c.moveTo(fx, fz - t * 1.4); c.lineTo(fx + t * 0.8, fz + t * 0.5); c.lineTo(fx - t * 0.8, fz + t * 0.5); c.closePath(); c.fill(); c.stroke(); } }
   names();
   // you
-  const p = Game.player, px = X(p.pos.x), pz = Z(p.pos.z), a = p.yaw;
+  const p = Game.player, ia = W.insideAt, px = X(ia ? ia.x : p.pos.x), pz = Z(ia ? ia.z : p.pos.z), a = p.yaw;
   c.save(); c.translate(px, pz); c.rotate(-a + Math.PI); c.fillStyle = '#e4572e'; c.strokeStyle = '#fff'; c.lineWidth = 2.5;
   c.beginPath(); c.moveTo(0, -S / 40); c.lineTo(S / 60, S / 60); c.lineTo(0, S / 120); c.lineTo(-S / 60, S / 60); c.closePath(); c.stroke(); c.fill(); c.restore();
 }
@@ -405,6 +405,7 @@ function updateWorld(dt, bi) {
   for (const dsh of (W.dishes || [])) { const k = U.clamp(1 - (Math.hypot(dsh.x - pos.x, dsh.z - pos.z) - dsh.r) / 10, 0, 1); if (k > rk) { rk = k; Game.radio = dsh.remote; } }
   Game.radioK = U.damp(Game.radioK || 0, rk, 1.2, dt); if (Game.radioK > 0.02) spots.radio = Game.radioK;
   Game.spots = spots;
+  Inside.update(dt);
   // lifts: step into the doorway and you come out of the other one (the doors chime)
   for (const L of (W.lifts || [])) {
     const da = Math.hypot(L.ax - pos.x, L.az - pos.z) + Math.abs(L.ay - pos.y) * 0.5, db = Math.hypot(L.bx - pos.x, L.bz - pos.z) + Math.abs(L.by - pos.y) * 0.5;
@@ -529,7 +530,7 @@ function loop(now) {
     // a run of tricks and grinds lasts until you've been back on the ground for a moment
     Game.groundT = p.mode === 'ground' ? (Game.groundT || 0) + dt : 0;
     if (Game.groundT > 0.9) Game.combo = 0;
-    Sound.update(dt, { alt: p.pos.y - terrainAt(p.pos.x, p.pos.z), combo: Game.combo || 0, grindH: p.mode === 'grind' ? p.pos.y - terrainAt(p.pos.x, p.pos.z) : 0, zone: zoneAt(p.pos.x, p.pos.z), dawn: Math.max(0, 1 - Math.abs(Sky.phase - 0.27) / 0.07), speed: p.speed, grinding: p.mode === 'grind', sky: Glide.air, lift: Glide.lift, seas: SEAS(), air: p.mode === 'air' && p.airTime > 0.25, airTime: p.airTime, grounded: p.mode === 'ground', listen: Game.listen, night: Sky.night, train: ground && ground.train ? 1 : 0, under: (W.metro && p.ground && p.ground.slab && isCovered(p.pos)) ? 1 : 0, water: Game.swim > 0 ? 1 : 0, spots: Game.spots || {}, crowd: Life.crowdNear });
+    Sound.update(dt, { alt: W.inside ? 0 : p.pos.y - terrainAt(p.pos.x, p.pos.z), combo: Game.combo || 0, grindH: p.mode === 'grind' ? p.pos.y - terrainAt(p.pos.x, p.pos.z) : 0, zone: W.inside ? null : zoneAt(p.pos.x, p.pos.z), dawn: Math.max(0, 1 - Math.abs(Sky.phase - 0.27) / 0.07), speed: p.speed, grinding: p.mode === 'grind', sky: Glide.air, lift: Glide.lift, seas: SEAS(), air: p.mode === 'air' && p.airTime > 0.25, airTime: p.airTime, grounded: p.mode === 'ground', listen: Game.listen, night: Sky.night, train: ground && ground.train ? 1 : 0, under: (W.metro && p.ground && p.ground.slab && isCovered(p.pos)) ? 1 : 0, water: Game.swim > 0 ? 1 : 0, spots: Game.spots || {}, crowd: Life.crowdNear });
     updateHints(dt);
   } else if (Game.state === 'photo') Photo.frame();
   else if (Game.state === 'title') {
