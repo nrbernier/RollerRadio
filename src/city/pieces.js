@@ -416,7 +416,7 @@ const PIECES = (() => {
 
   const ID = { stalls: { oldtown: 'klezmer', market: 'flamenco', canals: 'musette', lake: 'cumbia' } };
   const idOf = (key, place) => ID[key] ? ID[key][place] || 'klezmer' : key;
-  const api = { B, st, idOf, skip: 0, only: null, has: (key) => !!(B[key] || ID[key]), play };
+  const api = { B, st, idOf, heard: {}, skip: 0, only: null, has: (key) => !!(B[key] || ID[key]), play };
   // called on every sixteenth of the band's; the piece starts from its beginning when you arrive
   function play(key, c, w, E, place) {
     const id = idOf(key, place), P = B[id], I = E.I; if (!P) return; let s = st[id];
@@ -430,7 +430,7 @@ const PIECES = (() => {
       if (api.only !== null && api.only !== i) return;
       for (const e of p.ev) {
         let d = e[0] - a; if (d < -1e-6) d += P.L; if (d >= P.r - 1e-6) continue; if (p.when && !p.when(Math.floor((pos + d + 1e-6) / P.L))) continue;
-        const t = c.t + Math.max(0, d) * u + (P.sw && Math.round(e[0]) % 2 ? P.sw * u : 0), D = e[2] * u, v = w * e[3]; E.who = '@' + id + '.' + i; E.pan = p.pan;
+        const t = c.t + Math.max(0, d) * u + (P.sw && Math.round(e[0]) % 2 ? P.sw * u : 0), D = e[2] * u, v = w * e[3]; E.who = '@' + id + '.' + i; E.pan = p.pan; if (api.heard[id] && p.role !== 'drum') api.heard[id](t, e[1], D * 0.95);
         if (LEG.has(p.i)) I[p.i](t, e[1], D * 0.98, v, undefined, e[4], e[5]); else if (F[p.i]) F[p.i](I, t, e[1], D, v, e); else if (HELD.has(p.i)) I[p.i](t, [].concat(e[1]), D, v); else I[p.i](t, e[1], D * 0.94, v);
       }
     });
