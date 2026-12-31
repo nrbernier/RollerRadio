@@ -4,11 +4,11 @@
 // until the page is closed, or until you ask for it with the button at the foot of the page: it never cuts a tune short.
 const CACHE = 'downtone-soundtrack', FILES = {
 "index.html": {
-"sha": "0d7870147abf02b29f62f709b1656cb82e08c04bc2bb018072d404db7d2c0b21",
+"sha": "d24fb912d251ea418a694db7f0b88765e5664ea9f4a2ec96152783dc17a30f91",
 "type": "text/html; charset=utf-8"
 },
 "engine.js": {
-"sha": "144e1ee76f38cbb0f62ecfd0b17d52f9efec6e4ea1b1f916f97d5d09bdfe8d2a",
+"sha": "895f719d4d9ce924992ff7dcb971ef5536c0a9b412e4379ba44886c1f7e2e944",
 "type": "text/javascript"
 },
 "soundtrack.webmanifest": {
@@ -151,6 +151,10 @@ const CACHE = 'downtone-soundtrack', FILES = {
 "sha": "509ac72af7659884ef481a8a2b005511b5ab319876c1ec40af3cf55f5564e1f7",
 "type": "image/jpeg"
 },
+"img/ink.jpg": {
+"sha": "012d43f67eaa02d1a00b1aca5d3863f0f561a62c2f8a74234fd176cf7d0638fc",
+"type": "image/jpeg"
+},
 "img/library.jpg": {
 "sha": "97a0320db85389a5fde8faaa848193d4941a3134779f5511550fc6862a0fc81d",
 "type": "image/jpeg"
@@ -180,7 +184,7 @@ const CACHE = 'downtone-soundtrack', FILES = {
 "type": "image/jpeg"
 },
 "img/museum.jpg": {
-"sha": "23d6acd2a7ed05b1eef9e3117f9f5b1d3f1f36d7333e654ba7e300cff58daf39",
+"sha": "e418f77eeeafb3373a245ff8d0495287169c94de035edd72588f7e07fad37017",
 "type": "image/jpeg"
 },
 "img/n_business.jpg": {
@@ -283,12 +287,20 @@ const CACHE = 'downtone-soundtrack', FILES = {
 "sha": "6a378a24ed77bcc4ac1f718aa572b787f21b285888c8f77a3735dd5d457fa0c3",
 "type": "image/jpeg"
 },
+"img/river.jpg": {
+"sha": "65eceb039fb15d4b3448e0bcdbde57eb8d0bf3aa30b2c6b082e70f4705056060",
+"type": "image/jpeg"
+},
 "img/roman.jpg": {
 "sha": "2c9516ad153000fdc99fa7bac864756136064adeb292cd7cbc6125a2d9c1d0b7",
 "type": "image/jpeg"
 },
 "img/roof.jpg": {
 "sha": "e8ed127f947bc2e1135d59dbc0da14a6512d83045a4043beb7d85df957957a22",
+"type": "image/jpeg"
+},
+"img/shapes.jpg": {
+"sha": "031ae86da9791c7c7890e96ba99513a48f401123391dc8675d9baaaebff939c7",
 "type": "image/jpeg"
 },
 "img/ship.jpg": {
@@ -329,6 +341,10 @@ const CACHE = 'downtone-soundtrack', FILES = {
 },
 "img/steamer.jpg": {
 "sha": "82d9f5c7a68e6e9dad741381a1e2731e76ab9ee854dea51e85bf75126c40f524",
+"type": "image/jpeg"
+},
+"img/stilllife.jpg": {
+"sha": "6c91a022f3e45b1645ebc12fad9108f1fb420bacf677d0e7e607d44508ac4e8f",
 "type": "image/jpeg"
 },
 "img/summer.jpg": {

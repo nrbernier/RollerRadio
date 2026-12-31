@@ -153,7 +153,10 @@ void main(){ vec3 p = vW-uO, n = normalize(vN), v = cameraPosition-vW; float D =
     { const mo = []; for (let k = 0; k < 110; k++) mo.push([-16 + r() * 145, 1 + r() * 15, (r() * 2 - 1) * 11, r(), r(), r()]); lights(R, mo, 'p += vec3(sin(uT*.13+aK.x*40.),sin(uT*.19+aK.y*40.),cos(uT*.11+aK.z*40.))*1.3; s = .06; vA = .2+.6*pow(.5+.5*sin(uT*.7+aK.y*50.),2.);', 'gl_FragColor = vec4(vec3(1.,.95,.85)*vA*pow(max(0.,1.-d),2.)*.5,0.);'); }
     // which side of a frame you are on; in the ink everything loses its colour but red
     let was = 0, mono = 0; R.tick = (dt) => { const p = Game.player.pos, x = p.x - OQ[0], z = p.z - OQ[2], now = Math.abs(z) > 12.3 ? Math.sign(z) * (x < 66 ? 1 : 2) : 0; if (now !== was) { uHit.value.set(p.x, p.y + 1, OQ[2] + Math.sign(z) * 12.3, X.uT.value); Sound.sfx.touch('chime'); was = now; } mono = U.damp(mono, now === 1 ? 1 : 0, 4, dt); X.uMono.value = mono < 0.01 ? 0 : mono; };
-    return kit.finish(W, S, R, 'museum', { at: [X0 + 5, BY, 0], yaw: Math.PI / 2, exits: [[X0 + 1.2, BY, 0], [X0 + 1.2, 0, 0]], roof: 62, span: [56, 0, 82, 96] });
+    // the hall's own tune in the hall; each painting's from a few steps before its frame
+    const near = (p, c, s) => { const x = p.x - OQ[0] - c, z = (p.z - OQ[2]) * s; return W.inside !== 'museum' || z < 0 || Math.abs(x) > (z > 12.6 ? 32 : HWF + 2) ? 0 : U.clamp((z - 8.6) / 4, 0, 1); }, ROOMS = [['river', PX[0], -1], ['ink', PX[0], 1], ['shapes', PX[1], -1], ['stilllife', PX[1], 1]];
+    for (const [k, c, s] of ROOMS) W.spots.push({ key: k, x: OQ[0] + c, y: OQ[1], z: OQ[2] + s * (ZF + 30), r: 1, w: 0, f: (p) => near(p, c, s) });
+    return Object.assign(kit.finish(W, S, R, 'museum', { at: [X0 + 5, BY, 0], yaw: Math.PI / 2, exits: [[X0 + 1.2, BY, 0], [X0 + 1.2, 0, 0]], roof: 62, span: [56, 0, 82, 96] }), { hears: (p) => W.inside === 'museum' ? 1 - Math.max(...ROOMS.map(q => near(p, q[1], q[2]))) : 0 });
   }
   return { make };
 })();
