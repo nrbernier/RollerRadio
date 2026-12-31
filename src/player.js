@@ -158,7 +158,7 @@ class Player {
     const W = this.W, p = this.pos, v = this.vel, R = PH.R + 0.12;
     if (!W.railGrid) return;
     for (const sg of W.railGrid.query(p.x - 1, p.z - 1, p.x + 1, p.z + 1, this._rq || (this._rq = []))) {
-      const r = sg.r; if (r.kind !== 'rail' || r.hidden) continue;
+      const r = sg.r; if (r.kind !== 'rail' || r.hidden && !r.guard) continue;
       const ax = sg.a.x, az = sg.a.z, dx = sg.b.x - ax, dz = sg.b.z - az, L2 = dx * dx + dz * dz; if (L2 < 1e-6) continue;
       const t = U.clamp(((p.x - ax) * dx + (p.z - az) * dz) / L2, 0, 1);
       const cx = ax + dx * t, cz = az + dz * t, cy = sg.a.y + (sg.b.y - sg.a.y) * t;
@@ -241,6 +241,7 @@ class Player {
     if (Math.abs(along) < 1.5) sd = (Math.sin(this.yaw) * seg.dir.x + Math.cos(this.yaw) * seg.dir.z) >= 0 ? 1 : -1;
     sd = sd || 1;
     if (!r.loop && ((sd > 0 && best.s > r.len - 0.5) || (sd < 0 && best.s < 0.5))) return false;
+    if (typeof Duck !== 'undefined') { Duck.room(this.W, r); if (Duck.walled(r, best.s) || Duck.walled(r, best.s + sd * 0.8)) return false; }      // (it runs inside a wall here)
     this.rail = r; this.railS = best.s; this.railSD = sd;
     this.gs = U.clamp(Math.abs(along) * 0.9 + 3, 9, 30);
     this.mode = 'grind'; this.grindT = 0; this.trick = null; this.spinX = this.spinZ = 0; this.jumpHold = false;
@@ -309,6 +310,7 @@ class Player {
       return;
     }
     if (this.mode === 'grind') {
+      if (this.tight) return;      // (folded up under something: no room for tricks)
       this.spinY += Math.PI; this.railSwitch = !this.railSwitch;
       if (q !== 'miss') this.gs = Math.min(28, this.gs + 2.5);
       this.hooks.trick?.(q, 'GRIND SWITCH', 'grind');
@@ -342,10 +344,11 @@ class Player {
     // queued buttons
     const jumps = Input.jumpQ.splice(0), tricks = Input.trickQ.splice(0);
     for (const t of jumps) {
-      if (this.mode === 'grind') { const q = Sound.judge(t); this.leaveRail(true, q, ctl); this.hooks.jump?.(q, true); }
+      if (this.mode === 'grind') { if (this.tight) { this.later = 0.5; continue; } const q = Sound.judge(t); this.leaveRail(true, q, ctl); this.hooks.jump?.(q, true); }
       else if (this.mode === 'ground' || this.coyote > 0) { this.doJump(t); if (W.leap && W.leap(this, ctl.tank ? null : { x: ctl.dx, z: ctl.dz })) this.jumpHold = false; }
       else if (W.glide) { if (this.mode === 'glide') W.glide.fold(this); else W.glide.open(this); }
     }
+    if (this.later > 0) { this.later -= dt; if (this.mode !== 'grind') this.later = 0; else if (!this.tight) { this.later = 0; this.leaveRail(true, 'good', ctl); this.hooks.jump?.('good', true); } }      // (a jump asked for where there was no room for it)
     for (const t of tricks) this.doTrick(t);
 
     if (this.mode === 'grind') this.updateGrind(dt);
@@ -418,7 +421,7 @@ class Player {
       const oy = p.y;
       const ox = p.x, oz = p.z;
       p.x += v.x * dt; p.z += v.z * dt;
-      this.pushWalls(); this.guardRails(); if (W.edgeWall) W.edgeWall(this, ox, oz);
+      this.pushWalls(); this.guardRails(); if (W.edgeWall) W.edgeWall(this, ox, oz); if (W.innerWall) W.innerWall(this, ox, oz);
       const g = W.groundAt(p.x, p.z, Math.max(p.y + PH.STEP, W.rise ? W.rise(p.x, p.z, ox, oz, p.y) : -1e9));
       if (g.y >= p.y - PH.SNAP && g.y > -1e8) {
         p.y = g.y; this.ground = g.hit;
@@ -454,7 +457,7 @@ class Player {
       // more often than on it — its front edge or its underside stopped you — or a nudge of the stick missed it altogether
       const hop = this.hop; if (hop) { hop.t -= dt; if (hop.t > 0.02) { v.x = (hop.x - p.x) / hop.t; v.z = (hop.z - p.z) / hop.t; } else { v.x *= 0.3; v.z *= 0.3; this.hop = null; } }
       p.x += v.x * dt; p.y += v.y * dt; p.z += v.z * dt;
-      if (!hop || (v.y <= 0 && p.y > hop.y - 0.3)) { this.pushWalls(); this.ceiling(); } if (W.edgeWall) W.edgeWall(this, ox, oz);
+      if (!hop || (v.y <= 0 && p.y > hop.y - 0.3)) { this.pushWalls(); this.ceiling(); } if (W.edgeWall) W.edgeWall(this, ox, oz); if (W.innerWall) W.innerWall(this, ox, oz);
       if (!hop && this.tryGrind(dt)) return;
       const hill = W.rise ? W.rise(p.x, p.z, ox, oz, oy) : -1e9;      // (a slope that climbs faster than you do)
       if (v.y <= 0 || hill > p.y) {
@@ -483,7 +486,8 @@ class Player {
     this.railS += this.railSD * this.gs * dt;
     if (r.loop) this.railS = ((this.railS % r.len) + r.len) % r.len;
     else if (this.railS <= 0 || this.railS >= r.len) { const C = this.railS <= 0 ? r.prev : r.next; this.railS = U.clamp(this.railS, 0, r.len); p.copy(railPoint(r, this.railS)); if (C && C.length) { this.railOn(C, d); return; } this.leaveRail(false); return; }
-    p.copy(railPoint(r, this.railS));
+    if (r.room && Duck.walled(r, this.railS + this.railSD * 0.9)) { p.copy(railPoint(r, this.railS)); this.leaveRail(false); return; }      // (the line goes on into something solid: she gets off)
+    p.copy(railPoint(r, this.railS)); if (r.room) p.y += Duck.lift(r, this.railS);
     // moving hazards (trains, pendulums, steam) still hit you on a rail
     for (const b of this.W.dynBoxes || []) {
       if (!b.hazard) continue;
@@ -517,7 +521,7 @@ class Player {
     rig.root.rotation.y = this.yaw;
     const st = { glide: this.mode === 'glide' ? Glide : null, mode: this.mode, speed: this.speed, vy: this.vel.y, landT: this.landT, push: this.pushT, turn: this.turn, balance: this.balance, beatPhase };
     if (this.mode === 'ground') rig.stride += dt * (this.speed / 3.6);
-    rig.update(dt, rig.skateTarget(st, dt));
+    let pose = rig.skateTarget(st, dt); if (typeof Duck !== 'undefined') { Duck.look(this, dt); pose = Duck.pose(pose, this, rig.spec ? rig.spec.scale || 1 : 1); } rig.update(dt, pose);
     // shadow
     const g = this.W.groundAt(this.pos.x, this.pos.z, this.pos.y + 0.2, 0);
     if (g.y > -1e8) {

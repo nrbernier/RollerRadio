@@ -2,6 +2,10 @@
 
 ## Painted look (Dec 2026)
 In `src/city/paint.js`, on by default; the pause menu's Graphics button (or `city.html?look=classic`) goes back to the plain look.
+- [x] Riding a line she ducks under what is low, leans from what is close, rides over a parapet, and gets off before a wall (`duck.js`; no tricks meanwhile, a jump waits).
+  `python3 tools/rails.py`: every line in the city against everything solid (242 of 5350 end in something). The town wall's handrail draws in at the towers' doors
+- [x] The biodome is solid (`W.innerWall`: rounds, decks from below, beasts, the tunnel's walls), its lines cross nothing (`python3 tools/rails.py biodome`), its tunnel has a floor, low walls and
+  glass, and the fish keep out of it (`fend`)
 - [x] The biodome (`biodome.js`, `zoo.js`), on the lawn between downtown and the market: a ribbed glass dome; inside, a hall of 236 by 168 m with five climates round a rock
   (rainforest, northern woods, sea with a glass tunnel, ice, savanna), a winding way up the rock, bridges between the trees, five long lines down, some sixty kinds of animals and plants.
   The ground in there is a height field (`W.innerLand`, world.js); who is drawn is chosen every picture (`cull`). Music: Ethio-jazz on the way in and on the rock (`biodome`, pieces.js); each climate has its own style:
