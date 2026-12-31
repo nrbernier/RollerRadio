@@ -2,6 +2,9 @@
 
 ## Painted look (Dec 2026)
 In `src/city/paint.js`, on by default; the pause menu's Graphics button (or `city.html?look=classic`) goes back to the plain look.
+- [x] Speed: neighbouring triangles share their corners (`shared`, batch.js: under half the corners a picture, a third less memory), crowded blocks are cut in
+  quarters and sorted by size (`bySize`: what is under a dot stays out, `W.updateCells`), and the water mirrors a simpler city (`W.mirrored`: plain far copies past 45 m, no
+  small things, nobody past 70 m)
 - [x] Downtown's landmarks each have an architecture of their own (`landmarks.js`): real building types, no giant props. Their windows are glass by day and lit rooms at night (`pane`, batch.js). Music for the castle's court, the diner, the library, the museum and the baths (events.js)
 - [x] Nine downtown landmarks had never found a lot on the compact map (library, hotel, cinema, theatre, bank, diner, post, arcade, Roller Radio): each has one now
   (`LOT_LAND`, fronts.js). Richer opera (`operaFronts`). The old town's station: a stairway from the south platform too, neon, panels, a synth player (`underTown`, fill.js).

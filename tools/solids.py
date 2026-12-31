@@ -33,6 +33,7 @@ const seen = new Set(), S = [];
 for (const [m, name] of meshes) {
   if (SKIP.has(name)) continue;
   m.updateMatrixWorld(true);
+  if (m.geometry.index) m.geometry = m.geometry.toNonIndexed();
   const P = m.geometry.attributes.position.array, C = m.geometry.attributes.color, e = m.matrixWorld.elements, id = e[0] === 1 && e[5] === 1 && e[10] === 1 && !e[12] && !e[13] && !e[14];
   const v = (i) => id ? [P[i], P[i + 1], P[i + 2]] : [e[0] * P[i] + e[4] * P[i + 1] + e[8] * P[i + 2] + e[12], e[1] * P[i] + e[5] * P[i + 1] + e[9] * P[i + 2] + e[13], e[2] * P[i] + e[6] * P[i + 1] + e[10] * P[i + 2] + e[14]];
   for (let i = 0; i < P.length; i += 9) {

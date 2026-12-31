@@ -377,7 +377,22 @@ async function buildCity(step = async () => {}) {
     for (const g of W.cells.values()) {
       const d = Math.hypot(g.userData.cx - cx, g.userData.cz - cz);
       g.visible = g.visible ? d < R + 40 : d < R;
-      const F = g.userData.fine; if (F && g.visible) { const e = Math.hypot(Math.max(0, Math.abs(g.userData.cx - cx) - CELL / 2), Math.max(0, Math.abs(g.userData.cz - cz) - CELL / 2)), on = e < (F.on ? 95 : 80) * (R > 1000 ? 99 : 1); if (on !== F.on) { F.on = on; for (const m of F) m.visible = on; } }
+      if (!g.visible) continue; g.userData.e = Math.hypot(Math.max(0, Math.abs(g.userData.cx - cx) - CELL / 2), Math.max(0, Math.abs(g.userData.cz - cz) - CELL / 2));
+      // (what would be less than a dot from here stays out: batch.js, bySize. Small things only near by)
+      for (const m of g.children) {
+        const u = m.userData; if (u.h === undefined) continue; const e = Math.hypot(Math.max(0, Math.abs(u.x - cx) - u.h), Math.max(0, Math.abs(u.z - cz) - u.h));
+        if (u.lod) { const n = lodCount(u.lod, R > 1000 ? 0 : e * 0.0012); if (n !== u.n) { u.n = n; m.geometry.setDrawRange(0, n); } }
+        if (u.fine) m.visible = e < (m.visible ? 95 : 80) * (R > 1000 ? 99 : 1);
+      }
+    }
+    for (const m of W.farPairs || []) { const g = W.cells.get(m.userData.cell); m.visible = !(g && g.visible); }
+  };
+  // the city in the water: half as sharp and broken by the waves, so blocks further off are their plain far copies, and near ones
+  // go without anything small
+  W.mirrored = (on) => {
+    for (const g of W.cells.values()) {
+      const u = g.userData; if (on) { u.was = g.visible; if (!g.visible) continue; if (u.e > 45) { g.visible = false; continue; } } else { g.visible = u.was; if (!u.was || u.e > 45) continue; }
+      for (const m of g.children) { const q = m.userData; if (q.fine) { if (on) { q.was = m.visible; m.visible = false; } else m.visible = q.was; } else if (q.lod) m.geometry.setDrawRange(0, on ? Math.min(q.n, lodCount(q.lod, 0.3)) : q.n); }
     }
     for (const m of W.farPairs || []) { const g = W.cells.get(m.userData.cell); m.visible = !(g && g.visible); }
   };

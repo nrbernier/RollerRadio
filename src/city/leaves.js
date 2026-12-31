@@ -21,11 +21,11 @@ void main(){ vec2 g = iP.xy + uL*floor((uPatch.xz-iP.xy)/uL+.5); float r = h1(g*
   let tufts = null, blooms = null, paved = null;
   // ---------- what is paved, seen from above (filled while the cells are built) ----------
   const PX = 1.25, PAVED = new Set(['walk', 'cobble', 'mosaic', 'road', 'gravel', 'tiles', 'paving', 'roof', 'sand', 'brick', 'wood']);
-  function pave(name, p, n) {      // (n: four bytes a corner)
+  function pave(name, p, n, len) {      // (n: four bytes a corner)
     if (!PAVED.has(name)) return;
     if (!paved) paved = pavedMap();
     const M = paved, w = M.w, h = M.h, D = M.D, x0 = TER.x0, z0 = TER.z0, g = 0.45;      // (g: half a cell round every triangle, so they close up)
-    for (let i = 0; i < p.length; i += 9) {
+    for (let i = 0; i < len; i += 9) {
       if (n[i / 3 * 4 + 1] < 64) continue; const y = (p[i + 1] + p[i + 4] + p[i + 7]) / 3, t = terrainAt((p[i] + p[i + 3] + p[i + 6]) / 3, (p[i + 2] + p[i + 5] + p[i + 8]) / 3); if (y > t + 2.5 || y < t - 0.6) continue;
       const ax = (p[i] - x0) * PX, az = (p[i + 2] - z0) * PX, bx = (p[i + 3] - x0) * PX, bz = (p[i + 5] - z0) * PX, cx = (p[i + 6] - x0) * PX, cz = (p[i + 8] - z0) * PX;
       let s = (bx - ax) * (cz - az) - (bz - az) * (cx - ax); if (Math.abs(s) < 1e-7) continue; s = s < 0 ? -1 : 1;

@@ -61,17 +61,59 @@ const facBucket = (kind) => kind === 'house' || kind === 'oldhouse' ? 'house' : 
 if (Paint.on) Object.assign(BUCKET_ALIAS, { oldhouse: 'house', vine: 'hedge' }); else Object.assign(BUCKET_ALIAS, { shop: 'plain', door: 'plain', lobby: 'glass', tile: 'plain', concrete: 'plain', wild: 'plain', bark: 'plain' });
 // (rounded: the near wall and its far copy work it out separately and must agree)
 const facadeSeed = (x, z, X = Math.round(x * 4) / 4, Z = Math.round(z * 4) / 4) => Math.floor(Math.abs(Math.sin(X * 12.9 + Z * 78.2) * 43758.5) % 1 * 32);
+// a bucket's things put in order: a crowded one by quarters of its block first (so those off to the side of the picture can be
+// skipped), then the biggest first. Gives back the parts: { q: which quarter (-1: the whole block), from, to, lod: [[size, corners], …] }
+const SIZES = [1.6, 1.1, 0.8, 0.56, 0.4, 0.28, 0.2, 0.14, 0.1, 0.07, 0.05, 0.035, 0.025, 0], QUARTER = 18000;
+function bySize(b) {
+  const R = b.rng.a, m = b.rng.length / 3, N = b.pos.length / 3; b.rng = null; if (N < 600) return null;
+  const K = SIZES.length, split = N > QUARTER, runs = [], cls = (v) => { let k = 0; while (v < SIZES[k]) k++; return k; };
+  let at = 0; for (let i = 0; i < m; i++) { const s = R[i * 3], e = i + 1 < m ? R[i * 3 + 3] : N; if (s > at) runs.push([at, s, 0]); runs.push([s, e, cls(R[i * 3 + 1]) + (split ? R[i * 3 + 2] * K : 0)]); at = e; } if (at < N) runs.push([at, N, 0]);
+  const cnt = new Array(K * 4).fill(0); for (const r of runs) cnt[r[2]] += r[1] - r[0]; const to = []; let q = 0; cnt.forEach((c, k) => { to[k] = q; q += c; });
+  const out = []; q = 0; for (let w = 0; w < (split ? 4 : 1); w++) { const P = { q: split ? w : -1, from: q, to: q, lod: [] }; for (let k = 0; k < K; k++) { const c = cnt[w * K + k]; q += c; if (c) P.lod.push([SIZES[k], q - P.from]); } P.to = q; if (q > P.from) out.push(P); }
+  const p = new Float32Array(N * 3), u = new Float32Array(N * 2), n = new Int8Array(N * 4), c = new Uint8ClampedArray(N * 4);
+  for (const [s, e, k] of runs) { const t = to[k]; to[k] += e - s; p.set(b.pos.a.subarray(s * 3, e * 3), t * 3); n.set(b.nor.a.subarray(s * 4, e * 4), t * 4); c.set(b.col.a.subarray(s * 4, e * 4), t * 4); u.set(b.uv.a.subarray(s * 2, e * 2), t * 2); }
+  b.pos.a = p; b.nor.a = n; b.col.a = c; b.uv.a = u; return out;
+}
+// Corners from..to as a mesh whose neighbouring triangles share them: a wall is four corners, not six, a third less work each
+// time it is drawn. Only corners alike in everything (place, facing, colour, texture) are shared, so the picture is the same.
+const _near = 24;
+function shared(P, N4, C4, U2, from, to) {
+  const n = to - from, idx = new Uint32Array(n), keep = new Uint32Array(n), n32 = new Int32Array(N4.buffer, N4.byteOffset, N4.length >> 2), c32 = new Int32Array(C4.buffer, C4.byteOffset, C4.length >> 2); let m = 0;
+  for (let i = from; i < to; i++) {
+    const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], u = U2 ? U2[i * 2] : 0, v = U2 ? U2[i * 2 + 1] : 0; let f = -1;
+    for (let k = m - 1, e = Math.max(0, m - _near); k >= e; k--) { const j = keep[k]; if (P[j * 3] === x && P[j * 3 + 1] === y && P[j * 3 + 2] === z && n32[j] === n32[i] && c32[j] === c32[i] && (!U2 || U2[j * 2] === u && U2[j * 2 + 1] === v)) { f = k; break; } }
+    if (f < 0) { f = m; keep[m++] = i; } idx[i - from] = f;
+  }
+  const p = new Float32Array(m * 3), uv = U2 && new Float32Array(m * 2), a = new Int8Array(m * 4), c = new Uint8ClampedArray(m * 4), a32 = new Int32Array(a.buffer), d32 = new Int32Array(c.buffer);
+  for (let k = 0; k < m; k++) { const j = keep[k]; p[k * 3] = P[j * 3]; p[k * 3 + 1] = P[j * 3 + 1]; p[k * 3 + 2] = P[j * 3 + 2]; if (uv) { uv[k * 2] = U2[j * 2]; uv[k * 2 + 1] = U2[j * 2 + 1]; } a32[k] = n32[j]; d32[k] = c32[j]; }
+  const g = new THREE.BufferGeometry(), B4 = (A) => new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(A, 4), 3, 0, true);
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', B4(a)); g.setAttribute('color', B4(c)); if (uv) g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(new THREE.BufferAttribute(m < 65535 ? new Uint16Array(idx) : idx, 1)); return g;
+}
+// how many corners to draw where a thing under `s` metres is less than a dot
+const lodCount = (L, s) => { for (let i = 0; i < L.length; i++) if (L[i][0] <= s) return L[i][1]; return L[L.length - 1][1]; };
 class CellBatch extends StaticBatch {
   constructor() { super(); this.ink = !Paint.on;       // (the painted look draws its lines from depth: no shells, no edges)
     this.fine = 0; this.cellLines = {}; this.solids = []; this.solidM = new Mats(); this.noSolid = 0; this.split = { house: ['roof', 'house'], oldhouse: ['roof', 'oldhouse'], shed: ['roof', 'brick'], tower: ['roof', 'tower'], grid: ['roof', 'grid'], deco: ['roof', 'deco'] }; }
   bucket(name, x, z) {
     name = BUCKET_ALIAS[name] || name; if (this.fine) name += '~';      // (fine: small things, drawn only from near by)
     const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL);
-    if (name === this._ln && cx === this._lx && cz === this._lz) return this._lb;     // most calls repeat the last one
+    if (name === this._ln && cx === this._lx && cz === this._lz) { const b = this._lb; if (this._op && b._op !== this._op) this.touch(b); return b; }     // most calls repeat the last one
     const key = name + '|' + cx + ',' + cz;
     const b = this.buckets[key] || (this.buckets[key] = { name, pos: new GrowF(), nor: new GrowB(true), col: new GrowB(false), uv: new GrowF(192), cx, cz });
-    this._ln = name; this._lx = cx; this._lz = cz; this._lb = b;
+    this._ln = name; this._lx = cx; this._lz = cz; this._lb = b; if (this._op && b._op !== this._op) this.touch(b);
     return b;
+  }
+  // How big each thing is that goes into a bucket (sizes(), below, wraps every way in): so that later the small ones can stay
+  // out of the picture from where they would be less than a dot. b.rng: [first corner, size] of each
+  touch(b) { b._op = this._op; b._st = b.pos.length; this._tl.push(b); }
+  sized(f, a) {
+    if (this._op) return f.apply(this, a); this._op = this._opn = (this._opn || 0) + 1; this._tl = this._tl || []; this._tl.length = 0; const r = f.apply(this, a); this._op = 0;
+    for (const b of this._tl) {
+      const A = b.pos.a, n = b.pos.length; if (n === b._st) continue; let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
+      for (let i = b._st; i < n; i += 3) { const x = A[i], y = A[i + 1], z = A[i + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+      const p = x1 - x0, q = y1 - y0, s = z1 - z0, hi = Math.max(p, q, s), lo = Math.min(p, q, s), mid = p + q + s - hi - lo; const G = b.rng || (b.rng = new GrowF(24)), qx = (x0 + x1) / 2 >= (b.cx + 0.5) * CELL ? 1 : 0, qz = (z0 + z1) / 2 >= (b.cz + 0.5) * CELL ? 2 : 0; G.push(b._st / 3, Math.min(hi * 0.6, mid * 2), qx + qz);
+    }
+    return r;
   }
   // same as StaticBatch.add, but edges are filed by cell
   add(geo, matrix, color, kind = 'plain', o = {}) {
@@ -222,15 +264,17 @@ class CellBatch extends StaticBatch {
     for (const key in this.buckets) {
       const b = this.buckets[key], fine = b.name.endsWith('~'), name = fine ? b.name.slice(0, -1) : b.name;
       if (!b.pos.length) continue;
-      const g = new THREE.BufferGeometry();
       const ck = key.split('|')[1];
-      if (name === 'outline') { g.setAttribute('position', new THREE.BufferAttribute(b.pos.done(), 3)); this.buckets[key] = null; cellOf(ck).add(new THREE.Mesh(g, G.outlineMat)); continue; }
-      const P = b.pos.done(); if (Paint.on) Leaves.pave(name, P, b.nor.a);
-      g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', b.nor.done()); g.setAttribute('color', b.col.done()); g.setAttribute('uv', new THREE.BufferAttribute(b.uv.done(), 2));
-      this.buckets[key] = null;
-      const mesh = new THREE.Mesh(g, materials[name] || materials.plain);
-      if (name === 'water' || name === 'glow' || name === 'lamp' || name === 'pane' || name === 'pool') mesh.renderOrder = 3;
-      const cell = cellOf(ck); cell.add(mesh); if (fine) (cell.userData.fine || (cell.userData.fine = [])).push(mesh);
+      if (name === 'outline') { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(b.pos.done(), 3)); this.buckets[key] = null; cellOf(ck).add(new THREE.Mesh(g, G.outlineMat)); continue; }
+      const parts = (Paint.on && b.rng && bySize(b)) || [{ q: -1, from: 0, to: b.pos.length / 3, lod: null }]; if (Paint.on) Leaves.pave(name, b.pos.a, b.nor.a, b.pos.length);
+      const cell = cellOf(ck); this.buckets[key] = null;
+      for (const w of parts) {
+        const mesh = new THREE.Mesh(shared(b.pos.a, b.nor.a, b.col.a, b.uv.a, w.from, w.to), materials[name] || materials.plain), u = mesh.userData; if (w.lod && w.lod.length > 1) u.lod = w.lod;
+        // (the middle and half width of the ground it stands on, for how far off it is)
+        u.x = cell.userData.cx + (w.q < 0 ? 0 : (w.q & 1) - 0.5) * CELL / 2; u.z = cell.userData.cz + (w.q < 0 ? 0 : (w.q >> 1) - 0.5) * CELL / 2; u.h = w.q < 0 ? CELL / 2 : CELL / 4;
+        if (name === 'water' || name === 'glow' || name === 'lamp' || name === 'pane' || name === 'pool') mesh.renderOrder = 3;
+        cell.add(mesh); if (fine) u.fine = true;
+      }
     }
     for (const key in this.cellLines) {
       const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(this.cellLines[key], 3));
@@ -242,6 +286,8 @@ class CellBatch extends StaticBatch {
     return cells;
   }
 }
+
+if (Paint.on) for (const k of ['add', 'addBox', 'addShape', 'gable', 'round']) { const f = CellBatch.prototype[k]; CellBatch.prototype[k] = function (...a) { return this.sized(f, a); }; }
 
 // once a static mesh is on the GPU its arrays are only a second copy in memory (and phones run out of it): drop them.
 // The bounds are worked out first, for culling. Nothing raycasts against city meshes.
@@ -316,9 +362,7 @@ class FarBatch {
     const group = new THREE.Group();
     for (const k in this.tiles) {
       const T = this.tiles[k]; if (!T.pos.length) continue;
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.BufferAttribute(T.pos.done(), 3)); g.setAttribute('normal', T.nor.done()); g.setAttribute('color', T.col.done());
-      if (T.uv) g.setAttribute('uv', new THREE.BufferAttribute(T.uv.done(), 2)); this.tiles[k] = null;
+      const g = shared(T.pos.a, T.nor.a, T.col.a, T.uv && T.uv.a, 0, T.pos.length / 3); this.tiles[k] = null;
       group.add(new THREE.Mesh(g, T.fac ? G.cityMats[T.fac] : mat)); if (T.cell) group.children[group.children.length - 1].userData.cell = T.cell; if (T.fac) group.children[group.children.length - 1].renderOrder = 1;      // (after the near walls that hide them: then they cost nothing)
       freeOnUpload(g);
     }

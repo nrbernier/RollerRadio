@@ -652,13 +652,13 @@ void main(){ vec3 cur=texture2D(tN,vUv).rgb, m1=vec3(0.), m2=vec3(0.); float z=1
     const fits = (o) => o.isInstancedMesh && !o.frustumCulled && o.userData.layer === undefined && o.instanceMatrix.count > 1 && o.geometry.attributes.position && !Object.values(o.geometry.attributes).some(a => a.isInstancedBufferAttribute) && !o.material.isShaderMaterial;
     const list = (scene) => { L = []; scene.traverse(o => { if (!fits(o)) return; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); o._cut = o._cut || { v: [] }; o._cut.r = g.boundingSphere.radius + g.boundingSphere.center.length() + 0.4; L.push(o); }); };
     const attr = (a, k) => { const b = new THREE.InstancedBufferAttribute(new Float32Array(a.count * k), k); b.setUsage(THREE.DynamicDrawUsage); return b; };
-    function cut(cam, slot) {
+    function cut(cam, slot, reach = 0) {      // (reach: nobody further off than this)
       cam.updateMatrixWorld(); fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const P = fr.planes; st.all = st.drawn = 0;
       for (const o of L) {
         const c = o._cut, N = Math.min(o.count, o.instanceMatrix.count); c.on = false; if (!N || !o.visible) continue; const w = o.matrixWorld.elements; let id = true; for (let i = 0; i < 16; i++) if (Math.abs(w[i] - I[i]) > 1e-6) { id = false; break; } if (!id) continue;
         const q = c.v[slot] = c.v[slot] || {}, S = o.instanceMatrix, C = o.instanceColor, A = S.array; let k = 0;
         for (let i = 0; i < N; i++) {
-          const j = i * 16, x = A[j + 12], y = A[j + 13], z = A[j + 14], r = c.r * Math.sqrt(Math.max(A[j] * A[j] + A[j + 1] * A[j + 1] + A[j + 2] * A[j + 2], A[j + 4] * A[j + 4] + A[j + 5] * A[j + 5] + A[j + 6] * A[j + 6], A[j + 8] * A[j + 8] + A[j + 9] * A[j + 9] + A[j + 10] * A[j + 10])); let inside = r > 0.4001 * 1e-6;
+          const j = i * 16, x = A[j + 12], y = A[j + 13], z = A[j + 14], r = c.r * Math.sqrt(Math.max(A[j] * A[j] + A[j + 1] * A[j + 1] + A[j + 2] * A[j + 2], A[j + 4] * A[j + 4] + A[j + 5] * A[j + 5] + A[j + 6] * A[j + 6], A[j + 8] * A[j + 8] + A[j + 9] * A[j + 9] + A[j + 10] * A[j + 10])); let inside = r > 0.4001 * 1e-6; if (reach && inside) { const u = x - X.uCam.value.x, v = z - X.uCam.value.z; inside = u * u + v * v < reach * reach; }
           for (let p = 0; inside && p < 6; p++) { const h = P[p], a = h.normal; if (a.x * x + a.y * y + a.z * z + h.constant < -r) inside = false; } if (inside) seen[k++] = i;
         }
         // (a buffer just big enough, doubled when it isn't: always sent whole, which the chip takes without waiting for the last picture)
@@ -671,7 +671,7 @@ void main(){ vec3 cur=texture2D(tN,vUv).rgb, m1=vec3(0.), m2=vec3(0.); float z=1
     const back = () => { for (const o of L) { const c = o._cut; if (!c.on) continue; o.instanceMatrix = c.S; o.instanceColor = c.C; o.count = c.N; c.on = false; } };
     // (three.js sends what is new to the chip first and clears after that: cleared before, the chip had begun on the picture, had to put
     // it aside for each delivery and take it up again)
-    return { on: true, st, draw(scene, cam, slot) { R.autoClear = true; try { if (!Herd.on) return R.render(scene, cam); if (n++ % 240 === 0) list(scene); cut(cam, slot); R.render(scene, cam); } finally { back(); R.autoClear = false; } } };
+    return { on: true, st, draw(scene, cam, slot, reach) { R.autoClear = true; try { if (!Herd.on) return R.render(scene, cam); if (n++ % 240 === 0) list(scene); cut(cam, slot, reach); R.render(scene, cam); } finally { back(); R.autoClear = false; } } };
   })();
   function render(scene, cam, o = {}) {
     size(); const T = taa.uniforms, wide = !!cam.isOrthographicCamera; frame++;
@@ -696,7 +696,7 @@ void main(){ vec3 cur=texture2D(tN,vUv).rgb, m1=vec3(0.), m2=vec3(0.); float z=1
     const wy = high ? null : waterNear(X.uCam.value), under = wy !== null && X.uCam.value.y < wy; X.uRefY.value = wy === null || under ? -999 : wy;
     if (wy !== null && !under && (lvl < 1 || frame % 2 || fresh)) {
       FLIP.set(1, 0, 0, 0, 0, -1, 0, 2 * wy, 0, 0, 1, 0, 0, 0, 0, 1); refC.projectionMatrix.copy(cam.projectionMatrix); refC.projectionMatrixInverse.copy(cam.projectionMatrixInverse); refC.matrix.multiplyMatrices(FLIP, cam.matrixWorld); refC.updateMatrixWorld(true);
-      for (const w of waters) w.visible = false; waterline(refC, wy + 0.02); const gl = R.getContext(), ff = gl.frontFace; gl.frontFace = (d) => ff.call(gl, d === gl.CW ? gl.CCW : gl.CW); R.state.reset(); R.setRenderTarget(refl); Herd.draw(scene, refC, 2); delete gl.frontFace; R.state.reset(); for (const w of waters) w.visible = true;
+      for (const w of waters) w.visible = false; waterline(refC, wy + 0.02); const gl = R.getContext(), ff = gl.frontFace; gl.frontFace = (d) => ff.call(gl, d === gl.CW ? gl.CCW : gl.CW); R.state.reset(); R.setRenderTarget(refl); W.mirrored(true); Herd.draw(scene, refC, 2, 70); W.mirrored(false); delete gl.frontFace; R.state.reset(); for (const w of waters) w.visible = true;
     }
     R.setRenderTarget(main); if (probe.city === 0) R.clear(); if (probe.paint === 0) scene.overrideMaterial = dep; if (probe.city !== 0) Herd.draw(scene, cam, 0); scene.overrideMaterial = null; scene.matrixWorldAutoUpdate = mwa;
     if (probe.ink === 0) ; else { bright.uniforms.t.value = main.texture; bright.uniforms.p.value.set(2 / vw, 2 / vh); pass(bright, bA); blur.uniforms.t.value = bA.texture; blur.uniforms.d.value.set(1 / bA.width, 0); pass(blur, bB); blur.uniforms.t.value = bB.texture; blur.uniforms.d.value.set(0, 1 / bA.height); pass(blur, bA);
