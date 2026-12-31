@@ -4,11 +4,11 @@
 // until the page is closed, or until you ask for it with the button at the foot of the page: it never cuts a tune short.
 const CACHE = 'downtone-soundtrack', FILES = {
 "index.html": {
-"sha": "0e8fd348e49c8b7bf4b313c64e6c6ec946682b0221c110570eb9aaec5b3c0d5e",
+"sha": "2f99a5f13352e26e071f7409cbf5a148ab1817c441edb4799e78a9dd34400730",
 "type": "text/html; charset=utf-8"
 },
 "engine.js": {
-"sha": "748bcecb3c279135142440c80f69b62648f5006a150ebf3b8083eceb0ae71b1a",
+"sha": "1ab3691e321981392f65bff87e4023d9831505c286583e85c553a6356f983bd3",
 "type": "text/javascript"
 },
 "soundtrack.webmanifest": {
@@ -121,6 +121,26 @@ const CACHE = 'downtone-soundtrack', FILES = {
 },
 "img/dish3.jpg": {
 "sha": "015773b2abbb86c148cbdf9f921ee45c6a5301f43b594a3737fc6f35ccd7d947",
+"type": "image/jpeg"
+},
+"img/dome_ice.jpg": {
+"sha": "ba401d17d5405b823832ab1c497b6704f2decca22dbbf7d417d5aa37c6a95934",
+"type": "image/jpeg"
+},
+"img/dome_rain.jpg": {
+"sha": "126d1c6cb5544145ff76ec21fe7ccef5f17c164dac23a1cfa4921768e2d3ffc6",
+"type": "image/jpeg"
+},
+"img/dome_sav.jpg": {
+"sha": "b83acf2f26ad9dcf66d013fc72a356a53f40a41806b90b44adb977ecf7b01117",
+"type": "image/jpeg"
+},
+"img/dome_sea.jpg": {
+"sha": "9ba3b890fc5e4d4dd75099eed5e10b936b765c6f515a02f4dae8437e4356ed20",
+"type": "image/jpeg"
+},
+"img/dome_wood.jpg": {
+"sha": "9458e1cfb1666325b07382735a07a1cb9d4790823526e31574540b7971464964",
 "type": "image/jpeg"
 },
 "img/fair.jpg": {
