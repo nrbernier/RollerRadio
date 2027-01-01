@@ -59,5 +59,6 @@ Gallery.PAINT.rembrandt = (W, K, S, kit, O, key, c, s) => {
   A.lights(Array.from({ length: 120 }, (_, k) => { const l = 40 * hash(k, 71), a = hash(k, 72) * TAU, r = 6.5 * Math.sqrt(hash(k, 73)); return [-28 + 0.8 * l, Math.max(0.5, 18 - 0.46 * l + Math.sin(a) * r), 36.5 - 0.1 * l + Math.cos(a) * r, hash(k, 74), hash(k, 75), hash(k, 76)]; }), 'p += vec3(sin(uT*.13+aK.x*40.),sin(uT*.17+aK.y*40.),cos(uT*.11+aK.z*40.))*1.1; s = .05+.05*aK.x; vA = .25+.75*pow(.5+.5*sin(uT*.8+aK.y*50.),2.);', 'gl_FragColor = vec4(vec3(1.,.82,.45)*vA*pow(max(0.,1.-d),2.)*.9,0.);');
   A.lights(Array.from({ length: 16 }, (_, k) => [23.1 + 1.6 * (hash(k, 81) - 0.5), 2.4, 22 + 3.4 * (hash(k, 82) - 0.5), hash(k, 83), hash(k, 84), 0]), 'float t = fract(uT*(.6+.5*aK.x)+aK.y); p.y += t*3.2; p.x += .3*sin(t*9.+aK.x*20.); s = 1.7*(1.-t*.7); vA = smoothstep(0.,.15,t)*smoothstep(1.,.35,t);', 'gl_FragColor = vec4(mix(vec3(1.,.36,.06),vec3(1.,.78,.30),pow(max(0.,1.-d),2.))*pow(max(0.,1.-d),1.6)*vA*.75,0.);');
   let wait = 0, lk = 0; A.tick = (dt, u, y, d) => { wait -= dt; const p = Game.player, r = Math.hypot(u - SC[0], d - SC[1]); if (p.mode !== 'ground' || r > RO || r < RI || y < 0.3) return; const k = Math.floor(y * 0.9); if (k !== lk && wait <= 0) { lk = k; wait = 0.14; tone((t, I, pt) => I.psalt(t, pt(k % 12, 0), 0.34)); } };
+  A.soft = [38, 4];      // (firm.js)
   return A;
 };

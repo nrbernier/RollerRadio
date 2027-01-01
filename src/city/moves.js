@@ -235,6 +235,7 @@ const MOVES = (() => {
   // ---------- state ----------
   const G = { on: false, end: null, n: 0, seed: 0, voice: 'rail', h: 0, inv: false, i0: -1, scr: null };
   const M = { q: [], pushK: 0, pushT: -9, airN: 0, airTricks: 0, L: 0, last: '' };
+  const where = () => { const sp = E.R.spots || {}; for (const k in PLACE) if ((sp[k] || 0) > 0.5) return k; return ''; };
   const cur = () => {
     const S = STYLE[E.dom.key] || STYLE.park, sp = E.R.spots || {};
     for (const k in PLACE) if ((sp[k] || 0) > 0.5) return Object.assign({}, S, PLACE[k]);
@@ -403,6 +404,6 @@ const MOVES = (() => {
     for (const k in STYLE) if (E.KIT[k]) { E.KIT[k].oldLead = E.KIT[k].oldLead || E.KIT[k].lead; }
   }
   function useLeads(on) { for (const k in STYLE) if (E.KIT[k]) E.KIT[k].lead = on ? (t, m, v, dur) => STYLE[k].lead(t, m, v, dur || 0.2, false) : E.KIT[k].oldLead; }
-  return { STYLE, PLACE, FIG, G, M, install, useLeads, tick, grindStart, grindEnd, trick, land, push, jump, pitch };
+  return { where, STYLE, PLACE, FIG, G, M, install, useLeads, tick, grindStart, grindEnd, trick, land, push, jump, pitch };
 })();
 if (typeof module !== 'undefined') module.exports = MOVES;

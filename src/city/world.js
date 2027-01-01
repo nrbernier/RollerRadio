@@ -345,6 +345,7 @@ async function buildCity(step = async () => {}) {
     if (W.ice && W.ice.solid && W.ice.y <= yMax && W.ice.y > y && WX.onIce(x, z)) { y = W.ice.y; hit = W.ice.hit; }
     if (W.trainsys) { const t = W.trainsys.ground(x, z, yMax); if (t && t.y > y) { y = t.y; hit = t.hit; } }
     if (W.hoistGround) { const t = W.hoistGround(x, z, yMax); if (t && t.y > y) { y = t.y; hit = t.hit; } }
+    if (W.inside && x > 2400 && yMax < 1e5) { const t = Firm.floor(x, z, yMax); if (t && t.y > y + 0.35) { y = t.y; hit = { slope: t.slope, sx: t.sx, sz: t.sz }; } }
     if (W.mine) { const t = W.mine.ground(x, z, yMax); if (t && t.y > y) { y = t.y; hit = t.hit; } }
     return hit ? { y, hit } : null;
   };

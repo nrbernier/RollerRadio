@@ -248,6 +248,7 @@ Found and fixed: every pitched roof in the city was drawn inside out and turned 
 - [x] River town painting redrawn: crooked houses with hand-drawn lines and dry brushwork; café table in yellow, burgundy and green
 - [x] Museum, new wing: a ribbon of bent plywood down the hall to ride (hump, two-turn coil and slide, two strands that plait)
 - [x] Ducking: a cap on a chimney or a wall's coping is no ceiling; lines that run into a roof or a deck end there; canal ropes clear the roofs under them; the painting rooms' lines too
+- [x] Review of the last days' work: indoors everything drawn is solid (firm.js), clashes in three tunes taken out, grinds as loud as the music in every place, rose garden's beds above the paving, blossom trees, log and pipe piles solid, calm water in the biodome
 
 ## Compact city: still to place
 - Docks and lakeshore along the new shore (they still follow the old one; the lakeshore's pier things sit in

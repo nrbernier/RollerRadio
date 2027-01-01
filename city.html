@@ -171,7 +171,7 @@ body.photo #btnPause, body.photo #touch, body.photo #buttons, body.photo #stickb
   </div>
 </div>
 
-<script>window.DOWNTONE = {"version": "19f84fa64ae4", "date": "2027-01-01T11:40Z"};</script>
+<script>window.DOWNTONE = {"version": "da0cbb32cdf8", "date": "2027-01-01T13:27Z"};</script>
 <script src="lib/three-0.149.0.min.js"></script>
 <script>
 "use strict";
@@ -5621,7 +5621,10 @@ const MIX = {
   // how far the band steps back for a spot, when you stand right in it (1: silent)
   ROOM: { biodome: 0.97, dome_rain: 0.97, dome_wood: 0.97, dome_sea: 0.97, dome_ice: 0.97, dome_sav: 0.97, river: 0.97, ink: 0.97, shapes: 0.97, stilllife: 0.97, klimt: 0.97, schiele: 0.97, hokusai: 0.97, kandinsky: 0.97, cubist: 0.97, rembrandt: 0.97, quarry: 0.97, mine: 0.97, crystal: 0.97, castle: 0.95, diner: 0.93, museum: 0.93, baths: 0.97, library: 0.97, opera: 0.96, underground: 0.97, arcade: 0.92, cinema: 0.93, busk_trumpet: 0.5, busk_oud: 0.5, busk_accordion: 0.5, busk_pan: 0.5, busk_flute: 0.5, busk_sax: 0.5, rooftop: 0.5, bandstand: 0.96, carousel: 0.96, march: 0.45, rink: 0.4, fair: 0.4, ferrisride: 0.96, stalls: 0.96, belltower: 0.96, crag: 0.5, glasshouse: 0.96, ship: 0.96, stacks: 0.96, watertower: 0.96, arch: 0.96, lighthouse: 0.96, skydeck: 0.96, site: 0.96, cellar: 0.96, roman: 0.96, minster: 0.97 },
   GRIND: 0.7,      // … and while you grind (3 dB)
-  db(who, k) { const T = MIX.T[who]; return T ? T[k] ?? T._ ?? 0 : 0; },
+  // your moves in places with an instrument of their own ('>business@klimt'): how much louder than that instrument comes by itself, in dB, so that
+  // a grind stands beside the tune there as it does in the street (measured)
+  UP: { klimt: 6.5, schiele: 3, hokusai: 9, cubist: 4, rembrandt: 8, river: 4, ink: 1.5, stilllife: 5.5, shapes: 3, opera: 5.5, ship: 2.5, stacks: 2.5, watertower: 2, skydeck: 4, site: 4.5, roman: 4.5, minster: 10, biodome: -1.5, dome_sea: -3, library: -3, baths: -1.5 },
+  db(who, k) { const at = who.indexOf('@', 1), T = MIX.T[at > 0 ? who.slice(0, at) : who], up = at > 0 ? MIX.UP[who.slice(at + 1)] || 0 : 0; return (T ? T[k] ?? T._ ?? 0 : 0) + up; },
   gain: (who, k) => Math.pow(10, MIX.db(who, k) / 20),
   room(spots) { let r = 1; for (const k in spots) if (MIX.ROOM[k]) r *= 1 - MIX.ROOM[k] * Math.min(1, spots[k]); return r; },
 };
@@ -6453,11 +6456,11 @@ const PIECES = (() => {
   });
 
   // ---------- THE BATHS: trip-hop. A broken beat, a bass like a slow swell, a spy's guitar, a voice without words. C minor ----------
-  piece('baths', { style: 'trip-hop, C minor', key: 60, mode: 'aeolian', r: 0.75, sw: 0.2, ch: (() => { const c = 'C3/Eb3,G3,Bb3,D4', a = 'Ab2/Eb3,G3,Bb3,C4', g = 'G2/F3,B3,D4,Eb4', V = `${c} | ${c} | ${a} | ${g}`; return `${V} | ${V} | ${V} | ${V} | ${a} | Bb2/F3,Ab3,C4,D4 | ${c} | ${c} | F2/Eb3,Ab3,C4,G4 | ${a} | ${g} | G2/F3,Ab3,B3,D4 | ${V} | ${V}`; })() }, () => {
+  piece('baths', { style: 'trip-hop, C minor', key: 60, mode: 'aeolian', r: 0.75, sw: 0.2, ch: (() => { const c = 'C3/Eb3,G3,Bb3,D4', a = 'Ab2/Eb3,G3,Bb3,C4', g = 'G2/F3,B3,D4,Eb4', V = `${c} | ${c} | ${a} | ${g}`; return `${V} | ${V} | ${V} | ${V} | ${a} | Bb2/F3,Ab3,C4,D4 | ${c} | ${c} | F2/Eb3,Ab3,C4,G4 | ${a} | ${g} | G2/F3,G3,B3,D4 | ${V} | ${V}`; })() }, () => {
     const R = `G3:3 Bb3:3 C4:4 r:2 Eb4:2 D4:2 | C4:6 r:4 Bb3:2 G3:4 | Ab3:3 C4:3 Eb4:4 r:2 D4:2 C4:2 | B3:6 r:4 D4:2 G3:4`, V = `r:4 G4:4 Bb4:2 C5:6 | D5:4 C5:4 Bb4:2 G4:6 | r:2 Ab4:2 C5:4 Eb5:6 D5:2 | B4:10 r:6`;
     const S = [...line(`${V} | r:4 G4:4 C5:2 D5:6 | Eb5:6 D5:2 C5:2 Bb4:6 | C5:4 Eb5:4 D5:2 C5:6 | B4:4 D5:4 G4:6 r:2 | Eb5:8 C5:4 Eb5:4 | F5:8 D5:6 r:2 | G5:6 F5:2 Eb5:4 D5:4 | C5:12 r:4 | Ab5:6 G5:2 F5:4 C5:4 | Eb5:8 G5:4 Eb5:4 | D5:6 F5:2 D5:4 B4:4 | G4:12 r:4 | ${V}`, 8)];
     add('haze', 'lead', S); add('ep', 'lead', oct([...line(R), ...line(R, 4)], 12)); add('ep', 'second', oct([...line(R, 8), ...line(R, 12), ...line(R, 28)], 12));
-    add('ep', 'chord', work(([p, l, b, n]) => [[0, n, 7], [10, n, 4, 0.6]])); add('strings', 'chord', bars(work(([p, l, b, n]) => [[0, n.map(m => m + 12), l * 0.98]]), 16, 28)); add('vibes', 'second', bars(work(([p, l, b, n]) => [[6, n[3] + 12, 3], [9, n[2] + 12, 3, 0.7], [14, n[1] + 12, 2, 0.5]]), 4, 32));
+    add('ep', 'chord', work(([p, l, b, n]) => [[0, n, 7], [10, n, 4, 0.6]])); add('strings', 'chord', bars(work(([p, l, b, n]) => [[0, n.map(m => m + 12).filter(m => !n.some(q => Math.abs(q - m) === 1)), l * 0.98]]), 16, 28)); add('vibes', 'second', bars(work(([p, l, b, n]) => [[6, n[3] + 12, 3], [9, n[2] + 12, 3, 0.7], [14, n[1] + 12, 2, 0.5]]), 4, 32));
     add('sub', 'bass', work(([p, l, b]) => [[0, up(b, 36), 5], [6, up(b, 36), 1.5, 0.7], [10, up(b, 36) + (b % 12 === 0 ? -2 : 0), 3, 0.85], [14, up(b, 36), 1.6, 0.7]])); add('upright', 'bass', work(([p, l, b]) => [[0, up(b, 36), 4], [6, up(b, 36), 1.5, 0.6], [14, up(b, 36), 1.5, 0.6]]));
     const D = (s, x) => [...beat(s, 0, 24), ...beat(s, 28, 32), ...(x ? beat(x, 24, 28) : [])]; add('kick', 'drum', D('X..x......X.....|X......x..X..x..')); add('snare', 'drum', D('....X..-.-..X..-|....X..-.-..X.x.')); add('hat', 'drum', D('x.o.x.oox.o.x.o-', 'x...o...x...o...')); add('crackle', 'fx', beat('o-.o.-o..-.o-..o|.o-..o.-o..-.o.-')); add('drops', 'fx', beat('................|...........o....', 0, 32));
   });
@@ -6579,7 +6582,7 @@ const PIECES = (() => {
 
   // ---------- THE MUSEUM'S FOUR PAINTINGS, each with its own (museum.js) ----------
   // By the river: a slow waltz as they wrote them in Paris about 1900, chords with their sevenths and ninths sliding side by side. D major
-  piece('river', { style: 'valse lente, D major', key: 62, mode: 'major', bar: 6, r: 7 / 16, ch: (() => { const D = 'D2/F#3,A3,C#4,E4', G = 'G2/F#3,A3,B3,D4', E = 'E2/G3,B3,D4,F#4', A = 'A2/G3,C#4,E4,F#4', F = 'F#2/E3,A3,C#4,E4', B = 'B2/A3,C#4,D#4,F#4', b = 'Bb2/F3,A3,C4,D4', C = 'C3/E3,Bb3,D4,G4'; return [D, D, G, G, E, A, D, B, D, D, F, B, E, A, D, D, b, b, C, C, 'A2/G3,B3,C4,E4', 'D3/F#3,A3,C4,E4', G, 'G2/F3,Bb3,D4,E4', D, G, F, B, E, A, D, D].join(' | '); })() }, () => {
+  piece('river', { style: 'valse lente, D major', key: 62, mode: 'major', bar: 6, r: 7 / 16, ch: (() => { const D = 'D2/F#3,A3,C#4,E4', G = 'G2/F#3,A3,B3,D4', E = 'E2/G3,B3,D4,E4', A = 'A2/G3,C#4,E4,F#4', d = 'D2/F#3,A3,B3,E4', F = 'F#2/E3,A3,C#4,E4', B = 'B2/A3,C#4,D#4,F#4', b = 'Bb2/F3,A3,C4,D4', C = 'C3/E3,Bb3,D4,G4'; return [D, D, G, G, E, A, D, B, D, D, F, B, E, A, d, d, b, b, C, C, 'A2/G3,B3,C4,E4', 'D3/F#3,A3,C4,E4', G, 'G2/F3,Bb3,D4,E4', D, G, F, B, E, A, d, d].join(' | '); })() }, () => {
     const M = line(`A5:3 F#5:1 E5:1 C#5:1 | E5:5 r:1 | B5:3 A5:1 F#5:1 D5:1 | F#5:5 r:1 | G5:2 F#5:1 E5:1 D5:1 B4:1 | C#5:2 E5:2 F#5:2 | A5:4 F#5:2 | D#5:3 F#5:1 A5:2
       | A5:3 F#5:1 E5:1 C#5:1 | E5:4 F#5:1 A5:1 | C#6:3 B5:1 A5:1 E5:1 | D#5:2 F#5:2 B5:2 | D6:3 B5:1 G5:1 E5:1 | C#5:2 E5:1 G5:1 F#5:2 | D5:5 r:1 | r:6
       | r:6 | r:6 | r:6 | r:2 G5:0.5 Bb5:0.5 D6:0.5 C6:0.5 Bb5:1 G5:1 | r:6 | r:6 | r:6 | r:2 Bb5:1 G5:1 E5:1 D5:1
@@ -6627,7 +6630,7 @@ const PIECES = (() => {
 
   // ---------- THE NEW WING ----------
   // The golden garden: Vienna about 1900, a slow song for strings that leans on every note but the last. E major, with a good deal that isn't
-  piece('klimt', { style: 'late romantic song for strings, E major', key: 64, mode: 'major', bar: 8, r: 0.42, ch: (() => { const V = 'E2/G#3,B3,E4 | C#3/G#3,B3,E4 | A2/G#3,C#4,E4 | B2/F#3,A3,D#4 | G#2/F#3,B3,D#4 | C#3/F3,B3,G#4 | F#2/E3,A3,C#4 | B2/D#3,A3,F#4 | C3/E3,B3,G4 | A2/E3,C4,F#4 | B2/E3,G#3,B3 | G#2/F#3,C4,D#4 | C#3/E3,B3,D#4 | F#2/E3,A#3,G#4 | F#2/E3,A3,C#4 | B2/D#3,A3,C4'; return V + ' | ' + V; })() }, () => {
+  piece('klimt', { style: 'late romantic song for strings, E major', key: 64, mode: 'major', bar: 8, r: 0.42, ch: (() => { const V = 'E2/G#3,B3,E4 | C#3/G#3,B3,D#4 | A2/E3,A3,C#4 | B2/F#3,A3,D#4 | G#2/F#3,B3,D#4 | C#3/F3,B3,G#4 | F#2/E3,A3,C#4 | B2/D#3,A3,F#4 | C3/E3,B3,G4 | A2/E3,C4,F#4 | B2/E3,G#3,B3 | G#2/F#3,C4,D#4 | C#3/E3,B3,D#4 | F#2/E3,A#3,G#4 | F#2/E3,A3,C#4 | B2/D#3,A3,C4'; return V + ' | ' + V; })() }, () => {
     const M = line(`B4:2 G#5:4 F#5:1 E5:1 | D#5:3 E5:1 C#5:4 | C#5:2 A5:4 G#5:1 F#5:1 | F#5:2 E5:2 D#5:2 C#5:2 | D#5:2 B5:4 A#5:1 B5:1 | B5:1 A5:1 G#5:2 F5:4 | A5:3 G#5:1 F#5:2 C#5:2 | E5:2 D#5:2 C#5:1 D#5:1 F#5:2
       | G5:4 E5:2 D5:1 B4:1 | C5:2 F#5:4 E5:2 | G#5:6 F#5:1 E5:1 | D#5:2 F#5:1 A5:1 G#5:2 C5:2 | E5:2 D#5:2 C#5:2 G#5:2 | A#5:4 G#5:2 E5:2 | A5:2 C#6:4 B5:1 A5:1 | G#5:2 F#5:2 D#5:2 C5:2`);
     const K = line(`E4:4 B4:4 | G#4:6 F#4:2 | E4:4 C#5:4 | A4:4 B4:2 A4:2 | B4:6 D#5:2 | F4:4 G#4:4 | C#5:4 A4:4 | A4:6 D#5:2 | E5:4 B4:4 | A4:4 C5:4 | B4:4 E5:4 | F#4:4 D#5:4 | B4:6 G#4:2 | E4:4 C#5:4 | E5:4 A4:4 | A4:4 F#4:4`);
@@ -7570,7 +7573,7 @@ const Sound = (() => {
       // energy wanders on 8-bar phrases
       if (bar % 8 === 0) for (const k in REC) { const rc = REC[k]; rc.e = U.clamp(rc.e + (rc.r() - 0.5) * 0.5 + (0.6 - rc.e) * 0.2, 0.15, 1); }
     }
-    if (_E.moves) { _E.who = '>' + dom.key; _E.moves.tick(T, t, td); }
+    if (_E.moves) { _E.who = '>' + dom.key + (_E.moves.where ? '@' + _E.moves.where() : ''); _E.moves.tick(T, t, td); }
     // each audible recipe plays its own steps (its own meter: polymeter in the overlaps)
     const total = Object.values(REC).reduce((a, rc) => a + rc.w, 0) || 1, room = MIX.room(R.spots) * (_E.moves && R.grinding ? MIX.GRIND : 1);      // (the band steps back for a busker)
     { let q = 0; for (const k in R.spots) if (k.startsWith('busk_') || k === 'rooftop' || k === 'crag') q = Math.max(q, R.spots[k]); _E.duck = 1 - 0.85 * Math.min(1, q * 1.3); }      // (and its own tune gives way to theirs)
@@ -8020,6 +8023,7 @@ const MOVES = (() => {
   // ---------- state ----------
   const G = { on: false, end: null, n: 0, seed: 0, voice: 'rail', h: 0, inv: false, i0: -1, scr: null };
   const M = { q: [], pushK: 0, pushT: -9, airN: 0, airTricks: 0, L: 0, last: '' };
+  const where = () => { const sp = E.R.spots || {}; for (const k in PLACE) if ((sp[k] || 0) > 0.5) return k; return ''; };
   const cur = () => {
     const S = STYLE[E.dom.key] || STYLE.park, sp = E.R.spots || {};
     for (const k in PLACE) if ((sp[k] || 0) > 0.5) return Object.assign({}, S, PLACE[k]);
@@ -8188,7 +8192,7 @@ const MOVES = (() => {
     for (const k in STYLE) if (E.KIT[k]) { E.KIT[k].oldLead = E.KIT[k].oldLead || E.KIT[k].lead; }
   }
   function useLeads(on) { for (const k in STYLE) if (E.KIT[k]) E.KIT[k].lead = on ? (t, m, v, dur) => STYLE[k].lead(t, m, v, dur || 0.2, false) : E.KIT[k].oldLead; }
-  return { STYLE, PLACE, FIG, G, M, install, useLeads, tick, grindStart, grindEnd, trick, land, push, jump, pitch };
+  return { where, STYLE, PLACE, FIG, G, M, install, useLeads, tick, grindStart, grindEnd, trick, land, push, jump, pitch };
 })();
 if (typeof module !== 'undefined') module.exports = MOVES;
 
@@ -9468,6 +9472,7 @@ async function buildCity(step = async () => {}) {
     if (W.ice && W.ice.solid && W.ice.y <= yMax && W.ice.y > y && WX.onIce(x, z)) { y = W.ice.y; hit = W.ice.hit; }
     if (W.trainsys) { const t = W.trainsys.ground(x, z, yMax); if (t && t.y > y) { y = t.y; hit = t.hit; } }
     if (W.hoistGround) { const t = W.hoistGround(x, z, yMax); if (t && t.y > y) { y = t.y; hit = t.hit; } }
+    if (W.inside && x > 2400 && yMax < 1e5) { const t = Firm.floor(x, z, yMax); if (t && t.y > y + 0.35) { y = t.y; hit = { slope: t.slope, sx: t.sx, sz: t.sz }; } }
     if (W.mine) { const t = W.mine.ground(x, z, yMax); if (t && t.y > y) { y = t.y; hit = t.hit; } }
     return hit ? { y, hit } : null;
   };
@@ -10605,7 +10610,7 @@ const Port = (() => {
       F.box(...((q) => [q[0], lo, q[1], q[2], g + (top - g) * 0.45, q[3]])(frBox(fr, Math.min(U0(run * 0.5), U0(L)), Math.max(U0(run * 0.5), U0(L)), 0, wd - 0.25)), col, 0.05);
       const p0 = frPt(fr, U0(0.2), wd - 0.1), p1 = frPt(fr, U0(run), wd - 0.1), p2 = frPt(fr, U0(L), wd - 0.1); K.rail([[p0[0], Y(0.2) + 0.98, p0[1]], [p1[0], top + 0.98, p1[1]], [p2[0], top + 0.98, p2[1]]], { hidden: true, round: 0 }); if (r() < 0.7) fine(() => { const [x, z] = frPt(fr, U0(L - 0.5), wd - 0.45); put(SH.CYL, x, top + 0.2, z, 0.18, 0.4, 0.18, '#b8643f', 'plain', 0); put(SH.ICO, x, top + 0.55, z, 0.28, 0.28, 0.28, pick(r, ['#d85a8a', '#5f9a4a', '#e4483a']), 'vine', 0); });
       h.way = 'stair'; h.wayAt = foot; return true; };
-    const vineOver = (fr, v, y, n = 7) => deco(() => { for (let k = 0; k < n; k++) { const [px, pz] = frPt(fr, v + (r() - 0.5) * 1.5, 0.18); put(SH.ICO, px, y + 0.4 - k * 0.42, pz, 0.62 - k * 0.04, 0.42, 0.34, k % 3 ? '#d8468a' : '#6a9f4e', 'vine', 0); } });
+    const vineOver = (fr, v, y, n = 7) => deco(() => { for (let k = 0; k < n; k++) { const [px, pz] = frPt(fr, v + (r() - 0.5) * 1.5, 0.18); put(CLUMP, px, y + 0.4 - k * 0.42, pz, 0.66 - k * 0.04, 0.46, 0.34, k % 3 ? '#e0529a' : '#6a9f4e', 'hedge', 0, k); } });
     // a walled garden where a house might have stood: fruit trees, a bed of beans, a gate on the lane
     const garden = (h, fs) => { const e = 0.35, x0 = h.x0 + e, z0 = h.z0 + e, x1 = h.x1 - e, z1 = h.z1 - e, w = { h: 0.95, w: 0.42, color: '#cdbb98', top: '#e2d5ba' }, open = fs.filter(q => q.n > 3).map(q => q.f)[0]; H.patch([x0, z0, x1, z1], '#a98a5f', 'gravel', 0.05);
       const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, SI = { n: [[x0, z0], [x1, z0]], s: [[x0, z1], [x1, z1]], w: [[x0, z0], [x0, z1]], e: [[x1, z0], [x1, z1]] }; for (const [f] of DIR) { const [a, b] = SI[f], ax = f === 'n' || f === 's'; if (f !== open) H.ledge([a, b], w); else { H.ledge([a, ax ? [mx - 1.1, a[1]] : [a[0], mz - 1.1]], w); H.ledge([ax ? [mx + 1.1, a[1]] : [a[0], mz + 1.1], b], w); } }
@@ -11178,19 +11183,22 @@ const Arsenal = (() => {
 const Parks = (() => {
   const TAU = Math.PI * 2, PI = Math.PI, N = { outlineT: 0, edges: false }, NS = { outlineT: 0, edges: false, solid: false }, thin = { outlineT: 0.03, edges: false }, M = (x, y, z, ry = 0) => new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z);
   const GREENS = ['#4f9a52', '#5aa35a', '#6fb25e', '#3f8a4a'], ROSES = ['#d8456a', '#f0a0b4', '#f6ead8', '#e8b84a', '#c23a4a'];
+  let _tuft = null; const TUFTG2 = () => _tuft || (_tuft = prepShape(TUFTG.clone()));
   const arcPts = (x, z, R, a0, a1, y, n = 18) => Array.from({ length: n + 1 }, (_, i) => { const a = U.lerp(a0, a1, i / n); return [x + Math.cos(a) * R, y, z + Math.sin(a) * R]; });
   const deco = (H, f) => { H.B.noSolid++; f(); H.B.noSolid--; }, fine = (H, f) => { H.B.fine++; deco(H, f); H.B.fine--; };
   // a kerbed bed: a low round or ring-shaped wall full of flowers or shrubs; the kerb grinds
   function bed(H, x, z, R0, R1, a0, a1, y, cols, r, h = 0.42) {
-    const kerb = (R, s) => ringWall(H, x, z, R - (s > 0 ? 0.28 : 0), R + (s > 0 ? 0 : 0.28), a0, a1, y - 0.5, y + h, '#d8d0c0', 'plain', { solid: true, rail: true, step: 1.2, outline: 0.02 }); kerb(R1, 1); if (R0 > 0.5) kerb(R0, -1);
+    // (it stands on the highest ground it covers: laid at the garden's middle height, the paving of a slope swallowed it)
+    let lo = y; for (let i = 0; i <= 6; i++) for (const R of [R0, (R0 + R1) / 2, R1]) { const a = U.lerp(a0, a1, i / 6), g = terrainAt(x + Math.cos(a) * R, z + Math.sin(a) * R) + 0.1; if (g > y) y = g; if (g < lo) lo = g; }
+    const kerb = (R, s) => ringWall(H, x, z, R - (s > 0 ? 0.28 : 0), R + (s > 0 ? 0 : 0.28), a0, a1, lo - 0.5, y + h, '#d8d0c0', 'plain', { solid: true, rail: true, step: 1.2, outline: 0.02 }); kerb(R1, 1); if (R0 > 0.5) kerb(R0, -1);
     ringWall(H, x, z, Math.max(0.01, R0), R1 - 0.1, a0, a1, y - 0.4, y + h - 0.1, '#5a4636', 'plain', { step: 1.4 });
-    fine(H, () => { const n = Math.round((R1 * R1 - R0 * R0) * (a1 - a0) / 2 * 1.5); for (let i = 0; i < n; i++) { const a = U.lerp(a0, a1, (i + 0.5) / n), R = U.lerp(R0 + 0.55, R1 - 0.55, (i * 0.618) % 1), px = x + Math.cos(a) * R, pz = z + Math.sin(a) * R, c = pick(r, cols); H.put(H.SH.ICO, px, y + h + 0.12, pz, 0.4, 0.34, 0.4, i % 3 ? '#4f8a48' : '#67a052', 'vine', 0); H.put(H.SH.ICO, px + 0.12, y + h + 0.38, pz, 0.24, 0.2, 0.24, c, 'flat', 0); H.put(H.SH.ICO, px - 0.16, y + h + 0.33, pz + 0.14, 0.2, 0.17, 0.2, c, 'flat', 0); } });
+    fine(H, () => { const n = Math.round((R1 * R1 - R0 * R0) * (a1 - a0) / 2 * 1.5); for (let i = 0; i < n; i++) { const a = U.lerp(a0, a1, (i + 0.5) / n), R = U.lerp(R0 + 0.55, R1 - 0.55, (i * 0.618) % 1), px = x + Math.cos(a) * R, pz = z + Math.sin(a) * R, c = pick(r, cols); H.put(TUFTG2(), px, y + h - 0.14, pz, 0.62, 0.52, 0.62, i % 3 ? '#4f8a48' : '#67a052', 'plain', 0, i * 1.7); H.put(BLOOM, px + 0.14, y + h + 0.20, pz, 0.42, 0.36, 0.42, c, 'flat', 0, i); H.put(BLOOM, px - 0.22, y + h + 0.12, pz + 0.20, 0.34, 0.30, 0.34, c, 'flat', 0, i * 2); } });
   }
   const lawn = (H, x, z, hw, seed) => H.blob(x, z, hw - 1.5, hw - 1.5, '#74a556', 'grass', 0.09, seed);
   const tree = (H, x, z, s, c) => { H.tree(x, z, { s, color: c }); H.reserve([x - 1.2, z - 1.2, x + 1.2, z + 1.2]); };
   const KINDS = {
     // four quarter beds of roses round a basin, arches of climbing roses at the four ways in
-    roses(H, r, x, z, hw, y) { const { K, W, B } = H; H.patch([x - hw + 1, z - hw + 1, x + hw - 1, z + hw - 1], '#dccfb4', 'tiles', 0.085); for (let k = 0; k < 4; k++) { const a = k * PI / 2; bed(H, x, z, 4.6, hw - 3.2, a + 0.26, a + PI / 2 - 0.26, y, [ROSES[k], ROSES[(k + 1) % 5]], r); const ax = x + Math.cos(a) * (hw - 1.8), az = z + Math.sin(a) * (hw - 1.8), nx = -Math.sin(a), nz = Math.cos(a), g = terrainAt(ax, az); deco(H, () => { const T = new THREE.TorusGeometry(1.7, 0.09, 5, 12, PI); B.add(T, M(ax, g + 2.0, az, -a + PI / 2), '#e9e6da', 'plain', thin); for (const s of [-1, 1]) B.box(ax + nx * s * 1.7 - 0.08, g, az + nz * s * 1.7 - 0.08, ax + nx * s * 1.7 + 0.08, g + 2.0, az + nz * s * 1.7 + 0.08, '#e9e6da', 'plain', N); }); fine(H, () => { for (let i = 0; i < 13; i++) { const t = PI * i / 12, u = Math.cos(t) * 1.75, v = Math.sin(t) * 1.75; H.put(H.SH.ICO, ax + nx * u, g + 2.0 + v, az + nz * u, 0.36, 0.3, 0.36, '#4f8a48', 'vine', 0); H.put(H.SH.ICO, ax + nx * u + 0.1, g + 2.2 + v, az + nz * u + 0.1, 0.17, 0.15, 0.17, ROSES[(i + k) % 5], 'flat', 0); } }); }
+    roses(H, r, x, z, hw, y) { const { K, W, B } = H; H.patch([x - hw + 1, z - hw + 1, x + hw - 1, z + hw - 1], '#dccfb4', 'tiles', 0.085); for (let k = 0; k < 4; k++) { const a = k * PI / 2; bed(H, x, z, 4.6, hw - 3.2, a + 0.26, a + PI / 2 - 0.26, y, [ROSES[k], ROSES[(k + 1) % 5]], r); const ax = x + Math.cos(a) * (hw - 1.8), az = z + Math.sin(a) * (hw - 1.8), nx = -Math.sin(a), nz = Math.cos(a), g = terrainAt(ax, az); deco(H, () => { const T = new THREE.TorusGeometry(1.7, 0.09, 5, 12, PI); B.add(T, M(ax, g + 2.0, az, -a + PI / 2), '#e9e6da', 'plain', thin); for (const s of [-1, 1]) B.box(ax + nx * s * 1.7 - 0.08, g, az + nz * s * 1.7 - 0.08, ax + nx * s * 1.7 + 0.08, g + 2.0, az + nz * s * 1.7 + 0.08, '#e9e6da', 'plain', N); }); fine(H, () => { for (let i = 0; i < 13; i++) { const t = PI * i / 12, u = Math.cos(t) * 1.75, v = Math.sin(t) * 1.75; H.put(CLUMP, ax + nx * u, g + 2.0 + v, az + nz * u, 0.36, 0.32, 0.36, i % 2 ? '#4f8a48' : '#67a052', 'hedge', 0, i); for (let q = 0; q < 3; q++) { const e = i * 2.1 + q * 2.09; H.put(CLUMP, ax + nx * u + Math.cos(e) * 0.30, g + 2.0 + v + 0.14 * Math.sin(i + q * 2), az + nz * u + Math.sin(e) * 0.30, 0.13, 0.12, 0.13, ROSES[(k + (q ? 1 : 0)) % 5], 'flat', 0, e); } } }); }
       ringWall(H, x, z, 2.3, 2.7, 0, TAU, y - 0.4, y + 0.55, '#d8d0c0', 'plain', { solid: true, rail: true, step: 1.1, outline: 0.03 }); B.add(new THREE.CircleGeometry(2.35, 20).rotateX(-PI / 2), M(x, y + 0.36, z), '#7fc4d0', 'plain', NS); K.cyl(x, y, z, 0.22, 1.5, '#d8d0c0', { seg: 8, outline: 0.02 }); deco(H, () => B.add(new THREE.CylinderGeometry(0.8, 0.3, 0.3, 12), M(x, y + 1.5, z), '#d8d0c0', 'plain', thin)); W.boxes.push({ x0: x - 1.6, y0: y - 1, z0: z - 1.6, x1: x + 1.6, y1: y + 0.35, z1: z + 1.6, tag: 'fountain' }); (W.fountains = W.fountains || []).push({ x, y: y + 1.7, z }); H.sound(x, y, z, 4, 'fountain');
       for (const [a, b, ax] of [[-hw + 2, -hw + 4.5, false], [hw - 2, hw - 4.5, false]]) H.bench(x + a, z + b, ax, { color: '#e9e6da' }); },
     // a round concrete hill with a crater: ride up its flank, over the rim and down inside; a tree stands in the middle
@@ -11779,13 +11787,10 @@ function meadows(H, r) {
   for (let x = 96; x <= 172; x += 9) for (let z = -300; z <= -236; z += 8) {
     const tx = x + (r() - 0.5) * 1.5, tz = z + (r() - 0.5) * 1.5;
     if (!H.clearOf(tx - 3, tz - 3, tx + 3, tz + 3, 1) || r() < 0.12) continue;
-    const sc = 0.6 + r() * 0.2, col = pick(r, ['#f2c6d4', '#f7e6ee', '#7fb25a', '#e8b0c4']);
+    const sc = 0.6 + r() * 0.2, col = pick(r, ['#f59cbe', '#fbc4d8', '#7fb25a', '#f07fac']);
     H.tree(tx, tz, { s: sc, h: 2.6, color: col, single: true }); H.reserve([tx - 1.5, tz - 1.5, tx + 1.5, tz + 1.5]);
-    // blossom: specks of white and deep pink over the crown, a few fallen petals on the grass (a plain pink ball read
-    // as a boulder, a grey one at night)
-    if (col !== '#7fb25a') { const ty = terrainAt(tx, tz), R0 = 2.6 * sc, cy = ty + 2.6 * sc + R0 * 0.55, rb = U.rng((tx * 31 + tz * 17) | 0);
-      for (let k = 0; k < 16; k++) { const a = rb() * 6.28, e = -0.2 + rb() * 1.5, d = R0 * 0.86;
-        H.put(H.SH.ICO, tx + Math.cos(a) * Math.cos(e) * d, cy + Math.sin(e) * d * 0.85, tz + Math.sin(a) * Math.cos(e) * d, 0.2, 0.17, 0.2, k % 3 ? '#fbeef3' : '#e2709a', 'flat', 0); }
+    // fallen petals on the grass (knobs of white in the crown, once, looked like eyes)
+    if (col !== '#7fb25a') { const ty = terrainAt(tx, tz), rb = U.rng((tx * 31 + tz * 17) | 0);
       for (let k = 0; k < 7; k++) { const a = rb() * 6.28, d = 0.8 + rb() * 2.2; H.put(H.SH.ICO, tx + Math.cos(a) * d, ty + 0.03, tz + Math.sin(a) * d, 0.16, 0.03, 0.16, k % 2 ? '#f7d6e2' : '#ffffff', 'flat', 0); } }
   }
 }
@@ -13894,6 +13899,8 @@ const Harbour = (() => {
   const N = { outlineT: 0, edges: false }, NS = { outlineT: 0, edges: false, solid: false }, thin = { outlineT: 0.03, edges: false };
   const CC = ['#c4523a', '#2f5f8a', '#d9a23a', '#3e8f86', '#7a5a8e', '#d97a3a', '#8a4a3a', '#4a7a4a', '#c4523a', '#2f5f8a', '#3a4658'];
   const DOCK = { hole: [590, 422, 638, 502], cx: 614, cz: 446, R: 21, D: 9, H: 6.5, z1: 498.3, y: G0 + 0.07 };      // its middle, half its width, how far its sides run in, its depth
+  // a pile of round things lying side by side: its sides are ramps, its ends stop her
+  const pile = (W, g, x, z, L, hw, h, R) => { for (let y = 0.2; y < h - 0.4; y += 0.8) { const top = Math.min(y + 0.8, h - 0.15), w = hw - (top - 0.05) / (h - 0.15) * (hw - R * 0.9); if (w > 0.2) W.boxes.push({ x0: x - L / 2 + 0.08, y0: g + y - 0.2, z0: z - w, x1: x + L / 2 - 0.08, y1: g + top, z1: z + w, tag: 'pile' }); } };
   const dark = (c, k = 0.78) => '#' + new THREE.Color(c).multiplyScalar(k).getHexString(), I4 = new THREE.Matrix4();
   // the ground each part stands on: nothing else goes there
   const AREAS = [[380, 342, 450, 392], [500, 326, 546, 374], [620, 274, 640, 366], [240, 260, 312, 336], [312, 274, 484, 336], [548, 266, 642, 372], [586, 416, 645, 502], [242, 464, 362, 486], [300, 360, 372, 398], [493, 380, 575, 416], [489, 426, 565, 462], [268, 336, 304, 466], [398, 464, 550, 490], [312, 399, 366, 420], [450, 424, 490, 452]];
@@ -14079,7 +14086,7 @@ const Harbour = (() => {
     // ---------- the timber wharf: piles of trunks to roll over, stacks of planks sawn to steps ----------
     function timber() {
       const g = G0 + 0.02, logs = (x, z, n, L) => { const R = 0.5; for (let lv = 0; lv < n; lv++) for (let k = 0; k < n - lv + 1; k++) { const zz = z + (k - (n - lv) / 2) * R * 2.02, y = g + R + lv * R * 1.74, c = ['#8a5f3e', '#7a5236', '#966a46'][(k + lv * 2) % 3], dx = ((k * 7 + lv * 3) % 5 - 2) * 0.18; if (lv === n - 1 || k === 0 || k === n - lv) deco(() => B.add(new THREE.CylinderGeometry(R, R, L, 9).rotateZ(Math.PI / 2), I4.clone().setPosition(x + dx, y, zz), c, 'bark', { outlineT: 0.03, edges: false })); fine(() => { for (const e of [-1, 1]) B.add(new THREE.CylinderGeometry(R * 0.93, R * 0.93, 0.04, 9).rotateZ(Math.PI / 2), I4.clone().setPosition(x + dx + e * L / 2, y, zz), '#d9b483', 'plain', N); }); }
-        const hw = (n + 1) * R + 0.1, h = R * 2 + (n - 1) * R * 1.74; for (const e of [-1, 1]) S.add(x, g + 0.15, z + e * hw, x, g + h, z + e * R * 0.9, L / 2); S.add(x, g + h, z - R, x, g + h, z + R, L / 2); K.rail([[x - L / 2 + 0.2, g + h + 0.04, z], [x + L / 2 - 0.2, g + h + 0.04, z]], { hidden: true, voice: 'wood' }); F.box(x - L / 2, g, z - hw * 0.6, x + L / 2, g + h * 0.7, z + hw * 0.6, '#8a5f3e', 0.1); for (const e of [-1, 1]) for (const s of [-1, 1]) K.box(x + s * L * 0.32 - 0.1, g - 0.2, z + e * hw - 0.1, x + s * L * 0.32 + 0.1, g + 1.1, z + e * hw + 0.1, STEEL, 'plain', { outlineT: 0.02 }); };
+        const hw = (n + 1) * R + 0.1, h = R * 2 + (n - 1) * R * 1.74; for (const e of [-1, 1]) S.add(x, g + 0.15, z + e * hw, x, g + h, z + e * R * 0.9, L / 2); pile(W, g, x, z, L, hw, h, R); S.add(x, g + h, z - R, x, g + h, z + R, L / 2); K.rail([[x - L / 2 + 0.2, g + h + 0.04, z], [x + L / 2 - 0.2, g + h + 0.04, z]], { hidden: true, voice: 'wood' }); F.box(x - L / 2, g, z - hw * 0.6, x + L / 2, g + h * 0.7, z + hw * 0.6, '#8a5f3e', 0.1); for (const e of [-1, 1]) for (const s of [-1, 1]) K.box(x + s * L * 0.32 - 0.1, g - 0.2, z + e * hw - 0.1, x + s * L * 0.32 + 0.1, g + 1.1, z + e * hw + 0.1, STEEL, 'plain', { outlineT: 0.02 }); };
       logs(536, 330, 5, 11); logs(531, 344, 6, 13); logs(527, 359, 5, 13);
       const planks = (x0, z0, x1, z1, h, c) => { K.box(x0, g - 0.2, z0, x1, g + h, z1, c, 'planks', { outlineT: 0.04 }); fine(() => { for (let y = 0.3; y < h - 0.1; y += 0.42) for (const z of [z0 - 0.01, z1 - 0.02]) B.box(x0, g + y, z, x1, g + y + 0.06, z + 0.03, '#5a4430', 'plain', NS); }); for (const z of [z0 + 0.1, z1 - 0.1]) K.rail([[x0 + 0.1, g + h + 0.03, z], [x1 - 0.1, g + h + 0.03, z]], { hidden: true, voice: 'wood' }); F.box(x0, g, z0, x1, g + h - 0.05, z1, c, 0.05); };
       planks(508, 352, 515, 354.6, 0.9, '#c99a62'); planks(508, 354.7, 515, 357.3, 1.8, '#b98a55'); planks(508, 357.4, 515, 360, 2.7, '#d0a56e'); planks(505, 366, 512, 368.6, 1.2, '#b98a55'); planks(514, 367, 521, 369.6, 0.8, '#d0a56e'); H.standers([[518, 350, -0.8], [524, 367, 1.2]], 'docks');
@@ -14101,7 +14108,7 @@ const Harbour = (() => {
       // concrete pipes for the drains, tall enough to ride through; smaller ones piled up beside them
       const tube = (x, z) => { B.noSolid = (B.noSolid || 0) + 1; B.add(RIM.clone(), I4.clone().setPosition(x, g + 1.9, z), CONC, 'concrete', { outlineT: 0.05, edges: false }); B.noSolid--; for (const e of [-1, 1]) { W.boxes.push({ x0: x, y0: g + 0.9, z0: z + e * 1.76 - 0.14, x1: x + 4.6, y1: g + 2.9, z1: z + e * 1.76 + 0.14, tag: 'pipe' }); S.add(x + 2.3, g + 0.27, z + e * 0.5, x + 2.3, g + 1.0, z + e * 1.45, 2.3); for (const c of [0.35, 4.25]) K.box(x + c - 0.12, g - 0.05, z + e * 1.25 - 0.3, x + c + 0.12, g + 0.34, z + e * 1.25 + 0.3, '#8a6a48', 'wood', { outlineT: 0.02 }); } S.add(x - 0.5, g + 0.02, z, x + 0.05, g + 0.27, z, 0.6); S.add(x + 5.1, g + 0.02, z, x + 4.55, g + 0.27, z, 0.6); S.add(x, g + 0.27, z, x + 4.6, g + 0.27, z, 0.55); W.boxes.push({ x0: x, y0: g + 3.5, z0: z - 0.9, x1: x + 4.6, y1: g + 3.8, z1: z + 0.9, tag: 'pipe' }); K.rail([[x + 0.1, g + 3.86, z], [x + 4.5, g + 3.86, z]], { hidden: true, voice: 'pipe' }); H.sound(x + 2.3, g, z, 3, 'pipe'); };
       for (const [z, n, x0] of [[430, 5, 454], [437, 5, 458], [444, 3, 456]]) for (let k = 0; k < n; k++) tube(x0 + k * 5.9, z);
-      { const R = 0.62, L = 7, x = 482, z = 446, n = 4; for (let lv = 0; lv < n; lv++) for (let k = 0; k < n - lv + 1; k++) { const zz = z + (k - (n - lv) / 2) * R * 2.03, y = g + R + lv * R * 1.74; B.noSolid = (B.noSolid || 0) + 1; B.add(new THREE.CylinderGeometry(R, R, L, 12).rotateZ(Math.PI / 2), I4.clone().setPosition(x, y, zz), lv % 2 ? '#a39d91' : CONC, 'plain', { outlineT: 0.03, edges: false }); fine(() => { for (const e of [-1, 1]) B.add(new THREE.CylinderGeometry(R * 0.78, R * 0.78, 0.04, 12).rotateZ(Math.PI / 2), I4.clone().setPosition(x + e * L / 2, y, zz), '#3a3a40', 'plain', NS); }); B.noSolid--; } const hw = (n + 1) * R + 0.1, h = R * 2 + (n - 1) * R * 1.74; for (const e of [-1, 1]) S.add(x, g + 0.15, z + e * hw, x, g + h, z + e * R * 0.9, L / 2); S.add(x, g + h, z - R, x, g + h, z + R, L / 2); K.rail([[x - L / 2 + 0.2, g + h + 0.04, z], [x + L / 2 - 0.2, g + h + 0.04, z]], { hidden: true, voice: 'pipe' }); }
+      { const R = 0.62, L = 7, x = 482, z = 446, n = 4; for (let lv = 0; lv < n; lv++) for (let k = 0; k < n - lv + 1; k++) { const zz = z + (k - (n - lv) / 2) * R * 2.03, y = g + R + lv * R * 1.74; B.noSolid = (B.noSolid || 0) + 1; B.add(new THREE.CylinderGeometry(R, R, L, 12).rotateZ(Math.PI / 2), I4.clone().setPosition(x, y, zz), lv % 2 ? '#a39d91' : CONC, 'plain', { outlineT: 0.03, edges: false }); fine(() => { for (const e of [-1, 1]) B.add(new THREE.CylinderGeometry(R * 0.78, R * 0.78, 0.04, 12).rotateZ(Math.PI / 2), I4.clone().setPosition(x + e * L / 2, y, zz), '#3a3a40', 'plain', NS); }); B.noSolid--; } const hw = (n + 1) * R + 0.1, h = R * 2 + (n - 1) * R * 1.74; for (const e of [-1, 1]) S.add(x, g + 0.15, z + e * hw, x, g + h, z + e * R * 0.9, L / 2); pile(W, g, x, z, L, hw, h, R); S.add(x, g + h, z - R, x, g + h, z + R, L / 2); K.rail([[x - L / 2 + 0.2, g + h + 0.04, z], [x + L / 2 - 0.2, g + h + 0.04, z]], { hidden: true, voice: 'pipe' }); }
       // coils of sheet steel on their cradles; beams in steps
       for (const [z, n, x0] of [[479, 8, 512], [485, 7, 513.4]]) { for (let k = 0; k < n; k++) { const x = x0 + k * 2.75, c = ['#8f979e', '#7f878f', '#9a8f84'][(k * 5 + n) % 3]; B.noSolid = (B.noSolid || 0) + 1; B.add(new THREE.CylinderGeometry(1.15, 1.15, 1.7, 18).rotateX(Math.PI / 2), I4.clone().setPosition(x, g + 1.25, z), c, 'plain', { outlineT: 0.045, edges: false }); fine(() => { for (const e of [-1, 1]) { B.add(new THREE.CylinderGeometry(0.42, 0.42, 0.05, 14).rotateX(Math.PI / 2), I4.clone().setPosition(x, g + 1.25, z + e * 0.85), '#2f3238', 'plain', NS); B.add(new THREE.TorusGeometry(0.78, 0.025, 4, 18), I4.clone().setPosition(x, g + 1.25, z + e * 0.86), dark(c, 0.7), 'plain', NS); } B.box(x - 0.03, g + 2.36, z - 0.86, x + 0.03, g + 2.42, z + 0.86, DARKS, 'plain', NS); }); B.noSolid--; K.box(x - 0.75, g - 0.05, z - 0.8, x + 0.75, g + 0.26, z + 0.8, '#7a5f48', 'wood', { outlineT: 0.02 }); W.boxes.push({ x0: x - 0.85, y0: g + 0.2, z0: z - 0.85, x1: x + 0.85, y1: g + 2.36, z1: z + 0.85, tag: 'coil' }); } K.rail([[x0 - 0.7, g + 2.44, z], [x0 + (n - 1) * 2.75 + 0.7, g + 2.44, z]], { hidden: true, voice: 'pipe' }); H.sound(x0 + n * 1.4, g, z, 7, 'container'); }
       [[540, 0.7, '#9a5a40'], [542.4, 1.4, '#8a5038'], [544.8, 2.1, '#a3624a']].forEach(([x, h, c]) => { K.box(x, g - 0.2, 474, x + 2.2, g + h, 487, c, 'plain', { outlineT: 0.04 }); fine(() => { for (let y = 0.35; y < h; y += 0.35) for (const e of [x - 0.01, x + 2.18]) B.box(e, g + y - 0.04, 474, e + 0.03, g + y + 0.03, 487, '#5a3424', 'plain', NS); }); K.rail([[x + 0.05, g + h + 0.03, 474.2], [x + 0.05, g + h + 0.03, 486.8]], { hidden: true, voice: 'pipe' }); });
@@ -15202,6 +15209,61 @@ function roofWays(H, list, r, o = {}) {
 }
 
 // ============================================================
+//  FIRM — indoors, what is drawn is solid. The worlds behind the doors (inside.js, museum.js, gallery.js) are made of thousands of odd
+//  shapes, and boxes laid by hand never quite fit them. Here the drawn triangles themselves stop her: sorted once into squares of two
+//  metres, then only the few near her are asked. From the front only, so that whoever is in something can always get out of it.
+//    hold   walls: where her chest, hips or knees would go through a face, she slides along it
+//    floor  tops: what stands well clear of the floors laid by hand can be stood on
+//  What is soft (cloth, leaves, ropes, water, whatever the shader moves) says so by its aM.
+// ============================================================
+const Firm = (() => {
+  const S = 2, R = 0.34, SETS = {}, a = V3(), b = V3(), c = V3(), n = V3(), e1 = V3(), e2 = V3(), HIT = { y: 0, slope(x, z, out) { out[0] = this.sx; out[1] = this.sz; return out; }, sx: 0, sz: 0 };
+  // soft(m): is a face of this aM soft
+  function add(key, mesh, soft = () => false) { (SETS[key] = SETS[key] || []).push({ mesh, soft, g: null }); }
+  function sort(q) {
+    const g = q.mesh.geometry, P = g.attributes.position.array, M = g.attributes.aM && g.attributes.aM.array, ix = g.index && g.index.array, N = ix ? ix.length : P.length / 3, T = [], B = []; let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9;
+    for (let i = 0; i < N; i += 3) {
+      const A = ix ? ix[i] : i, D = ix ? ix[i + 1] : i + 1, E = ix ? ix[i + 2] : i + 2; if (M && q.soft(M[A])) continue; const ax = P[A * 3], az = P[A * 3 + 2], bx = P[D * 3], bz = P[D * 3 + 2], cx = P[E * 3], cz = P[E * 3 + 2];
+      T.push(A, D, E); const lx = Math.min(ax, bx, cx), hx = Math.max(ax, bx, cx), lz = Math.min(az, bz, cz), hz = Math.max(az, bz, cz); B.push(lx, lz, hx, hz); if (lx < x0) x0 = lx; if (lz < z0) z0 = lz; if (hx > x1) x1 = hx; if (hz > z1) z1 = hz;
+    }
+    const nx = Math.ceil((x1 - x0) / S) + 1, nz = Math.ceil((z1 - z0) / S) + 1, at = new Uint32Array(nx * nz + 1), each = (f) => { for (let t = 0; t < B.length / 4; t++) { const i0 = Math.floor((B[t * 4] - x0) / S), j0 = Math.floor((B[t * 4 + 1] - z0) / S), i1 = Math.floor((B[t * 4 + 2] - x0) / S), j1 = Math.floor((B[t * 4 + 3] - z0) / S); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) f(j * nx + i, t); } };
+    each(k => { at[k + 1]++; }); for (let k = 0; k < nx * nz; k++) at[k + 1] += at[k]; const fill = at.slice(), list = new Uint32Array(at[nx * nz]); each((k, t) => { list[fill[k]++] = t; }); q.g = { P, T: new Uint32Array(T), at, list, x0, z0, nx, nz, x1, z1 };
+  }
+  const ready = (key) => { const L = SETS[key]; if (!L) return null; for (const q of L) if (!q.g) { sort(q); } return L; };
+  // the nearest face met from the front on the way from o along d (a unit vector), no further than len; steep: 1 walls only, 2 floors only
+  function ray(L, o, d, len, kind, out) {
+    let best = len, got = false; const ex = o.x + d.x * len, ez = o.z + d.z * len;
+    for (const q of L) { const g = q.g; if (Math.max(o.x, ex) < g.x0 || Math.min(o.x, ex) > g.x1 || Math.max(o.z, ez) < g.z0 || Math.min(o.z, ez) > g.z1) continue;
+      const i0 = Math.max(0, Math.floor((Math.min(o.x, ex) - g.x0) / S)), i1 = Math.min(g.nx - 1, Math.floor((Math.max(o.x, ex) - g.x0) / S)), j0 = Math.max(0, Math.floor((Math.min(o.z, ez) - g.z0) / S)), j1 = Math.min(g.nz - 1, Math.floor((Math.max(o.z, ez) - g.z0) / S)), P = g.P, T = g.T;
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (let k = g.at[j * g.nx + i], e = g.at[j * g.nx + i + 1]; k < e; k++) {
+        const t = g.list[k] * 3, A = T[t] * 3, B = T[t + 1] * 3, C = T[t + 2] * 3; e1.set(P[B] - P[A], P[B + 1] - P[A + 1], P[B + 2] - P[A + 2]); e2.set(P[C] - P[A], P[C + 1] - P[A + 1], P[C + 2] - P[A + 2]); n.crossVectors(e1, e2); const det = -n.dot(d); if (det < 1e-7) continue;      // (from behind, or along it)
+        const l = n.length(), ny = n.y / l; if (kind === 1 ? ny > 0.78 || ny < -0.985 : ny < 0.66) continue; const sx = o.x - P[A], sy = o.y - P[A + 1], sz = o.z - P[A + 2], tt = (sx * n.x + sy * n.y + sz * n.z) / det; if (tt < -0.02 || tt > best) continue;
+        // (inside the triangle?)
+        const qx = sy * d.z - sz * d.y, qy = sz * d.x - sx * d.z, qz = sx * d.y - sy * d.x, u = (e2.x * qx + e2.y * qy + e2.z * qz) / det, v = -(e1.x * qx + e1.y * qy + e1.z * qz) / det; if (u < -0.002 || v < -0.002 || u + v > 1.002) continue;
+        best = tt; got = true; out.t = tt; out.nx = n.x / l; out.ny = ny; out.nz = n.z / l;
+      } }
+    return got;
+  }
+  // what the shader moves and is solid all the same: each place a function of its own (player, where she was)
+  const MORE = {}, more = (key, f) => (MORE[key] = MORE[key] || []).push(f);
+  const H = { t: 0, nx: 0, ny: 0, nz: 0 }, O = V3(), D = V3(), DN = V3(0, -1, 0);
+  function hold(p, ox, oz) {
+    const key = Game.W.inside, L = ready(key); if (!L || p.mode === 'grind') return; if (MORE[key]) for (const f of MORE[key]) f(p, ox, oz); const q = p.pos, v = p.vel, low = (p.duck || 0) > 0.4;
+    for (let pass = 0; pass < 2; pass++) { let dx = q.x - ox, dz = q.z - oz, l = Math.hypot(dx, dz); if (l < 1e-4) return; if (l > 3) return; dx /= l; dz /= l; let hitAny = false;
+      for (let k = 0; k < (low ? 2 : 5); k++) { const h = k === 0 ? 0.55 : k === 1 ? 0.8 : k === 2 ? 1.35 : 1.0, side = k === 3 ? 0.24 : k === 4 ? -0.24 : 0; O.set(ox - dz * side, q.y + h, oz + dx * side); D.set(dx, 0, dz); if (!ray(L, O, D, l + R, 1, H)) continue;
+        const m = Math.hypot(H.nx, H.nz); if (m < 0.15) continue; const nx = H.nx / m, nz = H.nz / m, cos = -(dx * nx + dz * nz); if (cos < 0.05) continue; const gap = (l - H.t) * cos + Math.min(R, side ? R * 0.7 : R); if (gap <= 0) continue;      // (how far over the line, across the face)
+        q.x += nx * gap; q.z += nz * gap; const into = v.x * nx + v.z * nz; if (into < 0) { v.x -= into * nx; v.z -= into * nz; } hitAny = true; break; }
+      if (!hitAny) return; }
+    // (wedged in a corner: back to where she was)
+    let dx = q.x - ox, dz = q.z - oz; const l = Math.hypot(dx, dz); if (l < 1e-4) return; O.set(ox, q.y + 0.9, oz); D.set(dx / l, 0, dz / l); if (ray(L, O, D, l + 0.1, 1, H)) { q.x = ox; q.z = oz; }
+  }
+  let throws = null;      // (what throws her up is left to do so)
+  // the highest drawn top under yMax (and not far below it)
+  function floor(x, z, yMax) { const L = SETS[Game.W.inside]; if (!L || !L[0].g) return null; if (!throws) throws = Game.W.boxes.filter(b => b.tag === 'bounce' && b.x0 > 2400); for (const b of throws) if (x > b.x0 - 0.3 && x < b.x1 + 0.3 && z > b.z0 - 0.3 && z < b.z1 + 0.3 && yMax > b.y0 - 1 && yMax < b.y1 + 3) return null; O.set(x, yMax, z); if (!ray(L, O, DN, 3.2, 2, H)) return null; HIT.y = yMax - H.t; HIT.sx = U.clamp(-H.nx / H.ny, -0.8, 0.8); HIT.sz = U.clamp(-H.nz / H.ny, -0.8, 0.8); return HIT; }
+  return { add, more, ready, hold, floor, ray, SETS };
+})();
+
+// ============================================================
 //  INSIDE — two great buildings you can go into, each a world of its own and far larger than its walls: the minster, whose nave
 //  has the night sky for a vault, and the opera, whose stage goes on to a painted sea. A glowing door leads in, another out.
 //  They stand far beyond the edge of the map, high up; while you are in one the whole city is left undrawn.
@@ -15235,8 +15297,8 @@ float fb(vec2 p){ return vn(p)*.55+vn(p*2.1+3.7)*.28+vn(p*4.3+9.1)*.17; }`;
     const cyl = (x, y0, z, r0, y1, r1, col, o = {}) => { const st = o.sub ? Math.max(1, Math.ceil((y1 - y0) / o.sub)) : 1; tube(Array.from({ length: st + 1 }, (_, i) => [x, U.lerp(y0, y1, i / st), z]), (t) => U.lerp(r0, r1, t), col, Object.assign({ n: 10 }, o, { sub: 99 })); if (o.cap !== undefined) { const n = o.n || 10; for (let k = 0; k < n; k++) { const a = k / n * TAU, b = (k + 1) / n * TAU; quad([x, y1, z], [x + Math.cos(a) * r1, y1, z + Math.sin(a) * r1], [x + Math.cos(b) * r1, y1, z + Math.sin(b) * r1], [x, y1, z], [x, y1 + 99, z], o.cap || col, { glow: o.glow || 0, sub: 99 }); } } };
     const floor = (x0, y0, z0, x1, y1, z1, w) => S.add(x0 + O[0], y0 + O[1], z0 + O[2], x1 + O[0], y1 + O[1], z1 + O[2], w);
     const rail = (pts, o = {}) => K.rail(pts.map(p => [p[0] + O[0], p[1] + O[1], p[2] + O[2]]), Object.assign({ hidden: true, round: 0 }, o));
-    const bake = (material) => { const g = new THREE.BufferGeometry(), idx = shared4(P, N, C, M); g.setAttribute('position', new THREE.BufferAttribute(idx.p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(idx.n, 3)); g.setAttribute('color', new THREE.BufferAttribute(idx.c, 3)); g.setAttribute('aM', new THREE.BufferAttribute(idx.m, 1)); g.setIndex(new THREE.BufferAttribute(idx.i, 1)); const m = new THREE.Mesh(g, material); m.raycast = () => {}; group.add(m); P.length = N.length = C.length = M.length = 0; return m; };
-    return { O, W, group, lamp, quad, box, wall, tube, cyl, floor, rail, bake, M: (k) => { mat = k; } };
+    const baked = [], bake = (material) => { const g = new THREE.BufferGeometry(), idx = shared4(P, N, C, M); g.setAttribute('position', new THREE.BufferAttribute(idx.p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(idx.n, 3)); g.setAttribute('color', new THREE.BufferAttribute(idx.c, 3)); g.setAttribute('aM', new THREE.BufferAttribute(idx.m, 1)); g.setIndex(new THREE.BufferAttribute(idx.i, 1)); const m = new THREE.Mesh(g, material); m.raycast = () => {}; group.add(m); baked.push(m); P.length = N.length = C.length = M.length = 0; return m; };
+    return { baked, O, W, group, lamp, quad, box, wall, tube, cyl, floor, rail, bake, M: (k) => { mat = k; } };
   }
   function shared4(P, N, C, M) { const n = P.length / 3, i = new Uint32Array(n), keep = []; for (let v = 0; v < n; v++) { let f = -1; for (let k = keep.length - 1, e = Math.max(0, k - 11); k >= e; k--) { const j = keep[k]; if (P[j * 3] === P[v * 3] && P[j * 3 + 1] === P[v * 3 + 1] && P[j * 3 + 2] === P[v * 3 + 2] && N[j * 3] === N[v * 3] && N[j * 3 + 1] === N[v * 3 + 1] && C[j * 3] === C[v * 3] && M[j] === M[v]) { f = k; break; } } if (f < 0) { f = keep.length; keep.push(v); } i[v] = f; } const m = keep.length, p = new Float32Array(m * 3), q = new Float32Array(m * 3), c = new Float32Array(m * 3), a = new Float32Array(m); keep.forEach((j, k) => { for (let e = 0; e < 3; e++) { p[k * 3 + e] = P[j * 3 + e]; q[k * 3 + e] = N[j * 3 + e]; c[k * 3 + e] = C[j * 3 + e]; } a[k] = M[j]; }); return { p, n: q, c, m: a, i }; }
   const mesh = (g, m, order = 0) => { const o = new THREE.Mesh(g, m); o.raycast = () => {}; o.renderOrder = order; return o; };
@@ -15372,10 +15434,10 @@ void main(){ vec3 d = normalize(vP); float a = uT*.006, ca = cos(a), sa = sin(a)
     // the frame of the stage, curtains drawn aside
     const FX = 24, HO = 15.5, YO = 19; for (const s of [-1, 1]) { R.M(7); box(FX - 0.8, 0, s > 0 ? HO : -HO - 3.4, FX + 1.4, YO + 3.4, s > 0 ? HO + 3.4 : -HO, CREAM, { sub: 3 }); wall(FX - 0.8, 0, s * HO, FX + 1.4, YO + 20, s * (HO + 14), 'wall'); R.M(4); for (const z of [HO + 0.3, HO + 3.1]) cyl(FX - 0.9, 0, s * z, 0.3, YO, 0.3, GOLD, { n: 8, sub: 5 }); R.M(8); quad([FX, 0, s * (HO + 3.3)], [FX, 0, s * 34], [FX, 40, s * 34], [FX, 40, s * (HO + 3.3)], [0, 9, 0], RED2); } R.M(7); box(FX - 0.8, YO, -HO, FX + 1.4, YO + 3.4, HO, CREAM); R.M(8); quad([FX, YO + 3.3, -34], [FX, YO + 3.3, 34], [FX, 41, 34], [FX, 41, -34], [0, 9, 0], RED2); R.M(4); box(FX - 1.1, YO + 3.2, -HO - 3.6, FX + 1.5, YO + 3.9, HO + 3.6, GOLD); tube(Array.from({ length: 17 }, (_, k) => [FX - 1, YO + 3.6 + 2.6 * Math.sin(k / 16 * Math.PI), (k / 8 - 1) * 5]), 0.35, GOLD, { n: 7 }); R.M(5); for (let k = 0; k < 40; k++) cyl(FX - 1.0, YO + 0.35, -HO + 0.4 + k * (2 * HO - 0.8) / 39, 0.13, YO + 0.6, 0.13, '#ffe2a0', { n: 5, glow: 1.6 }); for (let k = 0; k < 40; k++) glo.push([FX - 1.15, YO + 0.48, -HO + 0.4 + k * (2 * HO - 0.8) / 39, r()]);
     // the stage: a broad ramp up to it, then boards that rise and fall like the swell
-    const swell = (x) => 1.4 + (x < 40 ? 0 : 0.85 * (1 - Math.cos((x - 40) * TAU / 15)) * Math.min(1, (x - 40) / 20)) + Math.max(0, x - 100) * 0.03, XB = 148; R.M(3); quad([17, 0, -HO + 0.5], [24, 1.4, -HO + 0.5], [24, 1.4, HO - 0.5], [17, 0, HO - 0.5], [20, 99, 0], '#b8814a'); floor(17, 0, 0, 24, 1.4, 0, HO); for (let x = 24; x < XB; x += 2) { const w = 46; quad([x, swell(x), -9], [x + 2, swell(x + 2), -9], [x + 2, swell(x + 2), 9], [x, swell(x), 9], [x, 99, 0], '#b8814a', { sub: 4.5 }); floor(x, swell(x), 0, x + 2.02, swell(x + 2), 0, 9.1); R.M(11); for (const s of [-1, 1]) { quad([x, swell(x) - 0.12, s * 9], [x + 2, swell(x + 2) - 0.12, s * 9], [x + 2, 0.8, s * 13], [x, 0.8, s * 13], [x, 99, 0], '#3f8f9f', { sub: 4 }); quad([x, 0.8, s * 13], [x + 2, 0.8, s * 13], [x + 2, 0.8, s * w], [x, 0.8, s * w], [x, 99, 0], '#2f7288', { sub: 8 }); floor(x, 0.75, s * (9 + w) / 2, x + 2.02, 0.75, s * (9 + w) / 2, (w - 9) / 2 + 0.2); } R.M(3); }
+    const swell = (x) => 1.4 + (x < 40 ? 0 : 0.85 * (1 - Math.cos((x - 40) * TAU / 15)) * Math.min(1, (x - 40) / 20)) + Math.max(0, x - 100) * 0.03, XB = 148; R.M(3); quad([17, 0, -HO + 0.5], [24, 1.4, -HO + 0.5], [24, 1.4, HO - 0.5], [17, 0, HO - 0.5], [20, 99, 0], '#b8814a'); floor(17, 0, 0, 24, 1.4, 0, HO); for (let x = 24; x < XB; x += 2) { const w = 46; quad([x, swell(x), -9], [x + 2, swell(x + 2), -9], [x + 2, swell(x + 2), 9], [x, swell(x), 9], [x, 99, 0], '#b8814a', { sub: 4.5 }); floor(x, swell(x), 0, x + 2.02, swell(x + 2), 0, 9.1); floor(22, -0.25, 0, XB, -0.25, 0, 14); R.M(11); for (const s of [-1, 1]) { quad([x, swell(x) - 0.12, s * 9], [x + 2, swell(x + 2) - 0.12, s * 9], [x + 2, 0.8, s * 13], [x, 0.8, s * 13], [x, 99, 0], '#3f8f9f', { sub: 4 }); quad([x, 0.8, s * 13], [x + 2, 0.8, s * 13], [x + 2, 0.8, s * w], [x, 0.8, s * w], [x, 99, 0], '#2f7288', { sub: 8 }); floor(x, 0.75, s * (9 + w) / 2, x + 2.02, 0.75, s * (9 + w) / 2, (w - 9) / 2 + 0.2); } R.M(3); }
     for (const s of [-1, 1]) { R.M(4); tube(Array.from({ length: 62 }, (_, k) => [24 + k * 2, swell(24 + k * 2) - 0.06, s * 9]), 0.13, GOLD, { n: 6 }); for (let x = 30; x < XB; x += 6) { cyl(x, swell(x) - 1.6, s * 9.25, 0.1, swell(x) - 0.1, 0.2, GOLD, { n: 6 }); R.M(5); cyl(x, swell(x) - 0.42, s * 9.5, 0.08, swell(x) - 0.2, 0.13, '#ffe2a0', { n: 6, glow: 1.5 }); R.M(4); glo.push([x, swell(x) - 0.3, s * 9.55, r()]); } R.M(7); quad([17, -0.1, s * (HO - 0.5)], [24, -0.1, s * (HO - 0.5)], [24, 1.4, s * (HO - 0.5)], [17, 0, s * (HO - 0.5)], [20, 1, s * 99], CREAM); R.M(4); tube([[17, 0.06, s * (HO - 0.5)], [24, 1.46, s * (HO - 0.5)]], 0.13, GOLD, { n: 6 }); rail([[17.2, 0.2, s * (HO - 0.5)], [23.2, 1.42, s * (HO - 0.5)]], { voice: 'crystal' }); rail(Array.from({ length: 62 }, (_, k) => [24 + k * 2, swell(24 + k * 2) + 0.08, s * 8.95])); wall(24, -2, s * 46, XB + 14, 70, s * 49); } wall(XB, -2, -48, XB + 3, 70, 48);
     // rows of painted waves, worked to and fro by unseen hands (the shader slides them); flats of rock with footlights
-    const flat = (x, y, z0, z1, h, col, id, prof) => { R.M(id); const n = Math.ceil(Math.abs(z1 - z0) / 0.7); for (let k = 0; k < n; k++) { const a = U.lerp(z0, z1, k / n), b = U.lerp(z0, z1, (k + 1) / n); quad([x, y, a], [x, y, b], [x, y + h * prof(b), b], [x, y + h * prof(a), a], [-99, y, 0], col, { sub: 6 }); } };
+    const FLATS = [], flat = (x, y, z0, z1, h, col, id, prof) => { FLATS.push({ x, y, a: Math.min(z0, z1), b: Math.max(z0, z1), h, prof, s: id < 21 ? 1 : -1, k: Math.round((id % 1) * 100) }); R.M(id); const n = Math.ceil(Math.abs(z1 - z0) / 0.7); for (let k = 0; k < n; k++) { const a = U.lerp(z0, z1, k / n), b = U.lerp(z0, z1, (k + 1) / n); quad([x, y, a], [x, y, b], [x, y + h * prof(b), b], [x, y + h * prof(a), a], [-99, y, 0], col, { sub: 6 }); } };
     const crest = (z) => { const f = ((z / 5.2) % 1 + 1) % 1; return 0.45 + 0.55 * Math.pow(Math.sin(f * Math.PI), 0.7) * (0.6 + 0.4 * f); }; let id = 0; for (let x = 40; x < 146; x += 6.5, id++) for (const s of [-1, 1]) { const c = new THREE.Color().setHSL(0.50 + 0.10 * (x - 40) / 106, 0.52, 0.56 - 0.18 * (x - 40) / 106), h = 2.6 + (id % 3) * 0.6; flat(x, 0.4, s * 19, s * 48, h, '#' + c.getHexString(), 20 + (id % 2 ? 1 : 0) + id * 0.01, crest); }
     // clouds hung on ropes: the low ones throw you up to the next, all the way to the moon
     const puff = [], cloud = (x, y, z, w, bounce) => { const bl = [[-0.62, -0.05, 0.36], [-0.25, 0.22, 0.5], [0.2, 0.28, 0.55], [0.6, 0.02, 0.4]]; R.M(12); for (const dx of bounce ? [-3.4, -1.2, 1.1, 3.4] : [0]) for (const [u, v, q0] of bl) { const n = 18, q = q0 * (dx ? 0.86 : 1); for (let k = 0; k < n; k++) { const a = k / n * TAU, b = (k + 1) / n * TAU, e = (t) => [x + dx - 0.02 * q, y + (v + Math.max(-0.28 - v, Math.sin(t) * q)) * w * 0.8, z + (u + Math.cos(t) * q) * w]; quad([x + dx - 0.02 * q, y + v * w * 0.8, z + u * w], e(a), e(b), [x + dx - 0.02 * q, y + v * w * 0.8, z + u * w], [-99, y, z], '#fff0e4', { glow: 0.92 }); } } if (bounce) { R.M(12); box(x - 4.1, y - 0.4, z - w * 0.95, x + 4.1, y, z + w * 0.95, '#ffe6da', { glow: 0.85 }); W.boxes.push({ x0: x - 4.1 + OO[0], y0: y - 0.4 + OO[1], z0: z - w * 0.95 + OO[2], x1: x + 4.1 + OO[0], y1: y + OO[1], z1: z + w * 0.95 + OO[2], tag: 'bounce', kick: 19 }); puff.push([x, y, z, w]); } R.M(0); if (y > 4) for (const s of [-0.5, 0.5]) tube([[x, y + 0.3 * w, z + s * w], [x, 48, z + s * w]], 0.03, '#d8c49a', { n: 4 }); };
@@ -15419,7 +15481,9 @@ void main(){ vec3 p = vW-uO, n = normalize(vN), c = vC, v = normalize(cameraPosi
       const p = Game.player; if (p.mode === 'air' && p.vel.y < 4) { let b = null, bd = 5; for (const [x, y, z, w] of puff) { const dy = p.pos.y - OO[1] - y; if (dy < 0.1 || dy > 9) continue; const dx = Math.max(0, Math.abs(p.pos.x - OO[0] - x) - 3.6), dz = Math.max(0, Math.abs(p.pos.z - OO[2] - z) - w * 0.8), d = Math.hypot(dx, dz); if (d > 0 && d < bd) { bd = d; b = [x, z, dx, dz]; } } if (b) { const k = Math.min(1, 6 * dt); p.pos.x += Math.sign(b[0] + OO[0] - p.pos.x) * b[2] * k; p.pos.z += Math.sign(b[1] + OO[2] - p.pos.z) * b[3] * k; } } }; }
     { const pts = []; for (let k = 0; k < 90; k++) pts.push([r() * 150 - 20, 2 + r() * 24, (r() * 2 - 1) * 26, r(), r(), r()]); lights(R, pts, 'p += vec3(sin(uT*.13+aK.x*40.),sin(uT*.19+aK.y*40.),cos(uT*.11+aK.z*40.))*1.8; s = .11; vA = .3+.7*pow(.5+.5*sin(uT*.7+aK.y*50.),2.);', 'gl_FragColor = vec4(vec3(1.,.82,.5)*vA*pow(max(0.,1.-d),2.)*.6,0.);');
       lights(R, glo, 's = 1.15; vA = .88+.12*sin(uT*7.+aK.x*80.);', 'float q = max(0.,1.-sqrt(d)); gl_FragColor = vec4(vec3(1.,.76,.40)*vA*q*q*1.0+vec3(1.,.93,.78)*smoothstep(.20,.06,sqrt(d))*1.1*vA,0.);'); }
-    const ex = (a, y) => [...P(a, RO - 1.1, y), 2.1]; return finish(W, S, R, 'opera', { at: P(dA, RO - 4.3, dY), yaw: Math.PI / 2, exits: [ex(dA, dY), ...eA.map(a => ex(a, 0))], roof: 70, span: [55, 0, 105, 52] });
+    // (the painted waves slide to and fro: the shader's own reckoning, so that they stop her where they are seen)
+    Firm.more('opera', (pl, ox, oz) => { const p = pl.pos, O = R.O, x = p.x - O[0], xo = ox - O[0]; if (x < 38 || x > 148) return; const t = Paint.X.uT.value; for (const f of FLATS) { if (Math.min(x, xo) > f.x + 0.32 || Math.max(x, xo) < f.x - 0.32) continue; const z = p.z - O[2] - f.s * 1.5 * Math.sin(t * 0.55 + f.k * 0.7); if (z < f.a || z > f.b || p.y - O[1] + 0.4 > f.y + f.h * f.prof(z) + 0.28 * Math.sin(t * 0.8 + f.k * 1.9)) continue; const e = xo < f.x ? -1 : 1; if ((x - f.x) * e > 0.33) continue; p.x = O[0] + f.x + e * 0.33; if (pl.vel.x * e < 0) pl.vel.x = 0; } });
+    const ex = (a, y) => [...P(a, RO - 1.1, y), 2.1]; R.soft = (m) => m >= 10 && m < 14 || m >= 14.5; return finish(W, S, R, 'opera', { at: P(dA, RO - 4.3, dY), yaw: Math.PI / 2, exits: [ex(dA, dY), ...eA.map(a => ex(a, 0))], roof: 70, span: [55, 0, 105, 52] });
   }
 
   // ---------- doors ----------
@@ -15431,12 +15495,13 @@ void main(){ vec3 p = vW-uO, n = normalize(vN), c = vC, v = normalize(cameraPosi
   function finish(W, S, R, key, { at, yaw, exits, roof, span }) {
     const O = R.O, g = R.group; S.add(O[0] + span[0] - span[2] - 10, O[1] + roof, O[2], O[0] + span[0] + span[2] + 10, O[1] + roof, O[2], span[3] + 14);      // (a lid: neither rain nor sun comes in)
     const lid = mesh(new THREE.BoxGeometry(span[2] * 2 + 60, 2, span[3] * 2 + 60), new THREE.MeshBasicMaterial()); lid.position.set(O[0] + span[0], O[1] + roof + 3, O[2]); lid.layers.set(1); g.add(lid);
-    g.visible = false; const w = worlds[key] = { key, group: g, O, at: at.map((v, i) => v + O[i]), yaw, exits: exits.map(e => e.map((v, i) => i < 3 ? v + O[i] : v)), tick: R.tick, center: [O[0] + span[0], O[2]] }; return w;
+    g.visible = false; for (const m of R.baked) Firm.add(key, m, R.soft); const w = worlds[key] = { key, group: g, O, at: at.map((v, i) => v + O[i]), yaw, exits: exits.map(e => e.map((v, i) => i < 3 ? v + O[i] : v)), tick: R.tick, center: [O[0] + span[0], O[2]] }; return w;
   }
 
   function build(W, K, S) {
     minster(W, K, S); opera(W, K, S); Museum.make(W, K, S, { maker, mesh, lights, doorway, finish, NOISE, VERT, ADD });      // (museum.js)
     Biodome.make(W, K, S, { maker, mesh, lights, doorway, finish, NOISE, VERT, ADD });      // (biodome.js)
+    { const was = W.innerWall; W.innerWall = (pl, ox, oz) => { if (was) was(pl, ox, oz); if (W.inside) Firm.hold(pl, ox, oz); }; }      // (what is drawn is solid: firm.js)
     for (const d of W.doors || []) { const w = worlds[d.key]; if (!w) continue; w.out = d; W.group.add(pane([d.x, d.y, d.z], [d.nx, d.nz], d.hw, d.h, d.arch, d.key === 'minster')); portals.push({ x: d.x + d.nx * 0.9, y: d.y, z: d.z + d.nz * 0.9, r: d.r || 1.5, to: w }); for (const e of w.exits) portals.push({ x: e[0], y: e[1], z: e[2], r: e[3] || 1.6, from: w }); W.spots.push({ key: d.key, x: w.center[0], y: w.O[1], z: w.center[1], r: 400, inner: 300, tall: true, w: 0, f: w.hears }); }
   }
   // the scene's other children while you are inside: kept, not drawn
@@ -15444,7 +15509,7 @@ void main(){ vec3 p = vW-uO, n = normalize(vN), c = vC, v = normalize(cameraPosi
   function enter(w) {
     const p = Game.player, W = Game.W, d = now && now.out; for (const o of hidden) o.visible = true; hidden.length = 0; if (now) now.group.visible = false;
     if (w) { if (!w.group.parent) G.scene.add(w.group); w.group.visible = true; W.group.visible = false; p.pos.set(w.at[0], w.at[1] + 0.05, w.at[2]); p.yaw = w.yaw; } else { W.group.visible = true; p.pos.set(d.x + d.nx * 3.4, d.y + 0.1, d.z + d.nz * 3.4); p.yaw = Math.atan2(d.nx, d.nz); }
-    armed = false; Paint.X.uMono.value = 0; now = w; W.inside = w ? w.key : null; W.insideAt = w ? w.out : null; p.vel.set(0, 0, 0); p.mode = 'ground'; p.rail = null; p.lastSafe.copy(p.pos); p.lastSafeYaw = p.yaw; if (Game.dry) Game.dry.copy(p.pos); Game.cam.snap(p); Game.cam.yaw = p.yaw; W.updateCells(p.pos.x, p.pos.z, 360); Sound.sfx.touch('chime');
+    armed = false; Paint.X.uMono.value = 0; now = w; W.inside = w ? w.key : null; if (w) Firm.ready(w.key); W.insideAt = w ? w.out : null; p.vel.set(0, 0, 0); p.mode = 'ground'; p.rail = null; p.lastSafe.copy(p.pos); p.lastSafeYaw = p.yaw; if (Game.dry) Game.dry.copy(p.pos); Game.cam.snap(p); Game.cam.yaw = p.yaw; W.updateCells(p.pos.x, p.pos.z, 360); Sound.sfx.touch('chime');
   }
   function update(dt) {
     const p = Game.player; if (go) { const t0 = go.t; go.t -= dt; if (t0 > 0.45 && go.t <= 0.45) enter(go.to || null); liftFade(go.t > 0.45 ? (0.9 - go.t) / 0.4 : go.t / 0.45); if (go.t <= 0) { liftFade(0); go = null; armed = false; } return; }
@@ -15501,7 +15566,7 @@ float ln(float x, float w){ float a = fwidth(x)+.0001; return 1.-smoothstep(w-a*
   const PLAN = [['klimt', 162, -1], ['schiele', 162, 1], ['hokusai', 226, -1], ['kandinsky', 226, 1], ['cubist', 290, -1], ['rembrandt', 290, 1]];
   const PAINT = {};
   function make(W, K, S, kit, O, hall) {
-    lands.length = 0; for (const [k, c, s] of PLAN) { const A = PAINT[k](W, K, S, kit, O, k, c, s); A.R.group.visible = false; hall.group.add(A.R.group); }
+    lands.length = 0; for (const [k, c, s] of PLAN) { const A = PAINT[k](W, K, S, kit, O, k, c, s); A.R.group.visible = false; hall.group.add(A.R.group); const soft = new Set(A.soft || []); for (const m of A.R.baked) Firm.add('museum', m, (v) => soft.has(Math.floor(v + 0.001))); }
     const was = W.innerLand; W.innerLand = (x, z, out) => { if (z < O[2] + 120 && z > O[2] - 120) { for (const L of lands) { const [u, d] = L.A.loc(x, z); if (u < L.u0 || u > L.u1 || d < L.d0 || d > L.d1) continue; const y = L.h(u, d); if (out) { const e = 0.25, a = (L.h(u + e, d) - L.h(u - e, d)) / (2 * e), b = (L.h(u, d + e) - L.h(u, d - e)) / (2 * e); out[0] = -L.A.s * a; out[1] = L.A.s * b; } return y + O[1]; } return null; } return was ? was(x, z, out) : null; }; W.innerHit = W.innerHit || { terrain: true, slope(x, z, out) { out[0] = out[1] = 0; W.innerLand(x, z, out); return out; } };
   }
   const near = (p, O, c, s) => { const x = p.x - O[0] - c, z = (p.z - O[2]) * s; return z < 0 || Math.abs(x) > (z > ZF ? 32 : HWF + 2) ? 0 : clamp((z - 8.6) / 4, 0, 1); };
@@ -15575,6 +15640,7 @@ vec3 cloth(float id, vec2 g, vec3 v, vec3 n){ float w = fwidth(g.x)+fwidth(g.y);
   A.lights(Array.from({ length: 130 }, (_, k) => [(hash(k, 31) * 2 - 1) * 28, 2 + 30 * hash(k, 32), 4 + 62 * hash(k, 33), hash(k, 34), hash(k, 35), hash(k, 36)]), 'p.y += -mod(uT*(.25+.3*aK.x)+aK.y*30.,30.)+15.*aK.y; p += vec3(sin(uT*.3+aK.x*40.),0.,cos(uT*.27+aK.z*40.))*1.2; s = .10+.10*aK.z; vA = .35+.65*pow(.5+.5*sin(uT*1.9+aK.y*50.),3.);', 'vec2 f = abs(u); gl_FragColor = vec4(vec3(1.,.80,.36)*vA*step(max(f.x,f.y),.62)*.9,0.);');
   // every stuff has its own sound under the wheels, a note for each pattern you cross
   let last = '', wait = 0, n = 0; A.tick = (dt, u, y, d) => { const p = Game.player; wait -= dt; if (p.mode !== 'ground' || Math.hypot(p.vel.x, p.vel.z) < 2.5 || y > h(u, d) + 0.6) return; const k = stuff(u, d), g = [2.6, 1.7, 2.3, 2.2, 3.4, 1.6, 1.9][k], id = k + ',' + Math.floor(u / g) + ',' + Math.floor(d / g); if (id === last || wait > 0) return; last = id; wait = 0.12; n++; const st = [0, 2, 4, 7, 4, 2, 6, 9][n % 8]; tone((t, I, pt) => { [() => I.musicbox(t, pt(st, 1), 0.30), () => I.marimba(t, pt(st, 0), 0.34), () => I.glock(t, pt(st, 0), 0.24), () => I.harp(t, pt(st, 0), 0.42), () => I.kalimba(t, pt(st, 0), 0.34), () => I.harp(t, pt(st, 1), 0.34), () => I.vibes(t, pt(st, 0), 0.26, undefined, 0.6)][k](); }); };
+  A.soft = [35];      // (firm.js)
   return A;
 };
 
@@ -15650,6 +15716,7 @@ Gallery.PAINT.schiele = (W, K, S, kit, O, key, c, s) => {
   else { c = mix(c*.5,c*1.15,brush(vec2(f2.x*.5,f2.y*2.5))); c *= lit; }
   c *= .95+.10*vn(f2*vec2(34.,34.))*near+.03;`, { lib: 'float brush(vec2 x) { float e = vn(x*vec2(.9,1.)+vn(x*.7)*1.3), h = vn(vec2(x.x*1.6,x.y*13.))*.62+vn(vec2(x.x*4.,x.y*31.))*.38; return smoothstep(.40,.60,e*.62+h*.50-.06); }', move: ' if (aM > 43.9 && aM < 44.95) { float r = fract(aM); w.xyz += r*r*vec3(.10,.03,.34)*sin(uT*1.5+w.x*.9+w.z*.7)*vec3(1.,-.3,1.); }' });
   let last = 0, wait = 0; A.tick = (dt, u, y, d) => { wait -= dt; const p = Game.player; if (p.mode !== 'ground' || y < h(u, d) + 1.5 || Math.hypot(p.vel.x, p.vel.z) < 2) return; const r = Math.floor(y * 1.6); if (r !== last && wait <= 0) { last = r; wait = 0.14; tone((t, I, pt) => I.marimba(t, pt(((r % 7) + 7) % 7, 0), 0.24)); } };
+  A.soft = [35, 44, 45];      // (firm.js)
   return A;
 };
 
@@ -15701,6 +15768,8 @@ float swell(vec2 g, float t){ return calm(g)*(.62*sin(g.y*.30-t*1.15+.6*sin(g.x*
   c *= grain;`, { lib: LIB, move: ` if (aM > 32.5 && aM < 33.5 && vL.z > 0.) w.y += swell(vL.xz,uT); if (aM > 39.5) { float k = floor(fract(aM)*100.+.5); vec2 b = k < .5 ? vec2(3.5,19.) : k < 1.5 ? vec2(-4.,33.) : vec2(8.,44.); w.y += swell(b,uT); } if (aM > 36.5 && aM < 37.5) w.y += .10*sin(uT*1.3+vL.z*.5+vL.x);@@${LIB}` });
   A.lights(Array.from({ length: 90 }, (_, k) => [-16 + 26 * hash(k, 41), 6 + 14 * hash(k, 42), 14 + 42 * hash(k, 43), hash(k, 44), hash(k, 45), hash(k, 46)]), 'float a = fract(uT*(.10+.08*aK.x)+aK.y); p += vec3(5.*a*sign(aK.z-.3),2.5*a-9.*a*a,2.*(aK.z-.5)*a); s = .05+.10*aK.z; vA = smoothstep(0.,.1,a)*smoothstep(1.,.7,a);', 'gl_FragColor = vec4(vec3(.95,.92,.84)*vA*step(d,.8)*.55,0.);');
   let wait = 0; A.tick = (dt, u, y, d) => { wait -= dt; const p = Game.player, x = clamp((-u - 3) / 20, 0, 1); if (p.mode !== 'ground' || wait > 0) return; const v = Math.hypot(p.vel.x, p.vel.z); if (x > 0.45 && v > 5) { wait = 0.3; const k = Math.floor(x * 12); tone((t, I, pt) => I.harp(t, pt(k, 0), 0.30 + 0.25 * x)); } else if (v > 4) { wait = 0.7; tone((t, I) => I.drops(t, 0.5)); } };
+  A.soft = [35, 36, 40];      // (firm.js)
+  Firm.more('museum', (pl, ox, oz) => { const p = pl.pos, [u, d] = A.loc(p.x, p.z); if (d < 10 || d > 54 || Math.abs(u) > 20) return; for (const B of BOATS) { const x = u - B.u, z = d - B.d, cs = Math.cos(B.a), sn = Math.sin(B.a), l = (x * cs + z * sn) / B.L, v = -x * sn + z * cs; if (Math.abs(l) > 1.08) continue; const w = B.w * (1 - 0.9 * Math.pow(Math.abs(l), 3.2)) + 0.42; if (Math.abs(v) > w || p.y - O[1] > B.y() + deck(B, l) - 0.42) continue; const e = Math.sign(v) || 1, k = e * w - v, U2 = u - sn * k, D2 = d + cs * k, q = A.P(U2, 0, D2), nx = q[0] + O[0] - p.x, nz = q[2] + O[2] - p.z, m = Math.hypot(nx, nz) || 1, into = (pl.vel.x * nx + pl.vel.z * nz) / m; p.x += nx; p.z += nz; if (into < 0) { pl.vel.x -= into * nx / m; pl.vel.z -= into * nz / m; } } });
   return A;
 };
 
@@ -15746,6 +15815,7 @@ Gallery.PAINT.kandinsky = (W, K, S, kit, O, key, c, s) => {
   c = mix(c,c*1.5+vec3(.30,.28,.22),clamp(hit,0.,1.)*.75);`, { lib: 'uniform vec4 uHit[5];', uniforms: { uHit: { value: HIT } } });
   A.lights(Array.from({ length: 60 }, (_, k) => [(hash(k, 51) * 2 - 1) * 28, 1 + 34 * hash(k, 52), 6 + 60 * hash(k, 53), hash(k, 54), hash(k, 55), hash(k, 56)]), 'p += vec3(sin(uT*.11+aK.x*40.),sin(uT*.15+aK.y*40.),cos(uT*.09+aK.z*40.))*2.; s = .12+.30*aK.x*aK.x; vA = .6;', 'float r = sqrt(d); vec3 k = .5+.5*cos(6.283*(vec3(0.,.33,.67)+vK.y)); gl_FragColor = vec4(k*vA*(smoothstep(1.,.92,r)*.28+smoothstep(.12,0.,abs(r-.85))*.5),0.);');
   let cur = -1, nh = 0; A.tick = (dt, u, y, d) => { let b = -1, bd = 1e9; SND.forEach((e, k) => { const v = Math.hypot(u - e[0], d - e[2]); if (v < e[3] && Math.abs(y - e[1]) < 1.3 && v < bd) { bd = v; b = k; } }); if (b === cur) return; cur = b; if (b < 0) return; const e = SND[b]; HIT[nh++ % 5].set(u, y, d, Paint.X.uT.value); tone((t, I, pt) => { const m = pt(e[5] % 15, 0); [() => I.vibes(t, m, 0.5, undefined, 1.4), () => I.marimba(t, m, 0.6), () => I.glock(t, m, 0.4), () => I.trumpet(t, m, 0.3, 0.5), () => I.harp(t, m, 0.6), () => I.bell(t, m, 0.45, undefined, 2.2), () => I.piano(t, [pt(e[5], 0), pt(e[5] + 2, 0)], 0.5, 0.5), () => I.steelpan(t, m, 0.5)][e[4]](); }); };
+  A.soft = [32];      // (firm.js)
   return A;
 };
 
@@ -15797,6 +15867,7 @@ const OCH = '#e0a21e', TAN = '#e8c456', UMB = '#6a2a24', GRY = '#8a1f33', DK = '
   // some planes are papered: dots, stripes, lozenges
   vec3 pat(vec3 c, vec2 x, float h, float id) { float w = h1(vec2(id,31.)); vec3 k = dot(c,vec3(.4,.5,.1)) > .42 ? (w < .5 ? vec3(.48,.09,.17) : vec3(.15,.37,.25)) : (w < .5 ? vec3(.90,.70,.22) : vec3(.93,.86,.66)); float a = w*6.283; x = mat2(cos(a),sin(a),-sin(a),cos(a))*x; if (h < .07) { vec2 g = x*1.5; g.x += .5*mod(floor(g.y),2.); return mix(c,k,smoothstep(.24,.17,length(fract(g)-.5))); } if (h < .11) return mix(c,k,smoothstep(.16,.20,abs(fract(x.x*.9)-.5))); if (h < .15) { vec2 g = vec2(x.x*.55+x.y*.32,x.x*.55-x.y*.32); return mod(floor(g.x)+floor(g.y),2.) < .5 ? c : k; } return c; }` });
   let wait = 0, lx = 0; A.tick = (dt, u, y, d) => { wait -= dt; const p = Game.player; if (p.mode !== 'ground' || y < 0.4 || Math.hypot(p.vel.x, p.vel.z) < 2.5) return; const k = Math.floor((u * 0.5 + d) / 1.9); if (k !== lx && wait <= 0) { lx = k; wait = 0.13; tone((t, I, pt) => I.nylon ? I.nylon(t, pt(((k % 7) + 7) % 7, 0), 0.3) : I.pluck(t, pt(((k % 7) + 7) % 7, 0), 0.3, undefined, 0.8)); } };
+  A.soft = [32];      // (firm.js)
   return A;
 };
 
@@ -15861,6 +15932,7 @@ Gallery.PAINT.rembrandt = (W, K, S, kit, O, key, c, s) => {
   A.lights(Array.from({ length: 120 }, (_, k) => { const l = 40 * hash(k, 71), a = hash(k, 72) * TAU, r = 6.5 * Math.sqrt(hash(k, 73)); return [-28 + 0.8 * l, Math.max(0.5, 18 - 0.46 * l + Math.sin(a) * r), 36.5 - 0.1 * l + Math.cos(a) * r, hash(k, 74), hash(k, 75), hash(k, 76)]; }), 'p += vec3(sin(uT*.13+aK.x*40.),sin(uT*.17+aK.y*40.),cos(uT*.11+aK.z*40.))*1.1; s = .05+.05*aK.x; vA = .25+.75*pow(.5+.5*sin(uT*.8+aK.y*50.),2.);', 'gl_FragColor = vec4(vec3(1.,.82,.45)*vA*pow(max(0.,1.-d),2.)*.9,0.);');
   A.lights(Array.from({ length: 16 }, (_, k) => [23.1 + 1.6 * (hash(k, 81) - 0.5), 2.4, 22 + 3.4 * (hash(k, 82) - 0.5), hash(k, 83), hash(k, 84), 0]), 'float t = fract(uT*(.6+.5*aK.x)+aK.y); p.y += t*3.2; p.x += .3*sin(t*9.+aK.x*20.); s = 1.7*(1.-t*.7); vA = smoothstep(0.,.15,t)*smoothstep(1.,.35,t);', 'gl_FragColor = vec4(mix(vec3(1.,.36,.06),vec3(1.,.78,.30),pow(max(0.,1.-d),2.))*pow(max(0.,1.-d),1.6)*vA*.75,0.);');
   let wait = 0, lk = 0; A.tick = (dt, u, y, d) => { wait -= dt; const p = Game.player, r = Math.hypot(u - SC[0], d - SC[1]); if (p.mode !== 'ground' || r > RO || r < RI || y < 0.3) return; const k = Math.floor(y * 0.9); if (k !== lk && wait <= 0) { lk = k; wait = 0.14; tone((t, I, pt) => I.psalt(t, pt(k % 12, 0), 0.34)); } };
+  A.soft = [38, 4];      // (firm.js)
   return A;
 };
 
@@ -16049,7 +16121,7 @@ void main(){ vec3 p = vW-uO, n = normalize(vN), v = cameraPosition-vW; float D =
     const near = (p, c, s) => { const x = p.x - OQ[0] - c, z = (p.z - OQ[2]) * s; return W.inside !== 'museum' || z < 0 || Math.abs(x) > (z > 12.6 ? 32 : HWF + 2) ? 0 : U.clamp((z - 8.6) / 4, 0, 1); }, ROOMS = [['river', PX[0], -1], ['ink', PX[0], 1], ['shapes', PX[1], -1], ['stilllife', PX[1], 1]];
     Gallery.make(W, K, S, kit, OQ, R); ROOMS.push(...Gallery.PLAN);
     for (const [k, c, s] of ROOMS) W.spots.push({ key: k, x: OQ[0] + c, y: OQ[1], z: OQ[2] + s * (ZF + 30), r: 1, w: 0, f: (p) => near(p, c, s) });
-    return Object.assign(kit.finish(W, S, R, 'museum', { at: [X0 + 5, BY, 0], yaw: Math.PI / 2, exits: [[X0 + 1.2, BY, 0], [X0 + 1.2, 0, 0], [X1 - 1.2, 0, 0, 2]], roof: 62, span: [145, 0, 172, 96] }), { cull: (cam, all) => Gallery.cull(cam, all, OQ), hears: (p) => W.inside === 'museum' ? 1 - Math.max(...ROOMS.map(q => near(p, q[1], q[2]))) : 0 });
+    R.soft = (m) => m >= 39.5 || m >= 32 && m < 33 || m >= 5 && m < 7; return Object.assign(kit.finish(W, S, R, 'museum', { at: [X0 + 5, BY, 0], yaw: Math.PI / 2, exits: [[X0 + 1.2, BY, 0], [X0 + 1.2, 0, 0], [X1 - 1.2, 0, 0, 2]], roof: 62, span: [145, 0, 172, 96] }), { cull: (cam, all) => Gallery.cull(cam, all, OQ), hears: (p) => W.inside === 'museum' ? 1 - Math.max(...ROOMS.map(q => near(p, q[1], q[2]))) : 0 });
   }
   return { make };
 })();
@@ -16459,15 +16531,15 @@ void main(){ vec3 p = vW-uO, n = normalize(vN); float D = distance(vW,cameraPosi
  float g1 = fb(p.xz*.9), g2 = vn(p.xz*vec2(5.,2.4)); vec3 c = vC*(.80+.34*g1)*(.93+.14*g2); c = mix(c,c*vec3(.62,.60,.72),smoothstep(.62,.74,fb(p.xz*.35+7.))*.35*(1.-w.z)); vec2 lc = floor(p.xz*3.4), lf = fract(p.xz*3.4)-.5-(vec2(h1(lc+1.),h1(lc+2.))-.5)*.5; float la = h1(lc+5.)*3.14; lf = vec2(cos(la)*lf.x+sin(la)*lf.y,(cos(la)*lf.y-sin(la)*lf.x)*1.8); float leaf = step(.62,h1(lc))*smoothstep(.30,.25,length(lf))*smoothstep(60.,20.,D); c = mix(c,mix(vec3(.80,.36,.16),vec3(.90,.70,.26),h1(lc+3.)),leaf*w.x*.85*step(-.5,p.y)*smoothstep(26.,30.,length(p.xz))); c = mix(c,vec3(.80,.90,1.)*(1.+.14*g1),w.z*step(-.5,p.y)*smoothstep(.55,.35,n.y)*0.);
  vec3 pa = r*vec3(.60,.47,.32)+w.x*vec3(.67,.58,.46)+w.y*vec3(.80,.66,.45)+w.z*vec3(.78,.88,.95)+w.w*vec3(.76,.54,.38); if (length(p.xz) < 26.) pa = mix(vec3(.74,.67,.56),pa,smoothstep(22.,26.,length(p.xz))); bool deep = p.y < -.7 && w.y > .5; if (deep) pa = vec3(.86,.84,.80); pa *= .90+.20*vn(p.xz*1.7); vec2 q = p.xz*1.5; float jo = deep ? smoothstep(.46,.5,abs(fract(p.x*.45)-.5)) : 0.; pa *= 1.-.25*jo;
  c = mix(pa,c,smoothstep(-.05,.10,d)); c = mix(c,(r*vec3(.42,.52,.30)+w.x*vec3(.58,.54,.50)+w.y*vec3(.92,.86,.74)+w.z*vec3(.95,.98,1.)+w.w*vec3(.90,.70,.46)),smoothstep(-.42,-.34,d)*smoothstep(.06,-.02,d)*.85);
- gl_FragColor = vec4(lit(c*(.35+.65*sh),p,n,D,smoothstep(.5,1.,sh)), .36+dot(n,vec3(.13,.09,.20))*.5); }` }))); }
+ gl_FragColor = vec4(lit(c*(.35+.65*sh),p,n,D,smoothstep(.5,1.,sh)), p.y < -.7 ? .45 : .36+dot(n,vec3(.13,.09,.20))*.5); }` }))); }
     // everything built: rock, planks, rope, metal, bark, ice (R.M above)
     const built = new THREE.ShaderMaterial({ vertexColors: true, uniforms: u, vertexShader: kit.VERT, fragmentShader: `varying vec3 vC, vW, vN; varying float vM;\n${LT}
 void main(){ vec3 p = vW-uO, n = normalize(vN), v = cameraPosition-vW; float D = length(v); v /= D; if (dot(n,v) < 0.) n = -n; vec3 c = vC; float m = vM;
- if (m > 8.5) { vec3 nn = n; float l = .74+.26*max(0.,nn.y)+.10*nn.x; c *= m > 9.5 ? 1.25 : l*(.94+.10*vn(p.xz*vec2(1.3,5.))); gl_FragColor = vec4(mix(c,blue(c,D),smoothstep(6.,40.,D)*step(p.y,-.6)), .36+dot(n,vec3(.13,.09,.20))); return; } if (m > 7.5) c = mix(c,vec3(.62,.86,1.),pow(1.-max(0.,dot(n,v)),3.)*.6); else if (m > 6.5) c *= .74+.42*vn(vec2(atan(n.z,n.x)*7.,p.y*.8+p.x*.3)); else if (m > 5.5) c = c*(.72+.5*smoothstep(-.2,.9,n.y))+vec3(1.)*pow(max(0.,dot(reflect(-v,n),normalize(vec3(-.42,.8,.42)))),20.)*.5; else if (m > 4.5) c *= .96; else if (m > 3.5) c *= .82+.3*vn(p.xy*9.+p.z*9.); else if (m > 2.5) c *= .84+.26*vn(vec2(p.x*2.+p.z*7.,p.z*2.-p.x*7.)*1.2); else if (m > 1.5) { float s = fb(vec2(p.x*.5+p.z*.5,p.y*1.3)); c *= .70+.58*s; float moss = smoothstep(.45,.8,n.y)*smoothstep(.35,.6,fb(p.xz*.7))*step(m,2.5); c = mix(c,vec3(.42,.52,.28),moss*(p.x < 20. ? .7 : 0.)); }
+ if (m > 8.5) { vec3 nn = n; float l = .74+.26*max(0.,nn.y)+.10*nn.x; c *= m > 9.5 ? 1.25 : l*(.94+.10*vn(p.xz*vec2(1.3,5.))); gl_FragColor = vec4(mix(c,blue(c,D),smoothstep(6.,40.,D)*step(p.y,-.6)), p.y < -.7 ? .45 : .36+dot(n,vec3(.13,.09,.20))); return; } if (m > 7.5) c = mix(c,vec3(.62,.86,1.),pow(1.-max(0.,dot(n,v)),3.)*.6); else if (m > 6.5) c *= .74+.42*vn(vec2(atan(n.z,n.x)*7.,p.y*.8+p.x*.3)); else if (m > 5.5) c = c*(.72+.5*smoothstep(-.2,.9,n.y))+vec3(1.)*pow(max(0.,dot(reflect(-v,n),normalize(vec3(-.42,.8,.42)))),20.)*.5; else if (m > 4.5) c *= .96; else if (m > 3.5) c *= .82+.3*vn(p.xy*9.+p.z*9.); else if (m > 2.5) c *= .84+.26*vn(vec2(p.x*2.+p.z*7.,p.z*2.-p.x*7.)*1.2); else if (m > 1.5) { float s = fb(vec2(p.x*.5+p.z*.5,p.y*1.3)); c *= .70+.58*s; float moss = smoothstep(.45,.8,n.y)*smoothstep(.35,.6,fb(p.xz*.7))*step(m,2.5); c = mix(c,vec3(.42,.52,.28),moss*(p.x < 20. ? .7 : 0.)); }
  gl_FragColor = vec4(lit(c,p,n,D,1.), m > 3.5 && m < 5.5 ? .97 : .36+dot(n,vec3(.13,.09,.20))); }` }); R.bake(built);
     // animals and plants: one drawing each
     const live = new THREE.ShaderMaterial({ vertexColors: true, side: THREE.DoubleSide, uniforms: u, vertexShader: Zoo.MOVE, fragmentShader: `varying vec3 vC, vW, vN, vO; varying float vP;\n${LT}\n${Zoo.COAT}
-void main(){ vec3 p = vW-uO, n = normalize(vN); float D = distance(vW,cameraPosition); vec3 c = coat(vC,vO,vP); gl_FragColor = vec4(lit(c,p,n,D,1.), vP < -.5 ? .42 : .36+dot(n,vec3(.13,.09,.20))); }` }); let tri = 0;
+void main(){ vec3 p = vW-uO, n = normalize(vN); float D = distance(vW,cameraPosition); vec3 c = coat(vC,vO,vP); gl_FragColor = vec4(lit(c,p,n,D,1.), p.y < -.7 ? .45 : vP < -.5 ? .42 : .36+dot(n,vec3(.13,.09,.20))); }` }); let tri = 0;
     const KINDS = [], setM = (k, i, x, y, z, ry, rx, rz, s, sy) => { _e.set(rx, ry, rz); _m.compose(_p.set(x, y, z), _q.setFromEuler(_e), _s.set(s, s * sy, s)); _m.toArray(k.M, i * 16); k.R[i] = k.br * s * Math.max(1, sy); };
     for (const key in IN) { const L = IN[key], g = Zoo.MAKE[key](), n = L.length, im = new THREE.InstancedMesh(g, live, n), mv = MV.filter(q => q.key === key); g.computeBoundingSphere(); const k = { im, n, M: new Float32Array(n * 16), R: new Float32Array(n), I: new Float32Array(n * 4), C: new Float32Array(n * 3), br: g.boundingSphere.radius + g.boundingSphere.center.length(), moves: mv.length > 0 }; L.forEach((o, i) => { setM(k, i, o.x, o.y, o.z, o.ry, o.rx, o.rz, o.s, o.sy); k.I.set([o.a, o.ph, o.f, o.g], i * 4); _c.set(o.c); k.C.set([_c.r, _c.g, _c.b], i * 3); });
       g.setAttribute('aI', new THREE.InstancedBufferAttribute(k.I.slice(), 4)); g.setAttribute('aC', new THREE.InstancedBufferAttribute(k.C.slice(), 3)); for (const a of [im.instanceMatrix, g.attributes.aI, g.attributes.aC]) a.setUsage(THREE.DynamicDrawUsage); im.position.set(...OB); im.raycast = () => {}; im.frustumCulled = false; for (const q of mv) q.k = k; KINDS.push(k); R.group.add(im); tri += n * g.attributes.position.count / 3; }
@@ -16488,11 +16560,12 @@ void main(){ vec3 p = vP; float a = atan(p.z/${B}.,p.x/${A}.), q = length(p.xz/v
  gl_FragColor = vec4(c,.97); }`, extensions: { derivatives: true } }), -5); s.position.set(...OB); s.frustumCulled = false; R.group.add(s); }
     // water: the sea, the pools, the fall. (Its alpha leaves the ink's numbers alone)
     const WMIX = { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }, VS = 'varying vec3 vW; varying vec2 vU; void main(){ vU = uv; vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }';
+    let sheet = null;
     { const mat = new THREE.ShaderMaterial(Object.assign({ uniforms: u, vertexShader: VS, fragmentShader: `varying vec3 vW; varying vec2 vU; ${MAPD}\n${LT}
 void main(){ vec3 p = vW-uO, v = cameraPosition-vW; float D = length(v); v /= D; if (p.x > 26. && abs(p.z) < 30. && mapAt(p.xz).g > .5 && length(p.xz-vec2(47.,-49.)) > 12.) discard; vec4 w = where(p.xz); float r = max(0.,1.-dot(w,vec4(1.))); vec2 q = p.xz*.5; float a = fb(q+vec2(uT*.10,uT*.06)), b = fb(q*1.7-vec2(uT*.08,uT*.11)); float li = smoothstep(.045,.0,abs(a-b)); vec3 nt = mix(vec3(1.),vec3(.28,.34,.60),uNight*.8);
  if (v.y < 0.) { gl_FragColor = vec4((vec3(.40,.78,.90)+vec3(.5,.5,.4)*li)*nt,.92); return; }      // (from below: the bright skin of it)
  vec3 c = r*vec3(.20,.42,.34)+w.x*vec3(.22,.40,.44)+w.y*vec3(.10,.54,.68)+w.z*vec3(.20,.60,.76)+w.w*vec3(.46,.44,.30); float f = pow(1.-v.y,3.); c = mix(c,vec3(.72,.86,.94),f*.7)+vec3(.5,.55,.5)*li*.5; gl_FragColor = vec4(c*nt,mix(.72,.92,f)); }` }, WMIX));
-      const add = (x, z, rx, rz, y) => { const g = new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2), m = mesh(g, mat, 3); m.scale.set(rx, 1, rz); m.position.set(OB[0] + x, OB[1] + y, OB[2] + z); R.group.add(m); }; add(SEA[0], SEA[1], SEA[2] + 1.5, SEA[3] + 1.5, SURF); for (const [x, z, q, y] of WATER) add(x, z, q + 0.3, q + 0.3, y);
+      const add = (x, z, rx, rz, y) => { const g = new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2), m = mesh(g, mat, 3); m.scale.set(rx, 1, rz); m.position.set(OB[0] + x, OB[1] + y, OB[2] + z); R.group.add(m); }; add(SEA[0], SEA[1], SEA[2] + 1.5, SEA[3] + 1.5, SURF); sheet = mat; for (const [x, z, q, y] of WATER) add(x, z, q + 0.3, q + 0.3, y);
       const P = [], UV = []; for (const [u0, u1, y0, y1, z0, z1] of fall) { const n = 8, at = (t) => { const s = Math.min(1, t * 1.25); return [U.lerp(z1, z0, Math.sqrt(s)), U.lerp(y1, y0, t * t * 0.6 + t * 0.4)]; }; for (let k = 0; k < n; k++) { const a = at(k / n), b = at((k + 1) / n); for (const [x, q, t] of [[u0, a, k], [u1, a, k], [u1, b, k + 1], [u0, a, k], [u1, b, k + 1], [u0, b, k + 1]]) { P.push(x, q[1], q[0]); UV.push((x - fall[0][0]) / 3.8, t / n); } } }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); const m = mesh(g, new THREE.ShaderMaterial(Object.assign({ uniforms: u, vertexShader: VS, fragmentShader: `varying vec3 vW; varying vec2 vU;\n${LT}\nvoid main(){ float s = fb(vec2(vU.x*9.,vU.y*2.2-uT*1.5)), e = smoothstep(0.,.10,vU.x+(s-.5)*.12)*smoothstep(1.,.90,vU.x+(s-.5)*.12); vec3 c = mix(vec3(.52,.76,.80),vec3(.97,1.,1.),smoothstep(.42,.62,s)); gl_FragColor = vec4(c*mix(vec3(1.),vec3(.4,.46,.7),uNight*.8),e*(.72+.28*s)); }` }, WMIX)), 4); m.position.set(...OB); R.group.add(m); }
     // the tunnel's glass: only its gleam
@@ -16523,14 +16596,15 @@ void main(){ vec3 p = vW-uO, v = cameraPosition-vW; float D = length(v); v /= D;
     const fend = (x, y, z, e) => { let b = null, d = 1e9; for (const q of INT) { const f = (q.x - x) ** 2 + (q.z - z) ** 2 + (q.y + 1.2 - y) ** 2; if (f < d) { d = f; b = q; } } if (!b || d >= e * e) return [x, y, z]; let dx = x - b.x, dy = Math.max(y - b.y - 1.2, 0.8), dz = z - b.z; const l = Math.hypot(dx, dy, dz); return [b.x + dx / l * e, b.y + 1.2 + dy / l * e, b.z + dz / l * e]; };
     const step = (dt) => { clock += dt; for (const q of MV) { q.t += q.v * dt; const p = turn(q, q.t), n = turn(q, q.t + 1.2), dx = n[0] - p[0], dz = n[2] - p[2], l = Math.hypot(dx, dz) || 1; let x = p[0], y = p[1], z = p[2], ry = Math.atan2(dx, dz), rx = 0, rz = 0; if (q.side) { x += dz / l * q.side; z -= dx / l * q.side; }
         if (q.mode === 'land') { y = land(x, z) ?? 0; const y2 = land(x + dx / l * 0.8, z + dz / l * 0.8) ?? y; rx = -Math.atan2(y2 - y, 0.8) * 0.8; if (q.key === 'penguin') { rz = Math.sin(clock * 7.2 + q.t) * 0.13; rx = 0; } } else if (q.mode === 'slide') { y = (land(x, z) ?? 0) + 0.20; rx = Math.PI / 2 - Math.atan2((land(n[0], n[2]) ?? y) - (land(p[0], p[2]) ?? y), l); rz = Math.sin(clock * 3 + q.t) * 0.12; } else { if (q.off) { x += q.off[0] + Math.sin(clock * 0.9 + q.off[0] * 9) * 0.3; y += q.off[1]; z += q.off[2] + Math.cos(clock * 0.8 + q.off[2] * 9) * 0.3; } if (q.key === 'jelly') ry = 0; else rx = q.key === 'penguin' ? Math.PI / 2 - Math.atan2(n[1] - p[1], l) : -Math.atan2(n[1] - p[1], l) * 0.8; if (q.bank) { const m = turn(q, q.t + 5), a2 = Math.atan2(m[0] - n[0], m[2] - n[2]); rz = -U.clamp(Math.atan2(Math.sin(a2 - ry), Math.cos(a2 - ry)), -1, 1) * q.bank; } } if (q.wet && y < SURF) { const e = 3.6 + q.wet, s = fend(x, y, z, e); x = s[0]; y = Math.min(s[1], SURF - 0.15 - q.wet * 0.25); z = s[2]; } if (q.body) q.at = [x, y, z]; setM(q.k, q.i, x, y, z, ry, rx, rz, q.s, 1); } };
-    step(0); R.tick = (dt) => { step(dt); const p = Game.player, x = p.pos.x - OB[0], y = p.pos.y - OB[1], z = p.pos.z - OB[2]; if (p.mode === 'ground' && y > SURF + 0.35) { dry.copy(p.pos); dryYaw = p.yaw; } if (p.mode !== 'grind' && y < SURF - 0.75 && Math.hypot((x - SEA[0]) / SEA[2], (z - SEA[1]) / SEA[3]) < 1 && !TUN.some(q => Math.hypot(q[0] - x, q[2] - z) < 3.1 && y > q[1] - 1.5 && y < q[1] + 3.0)) { Sound.sfx.splash(1.1); p.pos.copy(dry.lengthSq() ? dry : V3(OB[0] - 101, OB[1] + 10, OB[2])); p.pos.y += 0.05; p.vel.set(0, 0, 0); p.yaw = dryYaw; p.mode = 'ground'; Game.cam.snap(p); } };
+    step(0); R.tick = (dt) => { step(dt); if (sheet) sheet.depthWrite = G.camera.position.y > OB[1] + SURF + 0.1;      // (from above the ink follows the water, not what lies under it: corals were a black scribble)
+      const p = Game.player, x = p.pos.x - OB[0], y = p.pos.y - OB[1], z = p.pos.z - OB[2]; if (p.mode === 'ground' && y > SURF + 0.35) { dry.copy(p.pos); dryYaw = p.yaw; } if (p.mode !== 'grind' && y < SURF - 0.75 && Math.hypot((x - SEA[0]) / SEA[2], (z - SEA[1]) / SEA[3]) < 1 && !TUN.some(q => Math.hypot(q[0] - x, q[2] - z) < 3.1 && y > q[1] - 1.5 && y < q[1] + 3.0)) { Sound.sfx.splash(1.1); p.pos.copy(dry.lengthSq() ? dry : V3(OB[0] - 101, OB[1] + 10, OB[2])); p.pos.y += 0.05; p.vel.set(0, 0, 0); p.yaw = dryYaw; p.mode = 'ground'; Game.cam.snap(p); } };
 
     kit.doorway(R, [-108.6, 10, 0], [1, 0], 2.0, 4.6, true); R.M(2); { const P = Array.from({ length: 12 }, (_, k) => { const t = k / 11 * Math.PI; return [-109, 9.4 + Math.sin(t) * 6.4, Math.cos(t) * 4.2]; }); pipe(P, (t) => 1.5 + 0.4 * Math.sin(t * 19), '#9a8874', 8); } wall(-113, 5, -9, -109.2, 30, 9, 'cliff'); R.M(2); R.bake(built);
     // music: the rock, the bridge to it and the ledge have the dome's own; each climate has another, handed over within a few metres of its border
     const hub = (x, y, z) => Math.max(U.clamp((30 - Math.hypot(x, z)) / 7, 0, 1), U.clamp((-82 - x) / 6, 0, 1) * U.clamp((16 - Math.abs(z)) / 6, 0, 1), x < 0 && Math.abs(z) < 3 && y > 6.5 ? 1 : 0), EDGE = [[-Math.PI, -1.72], [-1.72, -0.67], [-0.67, 0.42], [0.42, 1.74], [1.74, Math.PI]];
     const clim = (p, i) => { if (W.inside !== 'biodome') return 0; const x = p.x - OB[0], y = p.y - OB[1], z = p.z - OB[2], h = hub(x, y, z); if (h >= 1) return 0; const a = deg(x, z), r0 = Math.hypot(x, z), [e, f] = EDGE[i], side = (v) => { const d = Math.atan2(Math.sin(a - v), Math.cos(a - v)); return Math.sin(U.clamp(d, -1.57, 1.57)) * r0 / 9 + 0.5; }; return (1 - h) * U.clamp(Math.min(side(e), 1 - side(f)), 0, 1); };
     ['dome_rain', 'dome_wood', 'dome_sea', 'dome_ice', 'dome_sav'].forEach((key, i) => { const a = (EDGE[i][0] + EDGE[i][1]) / 2; W.spots.push({ key, x: OB[0] + Math.cos(a) * 60, y: OB[1], z: OB[2] + Math.sin(a) * 50, r: 1, w: 0, f: (p) => clim(p, i) }); });
-    dbg = { curve, SURF, ROUNDS, KEEP, MV, INT, IN, AIR, S, low, Lh, fend, BODY, TT, KA, KB, KC };
+    dbg = { curve, SURF, ROUNDS, KEEP, MV, INT, IN, AIR, S, low, Lh, fend, BODY, TT, KA, KB, KC }; R.soft = (m) => m >= 4 && m < 7 || m >= 8;
     return Object.assign(kit.finish(W, S, R, 'biodome', { at: [-102, 10.02, 0], yaw: Math.PI / 2, exits: [[-107.6, 10, 0]], roof: 62, span: [0, 0, A + 4, B + 4] }), { cull, hears: (p) => W.inside === 'biodome' ? hub(p.x - OB[0], p.y - OB[1], p.z - OB[2]) : 0 });
   }
 
@@ -18340,6 +18414,8 @@ const BLOOM = (() => { const pos = [], P = (a, t) => new THREE.Vector3(Math.sin(
     const rim = []; for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, q = i % 2 ? 0.74 : 1; rim.push(c.clone().addScaledVector(u, Math.cos(a) * R * q).addScaledVector(v, Math.sin(a) * R * q).addScaledVector(n, 0.07)); }
     for (let i = 0; i < 10; i++) { const A = c, Bq = rim[i], C = rim[(i + 1) % 10]; pos.push(...A.toArray(), ...Bq.toArray(), ...C.toArray()); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); const s = prepShape(g); s.solid = solidInfo(new THREE.IcosahedronGeometry(1, 0), true); return s; })();
+// a clump of leaves, for what climbs: rounded and lumpy, no facets
+const CLUMP = (() => { const g = new THREE.IcosahedronGeometry(1, 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 0.92 + 0.14 * Math.sin(x * 4.1 + 1) * Math.sin(y * 3.7) + 0.10 * Math.sin(z * 5.3 + y * 2); p.setXYZ(i, x * k, y * k, z * k); } g.computeVertexNormals(); const s = prepShape(g); s.solid = solidInfo(new THREE.IcosahedronGeometry(1, 0), true); return s; })();
 // three wild flowers: their stems and blades, and their heads (both sides, seen from below too)
 const WILD = (() => { const st = [], hd = [], tri = (o, a, b, c) => { o.push(...a, ...b, ...c, ...a, ...c, ...b); };
   for (const [x, z, h, tx, tz] of [[0, 0, 0.62, 0.05, 0.1], [0.26, 0.12, 0.46, 0.14, 0.02], [-0.16, 0.24, 0.4, -0.12, 0.08]]) {

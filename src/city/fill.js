@@ -1055,6 +1055,8 @@ const BLOOM = (() => { const pos = [], P = (a, t) => new THREE.Vector3(Math.sin(
     const rim = []; for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, q = i % 2 ? 0.74 : 1; rim.push(c.clone().addScaledVector(u, Math.cos(a) * R * q).addScaledVector(v, Math.sin(a) * R * q).addScaledVector(n, 0.07)); }
     for (let i = 0; i < 10; i++) { const A = c, Bq = rim[i], C = rim[(i + 1) % 10]; pos.push(...A.toArray(), ...Bq.toArray(), ...C.toArray()); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); const s = prepShape(g); s.solid = solidInfo(new THREE.IcosahedronGeometry(1, 0), true); return s; })();
+// a clump of leaves, for what climbs: rounded and lumpy, no facets
+const CLUMP = (() => { const g = new THREE.IcosahedronGeometry(1, 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 0.92 + 0.14 * Math.sin(x * 4.1 + 1) * Math.sin(y * 3.7) + 0.10 * Math.sin(z * 5.3 + y * 2); p.setXYZ(i, x * k, y * k, z * k); } g.computeVertexNormals(); const s = prepShape(g); s.solid = solidInfo(new THREE.IcosahedronGeometry(1, 0), true); return s; })();
 // three wild flowers: their stems and blades, and their heads (both sides, seen from below too)
 const WILD = (() => { const st = [], hd = [], tri = (o, a, b, c) => { o.push(...a, ...b, ...c, ...a, ...c, ...b); };
   for (const [x, z, h, tx, tz] of [[0, 0, 0.62, 0.05, 0.1], [0.26, 0.12, 0.46, 0.14, 0.02], [-0.16, 0.24, 0.4, -0.12, 0.08]]) {

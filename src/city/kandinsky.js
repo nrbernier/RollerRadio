@@ -40,5 +40,6 @@ Gallery.PAINT.kandinsky = (W, K, S, kit, O, key, c, s) => {
   c = mix(c,c*1.5+vec3(.30,.28,.22),clamp(hit,0.,1.)*.75);`, { lib: 'uniform vec4 uHit[5];', uniforms: { uHit: { value: HIT } } });
   A.lights(Array.from({ length: 60 }, (_, k) => [(hash(k, 51) * 2 - 1) * 28, 1 + 34 * hash(k, 52), 6 + 60 * hash(k, 53), hash(k, 54), hash(k, 55), hash(k, 56)]), 'p += vec3(sin(uT*.11+aK.x*40.),sin(uT*.15+aK.y*40.),cos(uT*.09+aK.z*40.))*2.; s = .12+.30*aK.x*aK.x; vA = .6;', 'float r = sqrt(d); vec3 k = .5+.5*cos(6.283*(vec3(0.,.33,.67)+vK.y)); gl_FragColor = vec4(k*vA*(smoothstep(1.,.92,r)*.28+smoothstep(.12,0.,abs(r-.85))*.5),0.);');
   let cur = -1, nh = 0; A.tick = (dt, u, y, d) => { let b = -1, bd = 1e9; SND.forEach((e, k) => { const v = Math.hypot(u - e[0], d - e[2]); if (v < e[3] && Math.abs(y - e[1]) < 1.3 && v < bd) { bd = v; b = k; } }); if (b === cur) return; cur = b; if (b < 0) return; const e = SND[b]; HIT[nh++ % 5].set(u, y, d, Paint.X.uT.value); tone((t, I, pt) => { const m = pt(e[5] % 15, 0); [() => I.vibes(t, m, 0.5, undefined, 1.4), () => I.marimba(t, m, 0.6), () => I.glock(t, m, 0.4), () => I.trumpet(t, m, 0.3, 0.5), () => I.harp(t, m, 0.6), () => I.bell(t, m, 0.45, undefined, 2.2), () => I.piano(t, [pt(e[5], 0), pt(e[5] + 2, 0)], 0.5, 0.5), () => I.steelpan(t, m, 0.5)][e[4]](); }); };
+  A.soft = [32];      // (firm.js)
   return A;
 };

@@ -70,5 +70,6 @@ Gallery.PAINT.schiele = (W, K, S, kit, O, key, c, s) => {
   else { c = mix(c*.5,c*1.15,brush(vec2(f2.x*.5,f2.y*2.5))); c *= lit; }
   c *= .95+.10*vn(f2*vec2(34.,34.))*near+.03;`, { lib: 'float brush(vec2 x) { float e = vn(x*vec2(.9,1.)+vn(x*.7)*1.3), h = vn(vec2(x.x*1.6,x.y*13.))*.62+vn(vec2(x.x*4.,x.y*31.))*.38; return smoothstep(.40,.60,e*.62+h*.50-.06); }', move: ' if (aM > 43.9 && aM < 44.95) { float r = fract(aM); w.xyz += r*r*vec3(.10,.03,.34)*sin(uT*1.5+w.x*.9+w.z*.7)*vec3(1.,-.3,1.); }' });
   let last = 0, wait = 0; A.tick = (dt, u, y, d) => { wait -= dt; const p = Game.player; if (p.mode !== 'ground' || y < h(u, d) + 1.5 || Math.hypot(p.vel.x, p.vel.z) < 2) return; const r = Math.floor(y * 1.6); if (r !== last && wait <= 0) { last = r; wait = 0.14; tone((t, I, pt) => I.marimba(t, pt(((r % 7) + 7) % 7, 0), 0.24)); } };
+  A.soft = [35, 44, 45];      // (firm.js)
   return A;
 };

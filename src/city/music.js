@@ -820,7 +820,7 @@ const Sound = (() => {
       // energy wanders on 8-bar phrases
       if (bar % 8 === 0) for (const k in REC) { const rc = REC[k]; rc.e = U.clamp(rc.e + (rc.r() - 0.5) * 0.5 + (0.6 - rc.e) * 0.2, 0.15, 1); }
     }
-    if (_E.moves) { _E.who = '>' + dom.key; _E.moves.tick(T, t, td); }
+    if (_E.moves) { _E.who = '>' + dom.key + (_E.moves.where ? '@' + _E.moves.where() : ''); _E.moves.tick(T, t, td); }
     // each audible recipe plays its own steps (its own meter: polymeter in the overlaps)
     const total = Object.values(REC).reduce((a, rc) => a + rc.w, 0) || 1, room = MIX.room(R.spots) * (_E.moves && R.grinding ? MIX.GRIND : 1);      // (the band steps back for a busker)
     { let q = 0; for (const k in R.spots) if (k.startsWith('busk_') || k === 'rooftop' || k === 'crag') q = Math.max(q, R.spots[k]); _E.duck = 1 - 0.85 * Math.min(1, q * 1.3); }      // (and its own tune gives way to theirs)

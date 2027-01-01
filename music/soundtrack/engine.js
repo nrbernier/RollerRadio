@@ -265,7 +265,10 @@ const MIX = {
   // how far the band steps back for a spot, when you stand right in it (1: silent)
   ROOM: { biodome: 0.97, dome_rain: 0.97, dome_wood: 0.97, dome_sea: 0.97, dome_ice: 0.97, dome_sav: 0.97, river: 0.97, ink: 0.97, shapes: 0.97, stilllife: 0.97, klimt: 0.97, schiele: 0.97, hokusai: 0.97, kandinsky: 0.97, cubist: 0.97, rembrandt: 0.97, quarry: 0.97, mine: 0.97, crystal: 0.97, castle: 0.95, diner: 0.93, museum: 0.93, baths: 0.97, library: 0.97, opera: 0.96, underground: 0.97, arcade: 0.92, cinema: 0.93, busk_trumpet: 0.5, busk_oud: 0.5, busk_accordion: 0.5, busk_pan: 0.5, busk_flute: 0.5, busk_sax: 0.5, rooftop: 0.5, bandstand: 0.96, carousel: 0.96, march: 0.45, rink: 0.4, fair: 0.4, ferrisride: 0.96, stalls: 0.96, belltower: 0.96, crag: 0.5, glasshouse: 0.96, ship: 0.96, stacks: 0.96, watertower: 0.96, arch: 0.96, lighthouse: 0.96, skydeck: 0.96, site: 0.96, cellar: 0.96, roman: 0.96, minster: 0.97 },
   GRIND: 0.7,      // … and while you grind (3 dB)
-  db(who, k) { const T = MIX.T[who]; return T ? T[k] ?? T._ ?? 0 : 0; },
+  // your moves in places with an instrument of their own ('>business@klimt'): how much louder than that instrument comes by itself, in dB, so that
+  // a grind stands beside the tune there as it does in the street (measured)
+  UP: { klimt: 6.5, schiele: 3, hokusai: 9, cubist: 4, rembrandt: 8, river: 4, ink: 1.5, stilllife: 5.5, shapes: 3, opera: 5.5, ship: 2.5, stacks: 2.5, watertower: 2, skydeck: 4, site: 4.5, roman: 4.5, minster: 10, biodome: -1.5, dome_sea: -3, library: -3, baths: -1.5 },
+  db(who, k) { const at = who.indexOf('@', 1), T = MIX.T[at > 0 ? who.slice(0, at) : who], up = at > 0 ? MIX.UP[who.slice(at + 1)] || 0 : 0; return (T ? T[k] ?? T._ ?? 0 : 0) + up; },
   gain: (who, k) => Math.pow(10, MIX.db(who, k) / 20),
   room(spots) { let r = 1; for (const k in spots) if (MIX.ROOM[k]) r *= 1 - MIX.ROOM[k] * Math.min(1, spots[k]); return r; },
 };
@@ -1097,11 +1100,11 @@ const PIECES = (() => {
   });
 
   // ---------- THE BATHS: trip-hop. A broken beat, a bass like a slow swell, a spy's guitar, a voice without words. C minor ----------
-  piece('baths', { style: 'trip-hop, C minor', key: 60, mode: 'aeolian', r: 0.75, sw: 0.2, ch: (() => { const c = 'C3/Eb3,G3,Bb3,D4', a = 'Ab2/Eb3,G3,Bb3,C4', g = 'G2/F3,B3,D4,Eb4', V = `${c} | ${c} | ${a} | ${g}`; return `${V} | ${V} | ${V} | ${V} | ${a} | Bb2/F3,Ab3,C4,D4 | ${c} | ${c} | F2/Eb3,Ab3,C4,G4 | ${a} | ${g} | G2/F3,Ab3,B3,D4 | ${V} | ${V}`; })() }, () => {
+  piece('baths', { style: 'trip-hop, C minor', key: 60, mode: 'aeolian', r: 0.75, sw: 0.2, ch: (() => { const c = 'C3/Eb3,G3,Bb3,D4', a = 'Ab2/Eb3,G3,Bb3,C4', g = 'G2/F3,B3,D4,Eb4', V = `${c} | ${c} | ${a} | ${g}`; return `${V} | ${V} | ${V} | ${V} | ${a} | Bb2/F3,Ab3,C4,D4 | ${c} | ${c} | F2/Eb3,Ab3,C4,G4 | ${a} | ${g} | G2/F3,G3,B3,D4 | ${V} | ${V}`; })() }, () => {
     const R = `G3:3 Bb3:3 C4:4 r:2 Eb4:2 D4:2 | C4:6 r:4 Bb3:2 G3:4 | Ab3:3 C4:3 Eb4:4 r:2 D4:2 C4:2 | B3:6 r:4 D4:2 G3:4`, V = `r:4 G4:4 Bb4:2 C5:6 | D5:4 C5:4 Bb4:2 G4:6 | r:2 Ab4:2 C5:4 Eb5:6 D5:2 | B4:10 r:6`;
     const S = [...line(`${V} | r:4 G4:4 C5:2 D5:6 | Eb5:6 D5:2 C5:2 Bb4:6 | C5:4 Eb5:4 D5:2 C5:6 | B4:4 D5:4 G4:6 r:2 | Eb5:8 C5:4 Eb5:4 | F5:8 D5:6 r:2 | G5:6 F5:2 Eb5:4 D5:4 | C5:12 r:4 | Ab5:6 G5:2 F5:4 C5:4 | Eb5:8 G5:4 Eb5:4 | D5:6 F5:2 D5:4 B4:4 | G4:12 r:4 | ${V}`, 8)];
     add('haze', 'lead', S); add('ep', 'lead', oct([...line(R), ...line(R, 4)], 12)); add('ep', 'second', oct([...line(R, 8), ...line(R, 12), ...line(R, 28)], 12));
-    add('ep', 'chord', work(([p, l, b, n]) => [[0, n, 7], [10, n, 4, 0.6]])); add('strings', 'chord', bars(work(([p, l, b, n]) => [[0, n.map(m => m + 12), l * 0.98]]), 16, 28)); add('vibes', 'second', bars(work(([p, l, b, n]) => [[6, n[3] + 12, 3], [9, n[2] + 12, 3, 0.7], [14, n[1] + 12, 2, 0.5]]), 4, 32));
+    add('ep', 'chord', work(([p, l, b, n]) => [[0, n, 7], [10, n, 4, 0.6]])); add('strings', 'chord', bars(work(([p, l, b, n]) => [[0, n.map(m => m + 12).filter(m => !n.some(q => Math.abs(q - m) === 1)), l * 0.98]]), 16, 28)); add('vibes', 'second', bars(work(([p, l, b, n]) => [[6, n[3] + 12, 3], [9, n[2] + 12, 3, 0.7], [14, n[1] + 12, 2, 0.5]]), 4, 32));
     add('sub', 'bass', work(([p, l, b]) => [[0, up(b, 36), 5], [6, up(b, 36), 1.5, 0.7], [10, up(b, 36) + (b % 12 === 0 ? -2 : 0), 3, 0.85], [14, up(b, 36), 1.6, 0.7]])); add('upright', 'bass', work(([p, l, b]) => [[0, up(b, 36), 4], [6, up(b, 36), 1.5, 0.6], [14, up(b, 36), 1.5, 0.6]]));
     const D = (s, x) => [...beat(s, 0, 24), ...beat(s, 28, 32), ...(x ? beat(x, 24, 28) : [])]; add('kick', 'drum', D('X..x......X.....|X......x..X..x..')); add('snare', 'drum', D('....X..-.-..X..-|....X..-.-..X.x.')); add('hat', 'drum', D('x.o.x.oox.o.x.o-', 'x...o...x...o...')); add('crackle', 'fx', beat('o-.o.-o..-.o-..o|.o-..o.-o..-.o.-')); add('drops', 'fx', beat('................|...........o....', 0, 32));
   });
@@ -1223,7 +1226,7 @@ const PIECES = (() => {
 
   // ---------- THE MUSEUM'S FOUR PAINTINGS, each with its own (museum.js) ----------
   // By the river: a slow waltz as they wrote them in Paris about 1900, chords with their sevenths and ninths sliding side by side. D major
-  piece('river', { style: 'valse lente, D major', key: 62, mode: 'major', bar: 6, r: 7 / 16, ch: (() => { const D = 'D2/F#3,A3,C#4,E4', G = 'G2/F#3,A3,B3,D4', E = 'E2/G3,B3,D4,F#4', A = 'A2/G3,C#4,E4,F#4', F = 'F#2/E3,A3,C#4,E4', B = 'B2/A3,C#4,D#4,F#4', b = 'Bb2/F3,A3,C4,D4', C = 'C3/E3,Bb3,D4,G4'; return [D, D, G, G, E, A, D, B, D, D, F, B, E, A, D, D, b, b, C, C, 'A2/G3,B3,C4,E4', 'D3/F#3,A3,C4,E4', G, 'G2/F3,Bb3,D4,E4', D, G, F, B, E, A, D, D].join(' | '); })() }, () => {
+  piece('river', { style: 'valse lente, D major', key: 62, mode: 'major', bar: 6, r: 7 / 16, ch: (() => { const D = 'D2/F#3,A3,C#4,E4', G = 'G2/F#3,A3,B3,D4', E = 'E2/G3,B3,D4,E4', A = 'A2/G3,C#4,E4,F#4', d = 'D2/F#3,A3,B3,E4', F = 'F#2/E3,A3,C#4,E4', B = 'B2/A3,C#4,D#4,F#4', b = 'Bb2/F3,A3,C4,D4', C = 'C3/E3,Bb3,D4,G4'; return [D, D, G, G, E, A, D, B, D, D, F, B, E, A, d, d, b, b, C, C, 'A2/G3,B3,C4,E4', 'D3/F#3,A3,C4,E4', G, 'G2/F3,Bb3,D4,E4', D, G, F, B, E, A, d, d].join(' | '); })() }, () => {
     const M = line(`A5:3 F#5:1 E5:1 C#5:1 | E5:5 r:1 | B5:3 A5:1 F#5:1 D5:1 | F#5:5 r:1 | G5:2 F#5:1 E5:1 D5:1 B4:1 | C#5:2 E5:2 F#5:2 | A5:4 F#5:2 | D#5:3 F#5:1 A5:2
       | A5:3 F#5:1 E5:1 C#5:1 | E5:4 F#5:1 A5:1 | C#6:3 B5:1 A5:1 E5:1 | D#5:2 F#5:2 B5:2 | D6:3 B5:1 G5:1 E5:1 | C#5:2 E5:1 G5:1 F#5:2 | D5:5 r:1 | r:6
       | r:6 | r:6 | r:6 | r:2 G5:0.5 Bb5:0.5 D6:0.5 C6:0.5 Bb5:1 G5:1 | r:6 | r:6 | r:6 | r:2 Bb5:1 G5:1 E5:1 D5:1
@@ -1271,7 +1274,7 @@ const PIECES = (() => {
 
   // ---------- THE NEW WING ----------
   // The golden garden: Vienna about 1900, a slow song for strings that leans on every note but the last. E major, with a good deal that isn't
-  piece('klimt', { style: 'late romantic song for strings, E major', key: 64, mode: 'major', bar: 8, r: 0.42, ch: (() => { const V = 'E2/G#3,B3,E4 | C#3/G#3,B3,E4 | A2/G#3,C#4,E4 | B2/F#3,A3,D#4 | G#2/F#3,B3,D#4 | C#3/F3,B3,G#4 | F#2/E3,A3,C#4 | B2/D#3,A3,F#4 | C3/E3,B3,G4 | A2/E3,C4,F#4 | B2/E3,G#3,B3 | G#2/F#3,C4,D#4 | C#3/E3,B3,D#4 | F#2/E3,A#3,G#4 | F#2/E3,A3,C#4 | B2/D#3,A3,C4'; return V + ' | ' + V; })() }, () => {
+  piece('klimt', { style: 'late romantic song for strings, E major', key: 64, mode: 'major', bar: 8, r: 0.42, ch: (() => { const V = 'E2/G#3,B3,E4 | C#3/G#3,B3,D#4 | A2/E3,A3,C#4 | B2/F#3,A3,D#4 | G#2/F#3,B3,D#4 | C#3/F3,B3,G#4 | F#2/E3,A3,C#4 | B2/D#3,A3,F#4 | C3/E3,B3,G4 | A2/E3,C4,F#4 | B2/E3,G#3,B3 | G#2/F#3,C4,D#4 | C#3/E3,B3,D#4 | F#2/E3,A#3,G#4 | F#2/E3,A3,C#4 | B2/D#3,A3,C4'; return V + ' | ' + V; })() }, () => {
     const M = line(`B4:2 G#5:4 F#5:1 E5:1 | D#5:3 E5:1 C#5:4 | C#5:2 A5:4 G#5:1 F#5:1 | F#5:2 E5:2 D#5:2 C#5:2 | D#5:2 B5:4 A#5:1 B5:1 | B5:1 A5:1 G#5:2 F5:4 | A5:3 G#5:1 F#5:2 C#5:2 | E5:2 D#5:2 C#5:1 D#5:1 F#5:2
       | G5:4 E5:2 D5:1 B4:1 | C5:2 F#5:4 E5:2 | G#5:6 F#5:1 E5:1 | D#5:2 F#5:1 A5:1 G#5:2 C5:2 | E5:2 D#5:2 C#5:2 G#5:2 | A#5:4 G#5:2 E5:2 | A5:2 C#6:4 B5:1 A5:1 | G#5:2 F#5:2 D#5:2 C5:2`);
     const K = line(`E4:4 B4:4 | G#4:6 F#4:2 | E4:4 C#5:4 | A4:4 B4:2 A4:2 | B4:6 D#5:2 | F4:4 G#4:4 | C#5:4 A4:4 | A4:6 D#5:2 | E5:4 B4:4 | A4:4 C5:4 | B4:4 E5:4 | F#4:4 D#5:4 | B4:6 G#4:2 | E4:4 C#5:4 | E5:4 A4:4 | A4:4 F#4:4`);
@@ -2214,7 +2217,7 @@ const Sound = (() => {
       // energy wanders on 8-bar phrases
       if (bar % 8 === 0) for (const k in REC) { const rc = REC[k]; rc.e = U.clamp(rc.e + (rc.r() - 0.5) * 0.5 + (0.6 - rc.e) * 0.2, 0.15, 1); }
     }
-    if (_E.moves) { _E.who = '>' + dom.key; _E.moves.tick(T, t, td); }
+    if (_E.moves) { _E.who = '>' + dom.key + (_E.moves.where ? '@' + _E.moves.where() : ''); _E.moves.tick(T, t, td); }
     // each audible recipe plays its own steps (its own meter: polymeter in the overlaps)
     const total = Object.values(REC).reduce((a, rc) => a + rc.w, 0) || 1, room = MIX.room(R.spots) * (_E.moves && R.grinding ? MIX.GRIND : 1);      // (the band steps back for a busker)
     { let q = 0; for (const k in R.spots) if (k.startsWith('busk_') || k === 'rooftop' || k === 'crag') q = Math.max(q, R.spots[k]); _E.duck = 1 - 0.85 * Math.min(1, q * 1.3); }      // (and its own tune gives way to theirs)
@@ -2664,6 +2667,7 @@ const MOVES = (() => {
   // ---------- state ----------
   const G = { on: false, end: null, n: 0, seed: 0, voice: 'rail', h: 0, inv: false, i0: -1, scr: null };
   const M = { q: [], pushK: 0, pushT: -9, airN: 0, airTricks: 0, L: 0, last: '' };
+  const where = () => { const sp = E.R.spots || {}; for (const k in PLACE) if ((sp[k] || 0) > 0.5) return k; return ''; };
   const cur = () => {
     const S = STYLE[E.dom.key] || STYLE.park, sp = E.R.spots || {};
     for (const k in PLACE) if ((sp[k] || 0) > 0.5) return Object.assign({}, S, PLACE[k]);
@@ -2832,7 +2836,7 @@ const MOVES = (() => {
     for (const k in STYLE) if (E.KIT[k]) { E.KIT[k].oldLead = E.KIT[k].oldLead || E.KIT[k].lead; }
   }
   function useLeads(on) { for (const k in STYLE) if (E.KIT[k]) E.KIT[k].lead = on ? (t, m, v, dur) => STYLE[k].lead(t, m, v, dur || 0.2, false) : E.KIT[k].oldLead; }
-  return { STYLE, PLACE, FIG, G, M, install, useLeads, tick, grindStart, grindEnd, trick, land, push, jump, pitch };
+  return { where, STYLE, PLACE, FIG, G, M, install, useLeads, tick, grindStart, grindEnd, trick, land, push, jump, pitch };
 })();
 if (typeof module !== 'undefined') module.exports = MOVES;
 

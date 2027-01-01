@@ -45,7 +45,7 @@ float ln(float x, float w){ float a = fwidth(x)+.0001; return 1.-smoothstep(w-a*
   const PLAN = [['klimt', 162, -1], ['schiele', 162, 1], ['hokusai', 226, -1], ['kandinsky', 226, 1], ['cubist', 290, -1], ['rembrandt', 290, 1]];
   const PAINT = {};
   function make(W, K, S, kit, O, hall) {
-    lands.length = 0; for (const [k, c, s] of PLAN) { const A = PAINT[k](W, K, S, kit, O, k, c, s); A.R.group.visible = false; hall.group.add(A.R.group); }
+    lands.length = 0; for (const [k, c, s] of PLAN) { const A = PAINT[k](W, K, S, kit, O, k, c, s); A.R.group.visible = false; hall.group.add(A.R.group); const soft = new Set(A.soft || []); for (const m of A.R.baked) Firm.add('museum', m, (v) => soft.has(Math.floor(v + 0.001))); }
     const was = W.innerLand; W.innerLand = (x, z, out) => { if (z < O[2] + 120 && z > O[2] - 120) { for (const L of lands) { const [u, d] = L.A.loc(x, z); if (u < L.u0 || u > L.u1 || d < L.d0 || d > L.d1) continue; const y = L.h(u, d); if (out) { const e = 0.25, a = (L.h(u + e, d) - L.h(u - e, d)) / (2 * e), b = (L.h(u, d + e) - L.h(u, d - e)) / (2 * e); out[0] = -L.A.s * a; out[1] = L.A.s * b; } return y + O[1]; } return null; } return was ? was(x, z, out) : null; }; W.innerHit = W.innerHit || { terrain: true, slope(x, z, out) { out[0] = out[1] = 0; W.innerLand(x, z, out); return out; } };
   }
   const near = (p, O, c, s) => { const x = p.x - O[0] - c, z = (p.z - O[2]) * s; return z < 0 || Math.abs(x) > (z > ZF ? 32 : HWF + 2) ? 0 : clamp((z - 8.6) / 4, 0, 1); };

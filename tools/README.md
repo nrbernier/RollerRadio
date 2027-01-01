@@ -18,6 +18,7 @@ Chrome path is `/usr/bin/google-chrome` with SwiftShader; change it in the scrip
 | `aud_sfxan.py` | loudness of each interaction sound vs the music (with `audio_sfx.json`) |
 | `aud_spec.py seg…` | spectrograms with the loudness curve |
 | `solids.py [out.json]` | every visible upright surface at body height: does the player skate through it? (the game's own physics, 0.5 m samples). Spots biggest first, by kind (bucket + colour), invisible walls; passable-on-purpose list in `solids_ok.json`. To see why a part got no collider: load the page with `window.SOLID_DEBUG = [x, z, r]` set first (console lines `solid …`) |
+| `inside.py [rooms] [starts]` | indoors: does a skater going about at random pass through anything that is drawn? By room and place |
 | `roam.py [step] [secs] [seed] [x0 z0 x1 z1]` | sends a robot skater off from every corner of the map (or of a rectangle) without drawing, many times faster than real time: traps, falls through the ground, body or camera inside things, gathered by place. About 5,000 starts a minute |
 | `ground.py [min_area] [out.json]` | upward surfaces you see but don't stand on: for every drawn floor, is the ground the game gives you there at the same height? Also finds places where the drawn ground has a hole |
 | `farpeek.py [step] [reach]` | far copies (always drawn, also near by) that stick out of the real thing: looks at every one from close up, level with it |

@@ -183,7 +183,7 @@ void main(){ vec3 p = vW-uO, n = normalize(vN), v = cameraPosition-vW; float D =
     const near = (p, c, s) => { const x = p.x - OQ[0] - c, z = (p.z - OQ[2]) * s; return W.inside !== 'museum' || z < 0 || Math.abs(x) > (z > 12.6 ? 32 : HWF + 2) ? 0 : U.clamp((z - 8.6) / 4, 0, 1); }, ROOMS = [['river', PX[0], -1], ['ink', PX[0], 1], ['shapes', PX[1], -1], ['stilllife', PX[1], 1]];
     Gallery.make(W, K, S, kit, OQ, R); ROOMS.push(...Gallery.PLAN);
     for (const [k, c, s] of ROOMS) W.spots.push({ key: k, x: OQ[0] + c, y: OQ[1], z: OQ[2] + s * (ZF + 30), r: 1, w: 0, f: (p) => near(p, c, s) });
-    return Object.assign(kit.finish(W, S, R, 'museum', { at: [X0 + 5, BY, 0], yaw: Math.PI / 2, exits: [[X0 + 1.2, BY, 0], [X0 + 1.2, 0, 0], [X1 - 1.2, 0, 0, 2]], roof: 62, span: [145, 0, 172, 96] }), { cull: (cam, all) => Gallery.cull(cam, all, OQ), hears: (p) => W.inside === 'museum' ? 1 - Math.max(...ROOMS.map(q => near(p, q[1], q[2]))) : 0 });
+    R.soft = (m) => m >= 39.5 || m >= 32 && m < 33 || m >= 5 && m < 7; return Object.assign(kit.finish(W, S, R, 'museum', { at: [X0 + 5, BY, 0], yaw: Math.PI / 2, exits: [[X0 + 1.2, BY, 0], [X0 + 1.2, 0, 0], [X1 - 1.2, 0, 0, 2]], roof: 62, span: [145, 0, 172, 96] }), { cull: (cam, all) => Gallery.cull(cam, all, OQ), hears: (p) => W.inside === 'museum' ? 1 - Math.max(...ROOMS.map(q => near(p, q[1], q[2]))) : 0 });
   }
   return { make };
 })();

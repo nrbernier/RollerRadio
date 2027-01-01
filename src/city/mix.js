@@ -52,7 +52,10 @@ const MIX = {
   // how far the band steps back for a spot, when you stand right in it (1: silent)
   ROOM: { biodome: 0.97, dome_rain: 0.97, dome_wood: 0.97, dome_sea: 0.97, dome_ice: 0.97, dome_sav: 0.97, river: 0.97, ink: 0.97, shapes: 0.97, stilllife: 0.97, klimt: 0.97, schiele: 0.97, hokusai: 0.97, kandinsky: 0.97, cubist: 0.97, rembrandt: 0.97, quarry: 0.97, mine: 0.97, crystal: 0.97, castle: 0.95, diner: 0.93, museum: 0.93, baths: 0.97, library: 0.97, opera: 0.96, underground: 0.97, arcade: 0.92, cinema: 0.93, busk_trumpet: 0.5, busk_oud: 0.5, busk_accordion: 0.5, busk_pan: 0.5, busk_flute: 0.5, busk_sax: 0.5, rooftop: 0.5, bandstand: 0.96, carousel: 0.96, march: 0.45, rink: 0.4, fair: 0.4, ferrisride: 0.96, stalls: 0.96, belltower: 0.96, crag: 0.5, glasshouse: 0.96, ship: 0.96, stacks: 0.96, watertower: 0.96, arch: 0.96, lighthouse: 0.96, skydeck: 0.96, site: 0.96, cellar: 0.96, roman: 0.96, minster: 0.97 },
   GRIND: 0.7,      // … and while you grind (3 dB)
-  db(who, k) { const T = MIX.T[who]; return T ? T[k] ?? T._ ?? 0 : 0; },
+  // your moves in places with an instrument of their own ('>business@klimt'): how much louder than that instrument comes by itself, in dB, so that
+  // a grind stands beside the tune there as it does in the street (measured)
+  UP: { klimt: 6.5, schiele: 3, hokusai: 9, cubist: 4, rembrandt: 8, river: 4, ink: 1.5, stilllife: 5.5, shapes: 3, opera: 5.5, ship: 2.5, stacks: 2.5, watertower: 2, skydeck: 4, site: 4.5, roman: 4.5, minster: 10, biodome: -1.5, dome_sea: -3, library: -3, baths: -1.5 },
+  db(who, k) { const at = who.indexOf('@', 1), T = MIX.T[at > 0 ? who.slice(0, at) : who], up = at > 0 ? MIX.UP[who.slice(at + 1)] || 0 : 0; return (T ? T[k] ?? T._ ?? 0 : 0) + up; },
   gain: (who, k) => Math.pow(10, MIX.db(who, k) / 20),
   room(spots) { let r = 1; for (const k in spots) if (MIX.ROOM[k]) r *= 1 - MIX.ROOM[k] * Math.min(1, spots[k]); return r; },
 };

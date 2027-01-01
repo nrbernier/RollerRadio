@@ -46,5 +46,6 @@ const OCH = '#e0a21e', TAN = '#e8c456', UMB = '#6a2a24', GRY = '#8a1f33', DK = '
   // some planes are papered: dots, stripes, lozenges
   vec3 pat(vec3 c, vec2 x, float h, float id) { float w = h1(vec2(id,31.)); vec3 k = dot(c,vec3(.4,.5,.1)) > .42 ? (w < .5 ? vec3(.48,.09,.17) : vec3(.15,.37,.25)) : (w < .5 ? vec3(.90,.70,.22) : vec3(.93,.86,.66)); float a = w*6.283; x = mat2(cos(a),sin(a),-sin(a),cos(a))*x; if (h < .07) { vec2 g = x*1.5; g.x += .5*mod(floor(g.y),2.); return mix(c,k,smoothstep(.24,.17,length(fract(g)-.5))); } if (h < .11) return mix(c,k,smoothstep(.16,.20,abs(fract(x.x*.9)-.5))); if (h < .15) { vec2 g = vec2(x.x*.55+x.y*.32,x.x*.55-x.y*.32); return mod(floor(g.x)+floor(g.y),2.) < .5 ? c : k; } return c; }` });
   let wait = 0, lx = 0; A.tick = (dt, u, y, d) => { wait -= dt; const p = Game.player; if (p.mode !== 'ground' || y < 0.4 || Math.hypot(p.vel.x, p.vel.z) < 2.5) return; const k = Math.floor((u * 0.5 + d) / 1.9); if (k !== lx && wait <= 0) { lx = k; wait = 0.13; tone((t, I, pt) => I.nylon ? I.nylon(t, pt(((k % 7) + 7) % 7, 0), 0.3) : I.pluck(t, pt(((k % 7) + 7) % 7, 0), 0.3, undefined, 0.8)); } };
+  A.soft = [32];      // (firm.js)
   return A;
 };
