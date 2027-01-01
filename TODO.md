@@ -246,6 +246,7 @@ Found and fixed: every pitched roof in the city was drawn inside out and turned 
 - [x] Lift checked in play: you come out on the deck behind your skater, looking down the stripe at the RAMP sign (the camera used to face you at both ends).
 - [x] Museum, new wing: six more paintings to ride (golden garden, town on the dark river, great wave, circles that sound when touched, cubist café table, philosopher's room), each with its own tune and grind sounds; a second way out at the far end
 - [x] River town painting redrawn: crooked houses with hand-drawn lines and dry brushwork; café table in yellow, burgundy and green
+- [x] Museum, new wing: a ribbon of bent plywood down the hall to ride (hump, two-turn coil and slide, two strands that plait)
 
 ## Compact city: still to place
 - Docks and lakeshore along the new shore (they still follow the old one; the lakeshore's pier things sit in
