@@ -75,7 +75,7 @@ vec3 lit(vec3 c, vec3 p, vec3 n, float D, float cut){ vec4 w = where(p.xz); floa
   // ============================================================
   function make(W, K, S, kit) {
     prep(); const R = kit.maker(W, K, S, OB, [1, 1, 1]), { quad, wall, tube, cyl, floor, rail } = R, { NOISE, ADD, mesh, lights } = kit, r = U.rng(1992), X = Paint.X, G1 = { glow: 1 };
-    W.innerLand = (x, z, out) => { const y = Math.abs(x - OB[0]) > 130 || Math.abs(z - OB[2]) > 95 ? null : land(x - OB[0], z - OB[2], out); return y === null ? null : y + OB[1]; }; W.innerHit = HIT;
+    const landWas = W.innerLand; W.innerLand = (x, z, out) => { const y = Math.abs(x - OB[0]) > 130 || Math.abs(z - OB[2]) > 95 ? null : land(x - OB[0], z - OB[2], out); return y === null ? landWas ? landWas(x, z, out) : null : y + OB[1]; }; W.innerHit = { terrain: true, slope(x, z, out) { out[0] = out[1] = 0; W.innerLand(x, z, out); return out; } }; void HIT;
     const box = (a, b, c, d, e, f, col, o = {}) => R.box(a, b, c, d, e, f, col, Object.assign({ glow: 1 }, o)), pipe = (P, q, col, n = 5, o = {}) => tube(P, q, col, Object.assign({ n, glow: 1 }, o)), Lh = (x, z) => land(x, z) ?? 0;
     // ---------- shade under the trees, on the map ----------
     const shade = (x, z, q, k = 0.4) => { const sx = NX * CELL / MW, sz = NZ * CELL / MH; for (let j = Math.max(0, Math.floor((z - q - Z0) / sz)); j < Math.min(MH, (z + q - Z0) / sz); j++) for (let i = Math.max(0, Math.floor((x - q - X0) / sx)); i < Math.min(MW, (x + q - X0) / sx); i++) { const d = Math.hypot(X0 + (i + 0.5) * sx - x, Z0 + (j + 0.5) * sz - z) / q; if (d < 1) { const c = (j * MW + i) * 4 + 2; MAP[c] = Math.min(MAP[c], 255 * (1 - k * (1 - sm(0.45, 1, d)))); } } };

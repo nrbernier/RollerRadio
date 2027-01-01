@@ -4,11 +4,11 @@
 // until the page is closed, or until you ask for it with the button at the foot of the page: it never cuts a tune short.
 const CACHE = 'downtone-soundtrack', FILES = {
 "index.html": {
-"sha": "ca59ec8b9c66d70c97045f2fde2bf67f16ccd3a35efd71714bf895de5e214a0d",
+"sha": "f8c5f3c9aa36808ac2fac6f9c22f5d550e4c3c0cf2bf84ff617b62949d372ba2",
 "type": "text/html; charset=utf-8"
 },
 "engine.js": {
-"sha": "dcc95b3fea3298c11d78d8e77ea0b0c6ded55448d43b3bfa398407e2eb60f279",
+"sha": "e3f7d7c04337e884942f2931063e351e21e2e714bd9d95f2926a58de828ea1b8",
 "type": "text/javascript"
 },
 "soundtrack.webmanifest": {
@@ -99,6 +99,10 @@ const CACHE = 'downtone-soundtrack', FILES = {
 "sha": "00c1e29fdf9fe46886ae297f01fe94fb71e209882cdd03a2180bec03772a875c",
 "type": "image/jpeg"
 },
+"img/cubist.jpg": {
+"sha": "85fa50059daa331389cf4c7b402741429aa30226dd9db0b0951cc92e484f8b35",
+"type": "image/jpeg"
+},
 "img/dawn.jpg": {
 "sha": "033ee10daee12a3fc5bf753c8e3b4e622f75b780b274962c405c32b6dd40299e",
 "type": "image/jpeg"
@@ -175,8 +179,20 @@ const CACHE = 'downtone-soundtrack', FILES = {
 "sha": "509ac72af7659884ef481a8a2b005511b5ab319876c1ec40af3cf55f5564e1f7",
 "type": "image/jpeg"
 },
+"img/hokusai.jpg": {
+"sha": "6eb3cc2a1d33248d60f9d4a869398211d1daa9ef308a9cf9fa8028daf5808983",
+"type": "image/jpeg"
+},
 "img/ink.jpg": {
 "sha": "012d43f67eaa02d1a00b1aca5d3863f0f561a62c2f8a74234fd176cf7d0638fc",
+"type": "image/jpeg"
+},
+"img/kandinsky.jpg": {
+"sha": "3a4339f88db69966f3b11d64802f872a36417c973cbb49e8a6f5526f48aa35a9",
+"type": "image/jpeg"
+},
+"img/klimt.jpg": {
+"sha": "0a5f2df5cf934df80ae609361f21b19a4b770ba0c3c77536043375dcaf5189d3",
 "type": "image/jpeg"
 },
 "img/library.jpg": {
@@ -307,6 +323,10 @@ const CACHE = 'downtone-soundtrack', FILES = {
 "sha": "620156c92e76cac05dd4687c475b6d116e9899fdd771f23ceb40ffc508a7d8ad",
 "type": "image/jpeg"
 },
+"img/rembrandt.jpg": {
+"sha": "1f2dbc2560c58a172dd94fcd4604751f8094512550bb195bbe3c353c3febd597",
+"type": "image/jpeg"
+},
 "img/rink.jpg": {
 "sha": "6a378a24ed77bcc4ac1f718aa572b787f21b285888c8f77a3735dd5d457fa0c3",
 "type": "image/jpeg"
@@ -321,6 +341,10 @@ const CACHE = 'downtone-soundtrack', FILES = {
 },
 "img/roof.jpg": {
 "sha": "e8ed127f947bc2e1135d59dbc0da14a6512d83045a4043beb7d85df957957a22",
+"type": "image/jpeg"
+},
+"img/schiele.jpg": {
+"sha": "d46dbaef8ca95f66f478a5fd2b7d3825c6ba8b6f48673fe5cd6705b912b8897d",
 "type": "image/jpeg"
 },
 "img/shapes.jpg": {

@@ -844,7 +844,7 @@ const Sound = (() => {
       for (const k in R.spots) { let w = R.spots[k]; const own = OWN.has(k) || PIECES.has(k); if (own && k !== top) continue; if (!own) w *= 1 - tw; if (w <= 0.03) continue; _E.who = '@' + k; if (PIECES.has(k)) PIECES.play(k, c, w, _E, dom.key); if (SPOTS[k]) SPOTS[k](c, w); } _E.who = '~';
       if (R.train > 0.5 && ds % 2 === 0) I.clack(t, (ds === 0 ? 0.5 : 0.3) * R.train);
       const gc = { t, ds, di, dsd: dstep * td };
-      if (!_E.moves) { grindStep(gc); comboStep(gc); } if (!(Math.max(...['underground', 'mine', 'crystal', 'biodome', 'dome_rain', 'dome_wood', 'dome_sea', 'dome_ice', 'dome_sav', 'ink', 'shapes', 'stilllife'].map(k => R.spots[k] || 0)) > 0.5)) birdsong(gc);
+      if (!_E.moves) { grindStep(gc); comboStep(gc); } if (!(Math.max(...['underground', 'mine', 'crystal', 'biodome', 'dome_rain', 'dome_wood', 'dome_sea', 'dome_ice', 'dome_sav', 'ink', 'shapes', 'stilllife', 'klimt', 'schiele', 'hokusai', 'kandinsky', 'cubist', 'rembrandt'].map(k => R.spots[k] || 0)) > 0.5)) birdsong(gc);
       try { SONGS.step(gc, dbar); _E.who = '~'; if (_E.weather) _E.weather.step(gc, dbar); if (typeof Ambience !== 'undefined') Ambience.crickets(gc); } catch (e) { console.warn('songs', e); }
       // night: a soft pad under the places that have no bed of their own
       if (ds === 0 && di % (4 * dom.beats * 2) === 0 && R.night > 0.3 && !(R.sky > 0.5) && floorW < 0.5 && !['lake', 'obs', 'park'].includes(dom.key) && !dom.isNight) I.pad(t, chord(3, 0), dstep * td * 4 * dom.beats * 2, R.night * 0.5, musicOut, 0.7);
@@ -968,8 +968,9 @@ const Sound = (() => {
     // the world as an instrument
     touch(kind, i = 0) {
       quant((t) => {
-        const ct = chord(4, 1), m = ct[i % 4];
+        const ct = chord(4, 1), m = ct[(i | 0) % 4];
         switch (kind) {
+          case 'tone': i(t, I); break;      // (the painted rooms: gallery.js)
           case 'lamp': I.glock(t, m - 12, 0.5); break;
           case 'lantern': I.kalimba(t, m, 0.6); break;
           case 'plank': I.woodblock(t, deg((i % 3) * 2, 1), 0.5); break;

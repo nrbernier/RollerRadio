@@ -244,6 +244,7 @@ Found and fixed: every pitched roof in the city was drawn inside out and turned 
   autonomous pass above). Still plain: the suburb's garden houses stand at random on open grass, away from any lane.
 - [x] Wide empty lawn south of the old town between the roads (about x 100–160, z −250) (an orchard).
 - [x] Lift checked in play: you come out on the deck behind your skater, looking down the stripe at the RAMP sign (the camera used to face you at both ends).
+- [x] Museum, new wing: six more paintings to ride (golden garden, town on the dark river, great wave, circles that sound when touched, cubist café table, philosopher's room), each with its own tune and grind sounds; a second way out at the far end
 
 ## Compact city: still to place
 - Docks and lakeshore along the new shore (they still follow the old one; the lakeshore's pier things sit in
