@@ -250,6 +250,7 @@ Found and fixed: every pitched roof in the city was drawn inside out and turned 
 - [x] Ducking: a cap on a chimney or a wall's coping is no ceiling; lines that run into a roof or a deck end there; canal ropes clear the roofs under them; the painting rooms' lines too
 - [x] Review of the last days' work: indoors everything drawn is solid (firm.js), clashes in three tunes taken out, grinds as loud as the music in every place, rose garden's beds above the paving, blossom trees, log and pipe piles solid, calm water in the biodome
 - [x] Docks lit to work by at night (floodlight masts, lamps under the container crane, plain dock lamps without banners), the minster's stained glass seen from outside, the workshops' end walls in the canals (cart doors, windows, espaliers)
+- [x] Old town revised, Lausanne in mind: the hill 13 m higher, a gorge beside it with a stream, a lane and workshops (vallon.js), a two-tier stone bridge 36 m tall with a gallery half way, covered wooden stairs out of the valley and up to the church terrace, a church with a lantern tower, a castle with four turrets, dormers, new plaster and tile colours (cite.js, roofs.js)
 
 ## Compact city: still to place
 - Docks and lakeshore along the new shore (they still follow the old one; the lakeshore's pier things sit in

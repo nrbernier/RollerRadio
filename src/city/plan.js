@@ -107,7 +107,7 @@ const PLAN = {
   districts: [
     { key: 'park', name: 'Forest', ctrl: [[-760, -800], [-254, -770], [-226, -470], [-258, -266], [-318, -30], [-392, 170], [-530, 236], [-760, 236]] },
     { key: 'obs', name: 'Observatory', ctrl: circlePts(-56, -640, 105, 9, 0.08) },
-    { key: 'oldtown', name: 'Old town', ctrl: [[40, -580], [212, -662], [515, -612], [590, -410], [548, -262], [388, -150], [270, -150], [200, -220], [40, -380]] },
+    { key: 'oldtown', name: 'Old town', ctrl: [[40, -580], [212, -662], [500, -690], [596, -640], [616, -420], [592, -300], [520, -252], [388, -150], [270, -150], [200, -220], [40, -380]] },
     { key: 'business', name: 'Downtown', ctrl: [[-236, -184], [0, -198], [196, -182], [214, -20], [208, 178], [0, 212], [-206, 202], [-246, 0]] },
     { key: 'market', name: 'Market', ctrl: [[254, -86], [530, -80], [596, 66], [494, 206], [325, 222], [214, 100], [214, -28]] },
     { key: 'canals', name: 'Canals', ctrl: [[-640, 252], [-141, 230], [212, 268], [222, 350], [150, 462], [40, 470], [-353, 455], [-640, 402]] },
@@ -158,7 +158,7 @@ const PLAN = {
   // hidden spots: local changes to the music, nothing to collect
   spots: [
     { key: 'glasshouse', at: [-472, -584] },      // (west of the cable car's line: the gondolas used to pass through its roof)
-    { key: 'belltower',  at: [344, -450] },
+    { key: 'belltower',  at: [368, -456] },
     { key: 'rooftop',    at: [136, 166.5] },      // (clear of the cross street at z 138: the car park stood right on it)
     { key: 'cellar',     at: [522, 170] },
     { key: 'arch',       at: [90, 400] },       // where the main street crosses the canal (set exactly below)
@@ -257,6 +257,7 @@ function landH(x, z) {
   h += gauss(Math.hypot(x + 130, z + 330), 120) * 9;                              // the vineyard spur (sunny side faces south)
   h += gauss(Math.hypot(x + 706, (z - 302) * 0.8), 58) * 21;                       // the hill the canal tunnels under
   h += gauss(Math.hypot(x + 312, z + 822), 78) * 50;                              // the mountain above the forest, where the quarry is cut
+  h = Vallon.land(x, z, h);                                                        // (the old town's hill higher, and the gorge beside it)
   // the edge of the world: hills all round (outside the city); they rise, then roll
   const ex = Math.max(0, Math.abs(x) - 620), en = Math.max(0, -730 - z);
   h += edgeRise(ex, 110, 320) + edgeRise(en, 120, 310);

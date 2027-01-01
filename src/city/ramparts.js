@@ -29,7 +29,7 @@ const Ramparts = (() => {
   const V = (p, d, y) => [p.x + p.nx * d, y, p.z + p.nz * d];
 
   function build(H) {
-    prep(); const { K, W, B, F, S } = H, r = U.rng(1066), OW = OLDWALL, STONE = '#c6b79c', DRESS = '#ddd0b6', TILE = '#b8553a', SLATE = '#5a6474', OAK = '#6a4a34', PLASTER = '#e8dcc2', Nn = { outlineT: 0, edges: false }, thin = { outlineT: 0.03, edges: false }, gates = OW.gates, tow = TOWERS.map(t => t[0]);
+    prep(); const { K, W, B, F, S } = H, r = U.rng(1066), OW = OLDWALL, STONE = '#b9b79d', DRESS = '#d6d4bc', TILE = '#945c4a', SLATE = '#5a6474', OAK = '#6a4a34', PLASTER = '#e8dcc2', Nn = { outlineT: 0, edges: false }, thin = { outlineT: 0.03, edges: false }, gates = OW.gates, tow = TOWERS.map(t => t[0]);
     const deco = (f) => { B.noSolid++; f(); B.noSolid--; }, M = (x, y, z, ry = 0) => new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z);
     const tri = (T, a, b, c, d, out) => { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2]; if ((uy * vz - uz * vy) * out[0] + (uz * vx - ux * vz) * out[1] + (ux * vy - uy * vx) * out[2] > 0) T.push(...a, ...b, ...c, ...a, ...c, ...d); else T.push(...a, ...c, ...b, ...a, ...d, ...c); };
     const add = (T, colour, kind, per = 18 * 36) => { for (let o = 0; o < T.length; o += per) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(T.slice(o, o + per), 3)); g.computeVertexNormals(); g.userData.wedge = true; B.add(g, null, colour, kind, { outlineT: 0, edges: false, solid: false }); } };

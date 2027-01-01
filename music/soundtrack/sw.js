@@ -4,7 +4,7 @@
 // until the page is closed, or until you ask for it with the button at the foot of the page: it never cuts a tune short.
 const CACHE = 'downtone-soundtrack', FILES = {
 "index.html": {
-"sha": "f8c5f3c9aa36808ac2fac6f9c22f5d550e4c3c0cf2bf84ff617b62949d372ba2",
+"sha": "b212eaeba52ccbd16bd24b20bcb21e2fde12b2b434f20a33c6bbc5c9a18dce9c",
 "type": "text/html; charset=utf-8"
 },
 "engine.js": {
@@ -40,7 +40,7 @@ const CACHE = 'downtone-soundtrack', FILES = {
 "type": "image/jpeg"
 },
 "img/bell.jpg": {
-"sha": "ebc0011496c9ca90adf4eee74b2889cb265d154ef833ef00ae628d5d313939e9",
+"sha": "c44cec9cdcb8d94e526b7fc3cffda2da45a93fae3e9090779eac11858cf33dc0",
 "type": "image/jpeg"
 },
 "img/biodome.jpg": {
@@ -260,7 +260,7 @@ const CACHE = 'downtone-soundtrack', FILES = {
 "type": "image/jpeg"
 },
 "img/n_oldtown.jpg": {
-"sha": "ce63cd71ca83ad424d2bf93a4b438638cd8f9e8904125e8dc98fb81e6c056e6d",
+"sha": "02ac9d26c956491ba0ac72f8958082d9df5a8cba6da7d02a74e9762244902651",
 "type": "image/jpeg"
 },
 "img/n_park.jpg": {
@@ -304,7 +304,7 @@ const CACHE = 'downtone-soundtrack', FILES = {
 "type": "image/jpeg"
 },
 "img/p_oldtown.jpg": {
-"sha": "e009f15fe4db46d9298551dbf337ec343873d4bce22bf146f86c7d7b23e7e41b",
+"sha": "910c9ed09014730deac68c440c64833707a89f4ab6dab46949d08f4213c4fdc7",
 "type": "image/jpeg"
 },
 "img/p_park.jpg": {
@@ -380,7 +380,7 @@ const CACHE = 'downtone-soundtrack', FILES = {
 "type": "image/jpeg"
 },
 "img/st_old.jpg": {
-"sha": "a71401a759d840ea5d3e82014fafa56c17d34f5a03f1ccdc0b13e7d657355a87",
+"sha": "9234db68e7132853f109cab06e0b9f5f6c426d92d1823a3debd5f3364ce20219",
 "type": "image/jpeg"
 },
 "img/stacks.jpg": {

@@ -52,8 +52,8 @@ function cragShape(x, z, nat) {
 const SITE = [-227, -101, -129, -1];                 // the building site: one downtown block
 const TOWER = { x: 70, z: -429, block: [21, -479, 119, -379], deckH: 96 };      // deckH: the sky deck's height over the plaza (nothing in the city may reach it)
 const OLD_PADS = [                                   // the old town's open places on its hill: [x, z, half-size, kind]
-  [424, -642, 20, 'church'], [252, -514, 16, 'play'], [364, -372, 15, 'well'], [482, -470, 17, 'court'],
-  [150, -486, 15, 'garden'], [520, -558, 15, 'boules'], [430, -604, 16, 'fountain'], [530, -330, 15, 'play'], [120, -566, 15, 'garden'],
+  [424, -642, 20, 'church'], [252, -514, 16, 'play'], [354, -386, 15, 'well'], [584, -500, 17, 'court'],
+  [150, -486, 15, 'garden'], [578, -586, 15, 'boules'], [430, -604, 16, 'fountain'], [594, -366, 15, 'play'], [120, -566, 15, 'garden'],
 ]
 const placeRects = () => [SITE, TOWER.block];
 const inPlace = (x0, z0, x1, z1) => placeRects().some(r => x1 > r[0] && x0 < r[2] && z1 > r[1] && z0 < r[3]);
@@ -76,7 +76,7 @@ function prepRelief() {
   const mean = (r) => (cityHeight(r[0], r[1]) + cityHeight(r[2], r[1]) + cityHeight(r[0], r[3]) + cityHeight(r[2], r[3])) / 4;
   SITE.y = mean(SITE); flattenRect([SITE[0] + 8, SITE[1] + 8, SITE[2] - 8, SITE[3] - 8], SITE.y, 10, 'set');
   TOWER.y = cityHeight(TOWER.x, TOWER.z + 24); flattenRect([TOWER.x - 24, TOWER.z - 24, TOWER.x + 24, TOWER.z + 26], TOWER.y, 14, 'set');
-  Roman.prep(flattenRect);
+  Roman.prep(flattenRect); Vallon.prep(flattenRect);
   // the glasshouse too (it stood level on a slope: one end hung 4 m in the air, the other was sunk to its roof)
   { const [gx, gz] = PLAN_REAL.places.glasshouse; flattenRect([gx - 17, gz - 28, gx + 17, gz + 28], cityHeight(gx, gz), 16, 'set'); }
   // the old town's squares and playgrounds sit on little terraces

@@ -32,7 +32,6 @@ const Faubourg = (() => {
 
   function build(H) {
     const { K, W, B, F, S } = H, r = U.rng(5077), put = H.put, SH = H.SH, roofs = W.roofsHill = [], vendors = [], PK = Port.kit(H, r), { panel, archBand, cornice, pyramid, pine, plane, olive, cypress, fruit, ring, deco, fine } = PK;
-    H.line([[393, -367], [470, -300], [520, -280]], 4);      // (the old town's lane, laid later: kept clear)
     H.patch([228, -132, 549, -89.4], '#cdbb98', 'walk', 0.045); for (const L of LANES) if (!L.own) groundRibbon(B, L.p, L.w + 2.6, '#cdbb98', 'walk', 0.06, 3);      // (stone up to the walls)
     for (const L of LANES) if (!L.own) H.path(L.p, L.w, QU[L.q].lane, 'cobble'); H.path([[300, -334], [300, -329]], 5.5, QU.haut.lane, 'cobble'); H.path([[327, -87], [349, -87]], 4.5, QU.bas.lane, 'cobble');
     for (const [k, c, kind] of [['parvis', '#d8c8a6', 'tiles'], ['lavoir', '#cfbf9f', 'cobble'], ['puits', '#cbbd9e', 'cobble'], ['piazza', '#d8c8a6', 'tiles'], ['boules', '#c2a878', 'gravel']]) H.patch(PLACES[k], c, kind, 0.075);
@@ -92,7 +91,7 @@ const Faubourg = (() => {
       else fine(() => { for (const b of [2.2, 3.8, 5.4, 7.0, 8.6]) for (let a = 1.4; a < 20; a += 1.05) put(SH.ICO, x0 + a, y + 0.24, z0 + b, 0.5, 0.32, 0.42, r() < 0.5 ? '#8f78c4' : '#a48cd2', 'vine', 0); });
       if (kind === 1) for (const b of [2.4, 5.0, 7.6]) W.boxes.push({ x0: x0 + 1.4, y0: y, z0: z0 + b - 0.24, x1: x0 + 20, y1: y + 1.0, z1: z0 + b + 0.24, tag: 'ledge' }); H.reserve([x0, z0, x1, z1]); }
     // the old town's lanes that used to stop in the grass: on to the aqueduct's spring, to the theatre, to the road down into town
-    for (const P of [[[566, -390], [592, -366], [600, -340], [600, -324]], [[516, -281], [538, -262], [553, -236], [558, -208], [574, -190], [592, -196]], [[62, -400], [46, -372], [44, -340], [62, -302], [106, -262]], [[152, -302], [136, -300], [118, -302]]]) { const Q = smoothPath(P, 4); H.path(Q, 5, '#c6b692', 'walk'); H.line(Q, 3.2); }
+    for (const P of [[[553, -323], [576, -317], [601, -322]], [[511, -262], [526, -248], [545, -232], [558, -208], [574, -190], [592, -196]], [[62, -400], [46, -372], [44, -340], [62, -302], [106, -262]], [[152, -302], [136, -300], [118, -302]]]) { const Q = smoothPath(P, 4); H.path(Q, 5, '#c6b692', 'walk'); H.line(Q, 3.2); }
     H.path([[441, -250], [440.5, -222], [441, -180], [440, -152]], 2, '#c8b48c', 'gravel');
 
     // ---------- fields to the east, where the town thins out ----------

@@ -74,7 +74,7 @@ function districtKit(K, S, F) {
       H.put(H.SH.BOX, cx, yy + ch / 2, cz, 0.8, ch, 0.8, cc, 'plain', 0.04);
       H.put(H.SH.BOX, cx, yy + ch + 0.08, cz, 1.0, 0.16, 1.0, '#3a3530', 'plain', 0.02);
     }
-    if (H.put && rr() < 0.35) {
+    if (H.put && kind !== 'oldhouse' && rr() < 0.35) {
       // a dormer window on one slope
       const t = 0.3 + rr() * 0.4, sd = rr() < 0.5 ? -1 : 1, w = 1.6;
       const dx = ra ? U.lerp(x0, x1, t) : (sd < 0 ? x0 + (x1 - x0) * 0.28 : x1 - (x1 - x0) * 0.28), dz = ra ? (sd < 0 ? z0 + (z1 - z0) * 0.28 : z1 - (z1 - z0) * 0.28) : U.lerp(z0, z1, t);
@@ -335,6 +335,7 @@ async function buildDistricts(K, S, F, step) {
   X('hill', Roman.build);
   X('hill', Arsenal.build);
   await step('stacking the old town', 0.48);
+  X('hill', Vallon.build);
   X('hill', Faubourg.build);
   X('oldtown', buildOldTown, fillOldTown);
   await step('unloading the docks', 0.56);

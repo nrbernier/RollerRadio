@@ -71,7 +71,7 @@ function planMetro() {
     st.under = st.under || under[st.i];
     if (st.under) for (let d = -half; d <= half; d++) under[(st.i + d + N) % N] = true;
     let g = st.under ? 1e9 : -1e9; for (let d = -half; d <= half; d++) g = st.under ? Math.min(g, ground[(st.i + d + N) % N]) : Math.max(g, ground[(st.i + d + N) % N]);
-    st.y = st.under ? g - 10 : g + METRO.clear - 1 + (METRO_LIFT[st.key] || 0);
+    st.y = st.under ? g - 10 - (st.key === 'hilltop' ? 6 : 0) : g + METRO.clear - 1 + (METRO_LIFT[st.key] || 0);
     for (let d = -half; d <= half; d++) fixed[(st.i + d + N) % N] = st.y;
   }
   // street crossings: the line is pinned well under the street (which then bridges the cutting) or well over it

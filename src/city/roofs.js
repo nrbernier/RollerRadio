@@ -7,12 +7,12 @@
 // ============================================================
 const SHADES = ['#c4523a', '#e8b84a', '#3e8f86', '#d9779a', '#4a6aa0', '#f2efe6', '#8a5a9e', '#6aa04a', '#e4572e', '#2f8f9d'];
 // the old town's five quarters: each has its own colours and its own mix of houses, so you can tell where you are
-const OLD_Q = [
-  { key: 'bell', at: [330, -444], walls: ['#f2d7c0', '#e8c8a0', '#f4ecd8', '#e8b8a8', '#f0e0a0'], roofs: ['#b85a3a', '#a04a32', '#b8643f'], trim: '#6a5a4a', types: ['gable', 'gable', 'timber', 'terrace', 'gable', 'stepped'] },
-  { key: 'church', at: [430, -540], walls: ['#e8c87a', '#f0d890', '#e0b060', '#f4e4b0', '#d9a860'], roofs: ['#8a4a3a', '#7a4030', '#9a5a44'], trim: '#6a4a2a', types: ['gable', 'steep', 'stepped', 'gable', 'terrace', 'steep'] },
-  { key: 'upper', at: [190, -560], walls: ['#d8d4c8', '#c8c4b8', '#e4e0d4', '#b8b4a8', '#cfc8b8'], roofs: ['#5a6272', '#6a6a7a', '#4a5260'], trim: '#4a4a52', types: ['stone', 'steep', 'tower', 'stone', 'gable', 'steep'] },
-  { key: 'east', at: [500, -380], walls: ['#c8d8e0', '#d9e0c8', '#c8dcd0', '#b8d0d8', '#e0e8d8'], roofs: ['#9a5a44', '#8a5040', '#a86a4a'], trim: '#4a5a5a', types: ['gable', 'timber', 'timber', 'terrace', 'gable', 'tower'] },
-  { key: 'west', at: [140, -440], walls: ['#f0c8c0', '#f4dcd4', '#e8b0a8', '#f6e8e0', '#e0c0d0'], roofs: ['#c8703f', '#b85a3a', '#d08050'], trim: '#7a4a4a', types: ['gable', 'terrace', 'stepped', 'gable', 'timber', 'terrace'] },
+const OLD_Q = [      // (warm creams, pale ochres, the grey-green of the local sandstone; brown-red tiles; green and grey shutters)
+  { key: 'bell', at: [330, -444], walls: ['#efe4c8', '#e6d8b4', '#f4ecd8', '#dccfa8', '#e9dcc0', '#cfcfb6'], roofs: ['#96604e', '#8a5646', '#a06a54'], trim: '#a9a98e', types: ['gable', 'gable', 'steep', 'gable', 'stone', 'steep'] },
+  { key: 'church', at: [430, -540], walls: ['#ead9a8', '#efe2c0', '#dcc894', '#f2e8cc', '#d8c8a0'], roofs: ['#8a5646', '#7d4e42', '#945e4c'], trim: '#a39c80', types: ['gable', 'steep', 'gable', 'terrace', 'steep'] },
+  { key: 'upper', at: [190, -560], walls: ['#d4d3c0', '#c4c6b0', '#e0dcc8', '#b9bca6', '#cdc8b2'], roofs: ['#7d5a50', '#8a6256', '#6f5a54'], trim: '#8f927a', types: ['stone', 'steep', 'tower', 'stone', 'gable', 'steep'] },
+  { key: 'east', at: [560, -450], walls: ['#e6dfc6', '#d6d8c0', '#efe6cc', '#cdd2c0', '#e2d4ae'], roofs: ['#8f5c4c', '#845244', '#9c6652'], trim: '#9aa088', types: ['gable', 'steep', 'gable', 'timber', 'gable', 'terrace'] },
+  { key: 'west', at: [140, -440], walls: ['#eed8c4', '#f2e4d2', '#e2c4b0', '#f0e8d8', '#dccab8'], roofs: ['#9a6450', '#8c5848', '#a46e58'], trim: '#a08f78', types: ['gable', 'terrace', 'steep', 'gable', 'timber', 'gable'] },
 ];
 const oldQ = (x, z) => OLD_Q.reduce((b, q) => Math.hypot(q.at[0] - x, q.at[1] - z) < Math.hypot(b.at[0] - x, b.at[1] - z) ? q : b);
 const shuffled = (r, a) => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
@@ -113,7 +113,7 @@ function oldHouse1(H, x0, z0, x1, z1, r, o) {
   else {
     c.rise = o.rise ?? (type === 'steep' ? 4.4 : 2.4) + r() * 1.5; c.slopeX = o.slopeX ?? (w < d);
     H.roof(x0, z0, x1, z1, bb.top, c.rise, rc, c.slopeX, col, 'oldhouse');
-    roofRidge(H, c, type === 'stepped' ? col : null);
+    roofRidge(H, c, type === 'stepped' ? col : null); if (Paint.on) Cite.dormers(H, c, col, rc);
     if (type === 'timber') timbers(H, c);
   }
   if (o.front) {

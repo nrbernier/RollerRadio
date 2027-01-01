@@ -11,8 +11,9 @@ function buildOldTown(H) {
   // quarter's edge (the walled town inside is laid out by buildWalledTown)
   const RC = OLDWALL.c, ring = (a) => [RC[0] + Math.cos(a) * 132, RC[1] + Math.sin(a) * 103], gate = (a) => [RC[0] + Math.cos(a) * (OLDWALL.rx + 4), RC[1] + Math.sin(a) * (OLDWALL.rz + 4)];
   const lanes = [];
-  for (const a of OLDWALL.gates) lanes.push([gate(a), ring(a)]);
-  lanes.push([ring(-Math.PI / 4), [470, -580], [520, -600], [556, -560], [570, -480], [562, -400]], [ring(Math.PI / 8), [520, -400], [570, -390]], [ring(Math.PI / 4), [470, -300], [520, -280]],
+  for (const a of OLDWALL.gates) lanes.push([gate(a), ring(a)]); lanes.push([ring(0), [452, -440]], [[540, -440], [555, -440]]);
+  // (in the east: one lane round the head of the valley, along the hill on the other side and down to the theatre; one over the bridge)
+  lanes.push([ring(-Math.PI / 4), [428, -556], [444, -590], [447, -650], [462, -700], [505, -736], [546, -712], [562, -660], [556, -600], [556, -520], [555, -440], [556, -380], [552, -322]],
     [ring(-Math.PI * 3 / 4), [140, -560], [90, -580]], [ring(Math.PI * 7 / 8), [110, -410], [60, -400]], [ring(Math.PI * 3 / 4), [170, -330], [150, -300]]);
   const R = PLAN.byKey.oldtown.rect;
   // the open places: each is reserved, and joined to the nearest lane by a side lane
@@ -27,16 +28,6 @@ function buildOldTown(H) {
   // the square
   const sqR = [sq[0] - 26, sq[1] - 24, sq[0] + 26, sq[1] + 24];
   H.patch(sqR, '#c9b79a', 'walk', 0.085); H.reserve(sqR);
-  // the bell tower in the square's corner
-  const tx = sq[0] + 14, tz = sq[1] - 12, ty = terrainAt(tx, tz);
-  K.box(tx - 3.5, ty - 1, tz - 3.5, tx + 3.5, ty + 18, tz + 3.5, '#e8dcc4', 'brick', { outlineT: 0.12 });
-  for (const [cx, cz] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) K.box(tx + cx - 0.5, ty + 18, tz + cz - 0.5, tx + cx + 0.5, ty + 23, tz + cz + 0.5, '#e8dcc4', 'brick', { outlineT: 0.06 });
-  B.box(tx - 3.8, ty + 23, tz - 3.8, tx + 3.8, ty + 23.8, tz + 3.8, '#c9b89a', 'plain', { outlineT: 0.06 });
-  B.add(new THREE.ConeGeometry(5.6, 7, 4), new THREE.Matrix4().makeRotationY(Math.PI / 4).setPosition(tx, ty + 27.3, tz), '#7a5a4a', 'roof', { outlineT: 0.1 });
-  K.sphere(tx, ty + 20.4, tz, 1.4, '#b88a3a', { outline: 0.06, seg: 12, sy: 1.1 });
-  F.box(tx - 3.5, ty - 1, tz - 3.5, tx + 3.5, ty + 23, tz + 3.5, '#e8dcc4'); F.add(new THREE.ConeGeometry(5.2, 7, 4), new THREE.Matrix4().makeRotationY(Math.PI / 4).setPosition(tx, ty + 27, tz), '#7a5a4a');
-  W.bell = { x: tx, y: ty, z: tz };
-  H.spot('belltower', tx, tz + 6, 22, { inner: 11 });
   // the square: a little fountain, café tables, pigeons
   const fx = sq[0] - 8, fz = sq[1] + 6, fy = terrainAt(fx, fz);
   K.cyl(fx, fy - 0.2, fz, 3, 0.7, '#b8a88c', { outline: 0.06, seg: 16 }); K.cyl(fx, fy + 0.44, fz, 2.7, 0.08, '#6fb7d8', { outline: 0, seg: 16 });       // (the basin holds water)
@@ -48,7 +39,7 @@ function buildOldTown(H) {
   (W.pigeonSpots = W.pigeonSpots || []).push([sq[0], sq[1] + 10, 10]);
   for (const [bx, bz] of [[sq[0] - 22, sq[1]], [sq[0] + 22, sq[1] + 6]]) H.bench(bx, bz, false, { view: true });
   H.busker('trumpet', sq[0] - 6, sq[1] - 16, 0);
-  buildWalledTown(H, r);
+  Cite.reserve(H); buildWalledTown(H, r); Cite.build(H);
   for (const L of lanes) { H.path(L, 7, '#b8a88c', 'walk'); H.line(L, 3.5); }
   for (const L of links) { H.path(L, 5, '#b8a88c', 'walk'); H.line(L, 2.6); }
   W.oldLanes = lanes.concat(links, W.oldLanesIn || []);
@@ -237,7 +228,7 @@ function buildWalledTown(H, r) {
   const lanes = [
     [gx(Math.PI), [cx0, cz0], gx(0)], [gx(-Math.PI / 2), [cx0, cz0], gx(Math.PI / 2)],
     [[cx0 - 100, LZ[0]], [cx0 + 100, LZ[0]]],
-    [[LX[0], cz0 - 80], [LX[0], cz0 + 80]], [[LX[2], cz0 - 80], [LX[2], cz0 + 80]],
+    [[LX[0], cz0 - 80], [LX[0], cz0 + 80]], [[LX[2], cz0 - 80], [LX[2], LZ[0]]], [[LX[2], cz0], [LX[2], cz0 + 80]],
   ];
   const clip = (L) => { const out = []; let cur = []; for (let i = 0; i < L.length - 1; i++) { const [ax, az] = L[i], [bx, bz] = L[i + 1], n = Math.ceil(Math.hypot(bx - ax, bz - az) / 3); for (let k = 0; k <= n; k++) { const p = [U.lerp(ax, bx, k / n), U.lerp(az, bz, k / n)]; if (oldWallIn(p[0], p[1], 3)) cur.push(p); else if (cur.length) { out.push(cur); cur = []; } } } if (cur.length) out.push(cur); return out.filter(c => c.length > 1); };
   W.oldLanesIn = [];
@@ -259,7 +250,7 @@ function buildWalledTown(H, r) {
       if (ok && H.clearOf(x0 + 0.15, z0 + 0.15, x1 - 0.15, z1 - 0.15, 0)) {        // (neighbours touch)
         const q = oldQ((x0 + x1) / 2, (z0 + z1) / 2), types = q.types.filter(t => t !== 'tower' && t !== 'terrace');
         const tall = r() < 0.1;
-        oldHouse(H, x0, z0, x1, z1, r, { front, shop: 0.3, type: pick(r, types.length ? types : ['gable']), slopeX: !alongX ? false : true, h: tall ? 9.5 + r() * 2 : 5.8 + r() * 3, jetty: r() < 0.6 });
+        oldHouse(H, x0, z0, x1, z1, r, { front, shop: 0.3, type: pick(r, types.length ? types : ['gable']), slopeX: !alongX ? false : true, h: tall ? 12.5 + r() * 2 : 8.2 + r() * 3.4, jetty: r() < 0.2 });
       }
       a += w;
     }
@@ -287,7 +278,7 @@ function buildWalledTown(H, r) {
     const hx = ew ? d / 2 : w / 2, hz = ew ? w / 2 : d / 2, x0 = cx - hx, z0 = cz - hz, x1 = cx + hx, z1 = cz + hz;
     if (![[x0, z0], [x1, z0], [x0, z1], [x1, z1]].every(([x, z]) => oldWallIn(x, z, 2.6)) || !H.clearOf(x0 + 0.15, z0 + 0.15, x1 - 0.15, z1 - 0.15, 0)) continue;
     const q = oldQ(cx, cz), types = q.types.filter(t => t !== 'tower' && t !== 'terrace');
-    oldHouse(H, x0, z0, x1, z1, r, { front: ew ? (Math.cos(a) > 0 ? 'w' : 'e') : (Math.sin(a) > 0 ? 'n' : 's'), shop: 0.2, type: pick(r, types.length ? types : ['gable']), slopeX: !ew, h: 5.8 + r() * 3, jetty: r() < 0.5 });
+    oldHouse(H, x0, z0, x1, z1, r, { front: ew ? (Math.cos(a) > 0 ? 'w' : 'e') : (Math.sin(a) > 0 ? 'n' : 's'), shop: 0.2, type: pick(r, types.length ? types : ['gable']), slopeX: !ew, h: 7.6 + r() * 3, jetty: r() < 0.2 });
   }
   // lamps on the lanes
   // ROOF ROUTES: across the lanes, where the houses either side stand about as high, a plank from eave to eave
