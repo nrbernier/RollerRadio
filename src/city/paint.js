@@ -621,14 +621,15 @@ void main(){ vec3 cur=texture2D(tN,vUv).rgb, m1=vec3(0.), m2=vec3(0.); float z=1
   const project = (c, M) => M.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse);
   // the nearest lamps, faded in and out as the choice changes
   function lamps(p) {
-    const L = []; for (const l of W.lamps) { const d = Math.hypot(l[0] - p.x, l[2] - p.z, (l[1] - p.y) * 2); if (d < 90) L.push([d, l]); } L.sort((a, b) => a[0] - b[0]);
-    const lim = L.length > 8 ? L[8][0] : 90; for (let i = 0; i < 8; i++) { const q = X.uLamps.value[i]; if (L[i]) { const l = L[i][1]; q.set(l[0], l[1], l[2], 15 * U.clamp((lim - L[i][0]) / 10, 0.001, 1)); if (lampRow[i] !== l) { lampRow[i] = l; lampO.image.data.set(occluders(l), i * NA * 4); lampO.needsUpdate = true; } } else q.set(0, -999, 0, 1); }
+    const L = []; for (const l of W.lamps) { const R = l.reach || 0, d = R ? Math.max(0, Math.hypot(l[0] - p.x, l[2] - p.z, l[1] - p.y) - R * 0.55) : Math.hypot(l[0] - p.x, l[2] - p.z, (l[1] - p.y) * 2); if (d < 90) L.push([d, l]); } L.sort((a, b) => a[0] - b[0]);
+    const lim = L.length > 8 ? L[8][0] : 90; for (let i = 0; i < 8; i++) { const q = X.uLamps.value[i]; if (L[i]) { const l = L[i][1]; q.set(l[0], l[1], l[2], (l.reach || 15) * U.clamp((lim - L[i][0]) / (l.reach ? 18 : 10), 0.001, 1));      // (reach: a floodlight's, on its mast)
+      if (lampRow[i] !== l) { lampRow[i] = l; lampO.image.data.set(occluders(l), i * NA * 4); lampO.needsUpdate = true; } } else q.set(0, -999, 0, 1); }
   }
   // what stands in a lamp's way, direction by direction: [how far, how high] of the first thing at least as tall as the lamp,
   // then of the lower one that throws the longest shadow. Worked out once per lamp, when you first come near it
   const NA = 128, FAR = 1e4, OPEN = new Float32Array(NA * 4).map((_, i) => i % 2 ? -FAR : FAR), lampRow = [], lampO = new THREE.DataTexture(new Float32Array(NA * 8 * 4), NA, 8, THREE.RGBAFormat, THREE.FloatType); X.uLampO.value = lampO; for (let i = 0; i < 8; i++) lampO.image.data.set(OPEN, i * NA * 4); lampO.needsUpdate = true;
   function occluders(l) {
-    if (l.occ) return l.occ; const W = Game.W; if (l.lx !== undefined || l[1] < -100 || !W.near) return OPEN; const [x, y, z] = l, R = 46, O = new Float32Array(OPEN), yg = Math.min(y - 0.5, Math.max(terrainAt(x, z), ...[[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => W.groundAt(x + a, z + b, y - 1.8).y).sort((a, b) => a - b).slice(0, 3))), reach = new Float32Array(NA);
+    if (l.occ) return l.occ; const W = Game.W; if (l.lx !== undefined || l[1] < -100 || !W.near) return OPEN; const [x, y, z] = l, R = l.reach ? 62 : 46, O = new Float32Array(OPEN), yg = Math.min(y - 0.5, Math.max(terrainAt(x, z), ...[[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => W.groundAt(x + a, z + b, y - 1.8).y).sort((a, b) => a - b).slice(0, 3))), reach = new Float32Array(NA);
     for (const b of W.near(x - R, z - R, x + R, z + R, [])) {
       if (b.dyn || b.nocam || b.hazard || b.tag === 'edge' || b.y1 < yg + 0.7 || b.y0 > yg + 1.6 || b.y0 > y - 0.6 || Math.max(b.x1 - b.x0, b.z1 - b.z0) < 0.7 || Math.min(b.x1 - b.x0, b.z1 - b.z0) < 0.12) continue;
       if (x > b.x0 - 0.35 && x < b.x1 + 0.35 && z > b.z0 - 0.35 && z < b.z1 + 0.35) continue;      // (its own post, or the wall it hangs on)

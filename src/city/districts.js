@@ -199,7 +199,10 @@ function districtKit(K, S, F) {
     else {
       // downtown and wherever the lamp is tall: a double street lamp with a banner; elsewhere an iron lantern on a bracket
       const d = districtAt(x, z), key = d ? d.key : '', yaw = ((x * 0.37 + z * 0.61) % 4 | 0) * Math.PI / 2;
-      if (key === 'business' || h > 5.5) H.kitPut(FURN['Street lamp with banner'], Object.assign({}, KIT.STREET_PAL, { dark: col, banner: BANNER[key] || '#e4572e' }), x, y, z, yaw, h / 6.2, { glow: o.glow });
+      if (o.glow === '#ffb36a') {      // the docks': a steel post, a bent arm, a flat head
+        const c = Math.cos(yaw), s = Math.sin(yaw), IR = '#4a5058', NO = { outlineT: 0, edges: false }; K.cyl(x, y - 0.2, z, 0.085, h + 0.1, IR, { outline: 0.03, seg: 7 }); K.cyl(x, y - 0.1, z, 0.17, 1.0, IR, { outline: 0.03, seg: 7 }); K.rod(V3(x, y + h - 0.15, z), V3(x + s * 1.1, y + h + 0.25, z + c * 1.1), 0.05, IR, 0);
+        B.add(new THREE.BoxGeometry(0.36, 0.14, 0.8), new THREE.Matrix4().makeRotationY(yaw).setPosition(x + s * 1.35, y + h + 0.3, z + c * 1.35), IR, 'plain', { outlineT: 0.025, edges: false }); B.add(new THREE.BoxGeometry(0.28, 0.06, 0.66), new THREE.Matrix4().makeRotationY(yaw).setPosition(x + s * 1.35, y + h + 0.21, z + c * 1.35), '#ffd9a0', 'lamp', NO); }
+      else if (key === 'business' || h > 5.5) H.kitPut(FURN['Street lamp with banner'], Object.assign({}, KIT.STREET_PAL, { dark: col, banner: BANNER[key] || '#e4572e' }), x, y, z, yaw, h / 6.2, { glow: o.glow });
       else H.kitPut(FURN['Old-town lantern'], Object.assign({}, KIT.STREET_PAL, { iron: col }), x, y, z, yaw, h / 3.4, { glow: o.glow });
     }
     W.boxes.push({ x0: x - 0.14, y0: y - 1, z0: z - 0.14, x1: x + 0.14, y1: y + h, z1: z + 0.14, tag: 'lamp' });

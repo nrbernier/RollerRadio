@@ -22,7 +22,7 @@ const Harbour = (() => {
     const geo = (P) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); g.userData.wedge = true; return g; }, qd = (P, a, b, c, d) => P.push(...a, ...b, ...c, ...a, ...c, ...d);
     const rail = (P, o) => K.rail(P, Object.assign({ color: YEL, postColor: STEEL, round: 0, radius: 0.055, postMax: 1.8 }, o));
 
-    dock(); canyon(); yard(); grain(); sheds(); stock(); quay(); tanks(); timber(); buoys();
+    dock(); canyon(); yard(); grain(); sheds(); stock(); quay(); tanks(); timber(); buoys(); floods();
     H.walkers([[[250, 494], [585, 494]], [[372, 490], [372, 464], [480, 464]], [[312, 341], [478, 341]], [[560, 376], [640, 376]], [[641, 280], [641, 372]], [[582, 420], [582, 490]], [[566, 276], [566, 356]], [[596, 280], [596, 358]], [[490, 421], [580, 421]]], 26, 'docks');
 
     // ---------- a container: its corrugated sides only where one can see them ----------
@@ -225,6 +225,22 @@ const Harbour = (() => {
       // yellow lanes for the lorries
       groundRibbon.noLog = true; for (const q of [[[499, 418], [499, 466], [503, 468.5], [581, 468.5], [583, 466], [583, 378]], [[495, 418], [495, 468], [501, 472.4], [583, 472.4], [587, 468], [587, 378]]]) groundRibbon(B, q, 0.22, '#e0b23a', 'paint', 0.06, 6); for (let k = 0; k < 7; k++) groundRibbon(B, [[503.6 + k * 4, 463.6], [506.6 + k * 4, 467.6]], 0.22, '#f0ead8', 'paint', 0.06, 6); groundRibbon.noLog = false;
       H.standers([[470, 440.6, 1.2], [345, 420, 2.8], [536, 481, -1.4]], 'docks');
+    }
+
+    // ---------- light to work by: tall masts with a ring of floodlights, more under the container crane's girders ----------
+    function floods() {
+      const g = G0 + 0.02, HT = 15.5, done = [], open = (x, z) => H.clearPts(x - 0.8, z - 0.8, x + 0.8, z + 0.8, 0) && !W.boxes.some(b => x > b.x0 - 1.4 && x < b.x1 + 1.4 && z > b.z0 - 1.4 && z < b.z1 + 1.4 && b.y1 > g + 0.3 && b.y0 < g + 14) && !W.rails.some(R => { const P = R.pts || R.P || R.points || []; for (let i = 0; i < P.length - 1; i++) { const a = P[i], c = P[i + 1]; if (Math.min(a.y, c.y) > g + HT) continue; const X = c.x - a.x, Z = c.z - a.z, t = U.clamp(((x - a.x) * X + (z - a.z) * Z) / (X * X + Z * Z || 1), 0, 1); if (Math.hypot(a.x + t * X - x, a.z + t * Z - z) < 3.5) return true; } return false; }) && Math.abs(W.groundAt ? terrainAt(x, z) - G0 : 0) < 0.4;
+      for (const [x0, z0] of [[322, 266], [420, 257], [480, 297], [322, 329], [513, 272], [541, 306], [622, 372], [627, 300], [458, 357], [300, 375], [378, 404], [372, 484], [427, 451], [494, 488], [584, 408], [480, 410], [566, 444], [606, 258], [540, 262], [345, 440]]) {
+        let q = null; for (let k = 0; k < 60 && !q; k++) { const a = k * 2.4, d = Math.sqrt(k) * 1.6, x = x0 + Math.cos(a) * d, z = z0 + Math.sin(a) * d; if (open(x, z)) q = [x, z]; } if (!q) { console.log('docks: no room for the mast at', x0, z0); continue; } const [x, z] = q; done.push(q);
+        K.box(x - 0.55, g - 0.3, z - 0.55, x + 0.55, g + 0.7, z + 0.55, PALE, 'plain', { outlineT: 0.04 }); B.add(new THREE.CylinderGeometry(0.13, 0.27, HT, 8), I4.clone().setPosition(x, g + 0.6 + HT / 2, z), STEEL, 'plain', { outlineT: 0.04, edges: false }); W.boxes.push({ x0: x - 0.25, y0: g, z0: z - 0.25, x1: x + 0.25, y1: g + HT, z1: z + 0.25, tag: 'lamp', nocam: true });
+        const y = g + HT + 0.5; B.add(new THREE.CylinderGeometry(1.1, 1.1, 0.16, 12), I4.clone().setPosition(x, y, z), DARKS, 'plain', thin);
+        for (let k = 0; k < 6; k++) { const a = k / 6 * TAU, M = (d, yy) => new THREE.Matrix4().makeRotationY(a).multiply(new THREE.Matrix4().makeRotationX(0.62)).setPosition(x + Math.sin(a) * d, yy, z + Math.cos(a) * d); deco(() => B.add(new THREE.BoxGeometry(0.72, 0.56, 0.24), M(1.3, y - 0.18), DARKS, 'plain', thin)); B.add(new THREE.BoxGeometry(0.6, 0.44, 0.06), M(1.42, y - 0.27), '#ffe6b8', 'lamp', NS); }
+        light(x, y - 0.6, z, 58); H.pool(x, z, 17, '#7a4a22', G0);
+      }
+      // the crane
+      for (const x of [571.5, 589.5]) for (const z of [310.4, 318.8]) { const y = G0 + 20.9; B.box(x - 0.8, y - 0.35, z - 0.4, x + 0.8, y, z + 0.4, DARKS, 'plain', thin); B.box(x - 0.7, y - 0.42, z - 0.32, x + 0.7, y - 0.34, z + 0.32, '#ffe6b8', 'lamp', NS); } light(571.5, G0 + 20, 314.6, 52); light(589.5, G0 + 20, 314.6, 52);
+      function light(x, y, z, reach) { const l = [x, y, z]; l.reach = reach; W.lamps.push(l); }
+      W.dockMasts = done;
     }
 
     // ---------- along the quay: a few blocks waiting for the crane, lorries ----------
