@@ -100,7 +100,7 @@ const CACHE = 'downtone-soundtrack', FILES = {
 "type": "image/jpeg"
 },
 "img/cubist.jpg": {
-"sha": "85fa50059daa331389cf4c7b402741429aa30226dd9db0b0951cc92e484f8b35",
+"sha": "79eba3752ef30daed59fb8d7f5db04fecbd6efb7da5809f975eaafaaabf59267",
 "type": "image/jpeg"
 },
 "img/dawn.jpg": {
@@ -344,7 +344,7 @@ const CACHE = 'downtone-soundtrack', FILES = {
 "type": "image/jpeg"
 },
 "img/schiele.jpg": {
-"sha": "d46dbaef8ca95f66f478a5fd2b7d3825c6ba8b6f48673fe5cd6705b912b8897d",
+"sha": "706f21cbad1686a62589293803a82b2c06feb5ca64a6cb8759dfae64e065ec3d",
 "type": "image/jpeg"
 },
 "img/shapes.jpg": {
