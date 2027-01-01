@@ -22,7 +22,7 @@ Gallery.PAINT.kandinsky = (W, K, S, kit, O, key, c, s) => {
   const wire = (T, r, col, note, inst = 4) => { M(32); tube(T, r, col, { n: 7 }); const f = typeof r === 'function' ? r : () => r; ra(T.map((p, k) => [p[0], p[1] + f(k / (T.length - 1)), p[2]]), { voice: 'glass' }); SND.push([...T[Math.floor(T.length / 2)], 3, inst, note]); };
   wire(Array.from({ length: 51 }, (_, k) => { const t = k / 50; return [6 + 19.5 * Math.sin(t * Math.PI * 0.62), 19.3 - 18.6 * Math.pow(t, 1.25), 59 - 50 * Math.pow(t, 0.95)]; }), (t) => 0.16 + 0.34 * Math.sin(t * Math.PI), WHT, 5);
   wire(Array.from({ length: 65 }, (_, k) => { const a = k / 64 * TAU; return [3.5 + Math.cos(a) * 11.5, 11.4 + 3.4 * Math.sin(a + 0.7), 43 + Math.sin(a) * 10.5]; }), (t) => 0.13 + 0.16 * Math.pow(Math.sin(t * Math.PI), 2), PNK, 9);
-  wire([[-17, 15.3, 42.6], [-24.5, 1.0, 9]], 0.11, YEL, 7); wire([[-7, 19.3, 55], [25, 3.5, 24]], 0.10, ORA, 10);
+  wire([[-17, 15.3, 42.6], [-24.5, 1.0, 9]], 0.11, YEL, 7); wire([[-6.9, 19.3, 54.9], [24, 3.5, 8]], 0.10, ORA, 10);
   wire(Array.from({ length: 61 }, (_, k) => { const t = k / 60; return [lerp(12, -14, t), lerp(9.2, 1.2, t) + 0.5 * Math.sin(t * TAU * 3), lerp(33, 10, t) + 2.0 * Math.sin(t * TAU * 2.5)]; }), 0.14, TEAL, 11);
   // things that only hang there: circles facing you, half moons, triangles, a grid, sheaves of lines
   const face = (u, y, d, r, col, rings = [], half = 1) => { const Z = [[1, col], ...rings], n = 36; M(34); Z.forEach(([f, cl], i) => { const g = i + 1 < Z.length ? Z[i + 1][0] : 0; for (let k = 0; k < n * half; k++) { const a = k / n * TAU + 0.5, b = (k + 1) / n * TAU + 0.5, e = (t, w) => [u + Math.cos(t) * r * w, y + Math.sin(t) * r * w, d - i * 0.01]; q(e(a, g), e(a, f), e(b, f), e(b, g), [u, y, -99], cl); } }); };
